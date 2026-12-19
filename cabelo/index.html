@@ -1032,7 +1032,7 @@ $('repPdfBtn').addEventListener('click', () => {
   window.print();
 });
 
-// ---------- Mini barra de ano: digitar recarrega com rodinha no meio da tela por 2s ----------
+// ---------- Mini barra de ano: digitar recarrega com rodinha no meio da tela por 1s ----------
 let yearLoadTimer = null;
 function parseYearInput(value) {
   const digits = String(value || '').replace(/\D/g, '');
@@ -1053,7 +1053,7 @@ function loadYearWithSpinner(year) {
     $('yearLoadingOverlay').classList.remove('show');
     $('results').classList.remove('year-loading');
     $('yearSearch').removeAttribute('aria-busy');
-  }, 2000);
+  }, 1000);
 }
 function bindYearSearch() {
   const input = $('yearInput');

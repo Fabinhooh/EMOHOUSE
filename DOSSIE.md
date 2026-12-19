@@ -415,3 +415,10 @@ padrão e escolhas lembradas por pessoa neste aparelho, como antes.
 - Controle novo (alça) nasceu no padrão visual EMOHOUSE, com estilo
   crítico embutido no `index.html` e `hub.css?v=3.5`, nos dois temas.
 - `sw.js` 3.5.
+
+## Hub 3.6 — rodinha do Cabelo em 1 segundo (19/12/2026)
+
+- Fábio adorou o Calendário da Bruna como está; só a rodinha de
+  loading ao trocar o ano encurtou de 2 para **1 segundo**, no meio
+  da tela, mantendo todo o resto.
+- `sw.js` 3.6.
