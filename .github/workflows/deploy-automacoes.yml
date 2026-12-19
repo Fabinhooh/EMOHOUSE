@@ -29,4 +29,4 @@ jobs:
       - name: Publicar a função emohouse-automacoes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy emohouse-automacoes --project-ref edjbkmygbmwgpzegwdvl --no-verify-jwt
+        run: supabase functions deploy emohouse-automacoes --remote=edjbkmygbmwgpzegwdvl --no-verify-jwt --yes
