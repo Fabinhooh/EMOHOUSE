@@ -15,10 +15,10 @@
 <main class="wrap">
   <header style="padding:10px 0 2px">
     <div class="topbar">
-      <span style="font-size:34px" aria-hidden="true">🏠</span>
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>
       <div style="flex:1"><h1 style="margin:0;font-size:28px">EMOHOUSE</h1></div>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro">🌙</button>
-      <button class="icon-btn hidden" id="gearBtn" type="button" aria-label="Ajustes">⚙️</button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+      <button class="icon-btn hidden" id="gearBtn" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg></button>
     </div>
   </header>
 
@@ -96,36 +96,37 @@
     </div>
     <div class="search-box">
       <label class="hidden" for="areaSearch">Buscar área</label>
-      <input id="areaSearch" type="search" placeholder="🔎 Buscar área…" autocomplete="off" style="margin:0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="areaSearch" type="search" placeholder="Buscar área…" autocomplete="off">
     </div>
     <nav class="areas" id="areasNav" aria-label="Áreas do EMOHOUSE">
-      <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico">💰</span><b>Finanças</b><span>Orçamento, cupons, parcelas e caixinhas</span></a><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo">📌</button></div>
-      <div class="area-wrap" data-area="estoque"><a class="area" href="estoque/"><span class="ico">📦</span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a><button class="pin-btn" type="button" data-pin="estoque" aria-pressed="false" aria-label="Fixar Estoque no topo" title="Fixar no topo">📌</button></div>
-      <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico">💡</span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo">📌</button></div>
-      <div class="area-wrap" data-area="cabelo"><a class="area" href="cabelo/"><span class="ico">🪮</span><b>Cabelo da Bruna</b><span>Calendário de lavagem</span></a><button class="pin-btn" type="button" data-pin="cabelo" aria-pressed="false" aria-label="Fixar Cabelo da Bruna no topo" title="Fixar no topo">📌</button></div>
-      <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico">+</span><b>Mais</b></a></div>
+      <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg></span><b>Finanças</b><span>Orçamento, cupons, parcelas e caixinhas</span></a><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button></div>
+      <div class="area-wrap" data-area="estoque"><a class="area" href="estoque/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a><button class="pin-btn" type="button" data-pin="estoque" aria-pressed="false" aria-label="Fixar Estoque no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button></div>
+      <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg></span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button></div>
+      <div class="area-wrap" data-area="cabelo"><a class="area" href="cabelo/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg></span><b>Cabelo da Bruna</b><span>Calendário de lavagem</span></a><button class="pin-btn" type="button" data-pin="cabelo" aria-pressed="false" aria-label="Fixar Cabelo da Bruna no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button></div>
+      <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b></a></div>
     </nav>
     <p class="muted hidden" id="noAreaFound" style="text-align:center">Nenhuma área com esse nome.</p>
-    <p style="text-align:center"><button class="btn ghost" id="installBtn" type="button">📲 Instalar app</button></p>
+    <p style="text-align:center"><button class="btn ghost" id="installBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg> Instalar app</button></p>
     <p class="muted hidden" id="installHelp" style="text-align:center">No navegador, abra o menu ⋮ e toque em “Instalar app” ou “Adicionar à tela inicial”. No iPhone: Compartilhar → “Adicionar à Tela de Início”.</p>
     <details class="minimal" id="casaResumo">
       <summary>Casa hoje</summary>
-      <p id="finSummary">💰 Finanças: carregando…</p>
-      <p id="estSummary">📦 Estoque: carregando…</p>
-      <p id="autSummary">💡 Automações: carregando…</p>
+      <p id="finSummary">Finanças: carregando…</p>
+      <p id="estSummary">Estoque: carregando…</p>
+      <p id="autSummary">Automações: carregando…</p>
     </details>
   </section>
 
-  <!-- Ajustes -->
-  <section id="settingsBox" class="card hidden" aria-label="Ajustes">
-    <div class="topbar"><h2 style="margin:0;flex:1">⚙️ Ajustes</h2>
-      <button class="btn ghost" id="settingsBackBtn" type="button">Voltar</button></div>
+  <!-- Ajustes (modal) -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <section id="settingsBox" class="modal-card" aria-label="Ajustes">
+    <div class="modal-head"><h2 id="settingsTitle">Ajustes</h2>
+      <button class="icon-btn" id="settingsCloseBtn" type="button" aria-label="Fechar ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <h3>Meu perfil</h3>
     <label for="setName">Nome de exibição</label>
     <input id="setName" type="text" autocomplete="name">
     <button class="btn" id="saveNameBtn" type="button">Salvar nome</button>
-    <p><label for="setPhoto">Foto (quadrada, reduzida no aparelho)</label>
-    <input id="setPhoto" type="file" accept="image/*"></p>
+    <p><label>Foto (quadrada, reduzida no aparelho)</label></p>
+    <div class="file-field"><label class="file-btn" for="setPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Escolher foto</label><span class="file-name" id="setPhotoName">Nenhum arquivo escolhido</span><input id="setPhoto" type="file" accept="image/*"></div>
     <button class="btn ghost" id="removePhotoBtn" type="button">Remover foto</button>
     <h3>Senha da conta</h3>
     <label for="setPass">Nova senha</label>
@@ -143,9 +144,9 @@
     <p class="muted">Claro é o padrão. Toque no lua/sol no topo para alternar claro e escuro; a escolha fica lembrada.</p>
     <h3>Backup completo</h3>
     <p class="muted">Um arquivo JSON com Estoque, Finanças e as configurações deste aparelho. <b>Contém dados da casa: guarde com cuidado</b>, como guardaria uma chave. Nunca inclui senha, PIN, token ou segredo.</p>
-    <button class="btn" id="exportBackupBtn" type="button">⬇️ Baixar backup completo (JSON)</button>
-    <p><label for="importBackupFile">Restaurar de um backup</label>
-    <input id="importBackupFile" type="file" accept="application/json,.json"></p>
+    <button class="btn" id="exportBackupBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Baixar backup completo (JSON)</button>
+    <p><label>Restaurar de um backup</label></p>
+    <div class="file-field"><label class="file-btn" for="importBackupFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Escolher arquivo</label><span class="file-name" id="importBackupName">Nenhum arquivo escolhido</span><input id="importBackupFile" type="file" accept="application/json,.json"></div>
     <div id="backupPreview" class="hidden" aria-live="polite"></div>
     <h3>Pessoas e acesso</h3>
     <p class="muted">Convide uma pessoa nova ou aprove quem pediu acesso. A aprovação gera um convite de uso único; ninguém entra sem alguém da casa aprovar.</p>
@@ -157,12 +158,14 @@
     <div id="accessRequests" aria-live="polite"><p class="muted">Carregando…</p></div>
     <h3>Conta</h3>
     <button class="btn ghost" id="signOutBtn" type="button">Sair da conta</button>
+    <div class="modal-foot"><button class="btn ghost" id="settingsBackBtn" type="button">Fechar</button></div>
   </section>
+  </div>
 </main>
 <div id="createModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="createTitle">
   <div class="modal-card card">
     <div class="topbar"><h2 id="createTitle" style="margin:0;flex:1">Criar conta</h2>
-      <button class="icon-btn" id="createCloseBtn" type="button" aria-label="Fechar">✕</button></div>
+      <button class="icon-btn" id="createCloseBtn" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="tabs" role="tablist" aria-label="Jeito de criar conta">
       <button class="btn ghost tab" id="tabInvite" type="button" role="tab" aria-selected="true">Com convite</button>
       <button class="btn ghost tab" id="tabRequest" type="button" role="tab" aria-selected="false">Pedir acesso</button>
@@ -199,6 +202,7 @@
       <p id="checkMsg" class="muted" role="status" aria-live="polite"></p>
       <button class="btn ghost" id="checkRequestBtn" type="button" style="width:100%;justify-content:center">Ver andamento do pedido</button>
     </section>
+    <div class="modal-foot"><button class="btn ghost" id="createCloseBtn2" type="button">Fechar</button></div>
   </div>
 </div>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -217,7 +221,7 @@ const money = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', cur
 let session = null, houseId = null, members = [], myName = '', recoveryToken = '';
 
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 4200); }
-function show(id) { ['recoveryBox','loginBox','joinBox','pinBox','homeBox','settingsBox'].forEach(x => $(x).classList.toggle('hidden', x !== id)); $('gearBtn').classList.toggle('hidden', !(id === 'homeBox' || id === 'settingsBox')); }
+function show(id) { ['recoveryBox','loginBox','joinBox','pinBox','homeBox'].forEach(x => $(x).classList.toggle('hidden', x !== id)); $('gearBtn').classList.toggle('hidden', id !== 'homeBox'); }
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
@@ -416,6 +420,7 @@ function selectCreateTab(tab) {
 }
 $('createAccountBtn').addEventListener('click', () => openCreate('invite'));
 $('createCloseBtn').addEventListener('click', closeCreate);
+$('createCloseBtn2').addEventListener('click', closeCreate);
 $('createModal').addEventListener('click', e => { if (e.target === $('createModal')) closeCreate(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCreate(); });
 $('tabInvite').addEventListener('click', () => selectCreateTab('invite'));
@@ -606,10 +611,17 @@ $('gearBtn').addEventListener('click', () => {
   $('setName').value = myName || '';
   const r = rememberedPin();
   $('rememberPinSet').checked = !!(r && r.name === myName);
-  show('settingsBox');
+  $('settingsModal').classList.remove('hidden');
   loadAccessRequests();
 });
-$('settingsBackBtn').addEventListener('click', () => show('homeBox'));
+function closeSettings() { $('settingsModal').classList.add('hidden'); }
+$('settingsBackBtn').addEventListener('click', closeSettings);
+$('settingsCloseBtn').addEventListener('click', closeSettings);
+$('settingsModal').addEventListener('click', e => { if (e.target === $('settingsModal')) closeSettings(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSettings(); closeCreate(); } });
+[['setPhoto','setPhotoName'],['importBackupFile','importBackupName']].forEach(([inp, out]) => {
+  $(inp).addEventListener('change', () => { const f = $(inp).files && $(inp).files[0]; if (f) $(out).textContent = f.name; });
+});
 async function patchMember(fields) {
   const uid = session && session.user && session.user.id;
   if (!uid) throw new Error('Entre na conta primeiro.');
@@ -729,7 +741,7 @@ async function loadAccessRequests() {
   try {
     const rows = await api('/rest/v1/house_access_requests?select=id,display_name,email,created_at&status=eq.pending&house_id=eq.' +
       encodeURIComponent(houseId) + '&order=created_at.asc');
-    if (!rows || !rows.length) { box.innerHTML = '<p class="muted">Nenhuma solicitação pendente. 🏠</p>'; return; }
+    if (!rows || !rows.length) { box.innerHTML = '<p class="muted">Nenhuma solicitação pendente.</p>'; return; }
     box.innerHTML = rows.map(r =>
       '<div class="request-row"><div class="who"><b>' + esc(r.display_name) + '</b><br>' +
       '<span class="muted">' + esc(r.email) + ' · ' + new Date(r.created_at).toLocaleDateString('pt-BR') + '</span></div>' +
@@ -780,7 +792,7 @@ function applyFavs() {
   document.querySelectorAll('[data-pin]').forEach(b => {
     const on = favs.includes(b.dataset.pin);
     b.setAttribute('aria-pressed', String(on));
-    b.textContent = on ? '⭐' : '📌';
+    /* estrela SVG; estado vem de aria-pressed */
   });
 }
 document.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click', () => {
@@ -861,7 +873,7 @@ function cycleRange(startDay) {
 async function finSummary() {
   const rows = await api('/rest/v1/finance_state?select=data&house_id=eq.' + encodeURIComponent(houseId));
   const db = rows && rows[0] && rows[0].data;
-  if (!db) return '💰 Finanças: ainda sem dados sincronizados.';
+  if (!db) return 'Finanças: ainda sem dados sincronizados.';
   const cfg = db.cfg || {};
   const startDay = Math.min(28, Math.max(1, Number(cfg.cycleStartDay || cfg.cycleDay || 13)));
   const {start, end} = cycleRange(startDay);
@@ -874,12 +886,12 @@ async function finSummary() {
   });
   const budget = Number(cfg.budget || 0);
   const left = budget - spent;
-  return '💰 Finanças: ' + money(spent) + ' no ciclo' + (budget ? ' · disponível ' + money(left) + ' de ' + money(budget) : '') + '.';
+  return 'Finanças: ' + money(spent) + ' no ciclo' + (budget ? ' · disponível ' + money(left) + ' de ' + money(budget) : '') + '.';
 }
 async function estSummary() {
   const rows = await api('/rest/v1/house_state?select=data&id=eq.' + encodeURIComponent(houseId));
   const data = rows && rows[0] && rows[0].data;
-  if (!data || !Array.isArray(data.items)) return '📦 Estoque: ainda sem dados sincronizados.';
+  if (!data || !Array.isArray(data.items)) return 'Estoque: ainda sem dados sincronizados.';
   let critical = 0, expiring = 0;
   const soon = Date.now() + 7 * 86400000;
   data.items.forEach(it => {
@@ -887,14 +899,14 @@ async function estSummary() {
     if (!isNaN(q) && it.alertRed !== '' && it.alertRed != null && q <= Number(it.alertRed)) critical++;
     if (it.expiry) { const t = new Date(it.expiry).getTime(); if (t && t <= soon) expiring++; }
   });
-  return '📦 Estoque: ' + data.items.length + ' itens · ' + critical + ' críticos · ' + expiring + ' vencendo em até 7 dias.';
+  return 'Estoque: ' + data.items.length + ' itens · ' + critical + ' críticos · ' + expiring + ' vencendo em até 7 dias.';
 }
 function autSummary() {
   try {
     const a = JSON.parse(localStorage.getItem('emohouse_automacoes') || '{}');
     const favs = (a.devices || []).filter(d => d.favorite).length;
-    return '💡 Automações: ' + (a.rooms || []).length + ' cômodos · ' + (a.devices || []).length + ' dispositivos · ' + favs + ' favoritos.';
-  } catch(e) { return '💡 Automações: cadastre cômodos e dispositivos na área.'; }
+    return 'Automações: ' + (a.rooms || []).length + ' cômodos · ' + (a.devices || []).length + ' dispositivos · ' + favs + ' favoritos.';
+  } catch(e) { return 'Automações: cadastre cômodos e dispositivos na área.'; }
 }
 async function enterHome() {
   show('homeBox'); // escolha de área sempre aparece ao entrar
@@ -906,12 +918,12 @@ async function enterHome() {
   if (!houseId) { try { await loadHouse(); } catch(e) {} }
   if (houseId) {
     finSummary().then(t => $('finSummary').textContent = t)
-      .catch(() => $('finSummary').textContent = '💰 Finanças: não consegui ler agora; a área continua disponível.');
+      .catch(() => $('finSummary').textContent = 'Finanças: não consegui ler agora; a área continua disponível.');
     estSummary().then(t => $('estSummary').textContent = t)
-      .catch(() => $('estSummary').textContent = '📦 Estoque: não consegui ler agora; a área continua disponível.');
+      .catch(() => $('estSummary').textContent = 'Estoque: não consegui ler agora; a área continua disponível.');
   } else {
-    $('finSummary').textContent = '💰 Finanças: abra a área para sincronizar.';
-    $('estSummary').textContent = '📦 Estoque: abra a área para sincronizar.';
+    $('finSummary').textContent = 'Finanças: abra a área para sincronizar.';
+    $('estSummary').textContent = 'Estoque: abra a área para sincronizar.';
   }
 }
 
@@ -968,10 +980,10 @@ function backupPreviewLines(obj) {
   const loc = obj.areas.aparelho && obj.areas.aparelho.data;
   lines.push('Exportado em ' + (obj.exportedAt ? new Date(obj.exportedAt).toLocaleString('pt-BR') : 'data desconhecida') +
     (obj.exportedBy ? ' por ' + obj.exportedBy : '') + '.');
-  lines.push('📦 Estoque: ' + (est && Array.isArray(est.items) ? est.items.length + ' itens' : est ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada.');
-  lines.push('💰 Finanças: ' + (fin && Array.isArray(fin.notes) ? fin.notes.length + ' notas' : fin ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada.');
+  lines.push('Estoque: ' + (est && Array.isArray(est.items) ? est.items.length + ' itens' : est ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada.');
+  lines.push('Finanças: ' + (fin && Array.isArray(fin.notes) ? fin.notes.length + ' notas' : fin ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada.');
   const cab = obj.areas.cabelo && obj.areas.cabelo.data;
-  lines.push('🪮 Cabelo da Bruna: ' + (cab && cab.notas ? Object.keys(cab.notas).length + ' observações' : cab ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada da casa.');
+  lines.push('Cabelo da Bruna: ' + (cab && cab.notas ? Object.keys(cab.notas).length + ' observações' : cab ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada da casa.');
   lines.push('📱 Aparelho: ' + (loc ? Object.keys(loc).length + ' configurações locais (tema, favoritos, Cabelo, Automações)' : 'nada') + '.');
   return lines;
 }
@@ -1028,9 +1040,9 @@ $('importBackupFile').addEventListener('change', () => {
     box.innerHTML = '<h4>Prévia do backup</h4>' +
       backupPreviewLines(obj).map(l => '<p class="muted">' + esc(l) + '</p>').join('') +
       '<p><b>Escolha o que restaurar.</b> O escolhido substitui o atual. Antes, baixamos uma cópia de segurança do estado de agora.</p>' +
-      '<label class="checkline"><input type="checkbox" id="restoreEstoque" checked> 📦 Estoque</label>' +
-      '<label class="checkline"><input type="checkbox" id="restoreFinancas" checked> 💰 Finanças</label>' +
-      '<label class="checkline"><input type="checkbox" id="restoreCabelo" checked> 🪮 Cabelo da Bruna</label>' +
+      '<label class="checkline"><input type="checkbox" id="restoreEstoque" checked> Estoque</label>' +
+      '<label class="checkline"><input type="checkbox" id="restoreFinancas" checked> Finanças</label>' +
+      '<label class="checkline"><input type="checkbox" id="restoreCabelo" checked> Cabelo da Bruna</label>' +
       '<label class="checkline"><input type="checkbox" id="restoreAparelho" checked> 📱 Configurações deste aparelho</label>' +
       '<p><button class="btn" id="confirmRestoreBtn" type="button">Restaurar o escolhido</button> ' +
       '<button class="btn ghost" id="cancelRestoreBtn" type="button">Cancelar</button></p>';

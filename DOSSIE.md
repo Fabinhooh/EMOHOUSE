@@ -278,3 +278,8 @@ casa: guardar com cuidado.
   não rodar, solicitação/consulta/aprovação avisam que ainda não foram
   ativadas, sem quebrar login, convite nem sincronização.
 - `sw.js` 1.9. Testes com stubs; prova final nos aparelhos reais.
+
+
+## Correção visual 2.0 (19/12/2026)
+
+Ícones de interface em SVG consistente (sem emoji), lua/sol e engrenagem circulares no topo direito, estrela de favorito dentro do cartão de área, cartões com hierarquia nos temas claro/escuro e **tudo em modal/bottom-sheet** com X e Fechar: ajustes do hub, configurações/observação/relatório do Cabelo, criar conta/pedir acesso e backup/restaurar. Campo de arquivo estilizado em português (“Escolher arquivo”).
