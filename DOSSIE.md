@@ -307,18 +307,28 @@ papel/leituras no aparelho, avisa na tela e sobe sozinho depois.
 - **Fase 1 — provar o que existe: feita** (2026-12-19, apito pela tela e
   por rotina).
 - **Fase 2 — dispositivo com papel duplo + microfone: feita na Hub 3.25**
-  (pendente rodar o SQL da fase 2 e o teste de voz no aparelho).
-- **Fase 3 — controle total dos dados:** 5) histórico de alterações de
-  cadastro (quem criou/editou/apagou cômodo, dispositivo, comando, cena e
-  rotina, com data e hora com segundos; endereço secreto nunca aparece, só
-  “endereço atualizado”); 6) zerar dados no padrão Finanças/Estoque
-  (checkbox por categoria desmarcado por padrão, Selecionar tudo, data
-  de–até, digitar ZERAR, confirmação final com período ou aviso de TODO o
-  tempo; apagar comando apaga o segredo no cofre; sem ressurreição na
-  sincronização); 7) backup JSON manual de tudo, exportar e importar com
-  prévia, juntar ou substituir, aviso de duplicados — endereço secreto fora
-  da exportação comum, com opção de exportação protegida por senha, com os
-  endereços criptografados, para controle total.
+  e provada no aparelho (SQL da fase 2 rodado; voz apitou).
+- **Fase 3 — controle total dos dados: feita na Hub 3.26** (pendente rodar
+  o SQL da fase 3 e o teste no aparelho): 5) histórico de alterações de
+  cadastro em aba própria (quem criou/editou/apagou/duplicou/importou/
+  zerou cômodo, dispositivo, comando, cena e rotina, com data e hora com
+  segundos; endereço secreto nunca aparece, só “endereço atualizado”;
+  tabela `automation_change_history` via
+  `schema-supabase-automacoes-fase3.sql` idempotente — antes dele as
+  alterações ficam no aparelho, com aviso, e sobem depois); 6) zerar
+  dados no padrão Finanças/Estoque (checkbox por categoria desmarcado,
+  Selecionar tudo/Desmarcar tudo, data de–até em dd/mm/aaaa, digitar
+  ZERAR, confirmação final com categorias/contagens/período ou aviso de
+  TODO o tempo, dependências na prévia; apagar comando apaga o segredo
+  pelo cofre; apaga no servidor, sem ressurreição); 7) backup JSON
+  completo (cômodos, dispositivos com papel/leituras, comandos, cenas,
+  rotinas, históricos e configurações) exportar/importar com prévia,
+  juntar ou substituir e aviso de duplicados — endereço fora da
+  exportação comum; na protegida por senha, a Edge Function cifra os
+  webhooks no servidor (PBKDF2-SHA256 + AES-GCM, senha só na requisição
+  autenticada de membro, nunca guardada/logada) e devolve só o bloco
+  cifrado, e na importação abre lá dentro e grava direto no cofre: o
+  endereço nunca volta em texto ao navegador.
 - **Fase 4 — gatilhos:** 8) clima da cidade (Palhoça) acionando comando
   pelo servidor; 9) leitura de dispositivo exibidor cruzando um valor
   (temperatura acima de X liga, abaixo de Y desliga, luz abaixo de Z
@@ -670,3 +680,4 @@ acréscimos a partir da reescrita.
 - **2026-12-19 — Hub 3.23:** correção de desencontro de schema nas Automações. A tela pedia `automation_scenes.sort`, coluna que não existe no schema aplicado (cenas e rotinas não têm `sort`), e caía em modo local com o erro no aviso. Leitura de cenas/rotinas agora ordena por `created_at`; gravações passam por lista branca de colunas do schema (`SERVER_COLUMNS`), então campo só local nunca vai ao servidor; intervalo de cena alinhado ao limite do banco (600 s). Sem SQL novo.
 - **2026-12-19 — Hub 3.24:** correção da falha ao salvar comando com webhook ("Falha ao acessar o banco de dados" ao clicar Salvar). Causa provável: projeto com chaves novas do Supabase (`sb_secret_`, que não é JWT) e a Edge Function mandando a chave de serviço também em `Authorization: Bearer`, que a plataforma recusa. A função agora lê `SUPABASE_SECRET_KEYS`/`SUPABASE_PUBLISHABLE_KEYS` (JSON) com fallback para as chaves antigas, manda chave nova só no `apikey`, confere o vínculo com o JWT do próprio usuário, upsert do segredo com `on_conflict=command_id` e erro do banco com código/mensagem. Na tela: PATCH que não acha a linha insere (e POST duplicado atualiza), corrigido `kind` indefinido ao salvar passos de cena, migração/importação com lista branca de colunas e erro com código. Sem SQL novo.
 - **2026-12-19 — Hub 3.25 (fase 2 do plano unido):** fase 1 provada no aparelho (Ligar/Desligar ar pela tela e rotina por horário apitaram). Dispositivo acionador/exibidor/ambos com leituras temperatura ºC, umidade %, luminosidade lux e estado, último valor manual com data/hora e aviso de leitura velha/offline no cartão; migração mantém Ar acionador. Microfone pt-BR (Web Speech API): casa nome falado com comando/cena/dispositivo+comando, mostra o que entendeu, executa pelo cofre, ambíguo/desconhecido não executa e mostra opções, histórico origem “voz” (Edge Function aceita `voz`), sem gravar/enviar áudio. SQL idempotente `schema-supabase-automacoes-fase2.sql` (colunas `role`/`readings` + origem `voz`) para Fábio rodar uma vez; antes dele papel/leituras ficam no aparelho com aviso e sobem sozinhos depois. Fases 3/4 não adiantadas.
+- **2026-12-19 — Hub 3.26 (fase 3 do plano unido):** histórico de alterações de cadastro em aba própria (quem criou/editou/apagou/duplicou/importou/zerou, data/hora com segundos, segredo nunca aparece; SQL idempotente `schema-supabase-automacoes-fase3.sql`, antes dele fica no aparelho com aviso e sobe depois); zerar padrão Finanças/Estoque (checkbox desmarcado, Selecionar tudo/Desmarcar tudo, dd/mm/aaaa de–até, digitar ZERAR, confirmação final, dependências na prévia, segredo apagado pelo cofre, sem ressurreição); backup JSON completo com prévia, juntar/substituir e duplicados, comum sem segredo e protegido por senha com webhooks cifrados no servidor (PBKDF2-SHA256 + AES-GCM) sem o endereço voltar em texto ao navegador. Fase 4 não adiantada.

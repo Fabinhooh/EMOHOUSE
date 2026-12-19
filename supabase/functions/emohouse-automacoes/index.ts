@@ -17,6 +17,16 @@
 //                 usando o segredo guardado (origem "teste" no
 //                 histórico, sem mexer no último estado do aparelho)
 //   run_due       {} + header x-emohouse-cron-secret (só o cron)
+//   export_protected_secrets {house_id, password}  (login + membro)
+//                 cifra os webhooks da casa COM A SENHA DESTA
+//                 requisição (PBKDF2-SHA256 + AES-GCM) e devolve só
+//                 o bloco cifrado: o endereço nunca volta em texto
+//                 ao navegador. A senha não é guardada nem logada.
+//   import_protected_secrets {house_id, password, protected_secrets,
+//                 command_id_map} (login + membro) abre o bloco aqui
+//                 no servidor e grava cada webhook direto no cofre,
+//                 no comando novo indicado pelo mapa. Senha errada
+//                 não abre nada (autenticação do AES-GCM).
 //
 // Segurança:
 //   - A verificação de JWT da plataforma fica DESLIGADA nesta função
@@ -1473,6 +1483,246 @@ async function actionRunDue(req: Request): Promise<Response> {
   });
 }
 
+
+// ---------------------------------------------------------------------
+// Backup protegido por senha (fase 3)
+// O desenho preserva a regra do cofre: webhook nunca volta em texto ao
+// navegador. Na exportação, a função cifra os segredos da casa com a
+// chave derivada da senha enviada só nesta requisição autenticada de
+// membro e devolve apenas o bloco cifrado. Na importação, o bloco e a
+// senha voltam à função, que abre aqui dentro e grava direto no cofre.
+// A senha nunca é persistida nem logada; erros nunca trazem valores.
+// ---------------------------------------------------------------------
+
+const PBKDF2_ITERATIONS = 310000;
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 8192) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return btoa(bin);
+}
+
+function base64ToBytes(text: unknown, label: string, maxBytes: number): Uint8Array {
+  if (typeof text !== "string" || text.length === 0 || text.length > maxBytes * 2) {
+    throw new HttpError(400, `Bloco protegido inválido (${label}).`);
+  }
+  let bin: string;
+  try {
+    bin = atob(text);
+  } catch {
+    throw new HttpError(400, `Bloco protegido inválido (${label}).`);
+  }
+  if (bin.length > maxBytes) {
+    throw new HttpError(400, `Bloco protegido inválido (${label}).`);
+  }
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function deriveBackupKey(
+  password: string,
+  salt: Uint8Array,
+  iterations: number,
+): Promise<CryptoKey> {
+  const material = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveKey"],
+  );
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: salt as BufferSource, iterations, hash: "SHA-256" },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+function requireBackupPassword(payload: Record<string, unknown>): string {
+  const password = payload.password;
+  if (typeof password !== "string" || password.length < 8 || password.length > 200) {
+    throw new HttpError(400, "Senha do backup inválida (pelo menos 8 caracteres).");
+  }
+  return password;
+}
+
+// Freio extra para as ações com senha: 10 por minuto por usuário.
+const passwordHits = new Map<string, number[]>();
+function checkPasswordRateLimit(userId: string): boolean {
+  const now = Date.now();
+  const recent = (passwordHits.get(userId) ?? []).filter((t) => now - t < 60000);
+  if (recent.length >= 10) {
+    passwordHits.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  passwordHits.set(userId, recent);
+  return true;
+}
+
+async function actionExportProtected(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  if (!checkPasswordRateLimit(user.id)) {
+    throw new HttpError(429, "Muitas tentativas seguidas. Aguarde um minuto.");
+  }
+  const houseId = requireUuid(payload.house_id, "Casa");
+  const password = requireBackupPassword(payload);
+  await requireMember(user, houseId);
+  const commands = await db(
+    `automation_commands?select=id,method&house_id=eq.${encodeURIComponent(houseId)}&limit=1000`,
+  );
+  const methodById = new Map<string, string>();
+  if (Array.isArray(commands)) {
+    for (const c of commands) methodById.set(String(c.id), String(c.method ?? "GET"));
+  }
+  const secrets = await db(
+    `automation_command_secrets?select=command_id,url,body` +
+      `&house_id=eq.${encodeURIComponent(houseId)}&limit=1000`,
+  );
+  const list = (Array.isArray(secrets) ? secrets : [])
+    .filter((row) => methodById.has(String(row.command_id)))
+    .map((row) => ({
+      command_id: String(row.command_id),
+      url: String(row.url ?? ""),
+      body: row.body === null || row.body === undefined ? "" : String(row.body),
+      method: methodById.get(String(row.command_id)) ?? "GET",
+    }));
+  const plain = JSON.stringify({
+    version: 1,
+    exported_at: new Date().toISOString(),
+    secrets: list,
+  });
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveBackupKey(password, salt, PBKDF2_ITERATIONS);
+  const cipher = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: iv as BufferSource },
+    key,
+    new TextEncoder().encode(plain),
+  );
+  return jsonResponse(req, 200, {
+    ok: true,
+    protected_secrets: {
+      format: "emohouse-automacoes-protegido",
+      version: 1,
+      kdf: "PBKDF2-SHA256",
+      iterations: PBKDF2_ITERATIONS,
+      cipher: "AES-GCM-256",
+      salt: bytesToBase64(salt),
+      iv: bytesToBase64(iv),
+      ciphertext: bytesToBase64(new Uint8Array(cipher)),
+      count: list.length,
+    },
+  });
+}
+
+async function actionImportProtected(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  if (!checkPasswordRateLimit(user.id)) {
+    throw new HttpError(429, "Muitas tentativas seguidas. Aguarde um minuto.");
+  }
+  const houseId = requireUuid(payload.house_id, "Casa");
+  const password = requireBackupPassword(payload);
+  await requireMember(user, houseId);
+  const block = payload.protected_secrets as Record<string, unknown> | null;
+  if (!block || typeof block !== "object" || Array.isArray(block)) {
+    throw new HttpError(400, "Arquivo sem bloco protegido válido.");
+  }
+  const iterations = Number(block.iterations);
+  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) {
+    throw new HttpError(400, "Bloco protegido inválido (iterações).");
+  }
+  const salt = base64ToBytes(block.salt, "sal", 64);
+  const iv = base64ToBytes(block.iv, "iv", 32);
+  const ciphertext = base64ToBytes(block.ciphertext, "conteúdo", 400000);
+  const rawMap = payload.command_id_map as Record<string, unknown> | null;
+  if (!rawMap || typeof rawMap !== "object" || Array.isArray(rawMap)) {
+    throw new HttpError(400, "Mapa de comandos inválido.");
+  }
+  const entries = Object.entries(rawMap);
+  if (entries.length > 1000) throw new HttpError(400, "Mapa de comandos grande demais.");
+  const idMap = new Map<string, string>();
+  for (const [oldId, newId] of entries) {
+    if (UUID_RE.test(oldId) && typeof newId === "string" && UUID_RE.test(newId)) {
+      idMap.set(oldId, newId);
+    }
+  }
+  const key = await deriveBackupKey(password, salt, iterations);
+  let plainText: string;
+  try {
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: iv as BufferSource },
+      key,
+      ciphertext as BufferSource,
+    );
+    plainText = new TextDecoder().decode(plain);
+  } catch {
+    throw new HttpError(400, "Senha incorreta ou arquivo protegido danificado. Nada foi importado do cofre.");
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(plainText);
+  } catch {
+    throw new HttpError(400, "Bloco protegido danificado. Nada foi importado do cofre.");
+  }
+  const list = Array.isArray(parsed.secrets) ? parsed.secrets : [];
+  if (list.length > 1000) throw new HttpError(400, "Bloco protegido grande demais.");
+  let imported = 0;
+  let skipped = 0;
+  const commandIds: string[] = [];
+  for (const item of list as Array<Record<string, unknown>>) {
+    const oldId = typeof item?.command_id === "string" ? item.command_id : "";
+    const newId = idMap.get(oldId);
+    if (!newId) { skipped++; continue; }
+    let command: CommandRow;
+    try {
+      command = await getCommand(newId);
+    } catch {
+      skipped++;
+      continue;
+    }
+    if (command.house_id !== houseId) { skipped++; continue; }
+    const urlValidation = validateWebhookUrl(item.url);
+    const mb = validateMethodBody(item.method ?? command.method, item.body);
+    if (!urlValidation.ok || !mb.ok) { skipped++; continue; }
+    await db("automation_command_secrets?on_conflict=command_id", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: {
+        command_id: command.id,
+        house_id: houseId,
+        url: urlValidation.url.href,
+        body: mb.body,
+        updated_at: new Date().toISOString(),
+      },
+    });
+    await db(`automation_commands?id=eq.${encodeURIComponent(command.id)}`, {
+      method: "PATCH",
+      prefer: "return=minimal",
+      body: { method: mb.method, has_secret: true },
+    });
+    imported++;
+    commandIds.push(command.id);
+  }
+  return jsonResponse(req, 200, {
+    ok: true,
+    imported,
+    skipped,
+    command_ids: commandIds,
+  });
+}
+
 // ---------------------------------------------------------------------
 // Entrada
 // ---------------------------------------------------------------------
@@ -1487,7 +1737,7 @@ async function handler(req: Request): Promise<Response> {
       throw new HttpError(405, "Método não aceito.");
     }
     const raw = await req.text();
-    if (raw.length > 65536) throw new HttpError(413, "Pedido grande demais.");
+    if (raw.length > 524288) throw new HttpError(413, "Pedido grande demais.");
     let payload: Record<string, unknown>;
     try {
       payload = JSON.parse(raw || "{}");
@@ -1511,6 +1761,10 @@ async function handler(req: Request): Promise<Response> {
         return await actionTest(req, payload);
       case "run_due":
         return await actionRunDue(req);
+      case "export_protected_secrets":
+        return await actionExportProtected(req, payload);
+      case "import_protected_secrets":
+        return await actionImportProtected(req, payload);
       default:
         throw new HttpError(400, "Ação desconhecida.");
     }

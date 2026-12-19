@@ -135,6 +135,17 @@ html[data-theme="dark"] .reading-meta.warn{color:#fbbf24}
 .drag-hint-auto{font-size:13px;text-align:center;color:var(--muted);margin:8px 0 0}
 .step-row .ico svg{width:20px;height:20px}
 .day-grid label:has(input:checked){border-color:#4f46e5;background:var(--brand-soft);color:var(--brand)}
+.zero-check-row{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:1rem;padding:12px 14px;margin:8px 0;background:var(--card);cursor:pointer;min-height:56px}
+.zero-check-row input{width:24px;height:24px;min-height:auto;margin:0;accent-color:#b91c1c;flex:none}
+.zero-check-row.is-checked{border-color:#b91c1c;background:var(--brand-soft)}
+.zero-check-row.is-disabled{opacity:.55;cursor:default}
+.zero-check-label{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.zero-check-hint{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-top:2px}
+.zero-check-count{font-weight:900;font-size:17px;flex:none}
+.zero-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.hist-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.data-actions{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.data-actions .btn{min-height:48px}
 html{color-scheme:light}
 html[data-theme="dark"]{color-scheme:dark}
 </style>
@@ -168,13 +179,32 @@ html[data-theme="dark"]{color-scheme:dark}
   <section id="panel" aria-live="polite"></section>
 
   <details class="minimal" id="dataBox">
-    <summary>Exportar e importar</summary>
-    <p class="hint">O arquivo exportado leva cômodos, dispositivos, comandos, cenas e rotinas <b>sem nenhum webhook nem corpo de requisição</b> — segredo nunca sai do cofre. Ao importar, entram cópias e os comandos ficam “sem webhook — configure”.</p>
-    <p><button class="btn ghost" type="button" id="exportBtn">Exportar JSON (sem segredos)</button></p>
+    <summary>Backup, importar e zerar dados</summary>
+    <h3>Exportar backup completo</h3>
+    <p class="hint">O backup comum leva cômodos, dispositivos (papel e leituras), comandos, cenas, rotinas, históricos e configurações <b>sem nenhum webhook nem corpo de requisição</b> — segredo nunca sai do cofre em texto. Ao importar o comum, os comandos ficam “sem webhook — configure”.</p>
+    <div class="data-actions">
+      <button class="btn ghost" type="button" id="exportBtn">Exportar JSON (sem segredos)</button>
+    </div>
+    <h3>Exportar protegido por senha (com webhooks criptografados)</h3>
+    <p class="hint">Para controle total: o servidor cifra os webhooks do cofre com a senha que você digitar agora (AES-GCM + PBKDF2) e devolve só o bloco cifrado — o endereço nunca aparece nesta tela, nem em texto no arquivo. A senha não fica guardada em lugar nenhum: <b>se esquecer, o bloco protegido não abre</b>. Guarde o arquivo como guarda uma senha.</p>
+    <label for="exportPassword">Senha do backup protegido</label>
+    <input type="password" id="exportPassword" autocomplete="new-password" placeholder="Pelo menos 8 caracteres">
+    <label for="exportPassword2">Repita a senha</label>
+    <input type="password" id="exportPassword2" autocomplete="new-password" placeholder="A mesma senha de novo">
+    <div class="data-actions">
+      <button class="btn" type="button" id="exportProtectedBtn">Exportar protegido por senha</button>
+    </div>
+    <h3>Importar backup</h3>
+    <p class="hint">Você vê a prévia e escolhe <b>juntar</b> (cópias, rotinas desativadas) ou <b>substituir tudo</b>. Arquivo protegido pede a senha só na importação, e os webhooks vão direto ao cofre pelo servidor, sem aparecer na tela.</p>
     <div class="file-field">
       <label class="file-btn" for="importFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg> Importar JSON</label>
       <input type="file" id="importFile" accept=".json,application/json">
       <span class="file-name" id="importName">Nenhum arquivo escolhido</span>
+    </div>
+    <h3>Zerar dados</h3>
+    <p class="hint">Mesmo padrão das Finanças e do Estoque: categorias desmarcadas, período opcional em dd/mm/aaaa, digitar ZERAR e confirmação final. Faça um backup antes — depois de zerar, não há desfazer.</p>
+    <div class="data-actions">
+      <button class="btn danger" type="button" id="zeroBtn">Zerar dados das Automações…</button>
     </div>
   </details>
 
@@ -264,8 +294,9 @@ function autoUid() {
   });
 }
 function autoEmptyState() {
-  return { version: 2, rooms: [], devices: [], deviceRooms: [], commands: [],
-    scenes: [], sceneSteps: [], routines: [], history: [] };
+  return { version: 3, rooms: [], devices: [], deviceRooms: [], commands: [],
+    scenes: [], sceneSteps: [], routines: [], history: [], changeHistory: [],
+    settings: { theme: null, view: null } };
 }
 function autoIcon(v, fallback) {
   return Object.prototype.hasOwnProperty.call(AUTO_ICONS, v) ? v : (fallback || 'cpu');
@@ -282,7 +313,8 @@ function autoSanitizeCommand(c, i) {
     icon: autoIcon(c.icon, 'power'),
     method: c.method === 'POST' ? 'POST' : 'GET',
     favorite: !!c.favorite, sort: autoSortNum(c.sort, i),
-    has_secret: !!c.has_secret
+    has_secret: !!c.has_secret,
+    created_at: c.created_at ? String(c.created_at) : null
   };
 }
 function autoSanitizeSchedule(sch) {
@@ -302,13 +334,44 @@ function autoSanitizeSchedule(sch) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(sch.to || '')) out.to = sch.to;
   return out;
 }
+// Histórico de alterações de cadastro (fase 3): quem criou/editou/apagou/
+// duplicou/importou/zerou o quê, com data/hora. Segredo NUNCA entra aqui:
+// detalhe com endereço é cortado na saneamento, sobra só "endereço
+// atualizado/removido" escrito por quem registra.
+const AUTO_CHANGE_ACTIONS = ['criou', 'editou', 'apagou', 'duplicou',
+  'importou', 'zerou', 'exportou'];
+const AUTO_CHANGE_KINDS = ['rooms', 'devices', 'commands', 'scenes',
+  'routines', 'backup', 'dados'];
+function autoSanitizeChange(h) {
+  if (!h || typeof h !== 'object') return null;
+  const detail = autoStr(h.detail, 300)
+    .replace(/https?:\/\/\S+/gi, '[endereço omitido]');
+  return {
+    id: h.id == null ? autoUid() : String(h.id),
+    entity_kind: AUTO_CHANGE_KINDS.includes(h.entity_kind) ? h.entity_kind : 'dados',
+    entity_id: h.entity_id == null ? null : String(h.entity_id),
+    entity_name: autoStr(h.entity_name, 160),
+    action: AUTO_CHANGE_ACTIONS.includes(h.action) ? h.action : 'editou',
+    actor_name: autoStr(h.actor_name, 120),
+    detail,
+    created_at: h.created_at ? String(h.created_at) : null
+  };
+}
+function autoChangeEntry(kind, action, name, actor, detail, nowIso, id) {
+  return autoSanitizeChange({
+    id: id || autoUid(), entity_kind: kind, entity_name: name || '',
+    action, actor_name: actor || '', detail: detail || '',
+    created_at: nowIso || new Date().toISOString()
+  });
+}
 function autoSanitizeState(raw) {
   const out = autoEmptyState();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   const list = k => Array.isArray(raw[k]) ? raw[k] : [];
   out.rooms = list('rooms').filter(r => r && r.id != null && autoStr(r.name).trim())
     .map((r, i) => ({ id: String(r.id), name: autoStr(r.name, 120),
-      icon: autoIcon(r.icon, 'casa'), sort: autoSortNum(r.sort, i) }));
+      icon: autoIcon(r.icon, 'casa'), sort: autoSortNum(r.sort, i),
+      created_at: r.created_at ? String(r.created_at) : null }));
   out.devices = list('devices').filter(d => d && d.id != null && autoStr(d.name).trim())
     .map((d, i) => ({ id: String(d.id), name: autoStr(d.name, 120),
       icon: autoIcon(d.icon, 'cpu'),
@@ -317,7 +380,8 @@ function autoSanitizeState(raw) {
       role: autoDeviceRole(d.role), readings: autoSanitizeReadings(d.readings),
       last_command_name: autoStr(d.last_command_name, 120) || null,
       last_status: autoStr(d.last_status, 300) || null,
-      last_at: d.last_at || null, last_by: autoStr(d.last_by, 120) || null }));
+      last_at: d.last_at || null, last_by: autoStr(d.last_by, 120) || null,
+      created_at: d.created_at ? String(d.created_at) : null }));
   const roomIds = new Set(out.rooms.map(r => r.id));
   const devIds = new Set(out.devices.map(d => d.id));
   out.deviceRooms = list('deviceRooms')
@@ -329,7 +393,8 @@ function autoSanitizeState(raw) {
     .map((s, i) => ({ id: String(s.id), name: autoStr(s.name, 120),
       icon: autoIcon(s.icon, 'play'), favorite: !!s.favorite,
       sort: autoSortNum(s.sort, i),
-      interval_seconds: Math.max(0, Math.min(600, parseInt(s.interval_seconds, 10) || 0)) }));
+      interval_seconds: Math.max(0, Math.min(600, parseInt(s.interval_seconds, 10) || 0)),
+      created_at: s.created_at ? String(s.created_at) : null }));
   const sceneIds = new Set(out.scenes.map(s => s.id));
   const cmdIds = new Set(out.commands.map(c => c.id));
   out.sceneSteps = list('sceneSteps')
@@ -345,7 +410,8 @@ function autoSanitizeState(raw) {
       next_run_at: r.next_run_at || null, last_run_at: r.last_run_at || null,
       runs_done: Math.max(0, parseInt(r.runs_done, 10) || 0),
       max_runs: (r.max_runs == null || r.max_runs === '') ? null : Math.max(1, parseInt(r.max_runs, 10) || 1),
-      sort: autoSortNum(r.sort, i) }));
+      sort: autoSortNum(r.sort, i),
+      created_at: r.created_at ? String(r.created_at) : null }));
   out.history = list('history').filter(h => h && typeof h === 'object')
     .map(h => ({ id: h.id == null ? autoUid() : String(h.id),
       command_id: h.command_id == null ? null : String(h.command_id),
@@ -354,11 +420,22 @@ function autoSanitizeState(raw) {
       origin: ['manual', 'cena', 'rotina', 'teste', 'voz'].includes(h.origin) ? h.origin : 'manual',
       success: !!h.success, message: autoStr(h.message, 500),
       created_at: h.created_at || null }));
+  out.changeHistory = list('changeHistory')
+    .map(autoSanitizeChange).filter(Boolean);
+  const rawSettings = (raw.settings && typeof raw.settings === 'object' &&
+    !Array.isArray(raw.settings)) ? raw.settings : {};
+  out.settings = {
+    theme: ['light', 'dark'].includes(rawSettings.theme) ? rawSettings.theme : null,
+    view: ['dispositivos', 'comodos', 'comandos', 'cenas', 'rotinas', 'historico']
+      .includes(rawSettings.view) ? rawSettings.view : null
+  };
   const bySort = (a, b) => (a.sort - b.sort) || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
   out.rooms.sort(bySort); out.devices.sort(bySort); out.commands.sort(bySort);
   out.scenes.sort(bySort); out.routines.sort(bySort);
   out.sceneSteps.sort((a, b) => a.sort - b.sort);
   out.history.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  out.changeHistory.sort((a, b) =>
+    String(b.created_at || '').localeCompare(String(a.created_at || '')));
   return out;
 }
 // Migração do cadastro antigo {rooms:[nomes], devices:[{id,name,room,
@@ -398,38 +475,88 @@ function autoStateHasContent(st) {
   return !!(s.rooms.length || s.devices.length || s.commands.length ||
     s.scenes.length || s.routines.length);
 }
-// Exportação SEM segredos: comandos vão sem webhook/corpo e com
-// has_secret desligado; rotinas exportam desativadas e sem contagem.
-function autoExportData(state, nowIso) {
+// Exportação comum SEM segredos (backup completo, fase 3): cômodos,
+// dispositivos (papel, leituras e último estado), comandos sem
+// webhook/corpo e com has_secret desligado, cenas, rotinas (com o
+// liga/desliga e contagem guardados), histórico de acionamentos,
+// histórico de alterações e configurações da tela. A exportação
+// protegida por senha é este mesmo arquivo + o bloco
+// protected_secrets criptografado NO SERVIDOR (a função do cofre
+// cifra com a senha da requisição; o navegador nunca vê o endereço).
+function autoExportData(state, nowIso, settings) {
   const s = autoSanitizeState(state);
+  const cfg = autoSanitizeState({ settings: settings || s.settings }).settings;
   return {
-    format: 'emohouse-automacoes', version: 2,
+    format: 'emohouse-automacoes', version: 3,
     exported_at: nowIso || new Date().toISOString(),
+    settings: cfg,
     rooms: s.rooms, deviceRooms: s.deviceRooms,
-    devices: s.devices.map(d => ({ id: d.id, name: d.name, icon: d.icon,
-      category: d.category, favorite: d.favorite, sort: d.sort,
-      role: d.role, readings: d.readings })),
+    devices: s.devices,
     commands: s.commands.map(c => ({ id: c.id, device_id: c.device_id,
       name: c.name, description: c.description, icon: c.icon, method: c.method,
-      favorite: c.favorite, sort: c.sort, has_secret: false })),
+      favorite: c.favorite, sort: c.sort, has_secret: false,
+      created_at: c.created_at })),
     scenes: s.scenes, sceneSteps: s.sceneSteps,
-    routines: s.routines.map(r => ({ id: r.id, name: r.name, icon: r.icon,
-      enabled: false, target_type: r.target_type, target_id: r.target_id,
-      schedule: r.schedule, next_run_at: null, last_run_at: null,
-      runs_done: 0, max_runs: r.max_runs, sort: r.sort }))
+    routines: s.routines,
+    history: s.history,
+    changeHistory: s.changeHistory
   };
 }
-// Importação: devolve cópias com ids novos para acrescentar ao estado
-// atual. Segredo que venha no arquivo é ignorado (comando nasce sem
-// webhook). Nome repetido ganha sufixo para não confundir.
-function autoImportData(current, data, idGen) {
+// Prévia da importação: contagens do arquivo + duplicados (nome igual
+// ao que já existe) para a pessoa decidir juntar ou substituir.
+function autoImportPreview(current, data) {
   if (!data || typeof data !== 'object' || Array.isArray(data))
     return { error: 'Arquivo inválido: não é um JSON de Automações.' };
   const known = data.format === 'emohouse-automacoes' || data.rooms || data.devices ||
     data.commands || data.scenes || data.routines;
   if (!known) return { error: 'Arquivo inválido: não reconheci cômodos, dispositivos nem comandos.' };
-  const gen = idGen || autoUid;
   const cur = autoSanitizeState(current);
+  const inc = autoSanitizeState(data);
+  const names = list => new Set(list.map(x => x.name.toLowerCase()));
+  const dup = [];
+  const check = (kind, label, incList, curList) => {
+    const taken = names(curList);
+    incList.forEach(x => { if (taken.has(x.name.toLowerCase())) dup.push(label + ': ' + x.name); });
+  };
+  check('rooms', 'Cômodo', inc.rooms, cur.rooms);
+  check('devices', 'Dispositivo', inc.devices, cur.devices);
+  check('scenes', 'Cena', inc.scenes, cur.scenes);
+  check('routines', 'Rotina', inc.routines, cur.routines);
+  const curCmdKeys = new Set(cur.commands.map(c => {
+    const d = cur.devices.find(x => x.id === c.device_id);
+    return ((d ? d.name : '') + '|' + c.name).toLowerCase();
+  }));
+  inc.commands.forEach(c => {
+    const d = inc.devices.find(x => x.id === c.device_id);
+    const key = ((d ? d.name : '') + '|' + c.name).toLowerCase();
+    if (curCmdKeys.has(key)) dup.push('Comando: ' + (d ? d.name + ' — ' : '') + c.name);
+  });
+  const protectedCount = data.protected_secrets &&
+    Number.isFinite(Number(data.protected_secrets.count))
+    ? Number(data.protected_secrets.count) : 0;
+  return {
+    counts: { rooms: inc.rooms.length, devices: inc.devices.length,
+      commands: inc.commands.length, scenes: inc.scenes.length,
+      routines: inc.routines.length, history: inc.history.length,
+      changeHistory: inc.changeHistory.length },
+    duplicates: dup,
+    protectedSecrets: protectedCount,
+    hasSettings: !!(inc.settings.theme || inc.settings.view)
+  };
+}
+// Importação: mode 'merge' (juntar: cópias com ids novos, nome repetido
+// ganha sufixo, comandos sem webhook, rotinas desativadas, leituras sem
+// valor) ou 'replace' (substituir tudo pelo arquivo: ids e valores como
+// exportados, rotinas com o liga/desliga do arquivo — a próxima
+// execução é recalculada por quem grava). Segredo em texto no arquivo é
+// sempre ignorado; segredo protegido só entra pelo cofre (função),
+// usando o mapa oldId->newId devolvido aqui.
+function autoImportData(current, data, idGen, mode) {
+  const preview = autoImportPreview(current, data);
+  if (preview.error) return preview;
+  const replace = mode === 'replace';
+  const gen = idGen || autoUid;
+  const cur = replace ? autoEmptyState() : autoSanitizeState(current);
   const inc = autoSanitizeState(data);
   const taken = {
     rooms: new Set(cur.rooms.map(r => r.name.toLowerCase())),
@@ -438,6 +565,7 @@ function autoImportData(current, data, idGen) {
     routines: new Set(cur.routines.map(r => r.name.toLowerCase()))
   };
   const uniqName = (kind, name) => {
+    if (replace) return name;
     let n = name, i = 2;
     while (taken[kind].has(n.toLowerCase())) n = name + ' (cópia' + (i > 2 ? ' ' + i : '') + ')', i++;
     taken[kind].add(n.toLowerCase());
@@ -446,14 +574,21 @@ function autoImportData(current, data, idGen) {
   const roomMap = new Map(), devMap = new Map(), cmdMap = new Map(), sceneMap = new Map();
   const add = autoEmptyState();
   inc.rooms.forEach(r => {
-    const copy = { ...r, id: gen(), name: uniqName('rooms', r.name), sort: (cur.rooms.length + add.rooms.length) * 10 };
+    const copy = { ...r, id: replace ? r.id : gen(),
+      name: uniqName('rooms', r.name),
+      sort: replace ? r.sort : (cur.rooms.length + add.rooms.length) * 10 };
     roomMap.set(r.id, copy.id); add.rooms.push(copy);
   });
   inc.devices.forEach(d => {
-    const copy = { ...d, id: gen(), name: uniqName('devices', d.name),
-      sort: (cur.devices.length + add.devices.length) * 10,
-      readings: (d.readings || []).map(r => ({ ...r, value: null, updated_at: null })),
-      last_command_name: null, last_status: null, last_at: null, last_by: null };
+    const copy = { ...d, id: replace ? d.id : gen(),
+      name: uniqName('devices', d.name),
+      sort: replace ? d.sort : (cur.devices.length + add.devices.length) * 10,
+      readings: replace ? d.readings
+        : (d.readings || []).map(r => ({ ...r, value: null, updated_at: null })),
+      last_command_name: replace ? d.last_command_name : null,
+      last_status: replace ? d.last_status : null,
+      last_at: replace ? d.last_at : null,
+      last_by: replace ? d.last_by : null };
     devMap.set(d.id, copy.id); add.devices.push(copy);
   });
   inc.deviceRooms.forEach(l => {
@@ -462,27 +597,48 @@ function autoImportData(current, data, idGen) {
   });
   inc.commands.forEach(c => {
     if (!devMap.has(c.device_id)) return;
-    const copy = { ...c, id: gen(), device_id: devMap.get(c.device_id), has_secret: false };
+    const copy = { ...c, id: replace ? c.id : gen(),
+      device_id: devMap.get(c.device_id), has_secret: false };
     cmdMap.set(c.id, copy.id); add.commands.push(copy);
   });
   inc.scenes.forEach(s => {
-    const copy = { ...s, id: gen(), name: uniqName('scenes', s.name),
-      sort: (cur.scenes.length + add.scenes.length) * 10 };
+    const copy = { ...s, id: replace ? s.id : gen(),
+      name: uniqName('scenes', s.name),
+      sort: replace ? s.sort : (cur.scenes.length + add.scenes.length) * 10 };
     sceneMap.set(s.id, copy.id); add.scenes.push(copy);
   });
   inc.sceneSteps.forEach(s => {
     if (sceneMap.has(s.scene_id) && cmdMap.has(s.command_id))
-      add.sceneSteps.push({ id: gen(), scene_id: sceneMap.get(s.scene_id),
+      add.sceneSteps.push({ id: replace ? s.id : gen(),
+        scene_id: sceneMap.get(s.scene_id),
         command_id: cmdMap.get(s.command_id), sort: s.sort });
   });
   inc.routines.forEach(r => {
     const target = r.target_type === 'scene' ? sceneMap.get(r.target_id) : cmdMap.get(r.target_id);
     if (!target) return;
-    add.routines.push({ ...r, id: gen(), name: uniqName('routines', r.name),
-      enabled: false, target_id: target, next_run_at: null, last_run_at: null,
-      runs_done: 0, sort: (cur.routines.length + add.routines.length) * 10 });
+    add.routines.push({ ...r, id: replace ? r.id : gen(),
+      name: uniqName('routines', r.name),
+      enabled: replace ? r.enabled : false, target_id: target,
+      next_run_at: null,
+      last_run_at: replace ? r.last_run_at : null,
+      runs_done: replace ? r.runs_done : 0,
+      sort: replace ? r.sort : (cur.routines.length + add.routines.length) * 10 });
   });
-  return { additions: add };
+  // Históricos: juntar sem duplicar o que já está aqui (mesmo id);
+  // substituir troca pelos do arquivo.
+  const curHistIds = new Set(cur.history.map(h => h.id));
+  add.history = inc.history.filter(h => replace || !curHistIds.has(h.id))
+    .map(h => ({ ...h, command_id: h.command_id && cmdMap.has(h.command_id)
+      ? cmdMap.get(h.command_id) : (replace ? h.command_id : null) }));
+  const curChangeIds = new Set(cur.changeHistory.map(h => h.id));
+  add.changeHistory = inc.changeHistory
+    .filter(h => replace || !curChangeIds.has(h.id));
+  add.settings = replace ? inc.settings : cur.settings;
+  const commandIdMap = {};
+  cmdMap.forEach((v, k) => { commandIdMap[k] = v; });
+  return { additions: add, duplicates: preview.duplicates,
+    counts: preview.counts, protectedSecrets: preview.protectedSecrets,
+    commandIdMap, mode: replace ? 'replace' : 'merge' };
 }
 // --- Fuso America/Sao_Paulo sem biblioteca ---
 function autoSpParts(date) {
@@ -707,6 +863,162 @@ function autoMatchVoice(text, state) {
     return { status: 'ambiguous', heard: heardRaw, match: null, options };
   return { status: 'none', heard: heardRaw, match: null, options: [] };
 }
+
+// --- Zerar dados (fase 3, padrão Finanças/Estoque) ---
+// Categorias com checkbox desmarcado por padrão na tela. Sem período =
+// todo o tempo. Com período (dd/mm/aaaa), só sai o que tem data no
+// intervalo (criação do cadastro, data do histórico, última leitura);
+// cadastro antigo sem data de criação só sai sem período.
+// Dependências são levadas junto e mostradas na prévia: apagar
+// dispositivo leva comandos (e o segredo deles no cofre), passos de
+// cena e rotinas que dependem; apagar comando leva passos/rotinas;
+// apagar cena leva passos/rotinas; apagar cômodo só desfaz vínculos.
+const AUTO_ZERO_CATEGORIES = [
+  { key: 'rooms', label: 'Cômodos' },
+  { key: 'devices', label: 'Dispositivos' },
+  { key: 'commands', label: 'Comandos (com o webhook do cofre)' },
+  { key: 'scenes', label: 'Cenas' },
+  { key: 'routines', label: 'Rotinas' },
+  { key: 'history', label: 'Histórico de acionamentos' },
+  { key: 'changeHistory', label: 'Histórico de alterações' },
+  { key: 'readings', label: 'Valores das leituras (mantém tipo e nome)' }
+];
+function autoParseBRDate(text) {
+  const t = String(text == null ? '' : text).trim();
+  if (!t) return { iso: '', invalid: false, incomplete: false };
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t);
+  if (!m) return { iso: '', invalid: t.replace(/\D/g, '').length >= 8,
+    incomplete: t.replace(/\D/g, '').length < 8 };
+  const d = +m[1], mo = +m[2], y = +m[3];
+  const check = new Date(Date.UTC(y, mo - 1, d));
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 ||
+      check.getUTCDate() !== d)
+    return { iso: '', invalid: true, incomplete: false };
+  return { iso: y + '-' + m[2] + '-' + m[1], invalid: false, incomplete: false };
+}
+function autoBRDateText(iso) {
+  return iso ? iso.split('-').reverse().join('/') : '';
+}
+function autoZeroPeriodText(from, to) {
+  if (from && to) return 'de ' + autoBRDateText(from) + ' a ' + autoBRDateText(to);
+  if (from) return 'de ' + autoBRDateText(from) + ' em diante (sem data final)';
+  if (to) return 'até ' + autoBRDateText(to) + ' (sem data inicial)';
+  return 'data não preenchida: apagará de TODO o tempo';
+}
+function autoInZeroPeriod(iso, from, to) {
+  if (!from && !to) return true;
+  if (!iso) return false;
+  const dt = new Date(iso);
+  if (isNaN(dt.getTime())) return false;
+  const day = autoSpDateStr(dt);
+  return (!from || day >= from) && (!to || day <= to);
+}
+function autoZeroPlan(state, selected, from, to) {
+  const s = autoSanitizeState(state);
+  const wanted = new Set(Array.isArray(selected) ? selected : []);
+  const inP = iso => autoInZeroPeriod(iso, from || '', to || '');
+  const byCreated = list => list.filter(x => inP(x.created_at));
+  const readingHits = [];
+  s.devices.forEach(d => (d.readings || []).forEach(r => {
+    if (r.value != null && inP(r.updated_at))
+      readingHits.push({ device_id: d.id, type: r.type });
+  }));
+  const counts = {
+    rooms: byCreated(s.rooms).length,
+    devices: byCreated(s.devices).length,
+    commands: byCreated(s.commands).length,
+    scenes: byCreated(s.scenes).length,
+    routines: byCreated(s.routines).length,
+    history: s.history.filter(h => inP(h.created_at)).length,
+    changeHistory: s.changeHistory.filter(h => inP(h.created_at)).length,
+    readings: readingHits.length
+  };
+  const ids = { rooms: new Set(), devices: new Set(), commands: new Set(),
+    scenes: new Set(), routines: new Set(), history: new Set(),
+    changeHistory: new Set() };
+  if (wanted.has('rooms')) byCreated(s.rooms).forEach(x => ids.rooms.add(x.id));
+  if (wanted.has('devices')) byCreated(s.devices).forEach(x => ids.devices.add(x.id));
+  if (wanted.has('commands')) byCreated(s.commands).forEach(x => ids.commands.add(x.id));
+  if (wanted.has('scenes')) byCreated(s.scenes).forEach(x => ids.scenes.add(x.id));
+  if (wanted.has('routines')) byCreated(s.routines).forEach(x => ids.routines.add(x.id));
+  if (wanted.has('history'))
+    s.history.filter(h => inP(h.created_at)).forEach(x => ids.history.add(x.id));
+  if (wanted.has('changeHistory'))
+    s.changeHistory.filter(h => inP(h.created_at)).forEach(x => ids.changeHistory.add(x.id));
+  const readings = wanted.has('readings') ? readingHits : [];
+  // Dependências (fora da seleção/período, mas precisam sair junto).
+  const dep = { commands: 0, sceneSteps: 0, routines: 0, deviceRooms: 0 };
+  s.commands.forEach(c => {
+    if (ids.devices.has(c.device_id) && !ids.commands.has(c.id)) {
+      ids.commands.add(c.id); dep.commands++;
+    }
+  });
+  const stepIds = new Set();
+  s.sceneSteps.forEach(st => {
+    if (ids.scenes.has(st.scene_id) || ids.commands.has(st.command_id))
+      stepIds.add(st.id);
+  });
+  dep.sceneSteps = stepIds.size;
+  s.routines.forEach(r => {
+    const hit = (r.target_type === 'scene' && ids.scenes.has(r.target_id)) ||
+      (r.target_type === 'command' && ids.commands.has(r.target_id));
+    if (hit && !ids.routines.has(r.id)) { ids.routines.add(r.id); dep.routines++; }
+  });
+  const linkKeys = new Set();
+  s.deviceRooms.forEach(l => {
+    if (ids.rooms.has(l.room_id) || ids.devices.has(l.device_id))
+      linkKeys.add(l.device_id + '|' + l.room_id);
+  });
+  dep.deviceRooms = linkKeys.size;
+  const selectedList = AUTO_ZERO_CATEGORIES
+    .filter(c => wanted.has(c.key))
+    .map(c => ({ key: c.key, label: c.label, count: counts[c.key] }));
+  const dependencies = [];
+  if (dep.commands) dependencies.push({ label: 'Comandos dos dispositivos apagados (com webhook do cofre)', count: dep.commands });
+  if (dep.sceneSteps) dependencies.push({ label: 'Passos de cena que usam o que sai', count: dep.sceneSteps });
+  if (dep.routines) dependencies.push({ label: 'Rotinas que dependem do que sai', count: dep.routines });
+  if (dep.deviceRooms) dependencies.push({ label: 'Vínculos dispositivo↔cômodo', count: dep.deviceRooms });
+  const total = selectedList.reduce((t, x) => t + x.count, 0) +
+    dependencies.reduce((t, x) => t + x.count, 0);
+  const plainIds = {};
+  Object.keys(ids).forEach(k => { plainIds[k] = [...ids[k]]; });
+  return { counts, selected: selectedList, dependencies, total,
+    ids: plainIds, stepIds: [...stepIds], linkKeys: [...linkKeys],
+    readings, from: from || '', to: to || '',
+    periodText: autoZeroPeriodText(from || '', to || ''),
+    nothingSelected: wanted.size === 0 };
+}
+function autoApplyZero(state, plan) {
+  const s = autoSanitizeState(state);
+  const drop = (list, idList) => {
+    const set = new Set(idList || []);
+    return list.filter(x => !set.has(x.id));
+  };
+  s.rooms = drop(s.rooms, plan.ids.rooms);
+  s.devices = drop(s.devices, plan.ids.devices);
+  s.commands = drop(s.commands, plan.ids.commands);
+  s.scenes = drop(s.scenes, plan.ids.scenes);
+  s.routines = drop(s.routines, plan.ids.routines);
+  s.history = drop(s.history, plan.ids.history);
+  s.changeHistory = drop(s.changeHistory, plan.ids.changeHistory);
+  const stepSet = new Set(plan.stepIds || []);
+  s.sceneSteps = s.sceneSteps.filter(x => !stepSet.has(x.id) &&
+    s.scenes.some(sc => sc.id === x.scene_id) &&
+    s.commands.some(c => c.id === x.command_id));
+  const linkSet = new Set(plan.linkKeys || []);
+  s.deviceRooms = s.deviceRooms.filter(l =>
+    !linkSet.has(l.device_id + '|' + l.room_id) &&
+    s.devices.some(d => d.id === l.device_id) &&
+    s.rooms.some(r => r.id === l.room_id));
+  const clearSet = new Set((plan.readings || []).map(r => r.device_id + '|' + r.type));
+  s.devices.forEach(d => {
+    d.readings = (d.readings || []).map(r =>
+      clearSet.has(d.id + '|' + r.type)
+        ? { ...r, value: null, updated_at: null } : r);
+  });
+  return autoSanitizeState(s);
+}
+
 // === AUTOMACOES PURE END ===
 
 // ---------- Ícones SVG inline (chave guardada, nunca emoji) ----------
@@ -767,6 +1079,9 @@ let serverReady = false;            // servidor respondeu (tabelas existem)
 let serverEmpty = false;            // servidor respondeu vazio
 let localReason = 'carregando';
 let phase2Columns = null;
+let phase3Table = null; // null=desconhecido, true=SQL fase 3 rodado, false=falta
+let actorName = '';     // quem está usando (para o histórico de alterações)
+let histView = 'acionamentos'; // 'acionamentos' | 'alteracoes'
 let phase2UploadIds = []; // papel/leituras locais esperando as colunas // null=desconhecido, true=SQL fase 2 rodado, false=falta rodar
 let localError = '';
 let activeTab = 'dispositivos';
@@ -841,6 +1156,43 @@ function afterChange() {
   savePhase2Overlay();
   renderAll();
 }
+// Histórico de alterações (fase 3). Antes do SQL da fase 3, as
+// alterações ficam neste aparelho (pendentes) e sobem sozinhas depois;
+// registrar nunca trava o cadastro que a pessoa acabou de salvar.
+const PHASE3_KEY = 'emohouse_automacoes_fase3_pendentes';
+function loadPendingChanges() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PHASE3_KEY) || '[]');
+    return (Array.isArray(raw) ? raw : []).map(autoSanitizeChange).filter(Boolean);
+  } catch (e) { return []; }
+}
+function savePendingChanges(list) {
+  try {
+    if (list && list.length) localStorage.setItem(PHASE3_KEY, JSON.stringify(list));
+    else localStorage.removeItem(PHASE3_KEY);
+  } catch (e) {}
+}
+async function recordChange(kind, action, name, detail, entityId) {
+  const entry = autoChangeEntry(kind, action, name,
+    actorName || (mode === 'server' ? 'Membro da casa' : 'Neste aparelho'),
+    detail || '');
+  if (entityId) entry.entity_id = String(entityId);
+  state.changeHistory = [entry].concat(state.changeHistory || []);
+  if (mode === 'server') {
+    if (phase3Table === false) {
+      savePendingChanges([entry].concat(loadPendingChanges()));
+      return entry;
+    }
+    try {
+      await persistRow('changeHistory', entry, true);
+      phase3Table = true;
+    } catch (e) {
+      if (tableMissing(e)) phase3Table = false;
+      savePendingChanges([entry].concat(loadPendingChanges()));
+    }
+  }
+  return entry;
+}
 const byId = (list, id) => list.find(x => String(x.id) === String(id));
 const deviceRoomsOf = devId => state.deviceRooms
   .filter(l => l.device_id === devId)
@@ -859,7 +1211,8 @@ const TABLES = {
   rooms: 'automation_rooms', devices: 'automation_devices',
   deviceRooms: 'automation_device_rooms', commands: 'automation_commands',
   scenes: 'automation_scenes', sceneSteps: 'automation_scene_steps',
-  routines: 'automation_routines', history: 'automation_history'
+  routines: 'automation_routines', history: 'automation_history',
+  changeHistory: 'automation_change_history'
 };
 function authHeaders(extra) {
   const h = { apikey: AUTO_CFG.publishableKey, 'Content-Type': 'application/json' };
@@ -906,9 +1259,14 @@ async function loadHouse() {
   if (houseId) return houseId;
   const uid = session && session.user && session.user.id;
   if (!uid) return null;
-  const mine = await rest('/rest/v1/house_members?select=house_id&user_id=eq.' +
+  const mine = await rest('/rest/v1/house_members?select=house_id,display_name&user_id=eq.' +
     encodeURIComponent(uid));
   houseId = mine && mine[0] ? mine[0].house_id : null;
+  const meta = (session.user && session.user.user_metadata) || {};
+  actorName = (mine && mine[0] && mine[0].display_name) ||
+    meta.display_name || meta.name ||
+    String((session.user && session.user.email) || '').split('@')[0] ||
+    'Membro da casa';
   return houseId;
 }
 function tableMissing(err) {
@@ -928,8 +1286,54 @@ async function fetchServerState() {
       rest(q(TABLES.routines) + '&order=created_at.asc'),
       rest(q(TABLES.history) + '&order=created_at.desc&limit=100')
     ]);
+  let changeHistory = [];
+  try {
+    changeHistory = await rest(q(TABLES.changeHistory) +
+      '&order=created_at.desc&limit=200');
+    phase3Table = true;
+  } catch (e) {
+    // SQL da fase 3 ainda não rodado: app segue, alterações ficam
+    // neste aparelho e sobem depois (aviso no banner).
+    if (tableMissing(e)) phase3Table = false;
+    changeHistory = [];
+  }
+  const pending = loadPendingChanges();
+  if (pending.length) {
+    const known = new Set((changeHistory || []).map(h => String(h.id)));
+    changeHistory = pending.filter(h => !known.has(h.id)).concat(changeHistory || []);
+  }
   return autoSanitizeState({ rooms, devices: mergePhase2Overlay(devices),
-    deviceRooms, commands, scenes, sceneSteps, routines, history });
+    deviceRooms, commands, scenes, sceneSteps, routines, history,
+    changeHistory });
+}
+// Históricos completos (para backup/zerar sem teto de tela): pagina o
+// servidor de 1000 em 1000. No modo local devolve o que já está aqui.
+async function fetchAllHistories() {
+  if (mode !== 'server') return;
+  const page = async kind => {
+    const out = [];
+    for (let offset = 0; ; offset += 1000) {
+      const rows = await rest('/rest/v1/' + TABLES[kind] +
+        '?select=*&house_id=eq.' + encodeURIComponent(houseId) +
+        '&order=created_at.desc&limit=1000&offset=' + offset);
+      if (!Array.isArray(rows) || !rows.length) break;
+      out.push(...rows);
+      if (rows.length < 1000) break;
+    }
+    return out;
+  };
+  const history = await page('history');
+  let changeHistory = state.changeHistory;
+  if (phase3Table !== false) {
+    try { changeHistory = await page('changeHistory'); phase3Table = true; }
+    catch (e) { if (tableMissing(e)) phase3Table = false; }
+  }
+  const clean = autoSanitizeState({ history, changeHistory });
+  state.history = clean.history;
+  const pending = loadPendingChanges();
+  const known = new Set(clean.changeHistory.map(h => h.id));
+  state.changeHistory = pending.filter(h => !known.has(h.id))
+    .concat(clean.changeHistory);
 }
 async function refreshHistoryAndDevices() {
   if (mode !== 'server') return;
@@ -942,6 +1346,17 @@ async function refreshHistoryAndDevices() {
     const clean = autoSanitizeState({ devices: mergePhase2Overlay(devices), history });
     state.devices = clean.devices;
     state.history = clean.history;
+    if (phase3Table !== false) {
+      try {
+        const changes = await rest(q(TABLES.changeHistory) +
+          '&order=created_at.desc&limit=200');
+        phase3Table = true;
+        const pending = loadPendingChanges();
+        const known = new Set((changes || []).map(h => String(h.id)));
+        state.changeHistory = autoSanitizeState({ changeHistory:
+          pending.filter(h => !known.has(h.id)).concat(changes || []) }).changeHistory;
+      } catch (e) { if (tableMissing(e)) phase3Table = false; }
+    }
   } catch (e) { /* mantém o que está na tela */ }
 }
 // Persistência genérica: no servidor grava via PostgREST (com house_id);
@@ -951,19 +1366,22 @@ async function refreshHistoryAndDevices() {
 // locais (ex.: sort de cena/rotina para ordenar na grade); eles nunca
 // vão para o servidor, senão o PostgREST recusa a linha inteira.
 const SERVER_COLUMNS = {
-  rooms: ['id', 'house_id', 'name', 'icon', 'sort'],
+  rooms: ['id', 'house_id', 'name', 'icon', 'sort', 'created_at'],
   devices: ['id', 'house_id', 'name', 'icon', 'category', 'favorite', 'sort',
     'role', 'readings',
-    'last_command_name', 'last_status', 'last_at', 'last_by'],
+    'last_command_name', 'last_status', 'last_at', 'last_by', 'created_at'],
   deviceRooms: ['device_id', 'room_id', 'house_id'],
   commands: ['id', 'house_id', 'device_id', 'name', 'description', 'icon',
-    'method', 'favorite', 'sort', 'has_secret'],
-  scenes: ['id', 'house_id', 'name', 'icon', 'favorite', 'interval_seconds'],
+    'method', 'favorite', 'sort', 'has_secret', 'created_at'],
+  scenes: ['id', 'house_id', 'name', 'icon', 'favorite', 'interval_seconds', 'created_at'],
   sceneSteps: ['id', 'house_id', 'scene_id', 'command_id', 'sort'],
   routines: ['id', 'house_id', 'name', 'icon', 'enabled', 'target_type',
-    'target_id', 'schedule', 'next_run_at', 'last_run_at', 'runs_done', 'max_runs'],
+    'target_id', 'schedule', 'next_run_at', 'last_run_at', 'runs_done', 'max_runs',
+    'created_at'],
   history: ['id', 'house_id', 'command_id', 'device_name', 'command_name',
-    'actor_name', 'origin', 'success', 'message']
+    'actor_name', 'origin', 'success', 'message', 'created_at'],
+  changeHistory: ['id', 'house_id', 'entity_kind', 'entity_id', 'entity_name',
+    'action', 'actor_name', 'detail', 'created_at']
 };
 function serverPayload(kind, row) {
   const cols = SERVER_COLUMNS[kind] || Object.keys(row);
@@ -1091,13 +1509,21 @@ function renderBanner() {
   const box = $('banner');
   const status = $('syncStatus');
   if (mode === 'server') {
-    box.innerHTML = phase2Columns === false
-      ? '<div class="auto-banner"><b>Falta um SQL curtinho da fase 2.</b>' +
+    let banners = '';
+    if (phase2Columns === false)
+      banners += '<div class="auto-banner"><b>Falta um SQL curtinho da fase 2.</b>' +
         'Papel e leituras dos dispositivos estão guardados neste aparelho. ' +
         'Para sincronizar entre aparelhos, rode no SQL Editor do Supabase o arquivo ' +
         '<b>schema-supabase-automacoes-fase2.sql</b> do repositório EMOHOUSE e toque em verificar de novo.' +
-        '<br><button class="btn" type="button" data-act="retry-server">Verificar de novo</button></div>'
-      : '';
+        '<br><button class="btn" type="button" data-act="retry-server">Verificar de novo</button></div>';
+    if (phase3Table === false)
+      banners += '<div class="auto-banner"><b>Falta um SQL curtinho da fase 3.</b>' +
+        'O histórico de alterações está guardado neste aparelho. ' +
+        'Para sincronizar entre aparelhos, rode no SQL Editor do Supabase o arquivo ' +
+        '<b>schema-supabase-automacoes-fase3.sql</b> do repositório EMOHOUSE e toque em verificar de novo. ' +
+        'Nada trava enquanto isso.' +
+        '<br><button class="btn" type="button" data-act="retry-server">Verificar de novo</button></div>';
+    box.innerHTML = banners;
     status.textContent = 'Sincronizado — comandos acionam pelo cofre no servidor, sem o endereço sair de lá.';
     return;
   }
@@ -1376,6 +1802,30 @@ function renderRoutines() {
 }
 function renderHistory() {
   let h = sectionHead('Histórico', mode === 'server' ? 'refresh-history' : '', 'Atualizar');
+  h += '<div class="hist-subtabs" role="tablist" aria-label="Tipo de histórico">' +
+    '<button type="button" class="filter-chip' + (histView === 'acionamentos' ? ' is-on' : '') +
+    '" data-act="hist-view" data-id="acionamentos" aria-pressed="' + (histView === 'acionamentos') + '">Acionamentos</button>' +
+    '<button type="button" class="filter-chip' + (histView === 'alteracoes' ? ' is-on' : '') +
+    '" data-act="hist-view" data-id="alteracoes" aria-pressed="' + (histView === 'alteracoes') + '">Alterações de cadastro</button></div>';
+  if (histView === 'alteracoes') {
+    const changes = state.changeHistory || [];
+    if (!changes.length)
+      return h + emptyBox('Nenhuma alteração registrada ainda. Criar, editar, apagar, duplicar, importar e zerar cômodos, dispositivos, comandos, cenas e rotinas fica registrado aqui, com quem fez e a data/hora com segundos. O endereço do webhook nunca aparece — no máximo “endereço atualizado”.');
+    const kindLabel = { rooms: 'Cômodo', devices: 'Dispositivo', commands: 'Comando',
+      scenes: 'Cena', routines: 'Rotina', backup: 'Backup', dados: 'Dados' };
+    h += changes.slice(0, 200).map(item => {
+      let r = '<div class="list-row"><div class="row-body">';
+      r += '<b class="title">' + esc(item.actor_name || 'Alguém') + ' ' +
+        esc(item.action) + ' ' + esc((kindLabel[item.entity_kind] || 'item').toLowerCase()) +
+        (item.entity_name ? ' “' + esc(item.entity_name) + '”' : '') + '</b>';
+      r += '<span class="muted">' + esc(autoFmtBR(item.created_at)) + '</span>';
+      if (item.detail) r += '<br><span class="muted">' + esc(item.detail) + '</span>';
+      return r + '</div></div>';
+    }).join('');
+    if (phase3Table === false && mode === 'server')
+      h += '<p class="hint">Estas alterações estão neste aparelho até o SQL da fase 3 ser rodado; depois sobem sozinhas.</p>';
+    return h;
+  }
   if (!state.history.length)
     return h + emptyBox('Nada acionado ainda por aqui. Quando um comando, cena ou rotina rodar, fica registrado quem acionou, o quê e se deu certo.');
   const origens = { manual: 'manual', cena: 'cena', rotina: 'rotina', teste: 'teste', voz: 'voz' };
@@ -1437,7 +1887,7 @@ function closeModal(silent) {
 }
 function confirmModal(title, text, confirmLabel) {
   return new Promise(resolve => {
-    const card = openModal(title, '<p>' + esc(text) + '</p>',
+    const card = openModal(title, '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>',
       '<button type="button" class="btn ghost" data-confirm="0">Cancelar</button>' +
       '<button type="button" class="btn danger" data-confirm="1">' + esc(confirmLabel || 'Excluir') + '</button>',
       true);
@@ -1475,10 +1925,12 @@ function saveFoot(label) {
 async function withBusy(card, fn) {
   const btn = card.querySelector('[data-save]');
   if (btn) { btn.disabled = true; btn.textContent = 'Salvando…'; }
+  const label = btn ? btn.textContent : '';
   try { await fn(); }
   catch (e) {
     toast('Não consegui salvar: ' + (e.message || 'erro inesperado'));
-    if (btn) { btn.disabled = false; btn.textContent = 'Salvar'; }
+  } finally {
+    if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = label; }
   }
 }
 
@@ -1495,9 +1947,11 @@ function openRoomForm(room) {
     if (!name) { toast('Informe o nome do cômodo.'); return; }
     const row = { id: room ? room.id : autoUid(), name,
       icon: fieldVal(card, 'icon') || 'casa',
-      sort: room ? room.sort : state.rooms.length * 10 };
+      sort: room ? room.sort : state.rooms.length * 10,
+      created_at: room ? room.created_at : new Date().toISOString() };
     await persistRow('rooms', row, isNew);
     autoUpsert(state.rooms, row);
+    await recordChange('rooms', isNew ? 'criou' : 'editou', name, '', row.id);
     closeModal(true); afterChange();
     toast(isNew ? 'Cômodo adicionado.' : 'Cômodo atualizado.');
   }));
@@ -1559,9 +2013,11 @@ function collectCommandForm(el) {
 // função do cofre e é apagado do campo em seguida; nunca entra no estado.
 async function saveCommandData(deviceId, data, sort) {
   const isNew = !data.id;
+  const prev = data.id ? byId(state.commands, data.id) : null;
   const row = { id: data.id || autoUid(), device_id: deviceId, name: data.name,
     description: data.description, icon: data.icon, method: data.method,
-    favorite: data.favorite, sort, has_secret: data.has_secret };
+    favorite: data.favorite, sort, has_secret: data.has_secret,
+    created_at: prev ? prev.created_at : new Date().toISOString() };
   await persistRow('commands', row, isNew);
   if (mode === 'server' && data.url) {
     await callFunction({ action: 'set_secret', command_id: row.id, url: data.url,
@@ -1574,6 +2030,17 @@ async function saveCommandData(deviceId, data, sort) {
     await persistRow('commands', row, false);
   }
   autoUpsert(state.commands, autoSanitizeCommand(row));
+  const changed = isNew || !prev || prev.name !== row.name ||
+    prev.description !== row.description || prev.icon !== row.icon ||
+    prev.method !== row.method || prev.favorite !== row.favorite ||
+    prev.device_id !== row.device_id || !!data.url || !!data.removeSecret;
+  if (changed) {
+    const dev = byId(state.devices, deviceId);
+    await recordChange('commands', isNew ? 'criou' : 'editou',
+      (dev ? dev.name + ' — ' : '') + row.name,
+      data.url ? 'endereço atualizado'
+        : (data.removeSecret ? 'endereço removido do cofre' : ''), row.id);
+  }
   return row;
 }
 async function deleteCommandEverywhere(cmd) {
@@ -1735,7 +2202,8 @@ function openDeviceForm(dev, focusNewCommand) {
       sort: dev ? dev.sort : state.devices.length * 10,
       last_command_name: dev ? dev.last_command_name : null,
       last_status: dev ? dev.last_status : null,
-      last_at: dev ? dev.last_at : null, last_by: dev ? dev.last_by : null };
+      last_at: dev ? dev.last_at : null, last_by: dev ? dev.last_by : null,
+      created_at: dev ? dev.created_at : new Date().toISOString() };
     const roomIds = Array.from(card.querySelectorAll('[data-room-check]:checked'))
       .map(el => el.value);
     await persistRow('devices', row, isNew);
@@ -1743,10 +2211,16 @@ function openDeviceForm(dev, focusNewCommand) {
     await replaceDeviceRooms(row.id, roomIds);
     for (const id of removedIds) {
       const cmd = byId(state.commands, id);
-      if (cmd) await deleteCommandEverywhere(cmd);
+      if (cmd) {
+        await deleteCommandEverywhere(cmd);
+        await recordChange('commands', 'apagou', name + ' — ' + cmd.name,
+          'webhook removido do cofre junto', cmd.id);
+      }
     }
     for (let i = 0; i < cmdForms.length; i++)
       await saveCommandData(row.id, cmdForms[i], i * 10);
+    await recordChange('devices', isNew ? 'criou' : 'editou', name,
+      role !== 'acionador' ? 'papel: ' + AUTO_DEVICE_ROLES[role] : '', row.id);
     closeModal(true); afterChange();
     toast(isNew ? 'Dispositivo adicionado.' : 'Dispositivo atualizado.');
   }));
@@ -1832,10 +2306,13 @@ function openSceneForm(scene) {
       icon: fieldVal(card, 'icon') || 'play',
       favorite: fieldChecked(card, 'favorite'),
       sort: scene ? scene.sort : state.scenes.length * 10,
-      interval_seconds: Math.max(0, Math.min(600, parseInt(fieldVal(card, 'interval'), 10) || 0)) };
+      interval_seconds: Math.max(0, Math.min(600, parseInt(fieldVal(card, 'interval'), 10) || 0)),
+      created_at: scene ? scene.created_at : new Date().toISOString() };
     await persistRow('scenes', row, isNew);
     autoUpsert(state.scenes, row);
     await replaceSceneSteps(row.id, commandIds);
+    await recordChange('scenes', isNew ? 'criou' : 'editou', name,
+      commandIds.length + (commandIds.length === 1 ? ' passo' : ' passos'), row.id);
     closeModal(true); afterChange();
     toast(isNew ? 'Cena adicionada.' : 'Cena atualizada.');
   }));
@@ -1984,10 +2461,13 @@ function openRoutineForm(routine) {
       max_runs: maxRunsRaw === '' ? null : Math.max(1, parseInt(maxRunsRaw, 10) || 1),
       last_run_at: routine ? routine.last_run_at : null,
       sort: routine ? routine.sort : state.routines.length * 10,
+      created_at: routine ? routine.created_at : new Date().toISOString(),
       next_run_at: null };
     row.next_run_at = autoComputeNextRun(row);
     await persistRow('routines', row, isNew);
     autoUpsert(state.routines, row);
+    await recordChange('routines', isNew ? 'criou' : 'editou', name,
+      row.enabled ? 'ativada' : 'desativada', row.id);
     closeModal(true); afterChange();
     toast(isNew ? 'Rotina adicionada.' : 'Rotina atualizada.');
   }));
@@ -2234,12 +2714,17 @@ async function reorderKind(kind, subsetIdsInOrder) {
   if (mode === 'server') {
     for (const item of changed) await persistRow(kind, item, false);
   }
+  if (changed.length)
+    await recordChange(kind, 'editou', KIND_LABEL[kind] + 's', 'ordem alterada');
   afterChange();
 }
 async function toggleFavorite(kind, item) {
   item.favorite = !item.favorite;
-  try { await persistRow(kind, item, false); }
-  catch (e) { item.favorite = !item.favorite; toast('Não consegui salvar: ' + e.message); }
+  try {
+    await persistRow(kind, item, false);
+    await recordChange(kind, 'editou', item.name,
+      item.favorite ? 'marcado como favorito' : 'desmarcado como favorito', item.id);
+  } catch (e) { item.favorite = !item.favorite; toast('Não consegui salvar: ' + e.message); }
   afterChange();
 }
 async function deleteEntity(kind, item) {
@@ -2276,6 +2761,9 @@ async function deleteEntity(kind, item) {
       await deleteRow('routines', item.id);
       autoRemoveById(state.routines, item.id);
     }
+    await recordChange(kind, 'apagou', item.name,
+      kind === 'devices' || kind === 'commands'
+        ? 'webhook removido do cofre junto' : '', item.id);
     afterChange();
     toast('Excluído: ' + item.name);
   } catch (e) {
@@ -2289,33 +2777,38 @@ async function duplicateEntity(kind, item) {
       const copy = { ...item, id: autoUid(), name: item.name + ' (cópia)',
         readings: (item.readings || []).map(r => ({ ...r, value: null, updated_at: null })),
         sort: state.devices.length * 10, last_command_name: null,
-        last_status: null, last_at: null, last_by: null };
+        last_status: null, last_at: null, last_by: null,
+        created_at: new Date().toISOString() };
       await persistRow('devices', copy, true);
       autoUpsert(state.devices, copy);
       await replaceDeviceRooms(copy.id, deviceRoomsOf(item.id).map(r => r.id));
       const cmds = commandsOf(item.id);
       for (let i = 0; i < cmds.length; i++) {
         const c = { ...cmds[i], id: autoUid(), device_id: copy.id,
-          has_secret: false, sort: i * 10 };
+          has_secret: false, sort: i * 10, created_at: new Date().toISOString() };
         await persistRow('commands', c, true);
         autoUpsert(state.commands, autoSanitizeCommand(c));
       }
+      await recordChange('devices', 'duplicou', item.name,
+        'cópia sem webhooks — configurar cada comando', copy.id);
       afterChange();
       toast('Dispositivo duplicado. Os comandos da cópia ficam sem webhook — configure cada um.');
     } else if (kind === 'scenes') {
       const copy = { ...item, id: autoUid(), name: item.name + ' (cópia)',
-        sort: state.scenes.length * 10 };
+        sort: state.scenes.length * 10, created_at: new Date().toISOString() };
       await persistRow('scenes', copy, true);
       autoUpsert(state.scenes, copy);
       await replaceSceneSteps(copy.id, stepsOf(item.id).map(s => s.command_id));
+      await recordChange('scenes', 'duplicou', item.name, '', copy.id);
       afterChange();
       toast('Cena duplicada.');
     } else if (kind === 'routines') {
       const copy = { ...item, id: autoUid(), name: item.name + ' (cópia)',
         enabled: false, runs_done: 0, last_run_at: null, next_run_at: null,
-        sort: state.routines.length * 10 };
+        sort: state.routines.length * 10, created_at: new Date().toISOString() };
       await persistRow('routines', copy, true);
       autoUpsert(state.routines, copy);
+      await recordChange('routines', 'duplicou', item.name, 'cópia desativada', copy.id);
       afterChange();
       toast('Rotina duplicada (desativada, para você revisar antes).');
     }
@@ -2332,7 +2825,9 @@ function openEditor(kind, item) {
   else if (kind === 'routines') openRoutineForm(item);
 }
 
-// ---------- Exportar / importar / migração local -> servidor ----------
+// ---------- Exportar / importar / zerar / migração ----------
+// insertRows em lotes; histórico de alterações tolera a tabela da
+// fase 3 ainda não existir (fica pendente neste aparelho).
 async function insertRows(kind, rows) {
   if (!rows.length) return;
   const post = payloadRows => rest('/rest/v1/' + TABLES[kind], { method: 'POST',
@@ -2342,12 +2837,19 @@ async function insertRows(kind, rows) {
   if (kind === 'devices' && phase2Columns === false)
     payloadRows = payloadRows.map(r => { const c = { ...r };
       delete c.role; delete c.readings; return c; });
-  try { await post(payloadRows); }
-  catch (e) {
+  try {
+    for (let i = 0; i < payloadRows.length; i += 200)
+      await post(payloadRows.slice(i, i + 200));
+  } catch (e) {
     if (kind === 'devices' && phase2ColumnError(e)) {
       phase2Columns = false;
-      await post(payloadRows.map(r => { const c = { ...r };
-        delete c.role; delete c.readings; return c; }));
+      const stripped = payloadRows.map(r => { const c = { ...r };
+        delete c.role; delete c.readings; return c; });
+      for (let i = 0; i < stripped.length; i += 200)
+        await post(stripped.slice(i, i + 200));
+    } else if (kind === 'changeHistory' && tableMissing(e)) {
+      phase3Table = false;
+      savePendingChanges(rows.concat(loadPendingChanges()));
     } else throw e;
   }
 }
@@ -2364,49 +2866,222 @@ async function uploadEntities(add) {
     row.next_run_at = autoComputeNextRun(row);
     return row;
   }));
+  if (add.history && add.history.length) await insertRows('history', add.history);
+  if (add.changeHistory && add.changeHistory.length)
+    await insertRows('changeHistory', add.changeHistory);
 }
 function appendAdditions(add) {
-  ['rooms', 'devices', 'deviceRooms', 'commands', 'scenes', 'sceneSteps', 'routines']
-    .forEach(k => { state[k] = state[k].concat(add[k]); });
+  ['rooms', 'devices', 'deviceRooms', 'commands', 'scenes', 'sceneSteps',
+   'routines', 'history', 'changeHistory']
+    .forEach(k => { state[k] = (state[k] || []).concat(add[k] || []); });
   state = autoSanitizeState(state);
 }
-function exportJson() {
-  const data = autoExportData(state);
+function currentSettings() {
+  let theme = null;
+  try { theme = window.EMOHOUSE_THEME ? EMOHOUSE_THEME.current() : null; }
+  catch (e) {}
+  return { theme, view: activeTab };
+}
+function downloadJson(data, filename) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'emohouse-automacoes.json';
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast('Exportado sem nenhum webhook.');
+}
+function backupFilename(protectedBackup) {
+  const day = autoSpDateStr(new Date());
+  return 'emohouse-automacoes-' + day +
+    (protectedBackup ? '-protegido' : '') + '.json';
+}
+async function exportJson() {
+  try {
+    await fetchAllHistories();
+    downloadJson(autoExportData(state, null, currentSettings()), backupFilename(false));
+    toast('Backup completo exportado, sem nenhum webhook.');
+  } catch (e) {
+    toast('Não consegui exportar: ' + (e.message || 'erro inesperado'));
+  }
+}
+// Exportação protegida: a senha vai só nesta requisição autenticada ao
+// cofre, que cifra os webhooks no servidor (AES-GCM + PBKDF2) e devolve
+// só o bloco cifrado. O navegador nunca recebe o endereço em texto, a
+// senha não é guardada nem registrada.
+async function exportProtectedJson() {
+  const pwEl = $('exportPassword'), pw2El = $('exportPassword2');
+  const password = pwEl.value, password2 = pw2El.value;
+  if (mode !== 'server') {
+    toast('Exportação protegida precisa do cofre ativo (é lá que os webhooks moram).');
+    return;
+  }
+  if (password.length < 8) { toast('Use uma senha de pelo menos 8 caracteres.'); return; }
+  if (password !== password2) { toast('As senhas não conferem. Confira e tente de novo.'); return; }
+  const btn = $('exportProtectedBtn');
+  btn.disabled = true; btn.textContent = 'Cifrando no cofre…';
+  try {
+    await fetchAllHistories();
+    const res = await callFunction({ action: 'export_protected_secrets',
+      house_id: houseId, password });
+    const data = autoExportData(state, null, currentSettings());
+    data.protected_secrets = res.protected_secrets;
+    downloadJson(data, backupFilename(true));
+    await recordChange('backup', 'exportou', 'backup protegido',
+      (res.protected_secrets.count || 0) + ' webhook(s) cifrados com senha');
+    afterChange();
+    toast('Backup protegido exportado com ' +
+      (res.protected_secrets.count || 0) +
+      ' webhook(s) cifrados. Guarde a senha: sem ela o bloco não abre.');
+  } catch (e) {
+    toast('Não consegui exportar protegido: ' + (e.message || 'erro inesperado'));
+  } finally {
+    pwEl.value = ''; pw2El.value = '';
+    btn.disabled = false; btn.textContent = 'Exportar protegido por senha';
+  }
+}
+// Apaga tudo do servidor (substituir na importação): segredos pelo
+// cofre primeiro, depois as linhas em ordem de dependência. Sem
+// ressurreição: apaga no servidor, não só na tela.
+async function deleteAllServerData() {
+  for (const cmd of state.commands.filter(c => c.has_secret)) {
+    try { await callFunction({ action: 'delete_secret', command_id: cmd.id }); }
+    catch (e) { /* a linha do comando apaga o segredo junto (cascade) */ }
+  }
+  const wipe = kind => deleteWhere(kind,
+    'house_id=eq.' + encodeURIComponent(houseId));
+  await wipe('routines');
+  await wipe('sceneSteps');
+  await wipe('scenes');
+  await wipe('commands');
+  await wipe('deviceRooms');
+  await wipe('devices');
+  await wipe('rooms');
+  await wipe('history');
+  if (phase3Table !== false) {
+    try { await wipe('changeHistory'); }
+    catch (e) { if (tableMissing(e)) phase3Table = false; else throw e; }
+  }
+  savePendingChanges([]);
 }
 async function importJsonFile(file) {
+  try { await fetchAllHistories(); } catch (e) { /* prévia com o que há */ }
   let data;
   try { data = JSON.parse(await file.text()); }
   catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
-  const result = autoImportData(state, data);
-  if (result.error) { toast(result.error); return; }
-  const add = result.additions;
-  const total = add.rooms.length + add.devices.length + add.commands.length +
-    add.scenes.length + add.routines.length;
-  if (!total) { toast('Nada para importar nesse arquivo.'); return; }
-  const ok = await confirmModal('Importar cópias?',
-    'Entram ' + add.rooms.length + ' cômodo(s), ' + add.devices.length +
-    ' dispositivo(s), ' + add.commands.length + ' comando(s), ' + add.scenes.length +
-    ' cena(s) e ' + add.routines.length + ' rotina(s), como cópias. ' +
-    'Comandos ficam sem webhook — configure cada um. Rotinas entram desativadas.',
-    'Importar');
-  if (!ok) return;
-  try {
-    if (mode === 'server') await uploadEntities(add);
-    appendAdditions(add);
-    afterChange();
-    toast('Importado. Configure os webhooks dos comandos novos.');
-  } catch (e) {
-    toast('Não consegui importar: ' + (e.message || 'erro inesperado'));
+  const preview = autoImportPreview(state, data);
+  if (preview.error) { toast(preview.error); return; }
+  const c = preview.counts;
+  const total = c.rooms + c.devices + c.commands + c.scenes + c.routines;
+  if (!total && !c.history && !c.changeHistory) {
+    toast('Nada para importar nesse arquivo.'); return;
   }
+  const isProtected = !!(data.protected_secrets &&
+    data.protected_secrets.ciphertext);
+  let body = '<p>No arquivo: ' + c.rooms + ' cômodo(s), ' + c.devices +
+    ' dispositivo(s), ' + c.commands + ' comando(s), ' + c.scenes +
+    ' cena(s), ' + c.routines + ' rotina(s), ' + c.history +
+    ' acionamento(s) e ' + c.changeHistory + ' alteração(ões) de histórico.</p>';
+  if (preview.duplicates.length)
+    body += '<p><b>Aviso de duplicados:</b> já existe com o mesmo nome: ' +
+      esc(preview.duplicates.slice(0, 12).join('; ')) +
+      (preview.duplicates.length > 12
+        ? ' e mais ' + (preview.duplicates.length - 12) : '') +
+      '. Juntando, as cópias ganham “(cópia)” no nome.</p>';
+  body += '<label>Como importar</label>' +
+    '<label class="checkline"><input type="radio" name="import-mode" value="merge" checked> ' +
+    'Juntar com o que já existe (cópias; comandos sem webhook; rotinas desativadas)</label>' +
+    '<label class="checkline"><input type="radio" name="import-mode" value="replace"> ' +
+    'Substituir tudo pelo arquivo (apaga o cadastro atual, inclusive webhooks do cofre)</label>';
+  if (isProtected) {
+    body += '<p class="hint">Arquivo protegido: ' + preview.protectedSecrets +
+      ' webhook(s) cifrados. A senha vai só ao cofre, que abre e guarda ' +
+      'direto lá — o endereço nunca aparece nesta tela.</p>' +
+      '<label>Senha do backup</label>' +
+      '<input type="password" data-field="import-password" autocomplete="off" ' +
+      'placeholder="Senha usada na exportação protegida">';
+    if (mode !== 'server')
+      body += '<p class="hint"><b>Cofre não ativo nesta tela:</b> dá para importar o cadastro, mas os webhooks cifrados só entram com o cofre ativo. Importe de novo depois, ou configure cada webhook.</p>';
+  } else {
+    body += '<p class="hint">Arquivo comum, sem webhooks: os comandos importados ficam “sem webhook — configure”.</p>';
+  }
+  const card = openModal('Importar backup — prévia', body,
+    '<button type="button" class="btn ghost" data-act="close-modal">Cancelar</button>' +
+    '<button type="button" class="btn" data-save>Importar</button>');
+  card.querySelector('[data-save]').addEventListener('click', () =>
+    withBusy(card, async () => {
+      const modeEl = card.querySelector('input[name="import-mode"]:checked');
+      const importMode = modeEl && modeEl.value === 'replace' ? 'replace' : 'merge';
+      const pwEl = card.querySelector('[data-field="import-password"]');
+      const password = pwEl ? pwEl.value : '';
+      if (isProtected && mode === 'server' && !password) {
+        toast('Digite a senha do backup protegido.'); return;
+      }
+      if (importMode === 'replace') {
+        const ok = await confirmModal('Substituir tudo?',
+          'O cadastro atual das Automações será apagado (cômodos, dispositivos, comandos com os webhooks do cofre, cenas, rotinas e históricos) e entra o do arquivo. Sem desfazer. Se ainda não fez, cancele e exporte um backup antes.',
+          'Substituir tudo');
+        if (!ok) return;
+      }
+      if (isProtected && mode === 'server') {
+        // Confere a senha no cofre ANTES de mexer no cadastro: mapa
+        // vazio abre o bloco sem gravar nada; senha errada para aqui.
+        await callFunction({ action: 'import_protected_secrets',
+          house_id: houseId, password,
+          protected_secrets: data.protected_secrets, command_id_map: {} });
+      }
+      const result = autoImportData(state, data, null, importMode);
+      if (result.error) { toast(result.error); return; }
+      const add = result.additions;
+      try {
+        if (importMode === 'replace') {
+          if (mode === 'server') {
+            await deleteAllServerData();
+            await uploadEntities(add);
+          }
+          state = autoSanitizeState(add);
+          if (add.settings && add.settings.theme && window.EMOHOUSE_THEME)
+            EMOHOUSE_THEME.apply(add.settings.theme);
+          if (add.settings && add.settings.view) activeTab = add.settings.view;
+        } else {
+          if (mode === 'server') await uploadEntities(add);
+          appendAdditions(add);
+        }
+        let secretNote = '';
+        if (isProtected && mode === 'server') {
+          const res = await callFunction({ action: 'import_protected_secrets',
+            house_id: houseId, password,
+            protected_secrets: data.protected_secrets,
+            command_id_map: result.commandIdMap });
+          (res.command_ids || []).forEach(id => {
+            const cmd = byId(state.commands, id);
+            if (cmd) cmd.has_secret = true;
+          });
+          secretNote = ' ' + (res.imported || 0) +
+            ' webhook(s) guardados direto no cofre.';
+          if (res.skipped)
+            secretNote += ' ' + res.skipped + ' sem comando correspondente ficaram de fora.';
+        } else if (isProtected) {
+          secretNote = ' Webhooks cifrados não entraram (cofre não ativo nesta tela).';
+        }
+        await recordChange('backup', 'importou',
+          importMode === 'replace' ? 'backup (substituindo tudo)' : 'backup (juntando)',
+          c.devices + ' dispositivo(s), ' + c.commands + ' comando(s)' +
+          (isProtected ? ', com webhooks protegidos' : ', sem webhooks'));
+        closeModal(true); afterChange();
+        toast('Importado.' + secretNote +
+          (isProtected && mode === 'server' ? '' : ' Configure os webhooks dos comandos novos.'));
+      } catch (e) {
+        toast('Não consegui importar: ' + (e.message || 'erro inesperado') +
+          (importMode === 'replace'
+            ? ' Confira a tela antes de tentar de novo: parte pode ter entrado.'
+            : ''));
+        renderAll();
+      } finally {
+        if (pwEl) pwEl.value = '';
+      }
+    }));
 }
 async function migrateLocalToServer() {
   try {
@@ -2415,12 +3090,221 @@ async function migrateLocalToServer() {
     state = await fetchServerState();
     mode = 'server';
     serverEmpty = false;
+    await recordChange('backup', 'importou', 'cadastro deste aparelho',
+      'enviado para o servidor');
     renderAll();
     toast('Cadastro sincronizado. Agora configure o webhook de cada comando.');
   } catch (e) {
     toast('Não consegui enviar: ' + (e.message || 'erro inesperado'));
     renderAll();
   }
+}
+
+// ---------- Zerar dados (padrão Finanças/Estoque) ----------
+let zeroSelected = new Set(); // começa vazio: nada marcado por padrão
+async function openZeroModal() {
+  zeroSelected = new Set();
+  try { await fetchAllHistories(); } catch (e) { /* prévia com o que há */ }
+  const body =
+    '<p class="hint">Marque <b>o que</b> quer zerar (começa tudo desmarcado). ' +
+    'Deixe as datas vazias para valer para <b>todo o tempo</b>; com período, ' +
+    'só sai o que tem data no intervalo (cadastro antigo sem data de criação ' +
+    'só sai sem período). Dependências saem junto e aparecem na prévia: ' +
+    'apagar dispositivo leva comandos e webhooks do cofre, passos e rotinas ' +
+    'que dependem. <b>Faça um backup antes</b> — depois de zerar, não há desfazer.</p>' +
+    '<div class="zero-actions">' +
+    '<button type="button" class="btn ghost" data-zero-export>Exportar backup antes de zerar</button></div>' +
+    '<div class="f-row"><div><label>Período: de (dd/mm/aaaa, opcional)</label>' +
+    '<input type="text" inputmode="numeric" data-field="zero-from" placeholder="dd/mm/aaaa" autocomplete="off"></div>' +
+    '<div><label>até (dd/mm/aaaa, opcional)</label>' +
+    '<input type="text" inputmode="numeric" data-field="zero-to" placeholder="dd/mm/aaaa" autocomplete="off"></div></div>' +
+    '<div class="zero-actions">' +
+    '<button type="button" class="tool-btn" data-zero-all="1">Selecionar tudo</button>' +
+    '<button type="button" class="tool-btn" data-zero-all="0">Desmarcar tudo</button></div>' +
+    '<div data-zero-preview></div>' +
+    '<label>Digite ZERAR para confirmar</label>' +
+    '<input type="text" data-field="zero-confirm" autocomplete="off" ' +
+    'autocapitalize="characters" placeholder="ZERAR">';
+  const card = openModal('Zerar dados das Automações', body,
+    '<button type="button" class="btn ghost" data-act="close-modal">Cancelar</button>' +
+    '<button type="button" class="btn danger" data-save disabled>Zerar</button>');
+  const renderPreview = () => {
+    const from = autoParseBRDate(fieldVal(card, 'zero-from'));
+    const to = autoParseBRDate(fieldVal(card, 'zero-to'));
+    const box = card.querySelector('[data-zero-preview]');
+    const btn = card.querySelector('[data-save]');
+    const confirmText = fieldVal(card, 'zero-confirm').trim().toUpperCase();
+    if (from.invalid || to.invalid || from.incomplete || to.incomplete ||
+        (from.iso && to.iso && from.iso > to.iso)) {
+      box.innerHTML = '<p class="hint"><b>Confira o período:</b> use dd/mm/aaaa, ' +
+        'com a data inicial antes da final — ou deixe vazio para todo o tempo.</p>';
+      btn.disabled = true;
+      return null;
+    }
+    const plan = autoZeroPlan(state, [...zeroSelected], from.iso, to.iso);
+    const rows = AUTO_ZERO_CATEGORIES.map(cat => {
+      const count = plan.counts[cat.key];
+      const checked = zeroSelected.has(cat.key);
+      const disabled = count === 0;
+      const hint = disabled
+        ? ((from.iso || to.iso) ? 'nada neste período' : 'nada aqui')
+        : (checked ? 'será apagado' : 'mantido');
+      return '<label class="zero-check-row' + (checked && !disabled ? ' is-checked' : '') +
+        (disabled ? ' is-disabled' : '') + '">' +
+        '<input type="checkbox" data-zero-cat="' + cat.key + '"' +
+        (checked ? ' checked' : '') + (disabled ? ' disabled' : '') +
+        ' aria-label="Zerar ' + esc(cat.label) + '">' +
+        '<span class="zero-check-label">' + esc(cat.label) +
+        '<span class="zero-check-hint">' + esc(hint) + '</span></span>' +
+        '<span class="zero-check-count">' + count + '</span></label>';
+    }).join('');
+    let html = '<p class="hint"><b>O que zerar — ' + esc(plan.periodText) + '</b></p>' + rows;
+    if (plan.dependencies.length)
+      html += '<p class="hint"><b>Sai junto por dependência:</b> ' +
+        plan.dependencies.map(d => esc(d.label) + ': ' + d.count).join('; ') + '.</p>';
+    html += '<p class="hint"><b>Selecionado para apagar: ' + plan.total +
+      ' registro(s).</b></p>';
+    if (plan.nothingSelected)
+      html += '<p class="hint"><b>Nenhuma categoria selecionada</b> — marque pelo ' +
+        'menos uma para poder zerar. Nada será apagado assim.</p>';
+    else if (plan.total === 0)
+      html += '<p class="hint">Nada para remover neste recorte.</p>';
+    if (zeroSelected.has('changeHistory'))
+      html += '<p class="hint">Do histórico de alterações fica só o registro deste zerar.</p>';
+    box.innerHTML = html;
+    btn.disabled = !(plan.total > 0 && confirmText === 'ZERAR');
+    return plan;
+  };
+  card.addEventListener('input', ev => {
+    if (ev.target && ev.target.type === 'checkbox') return;
+    renderPreview();
+  });
+  card.addEventListener('change', ev => {
+    const box = ev.target.closest ? ev.target.closest('[data-zero-cat]') : null;
+    if (box) {
+      if (box.checked) zeroSelected.add(box.getAttribute('data-zero-cat'));
+      else zeroSelected.delete(box.getAttribute('data-zero-cat'));
+    }
+    renderPreview();
+  });
+  card.addEventListener('click', ev => {
+    const all = ev.target.closest ? ev.target.closest('[data-zero-all]') : null;
+    if (all) {
+      if (all.getAttribute('data-zero-all') === '1') {
+        const from = autoParseBRDate(fieldVal(card, 'zero-from'));
+        const to = autoParseBRDate(fieldVal(card, 'zero-to'));
+        const plan = autoZeroPlan(state, [], from.iso, to.iso);
+        zeroSelected = new Set(AUTO_ZERO_CATEGORIES
+          .filter(cat => plan.counts[cat.key] > 0).map(cat => cat.key));
+      } else zeroSelected = new Set();
+      renderPreview();
+      return;
+    }
+    if (ev.target.closest && ev.target.closest('[data-zero-export]')) exportJson();
+  });
+  renderPreview();
+  card.querySelector('[data-save]').addEventListener('click', () =>
+    withBusy(card, async () => {
+      const confirmText = fieldVal(card, 'zero-confirm').trim().toUpperCase();
+      if (confirmText !== 'ZERAR') { toast('Digite ZERAR para confirmar.'); return; }
+      const from = autoParseBRDate(fieldVal(card, 'zero-from'));
+      const to = autoParseBRDate(fieldVal(card, 'zero-to'));
+      if (from.invalid || to.invalid || from.incomplete || to.incomplete ||
+          (from.iso && to.iso && from.iso > to.iso)) {
+        toast('Confira o período: use dd/mm/aaaa, ou deixe vazio para todo o tempo.');
+        return;
+      }
+      const plan = autoZeroPlan(state, [...zeroSelected], from.iso, to.iso);
+      if (plan.nothingSelected || plan.total === 0) {
+        toast('Nenhuma categoria selecionada — marque pelo menos uma. Nada foi zerado.');
+        renderPreview();
+        return;
+      }
+      const lines = plan.selected.filter(x => x.count > 0)
+        .map(x => '• ' + x.label + ': ' + x.count)
+        .concat(plan.dependencies.map(d => '• (dependência) ' + d.label + ': ' + d.count))
+        .join('\n');
+      const ok = await confirmModal('Zerar — confirmação final',
+        'Última confirmação — será apagado das Automações:\n\n' + lines +
+        '\n\nTotal: ' + plan.total + ' registro(s).' +
+        '\nPeríodo: ' + plan.periodText + '.' +
+        '\n\nO que não está marcado fica. Apagar comando apaga o webhook no cofre. Sem desfazer.',
+        'Apagar selecionados');
+      if (!ok) return; // voltou: nada apagado, seleção continua na tela
+      await applyZero(plan);
+      closeModal(true);
+      zeroSelected = new Set();
+      afterChange();
+      toast('Automações zeradas (' + plan.periodText + '): ' + plan.total +
+        ' registro(s) removido(s) nas categorias marcadas.');
+    }));
+}
+// Executa o zerar: servidor primeiro (sem ressurreição), segredos pelo
+// cofre, depois o estado da tela. O registro do zerar entra no
+// histórico de alterações mesmo se ele foi zerado.
+async function applyZero(plan) {
+  if (mode === 'server') {
+    const cmdsToWipe = state.commands.filter(c =>
+      plan.ids.commands.includes(c.id) && c.has_secret);
+    for (const cmd of cmdsToWipe) {
+      try { await callFunction({ action: 'delete_secret', command_id: cmd.id }); }
+      catch (e) { /* cascade da linha apaga o segredo junto */ }
+    }
+    const delIds = async (kind, idList) => {
+      for (let i = 0; i < idList.length; i += 100)
+        await deleteWhere(kind, 'id=in.(' +
+          idList.slice(i, i + 100).map(encodeURIComponent).join(',') + ')');
+    };
+    await delIds('routines', plan.ids.routines);
+    await delIds('sceneSteps', plan.stepIds);
+    await delIds('scenes', plan.ids.scenes);
+    await delIds('commands', plan.ids.commands);
+    for (const key of plan.linkKeys) {
+      const [deviceId, roomId] = key.split('|');
+      await deleteWhere('deviceRooms',
+        'device_id=eq.' + encodeURIComponent(deviceId) +
+        '&room_id=eq.' + encodeURIComponent(roomId));
+    }
+    await delIds('devices', plan.ids.devices);
+    await delIds('rooms', plan.ids.rooms);
+    const periodFilter = () => {
+      let f = 'house_id=eq.' + encodeURIComponent(houseId);
+      if (plan.from)
+        f += '&created_at=gte.' + encodeURIComponent(
+          autoSpToUtc(...plan.from.split('-').map(Number), 0, 0, 0).toISOString());
+      if (plan.to) {
+        const [y, mo, d] = plan.to.split('-').map(Number);
+        const next = new Date(Date.UTC(y, mo - 1, d + 1));
+        f += '&created_at=lt.' + encodeURIComponent(autoSpToUtc(
+          next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(),
+          0, 0, 0).toISOString());
+      }
+      return f;
+    };
+    if (plan.selected.some(x => x.key === 'history'))
+      await deleteWhere('history', periodFilter());
+    if (plan.selected.some(x => x.key === 'changeHistory')) {
+      if (phase3Table !== false) {
+        try { await deleteWhere('changeHistory', periodFilter()); }
+        catch (e) { if (tableMissing(e)) phase3Table = false; else throw e; }
+      }
+      // Pendentes deste aparelho no período também saem.
+      savePendingChanges(loadPendingChanges().filter(h =>
+        !autoInZeroPeriod(h.created_at, plan.from, plan.to)));
+    }
+  }
+  state = autoApplyZero(state, plan);
+  if (mode === 'server' && plan.readings.length) {
+    const devIds = [...new Set(plan.readings.map(r => r.device_id))];
+    for (const id of devIds) {
+      const dev = byId(state.devices, id);
+      if (dev) await persistRow('devices', dev, false);
+    }
+  }
+  const summary = plan.selected.filter(x => x.count > 0)
+    .map(x => x.label + ': ' + x.count).join('; ') +
+    ' (' + plan.periodText + ')';
+  await recordChange('dados', 'zerou', 'dados das Automações', summary);
 }
 
 // ---------- Arrastar para reordenar (segurar e arrastar) ----------
@@ -2532,6 +3416,7 @@ document.addEventListener('click', ev => {
   const id = btn.getAttribute('data-id');
   if (act === 'close-modal') { if (!btn.disabled) closeModal(); return; }
   if (act === 'tab') { activeTab = id; renderAll(); return; }
+  if (act === 'hist-view') { histView = id; renderAll(); return; }
   if (act === 'migrate-server') { migrateLocalToServer(); return; }
   if (act === 'retry-server') { localReason = 'carregando'; localError = ''; renderAll(); connectServer(); return; }
   if (act === 'add-room') { openRoomForm(null); return; }
@@ -2564,7 +3449,10 @@ document.addEventListener('click', ev => {
     r.enabled = !r.enabled;
     r.next_run_at = autoComputeNextRun(r);
     persistRow('routines', r, false)
-      .then(() => { afterChange(); toast(r.enabled
+      .then(async () => {
+        await recordChange('routines', 'editou', r.name,
+          r.enabled ? 'ativada' : 'desativada', r.id);
+        afterChange(); toast(r.enabled
         ? 'Rotina ativada. Próxima: ' + (r.next_run_at ? autoFmtBR(r.next_run_at) : 'sem próxima execução')
         : 'Rotina desativada.'); })
       .catch(e => { r.enabled = !r.enabled; r.next_run_at = autoComputeNextRun(r);
@@ -2596,6 +3484,8 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && $('modalRoot').firstChild) closeModal();
 });
 $('exportBtn').addEventListener('click', exportJson);
+$('exportProtectedBtn').addEventListener('click', exportProtectedJson);
+$('zeroBtn').addEventListener('click', openZeroModal);
 $('importFile').addEventListener('change', ev => {
   const file = ev.target.files && ev.target.files[0];
   $('importName').textContent = file ? file.name : 'Nenhum arquivo escolhido';
@@ -2635,6 +3525,15 @@ async function connectServer() {
       } else {
         mode = 'server';
         state = serverState;
+      }
+    }
+    if (mode === 'server' && phase3Table === true) {
+      const pending = loadPendingChanges();
+      if (pending.length) {
+        try {
+          await insertRows('changeHistory', pending);
+          savePendingChanges([]);
+        } catch (e) { /* continua pendente para a próxima */ }
       }
     }
     if (mode === 'server' && phase2UploadIds.length) {
