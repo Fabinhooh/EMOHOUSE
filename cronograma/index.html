@@ -283,7 +283,8 @@
     if (needsMigrationSave) saveTasksToStorage();
 
     const MARCO_ZERO = new Date(2026, 1, 13);
-    const HOJE = new Date(); HOJE.setHours(0,0,0,0);
+    let HOJE = new Date(); HOJE.setHours(0,0,0,0);
+    let anoSeguindoAtual = true; // sem escolha manual, o ano exibido acompanha o ano atual
     const AVAILABLE_ICONS = ['star', 'zap', 'home', 'tool', 'brush', 'trash', 'calendar', 'alert-circle', 'droplets', 'wind', 'sun', 'moon', 'leaf', 'car', 'scissors', 'bath', 'shirt', 'fan'];
 
     const CORES = {
@@ -460,7 +461,7 @@
     }
 
     let typingTimer;
-    function handleInputDebounce() { clearTimeout(typingTimer); typingTimer = setTimeout(triggerRenderWithLoading, 500); }
+    function handleInputDebounce() { anoSeguindoAtual = parseInt(document.getElementById('anoInput').value) === new Date().getFullYear(); clearTimeout(typingTimer); typingTimer = setTimeout(triggerRenderWithLoading, 500); }
     function triggerRenderWithLoading() {
         document.getElementById('calendarioContainer').innerHTML = `<div style="grid-column: 1 / -1;"><div class="loader-container"><i data-lucide="loader-2" class="lucide-spin" style="width: 40px; height: 40px;"></i><div style="font-weight: 600;">Calculando cronograma...</div></div></div>`;
         lucide.createIcons(); setTimeout(render, 300);
@@ -1360,6 +1361,7 @@
         ? 'Modo convidado neste aparelho — não está sincronizando'
         : 'Offline — vale neste aparelho e sincroniza quando a internet voltar'));
     document.getElementById('goCurrentBtn').addEventListener('click', () => {
+        anoSeguindoAtual = true;
         const now = new Date();
         document.getElementById('anoInput').value = now.getFullYear();
         render();
@@ -1369,6 +1371,18 @@
 
     function closeModal() { document.getElementById('modal').style.display = 'none'; }
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+    function atualizarHojeSeVirou() {
+        const agora = new Date(); agora.setHours(0,0,0,0);
+        if (agora.getTime() === HOJE.getTime()) return;
+        const anoAnterior = HOJE.getFullYear();
+        HOJE = agora;
+        const inputAno = document.getElementById('anoInput');
+        if (anoSeguindoAtual || parseInt(inputAno.value) === anoAnterior) inputAno.value = HOJE.getFullYear();
+        render();
+    }
+    setInterval(atualizarHojeSeVirou, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarHojeSeVirou(); });
+    window.addEventListener('focus', atualizarHojeSeVirou);
     window.onload = function() { render(); syncCronNow(); };
 </script>
 <div id="toast" class="toast hidden" role="status"></div>
