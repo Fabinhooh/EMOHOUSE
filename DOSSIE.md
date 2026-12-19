@@ -489,6 +489,17 @@ acréscimos a partir da reescrita.
 
 ### Entradas
 
+- **2026-12-19 · Hub 3.20 · X único no comprovante + editar/deletar no
+  Diário e Lembretes.** Finanças: removidos os X próprios duplicados de
+  mod-detail (comprovante), mod-fixed e mod-day-details — fica só o X
+  genérico padrão; injetor não injeta se já houver X próprio
+  (data-modal-x). Cronograma, modal Diário e Lembretes: Histórico de
+  Tarefas ganhou lápis (editar data/tarefa/status/texto inline, mover sem
+  duplicar, colisão bloqueia sem alterar) e lixeira (confirmação no padrão
+  do app, sem diálogo nativo, lápide na sincronização); Lembretes Avulsos
+  ganhou lápis para editar inline preservando id/data/ordem. `sw.js`
+  VERSION 3.20.
+
 - **2026-12-19 · Hub 3.19 · Rodada dos 9 prints novos.** Foto de perfil
   sempre visível quando existe e sempre por último no canto superior direito
   em todas as áreas (corrigida a corrida do avatar vazio: Estoque não

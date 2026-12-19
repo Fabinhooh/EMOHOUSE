@@ -182,6 +182,24 @@
         .btn-small { background: var(--card-solid); border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; cursor: pointer; color: var(--text-sub); transition: all 0.2s; }
         .btn-small:active { transform: scale(0.9); }
 
+        /* Lápis/lixeira dos cards do Diário (histórico e lembretes) */
+        .log-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+        .log-card-head .log-date { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-top: 4px; }
+        .log-actions { display: flex; gap: 6px; flex-shrink: 0; margin-left: auto; }
+        .log-action-btn { background: var(--card-solid); border: 1px solid var(--border-color); color: var(--text-sub); min-width: 40px; min-height: 40px; padding: 0 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; font-size: 0.8rem; font-weight: 700; transition: all 0.2s; }
+        .log-action-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+        .log-action-btn:active { transform: scale(0.92); }
+        .log-action-btn.danger { color: #ef4444; }
+        .log-action-btn.armed { color: #ef4444; border-color: #ef4444; font-weight: 800; }
+        .log-edit-form { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; cursor: default; }
+        .log-edit-form label { font-size: 0.8rem; font-weight: 700; color: var(--text-sub); display: flex; flex-direction: column; gap: 5px; }
+        .log-edit-form input, .log-edit-form select, .log-edit-form textarea { width: 100%; font-weight: 400; }
+        .log-edit-form textarea { min-height: 64px; resize: vertical; }
+        .log-edit-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .log-edit-row > label { flex: 1; min-width: 130px; }
+        .log-edit-actions { display: flex; gap: 8px; }
+        .log-edit-actions .btn-primary, .log-edit-actions .btn-secondary { flex: 1; width: auto; margin-top: 0; padding: 12px; font-size: 0.95rem; min-height: 44px; }
+
         /* Botões Form */
         .btn-primary { background: #4f46e5; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: 800; font-size: 1rem; cursor: pointer; width: 100%; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 15px; }
         .btn-primary:active { transform: scale(0.96); opacity: 0.9; }
@@ -881,6 +899,157 @@
         toast('Importação desfeita.');
     }
 
+    // DIÁRIO: editar/deletar registros do histórico e editar lembretes.
+    // Histórico = completedTasks[data ISO][tarefa] = { status, note };
+    // lembrete avulso = { id, text, date }. Salvar passa pelos mesmos
+    // save*ToStorage de sempre (localStorage + sincronização por usuário,
+    // que carimba alteração/exclusão registro a registro).
+    let editingHistoryKey = null; // 'data|tarefa' do card em edição
+    let editingReminderId = null; // id do lembrete em edição
+
+    function updateHistoryRecord(oldDateKey, oldTaskId, newDateKey, newTaskId, note, status) {
+        const entry = completedTasks[oldDateKey] && completedTasks[oldDateKey][oldTaskId];
+        if (!entry) return 'Registro não encontrado. Nada foi alterado.';
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(newDateKey || ''));
+        const dt = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+        if (!dt || dt.getFullYear() !== Number(m[1]) || dt.getMonth() !== Number(m[2]) - 1 || dt.getDate() !== Number(m[3]))
+            return 'Data inválida. Nada foi alterado.';
+        if (!String(newTaskId || '').trim()) return 'Escolha a tarefa. Nada foi alterado.';
+        if (!String(note || '').trim()) return 'O texto do registro não pode ficar vazio. Nada foi alterado.';
+        if (!['pending', 'partial', 'done'].includes(status)) status = entry.status || 'pending';
+        const sameRecord = newDateKey === oldDateKey && String(newTaskId) === String(oldTaskId);
+        if (!sameRecord && completedTasks[newDateKey] && completedTasks[newDateKey][newTaskId])
+            return 'Já existe um registro dessa tarefa nessa data. Nada foi alterado.';
+        const updated = Object.assign({}, entry, { status, note: String(note).slice(0, 2000) });
+        if (!sameRecord) {
+            delete completedTasks[oldDateKey][oldTaskId];
+            if (Object.keys(completedTasks[oldDateKey]).length === 0) delete completedTasks[oldDateKey];
+            if (!completedTasks[newDateKey]) completedTasks[newDateKey] = {};
+        }
+        completedTasks[newDateKey][newTaskId] = updated;
+        saveTasksToStorage();
+        return '';
+    }
+
+    function deleteHistoryRecord(dateKey, taskId) {
+        if (!completedTasks[dateKey] || !completedTasks[dateKey][taskId]) return false;
+        delete completedTasks[dateKey][taskId];
+        if (Object.keys(completedTasks[dateKey]).length === 0) delete completedTasks[dateKey];
+        saveTasksToStorage();
+        return true;
+    }
+
+    function updateGeneralReminder(id, text) {
+        const r = generalReminders.find(x => String(x.id) === String(id));
+        if (!r) return 'Lembrete não encontrado. Nada foi alterado.';
+        if (!String(text || '').trim()) return 'O texto do lembrete não pode ficar vazio. Nada foi alterado.';
+        r.text = String(text).trim().slice(0, 500); // id, data e ordem ficam como estavam
+        saveRemindersToStorage();
+        return '';
+    }
+
+    function historyTaskName(tId) {
+        if (!isNaN(tId)) {
+            const customT = customTasks.find(x => x.id === parseInt(tId));
+            return customT ? customT.name : 'Tarefa Excluída';
+        }
+        return tId;
+    }
+
+    function historyTaskOptionsHtml(currentTaskId) {
+        const opts = CORE_NAMES.map(n => ({ value: n, label: n }))
+            .concat(customTasks.map(t => ({ value: String(t.id), label: t.name })));
+        if (!opts.some(o => o.value === String(currentTaskId)))
+            opts.push({ value: String(currentTaskId), label: historyTaskName(currentTaskId) });
+        return opts.map(o => `<option value="${esc(o.value)}"${o.value === String(currentTaskId) ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+    }
+
+    function renderHistoryList() {
+        const content = document.getElementById('notebookContent');
+        if (!content) return;
+        let histHtml = '';
+        const sortedDates = Object.keys(completedTasks).sort((a, b) => new Date(b) - new Date(a));
+        let foundNotes = false;
+        sortedDates.forEach(dKey => {
+            const tasks = completedTasks[dKey];
+            for (let tId in tasks) {
+                if (!tasks[tId].note || tasks[tId].note.trim() === '') continue;
+                foundNotes = true;
+                const [y, m, d] = dKey.split('-');
+                const dataFmt = new Date(y, m - 1, d).toLocaleDateString('pt-br');
+                const isEditing = editingHistoryKey === dKey + '|' + tId;
+                const status = tasks[tId].status || 'pending';
+                histHtml += `
+                    <div class="log-card" ${isEditing ? '' : `onclick="openTaskModal(${Number(d)},${Number(m) - 1},${Number(y)})" style="cursor:pointer"`}>
+                        <div class="log-card-head">
+                            <span class="log-date">${dataFmt} - ${esc(historyTaskName(tId))}</span>
+                            ${isEditing ? '' : `<div class="log-actions">
+                                <button type="button" class="log-action-btn" data-hist-edit data-date="${esc(dKey)}" data-task="${esc(tId)}" title="Editar registro" aria-label="Editar registro de ${dataFmt}"><i data-lucide="pencil"></i></button>
+                                <button type="button" class="log-action-btn danger" data-hist-delete data-date="${esc(dKey)}" data-task="${esc(tId)}" title="Excluir registro" aria-label="Excluir registro de ${dataFmt}"><i data-lucide="trash-2"></i></button>
+                            </div>`}
+                        </div>
+                        ${isEditing ? `
+                        <div class="log-edit-form">
+                            <div class="log-edit-row">
+                                <label>Data<input type="date" class="hist-edit-date" value="${esc(dKey)}"></label>
+                                <label>Tarefa<select class="hist-edit-task">${historyTaskOptionsHtml(tId)}</select></label>
+                                <label>Status<select class="hist-edit-status">
+                                    <option value="pending"${status === 'pending' ? ' selected' : ''}>Pendente</option>
+                                    <option value="partial"${status === 'partial' ? ' selected' : ''}>Parcial</option>
+                                    <option value="done"${status === 'done' ? ' selected' : ''}>Concluído</option>
+                                </select></label>
+                            </div>
+                            <label>Texto<textarea class="hist-edit-text" maxlength="2000">${esc(tasks[tId].note)}</textarea></label>
+                            <div class="log-edit-actions">
+                                <button type="button" class="btn-secondary" data-hist-cancel>Cancelar</button>
+                                <button type="button" class="btn-primary" data-hist-save data-date="${esc(dKey)}" data-task="${esc(tId)}"><i data-lucide="save"></i> Salvar</button>
+                            </div>
+                        </div>` : `<div class="log-text">${esc(tasks[tId].note)}</div>`}
+                    </div>`;
+            }
+        });
+        content.innerHTML = foundNotes ? histHtml : `<div style="text-align:center; color:var(--text-sub); padding: 20px;">Nenhuma observação salva nas tarefas ainda.</div>`;
+        content.querySelectorAll('[data-hist-edit]').forEach(btn => btn.addEventListener('click', e => {
+            e.stopPropagation();
+            editingHistoryKey = btn.dataset.date + '|' + btn.dataset.task;
+            renderHistoryList();
+            const ta = content.querySelector('.hist-edit-text');
+            if (ta) ta.focus();
+        }));
+        content.querySelectorAll('[data-hist-delete]').forEach(btn => btn.addEventListener('click', e => {
+            e.stopPropagation();
+            // Confirmação no padrão do app: primeiro toque arma, segundo exclui.
+            if (btn.dataset.armed !== '1') {
+                btn.dataset.armed = '1'; btn.classList.add('armed'); btn.textContent = 'Excluir?';
+                setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.classList.remove('armed'); btn.innerHTML = '<i data-lucide="trash-2"></i>'; lucide.createIcons(); } }, 3000);
+                return;
+            }
+            if (deleteHistoryRecord(btn.dataset.date, btn.dataset.task)) {
+                toast('Registro excluído do histórico.');
+                renderHistoryList(); render();
+            }
+        }));
+        const cancelBtn = content.querySelector('[data-hist-cancel]');
+        if (cancelBtn) cancelBtn.addEventListener('click', e => { e.stopPropagation(); editingHistoryKey = null; renderHistoryList(); });
+        const saveBtn = content.querySelector('[data-hist-save]');
+        if (saveBtn) saveBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            const card = saveBtn.closest('.log-card');
+            const err = updateHistoryRecord(saveBtn.dataset.date, saveBtn.dataset.task,
+                card.querySelector('.hist-edit-date').value,
+                card.querySelector('.hist-edit-task').value,
+                card.querySelector('.hist-edit-text').value,
+                card.querySelector('.hist-edit-status').value);
+            if (err) { toast(err); return; }
+            editingHistoryKey = null;
+            toast('Registro atualizado.');
+            renderHistoryList(); render();
+        });
+        const form = content.querySelector('.log-edit-form');
+        if (form) form.addEventListener('click', e => e.stopPropagation());
+        lucide.createIcons();
+    }
+
     function openNotebookModal(tab = 'history') {
         let htmlBody = `
             <h3 style="margin:0 0 15px 0; font-size:1.3rem; font-weight: 800; display:flex; align-items:center; gap:8px;"><i data-lucide="book-text"></i> Diário e Lembretes</h3>
@@ -893,35 +1062,10 @@
         document.getElementById('modalBody').innerHTML = htmlBody; document.getElementById('modal').style.display = 'flex';
         const content = document.getElementById('notebookContent');
 
+        editingHistoryKey = null;
+        editingReminderId = null;
         if (tab === 'history') {
-            let histHtml = '';
-            const sortedDates = Object.keys(completedTasks).sort((a,b) => new Date(b) - new Date(a));
-            let foundNotes = false;
-            
-            sortedDates.forEach(dKey => {
-                const tasks = completedTasks[dKey];
-                for(let tId in tasks) {
-                    if (tasks[tId].note && tasks[tId].note.trim() !== '') {
-                        foundNotes = true;
-                        const [y, m, d] = dKey.split('-');
-                        const dataFmt = new Date(y, m-1, d).toLocaleDateString('pt-br');
-                        
-                        let tName = tId; 
-                        if(!isNaN(tId)) { 
-                            const customT = customTasks.find(x => x.id === parseInt(tId));
-                            if(customT) tName = customT.name;
-                            else tName = 'Tarefa Excluída';
-                        }
-                        
-                        histHtml += `
-                            <div class="log-card" onclick="openTaskModal(${d},${m-1},${y})" style="cursor:pointer">
-                                <span class="log-date">${dataFmt} - ${tName}</span>
-                                <div class="log-text">${esc(tasks[tId].note)}</div>
-                            </div>`;
-                    }
-                }
-            });
-            content.innerHTML = foundNotes ? histHtml : `<div style="text-align:center; color:var(--text-sub); padding: 20px;">Nenhuma observação salva nas tarefas ainda.</div>`;
+            renderHistoryList();
         } else {
             content.innerHTML = `
                 <div style="display:flex; gap:8px; margin-bottom: 15px;">
@@ -938,12 +1082,43 @@
         const list = document.getElementById('remindersList');
         if(!list) return;
         if (generalReminders.length === 0) { list.innerHTML = `<div style="text-align:center; color:var(--text-sub); padding: 20px;">Nenhum lembrete salvo.</div>`; return; }
-        list.innerHTML = generalReminders.map((r, idx) => `
+        list.innerHTML = generalReminders.map((r, idx) => {
+            const isEditing = editingReminderId !== null && String(r.id) === String(editingReminderId);
+            return `
             <div class="log-card">
-                <span class="log-date">${esc(r.date)}</span>
-                <div class="log-text">${esc(r.text)}</div>
-                <div class="reminder-actions"><button class="btn-small" onclick="deleteReminder(${idx}, this)"><i data-lucide="trash-2" style="width:14px;height:14px"></i> Excluir</button></div>
-            </div>`).join('');
+                <div class="log-card-head">
+                    <span class="log-date">${esc(r.date)}</span>
+                    ${isEditing ? '' : `<div class="log-actions">
+                        <button type="button" class="log-action-btn" data-rem-edit data-id="${esc(r.id)}" title="Editar lembrete" aria-label="Editar lembrete"><i data-lucide="pencil"></i></button>
+                        <button type="button" class="log-action-btn danger" onclick="deleteReminder(${idx}, this)" title="Excluir lembrete" aria-label="Excluir lembrete"><i data-lucide="trash-2"></i> Excluir</button>
+                    </div>`}
+                </div>
+                ${isEditing ? `
+                <div class="log-edit-form">
+                    <label>Texto do lembrete<textarea class="rem-edit-text" maxlength="500">${esc(r.text)}</textarea></label>
+                    <div class="log-edit-actions">
+                        <button type="button" class="btn-secondary" data-rem-cancel>Cancelar</button>
+                        <button type="button" class="btn-primary" data-rem-save data-id="${esc(r.id)}"><i data-lucide="save"></i> Salvar</button>
+                    </div>
+                </div>` : `<div class="log-text">${esc(r.text)}</div>`}
+            </div>`;
+        }).join('');
+        list.querySelectorAll('[data-rem-edit]').forEach(btn => btn.addEventListener('click', () => {
+            editingReminderId = btn.dataset.id;
+            renderGeneralReminders();
+            const ta = list.querySelector('.rem-edit-text');
+            if (ta) ta.focus();
+        }));
+        const cancelBtn = list.querySelector('[data-rem-cancel]');
+        if (cancelBtn) cancelBtn.addEventListener('click', () => { editingReminderId = null; renderGeneralReminders(); });
+        const saveBtn = list.querySelector('[data-rem-save]');
+        if (saveBtn) saveBtn.addEventListener('click', () => {
+            const err = updateGeneralReminder(saveBtn.dataset.id, list.querySelector('.rem-edit-text').value);
+            if (err) { toast(err); return; }
+            editingReminderId = null;
+            toast('Lembrete atualizado.');
+            renderGeneralReminders();
+        });
         lucide.createIcons();
     }
 
@@ -954,7 +1129,7 @@
         saveRemindersToStorage(); input.value = ''; renderGeneralReminders();
     }
     function deleteReminder(idx, btn) {
-        if (btn && btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.innerHTML = '<b style="color:#ef4444">Excluir?</b>'; setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.innerHTML = '<i data-lucide="trash-2" style="width:14px;height:14px"></i> Excluir'; lucide.createIcons(); } }, 3000); return; }
+        if (btn && btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.classList.add('armed'); btn.innerHTML = 'Excluir?'; setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.classList.remove('armed'); btn.innerHTML = '<i data-lucide="trash-2"></i> Excluir'; lucide.createIcons(); } }, 3000); return; }
         generalReminders.splice(idx, 1); saveRemindersToStorage(); renderGeneralReminders();
         toast('Lembrete excluído.');
     }

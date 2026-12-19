@@ -967,7 +967,7 @@
     <div id="mod-fixed" class="modal no-print">
         <div class="bg-white p-6 rounded-3xl w-full max-w-sm text-black max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-6">
-                <h3 class="text-xl font-black uppercase">Despesas Fixas</h3><button onclick="closeFixedMod()" class="text-2xl font-black opacity-50">✕</button>
+                <h3 class="text-xl font-black uppercase">Despesas Fixas</h3>
             </div>
             <div class="bg-emerald-50 p-4 rounded-2xl mb-6 border border-emerald-100 shadow-inner">
                 <p class="text-[10px] font-black text-emerald-600 uppercase mb-2" id="fx-mod-title">Adicionar Nova</p>
@@ -1045,9 +1045,9 @@
     <!-- MODAL DETALHE (REPORT / VOUCHER / GERENCIAR) -->
     <div id="mod-detail" class="modal" onclick="closeMod('mod-detail')">
         <div class="bg-white p-6 rounded-3xl w-full max-w-sm text-black max-h-[95vh] overflow-y-auto relative print:max-h-none print:p-0" onclick="event.stopPropagation()">
-            <!-- Botão fechar canto superior direito (no-print) -->
-            <button onclick="closeMod('mod-detail')" class="absolute top-4 right-4 bg-gray-100 text-gray-500 rounded-full w-8 h-8 font-black text-sm flex items-center justify-center no-print">✕</button>
-            
+            <!-- X de fechar: único, injetado por enhanceAccessibility() (.modal-x),
+                 igual aos outros modais. Não adicionar X próprio aqui: duplicava. -->
+
             <div id="detail-content" class="pt-4"></div>
             
             <div id="detail-actions" class="mt-6 flex flex-col gap-2 no-print">
@@ -1066,7 +1066,6 @@
         <div class="bg-white p-6 rounded-3xl w-full max-w-sm text-black max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4">
                 <h3 id="day-details-title" class="font-black text-xl uppercase text-emerald-600"></h3>
-                <button onclick="closeMod('mod-day-details')" class="bg-gray-100 rounded-full w-8 h-8 font-black text-gray-500 flex items-center justify-center">✕</button>
             </div>
             <div id="day-details-list" class="space-y-4"></div>
             <button onclick="closeMod('mod-day-details')" class="w-full mt-6 p-4 bg-gray-200 rounded-2xl font-bold uppercase text-sm">Fechar Dia</button>
@@ -2606,7 +2605,10 @@
             document.querySelectorAll('.modal').forEach(m=>{
                 m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true');
                 const inner=m.querySelector(':scope > div');
-                if(inner && m.id!=='mod-first-sync' && !inner.querySelector(':scope > .modal-x')) {
+                // Um X só por modal: se o modal já tiver X próprio no HTML
+                // (marcado data-modal-x), não injeta o genérico por cima.
+                // Era a causa do X duplicado no comprovante/Despesas Fixas/dia.
+                if(inner && m.id!=='mod-first-sync' && !inner.querySelector(':scope > .modal-x, [data-modal-x]')) {
                     const x=document.createElement('button'); x.type='button'; x.className='modal-x no-print'; x.textContent='✕'; x.setAttribute('aria-label','Fechar');
                     x.onclick=()=>{ if(m.id==='mod-confirm') closeConfirm(false); else if(m.id==='mod-prompt') closePrompt(null); else if(m.id==='mod-fixed') closeFixedMod(); else closeMod(m.id); };
                     inner.prepend(x);
