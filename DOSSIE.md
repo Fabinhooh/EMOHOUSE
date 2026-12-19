@@ -1,6 +1,6 @@
 # EMOHOUSE — Dossiê consolidado do projeto
 
-> Atualizado em **19/12/2026, às 02:39 (America/Sao_Paulo)** · **Hub 3.13**
+> Atualizado em **19/12/2026, às 02:42 (America/Sao_Paulo)** · **Hub 3.14**
 > Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
 > Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
 > entram neste documento nem no JSON.
@@ -58,7 +58,7 @@ shared/hub.css              tema/estilo comum das telas do hub
 shared/theme.js             tema Claro/Escuro único
 shared/session-bridge.js    ponte de sessão e PINs entre hub e áreas
 shared/guest-gate.js        portão de acesso direto e modo convidado
-sw.js                       service worker único (VERSION 3.13), casca offline
+sw.js                       service worker único (VERSION 3.14), casca offline
 manifest.webmanifest        PWA do hub (standalone, pt-BR)
 icon-*.svg                  ícones any/maskable
 emohouse-nfce.user.js       script Tampermonkey de cupom NFC-e
@@ -168,7 +168,7 @@ https://fabinhooh.github.io/EMOHOUSE/index.html
 
 ## 6. Áreas e estado de cada uma
 
-### Casa (hub) — Hub 3.13
+### Casa (hub) — Hub 3.14
 
 Inicial minimalista só com botões das áreas, busca de áreas, saudação discreta
 com foto/nome, Ajustes ⚙️, lua/sol e instalar app. Sempre escolha de área.
@@ -340,7 +340,7 @@ de cache, para o aparelho nunca receber um sem o outro.
   atual antes; arquivo inválido não altera nada. O arquivo contém dados da
   casa: guardar com cuidado.
 - **PWA/offline:** manifest standalone pt-BR, ícones SVG any/maskable,
-  `sw.js` único (VERSION 3.13) com casca das áreas em cache e Supabase nunca
+  `sw.js` único (VERSION 3.14) com casca das áreas em cache e Supabase nunca
   cacheado. Instalar pelo botão do hub ou pelo menu do navegador; no iPhone,
   Safari → Compartilhar → Adicionar à Tela de Início.
 - **Tampermonkey** (`emohouse-nfce.user.js`, Lemur Browser): na página de
@@ -484,6 +484,12 @@ acréscimos a partir da reescrita.
 5. Nunca registrar segredo (senha, PIN, token, webhook) em nenhum dos dois.
 
 ### Entradas
+
+- **2026-12-19 · Hub 3.14 · Olhinho de mostrar/ocultar senha no hub.**
+  Todos os campos de senha do hub (login, definir nova senha na recuperação,
+  alterar senha nos Ajustes e criar conta com convite) ganharam o botão olho
+  que alterna entre senha oculta e visível, com `aria-label`/`aria-pressed`.
+  Campos de PIN não foram alterados. `sw.js` VERSION 3.14 para o PWA atualizar.
 
 - **2026-12-19 · Hub 3.13 · Dossiê reescrito consolidado + PROJETO.json
   criado.** O dossiê deixou de ser pilha de acréscimos e passou a descrever o

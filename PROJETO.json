@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T02:39:00-03:00",
+  "atualizadoEm": "2026-12-19T02:42:00-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.13",
+  "versaoHub": "3.14",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -53,7 +53,7 @@
       "shared/theme.js",
       "shared/session-bridge.js",
       "shared/guest-gate.js",
-      "sw.js (VERSION 3.13)",
+      "sw.js (VERSION 3.14)",
       "manifest.webmanifest",
       "emohouse-nfce.user.js",
       "schema-supabase-cabelo.sql",
@@ -72,7 +72,7 @@
       "id": "casa",
       "nome": "Casa (hub)",
       "caminho": "index.html",
-      "versao": "Hub 3.13",
+      "versao": "Hub 3.14",
       "estado": "publicado",
       "sincronizacao": "sessão/PIN espelhados entre áreas na mesma origem",
       "resumo": "Inicial minimalista, escolha de área sempre, grade arrastável/redimensionável tipo widget Android, favoritos e pin separados, Editar Áreas em grade, Informações importantes desligado por padrão e configurável, modais empilhados, instalar app."
@@ -347,8 +347,13 @@
     },
     {
       "data": "2026-12-19",
-      "versao": "Hub 3.13",
+      "versao": "Hub 3.14",
       "resumo": "Dossiê reescrito consolidado com seção final de acréscimos e PROJETO.json extensível criado; nenhum arquivo do app alterado."
+    },
+    {
+      "data": "2026-12-19",
+      "versao": "Hub 3.14",
+      "resumo": "Olhinho de mostrar/ocultar senha em todos os campos de senha do hub (login, recuperação, alterar senha e criar conta com convite); PINs inalterados; sw.js VERSION 3.14."
     }
   ]
 }

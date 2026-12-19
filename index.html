@@ -50,6 +50,14 @@
 .info-widget-wrap.dragging .info-widget{transform:scale(1.03) rotate(-.6deg);box-shadow:0 22px 44px rgba(49,46,129,.34)}
 .info-widget{transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s ease}
 .group-select{margin:2px 0 12px}
+/* Hub 3.14: olhinho de mostrar/ocultar senha */
+.pass-wrap{position:relative;margin:6px 0 12px}
+.pass-wrap input{margin:0;padding-right:54px}
+.pass-eye{appearance:none;-webkit-appearance:none;position:absolute;right:3px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--muted,#6b7280);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.pass-eye svg{width:21px;height:21px;display:block}
+.pass-eye:active{transform:translateY(-50%) scale(.94)}
+.pass-eye:focus-visible{outline:2px solid var(--brand,#4f46e5);outline-offset:-2px}
+.pass-eye[aria-pressed="true"]{color:var(--brand,#4f46e5)}
 </style>
 <script src="shared/theme.js"></script>
 <script src="shared/session-bridge.js"></script>
@@ -69,7 +77,7 @@
   <section id="recoveryBox" class="card hidden" aria-label="Definir nova senha">
     <h2>Definir nova senha</h2>
     <label for="newPass">Nova senha</label>
-    <input id="newPass" type="password" autocomplete="new-password">
+    <div class="pass-wrap"><input id="newPass" type="password" autocomplete="new-password"><button class="pass-eye" type="button" data-pass-toggle="newPass" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <button class="btn" id="savePassBtn" type="button">Salvar nova senha</button>
   </section>
 
@@ -79,7 +87,7 @@
     <label for="email">E-mail</label>
     <input id="email" type="email" autocomplete="username" inputmode="email">
     <label for="password">Senha</label>
-    <input id="password" type="password" autocomplete="current-password">
+    <div class="pass-wrap"><input id="password" type="password" autocomplete="current-password"><button class="pass-eye" type="button" data-pass-toggle="password" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <p id="loginMsg" class="muted" role="status" aria-live="polite"></p>
     <button class="btn" id="loginBtn" type="button">Entrar</button>
     <p><button class="btn ghost" id="forgotBtn" type="button">Esqueci minha senha</button></p>
@@ -258,9 +266,9 @@
     <button class="btn ghost" id="removePhotoBtn" type="button">Remover foto</button>
     <h3>Senha da conta</h3>
     <label for="setPass">Nova senha</label>
-    <input id="setPass" type="password" autocomplete="new-password">
+    <div class="pass-wrap"><input id="setPass" type="password" autocomplete="new-password"><button class="pass-eye" type="button" data-pass-toggle="setPass" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <label for="setPass2">Repita a nova senha</label>
-    <input id="setPass2" type="password" autocomplete="new-password">
+    <div class="pass-wrap"><input id="setPass2" type="password" autocomplete="new-password"><button class="pass-eye" type="button" data-pass-toggle="setPass2" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <button class="btn" id="saveSetPassBtn" type="button">Alterar senha</button>
     <h3>PIN neste aparelho</h3>
     <label for="setPin">Novo PIN (4 dígitos)</label>
@@ -363,7 +371,7 @@
       <label for="signupEmail">E-mail</label>
       <input id="signupEmail" type="email" autocomplete="email" inputmode="email">
       <label for="signupPass">Senha</label>
-      <input id="signupPass" type="password" autocomplete="new-password">
+      <div class="pass-wrap"><input id="signupPass" type="password" autocomplete="new-password"><button class="pass-eye" type="button" data-pass-toggle="signupPass" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <label for="signupCode">Código de convite</label>
       <input id="signupCode" type="text" autocomplete="off" maxlength="16" style="text-transform:uppercase;letter-spacing:.15em;font-weight:800;text-align:center">
       <p id="signupMsg" class="muted" role="status" aria-live="polite"></p>
@@ -418,6 +426,20 @@ function voltarArea() {
 }
 
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 4200); }
+// Hub 3.14: olhinho de mostrar/ocultar senha, um só para todos os campos de senha
+const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+function toggleShowPassword(inputId, btn) {
+  const input = $(inputId); if (!input || !btn) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.innerHTML = show ? EYE_OFF : EYE_ON;
+  btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+  btn.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+  input.focus();
+}
+document.querySelectorAll('[data-pass-toggle]').forEach(btn =>
+  btn.addEventListener('click', () => toggleShowPassword(btn.dataset.passToggle, btn)));
 // Pilha de modais: o último aberto fica sempre por cima de todos os outros
 // (ex.: Editar Áreas aberto dos Ajustes aparece sobre os Ajustes, e fechar
 // volta para os Ajustes, que continuam abertos atrás).
