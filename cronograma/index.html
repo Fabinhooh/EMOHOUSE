@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <title>Cronograma do Fábio — EMOHOUSE</title>
+    <meta name="theme-color" content="#4f46e5">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="icon" href="../icon-192.svg">
+    <link rel="stylesheet" href="../shared/hub.css">
+    <script src="../shared/theme.js"></script>
+    <script src="../shared/session-bridge.js"></script>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Cronograma">
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --bg-body: var(--brand-soft);
+            --card-bg: var(--card);
+            --card-solid: var(--card);
+            --text-main: var(--ink);
+            --text-sub: var(--muted);
+            --border-color: var(--line);
+            --today-bg: #fef9c3;
+            --today-border: #facc15;
+            --glass-shadow: var(--shadow);
+            --color-partial: #f59e0b; 
+            
+            /* Cores Funcionais Originais */
+            --color-banheiro: #0891b2;   
+            --color-barba: #0d9488;      
+            --color-umid: #4f46e5;       
+            --color-ar: #475569;         
+            --color-sec-lavar: #4f46e5;  
+            --color-asp-lavar: #9333ea;  
+            --color-sec-pincel: #ea580c; 
+            --color-asp-pincel: #92400e; 
+        }
+
+        html[data-theme="dark"] {
+            --today-bg: rgba(250, 204, 21, 0.12);
+        }
+        html[data-theme="dark"] .cal-dia.is-today-cal { color: #fde68a; }
+        html[data-theme="dark"] .cal-dia.has-task { background: var(--brand-soft); }
+
+        * { box-sizing: border-box; }
+        html, body { overscroll-behavior-y: none; }
+        body { color: var(--text-main); margin: 0; padding: 20px 16px 48px; }
+        .container { max-width: 980px; margin: auto; position: relative; }
+
+        @keyframes slideUpFade { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* CABEÇALHO E ÍCONES */
+        header {
+            padding: 20px 18px; margin-bottom: 20px;
+            background: var(--card-bg);
+            border-radius: 24px; border: 1px solid var(--border-color); box-shadow: var(--glass-shadow);
+            display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+        }
+        .sync-status { margin: 0; font-size: 13px; color: var(--text-sub); }
+        .controles input, .controles select { width: auto; margin: 0; }
+        .controles select { min-height: 48px; }
+        .modal-foot { display: flex; justify-content: flex-end; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-color); }
+        .btn-ghost-emo { background: var(--brand-soft); color: var(--brand); border: 0; padding: 12px 18px; border-radius: 1rem; font-weight: 700; font-size: 15px; cursor: pointer; font-family: inherit; min-height: 48px; }
+        .import-preview { border: 1px solid var(--border-color); border-radius: 16px; padding: 14px; margin-top: 14px; background: var(--bg-body); }
+        .import-preview p { margin: 0 0 10px; font-size: 0.9rem; }
+        .import-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .import-actions .btn-primary, .import-actions .btn-secondary { width: auto; flex: 1; margin-top: 0; padding: 12px; font-size: 0.95rem; }
+        
+        .action-buttons { 
+            display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 10px; width: 100%;
+        }
+        .icon-btn { 
+            background: var(--card-solid); border: 1px solid var(--border-color); color: var(--text-main); 
+            width: 44px; height: 44px; border-radius: 50%; cursor: pointer; 
+            display: flex; align-items: center; justify-content: center; 
+            transition: all 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
+        }
+        .icon-btn:active { transform: scale(0.9); }
+        .icon-btn svg { width: 20px; height: 20px; }
+
+        .controles { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 10px; width: 100%; align-items: center; }
+        input, select, textarea { padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border-color); font-size: 0.95rem; font-weight: 600; outline: none; background: var(--card-solid); color: var(--text-main); transition: all 0.2s; }
+        input:focus, select:focus, textarea:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2); }
+
+        /* Painel Status */
+        .status-panel { background: var(--card-bg); padding: 25px; border-radius: 24px; box-shadow: var(--glass-shadow); margin-bottom: 25px; border-left: 8px solid #64748b; margin-top: 15px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: all 0.3s ease, transform 0.2s; cursor: pointer; }
+        .status-panel:active { transform: scale(0.98); }
+        .status-panel.is-today { border-left-color: #10b981; background: rgba(16, 185, 129, 0.05); }
+        .status-title { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: var(--text-sub); letter-spacing: 0.05em; margin-bottom: 12px; }
+        .status-content { font-size: 1.2rem; font-weight: 700; line-height: 1.5; }
+
+        .loader-container { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; color: var(--text-sub); animation: fadeIn 0.3s ease; }
+        .lucide-spin { animation: spin 1s linear infinite; margin-bottom: 15px; color: #4f46e5; }
+
+        /* Grid */
+        .grid-meses { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; padding-bottom: 40px; }
+        .mes-card { background: var(--card-solid); border-radius: 24px; padding: 20px; border: 1px solid var(--border-color); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); opacity: 0; animation: slideUpFade 0.5s ease forwards; }
+        .mes-titulo { font-size: 1.2rem; font-weight: 800; text-transform: capitalize; margin-bottom: 18px; color: var(--text-main); }
+
+        /* Tags Dinâmicas */
+        .tag { font-size: 0.65rem; padding: 4px 8px; border-radius: 8px; color: white; font-weight: 700; margin-right: 4px; margin-bottom: 4px; display: inline-flex; align-items: center; gap: 4px; text-transform: uppercase; letter-spacing: 0.03em; transition: all 0.2s; position: relative; overflow: hidden; }
+        .tag svg { width: 12px; height: 12px; position: relative; z-index: 2; }
+        .tag span { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; }
+        .tag-note-icon { width: 10px; height: 10px; opacity: 0.9; position: relative; z-index: 2;}
+        
+        .tag-banheiro { background: var(--color-banheiro); } .tag-barba { background: var(--color-barba); }
+        .tag-umid { background: var(--color-umid); } .tag-ar { background: var(--color-ar); }
+        .tag-sec-lavar { background: var(--color-sec-lavar); } .tag-asp-lavar { background: var(--color-asp-lavar); }
+        .tag-sec-pincel { background: var(--color-sec-pincel); } .tag-asp-pincel { background: var(--color-asp-pincel); }
+        
+        .tag.is-done { text-decoration: line-through; opacity: 0.35; filter: grayscale(80%); }
+        .tag.is-partial::after { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(0,0,0,0.15) 4px, rgba(0,0,0,0.15) 8px); z-index: 1; }
+        [data-theme="dark"] .tag.is-partial::after { background-image: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.2) 4px, rgba(255,255,255,0.2) 8px); }
+
+        /* Listas */
+        .item-lista { display: flex; padding: 14px; border-radius: 16px; margin-bottom: 10px; background: var(--bg-body); border: 1px solid var(--border-color); gap: 15px; align-items: center; position: relative; transition: transform 0.2s; cursor: pointer; }
+        .item-lista:active { transform: scale(0.98); }
+        .item-lista.is-today-row { background: var(--today-bg); border: 2px solid var(--today-border); }
+        .badge-hoje { position: absolute; right: 10px; top: -8px; background: var(--today-border); color: #854d0e; font-size: 0.55rem; font-weight: 900; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
+        .data-extenso { min-width: 90px; font-size: 0.75rem; color: var(--text-sub); text-transform: uppercase; font-weight: 600; }
+        .data-extenso b { display: block; font-size: 1.2rem; color: var(--text-main); font-weight: 900; line-height: 1.1; }
+
+        /* Calendário */
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+        .cal-dia { aspect-ratio: 1; border-radius: 12px; font-size: 0.8rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--border-color); cursor: pointer; background: rgba(100, 116, 139, 0.05); color: var(--text-sub); -webkit-tap-highlight-color: transparent; transition: all 0.2s; position: relative; }
+        .cal-dia:active { transform: scale(0.92); }
+        .cal-dia.has-task { background: var(--card-solid); color: var(--text-main); border-color: var(--text-sub); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .cal-dia.is-today-cal { background: var(--today-bg); border: 2px solid var(--today-border); color: #854d0e; font-weight: 800; }
+        
+        
+        .cal-note-badge { position: absolute; top: 4px; right: 4px; color: #4f46e5; }
+        .cal-note-badge svg { width: 10px; height: 10px; }
+
+        .dot-container { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; margin-top: 4px; padding: 0 2px; }
+        .dot { width: 5px; height: 5px; border-radius: 50%; }
+        .dot.is-partial { background: transparent !important; border: 1px solid currentColor; box-sizing: border-box; }
+
+        /* Modais */
+        #modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: fadeIn 0.3s ease; }
+        .modal-content { background: var(--card-solid); color: var(--text-main); padding: 30px; border-radius: 32px; max-width: 500px; width: 100%; position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); animation: slideUpFade 0.3s ease; max-height: 90vh; overflow-y: auto; }
+        .close-btn { position: absolute; top: 20px; right: 20px; cursor: pointer; color: var(--text-sub); background: var(--bg-body); padding: 8px; border-radius: 50%; display: flex; transition: transform 0.2s; z-index: 10; }
+        .close-btn:active { transform: scale(0.9); }
+
+        /* Checklist 3 Estados + Notas */
+        .task-wrapper { background: var(--bg-body); border-radius: 12px; margin-bottom: 8px; border: 1px solid var(--border-color); overflow: hidden; }
+        .checklist-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; cursor: pointer; transition: all 0.2s; user-select: none; }
+        .checklist-item:active { background: rgba(0,0,0,0.05); }
+        .checklist-item .tag { margin: 0; font-size: 0.8rem; padding: 6px 10px; pointer-events: none; }
+        
+        .check-box { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--text-sub); display: flex; align-items: center; justify-content: center; color: transparent; transition: all 0.2s; pointer-events: none; }
+        .checklist-item.status-done .check-box { background: #10b981; border-color: #10b981; color: white; }
+        .checklist-item.status-partial .check-box { background: var(--color-partial); border-color: var(--color-partial); color: white; }
+        
+        .note-toggle-btn { padding: 8px; color: var(--text-sub); background: none; border: none; cursor: pointer; border-radius: 8px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; margin-left: auto; margin-right: 10px; }
+        .note-toggle-btn.has-note { color: #4f46e5; background: rgba(79, 70, 229, 0.1); }
+        .note-area { padding: 0 12px 12px 12px; display: none; }
+        .note-area textarea { width: 100%; min-height: 60px; resize: vertical; border-radius: 8px; font-size: 0.85rem; font-weight: 400; }
+
+        /* Abas do Diário e Gerenciador */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; overflow-x: auto; white-space: nowrap; }
+        .tab-btn { background: none; border: none; font-size: 0.9rem; font-weight: 700; color: var(--text-sub); cursor: pointer; padding: 5px 10px; position: relative; transition: color 0.2s; }
+        .tab-btn.active { color: #4f46e5; }
+        .tab-btn.active::after { content: ''; position: absolute; bottom: -12px; left: 0; right: 0; height: 3px; background: #4f46e5; border-radius: 3px 3px 0 0; }
+        
+        .log-card { background: var(--bg-body); border: 1px solid var(--border-color); padding: 12px; border-radius: 12px; margin-bottom: 10px; }
+        .log-date { font-size: 0.75rem; font-weight: 800; color: #4f46e5; margin-bottom: 5px; display: block; }
+        .log-text { font-size: 0.9rem; margin-top: 5px; white-space: pre-wrap; color: var(--text-main); line-height: 1.4; }
+        
+        .reminder-actions { display: flex; gap: 5px; margin-top: 8px; justify-content: flex-end; }
+        .btn-small { background: var(--card-solid); border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; cursor: pointer; color: var(--text-sub); transition: all 0.2s; }
+        .btn-small:active { transform: scale(0.9); }
+
+        /* Botões Form */
+        .btn-primary { background: #4f46e5; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: 800; font-size: 1rem; cursor: pointer; width: 100%; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 15px; }
+        .btn-primary:active { transform: scale(0.96); opacity: 0.9; }
+        .btn-secondary { background: var(--bg-body); color: var(--text-main); border: 2px solid var(--border-color); padding: 14px; border-radius: 12px; font-weight: 800; font-size: 1rem; cursor: pointer; width: 100%; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+        .btn-secondary:active { transform: scale(0.96); background: var(--border-color); }
+        
+        .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 15px; }
+        .form-group label { font-size: 0.85rem; font-weight: 700; color: var(--text-sub); }
+        .form-group input[type="color"] { padding: 2px; height: 40px; cursor: pointer; width: 100%; }
+
+        .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #0ea5a4; }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* Grid Ícones Seleção */
+        .icon-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; justify-content: flex-start; }
+        .icon-select-btn { border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-sub); padding: 10px; border-radius: 12px; display: flex; justify-content: center; cursor: pointer; transition: all 0.2s; width: 44px; height: 44px; align-items: center; }
+        .icon-select-btn.selected { background: #4f46e5; color: white; border-color: #4f46e5; }
+
+        @media (max-width: 600px) { .grid-meses { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="topbar" style="margin-bottom:14px">
+        <a class="btn ghost" href="../" aria-label="Voltar ao hub"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+        <div class="spacer"></div>
+        <span class="user-chip hidden" data-user-chip role="status"></span>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    </div>
+    <header>
+        <h1 style="font-size: 1.6rem; font-weight: 900; margin:0; letter-spacing: -0.02em;">Cronograma do Fábio</h1>
+        <p class="sync-status" id="syncStatus" role="status">Neste aparelho</p>
+
+        <div class="action-buttons">
+            <button class="icon-btn" onclick="openNotebookModal()" title="Diário e Lembretes" aria-label="Diário e Lembretes"><i data-lucide="book-text"></i></button>
+            <button class="icon-btn" onclick="openBackupModal()" title="Importar / Exportar Dados" aria-label="Importar / Exportar Dados"><i data-lucide="database"></i></button>
+            <button class="icon-btn" onclick="openReportModal()" title="Exportar Relatório CSV" aria-label="Exportar Relatório CSV"><i data-lucide="download"></i></button>
+            <button class="icon-btn" onclick="openSettingsModal()" title="Configurações" aria-label="Configurações"><i data-lucide="settings"></i></button>
+        </div>
+        
+        <div class="controles">
+            <input type="number" id="anoInput" oninput="handleInputDebounce()" style="width: 110px; text-align: center;" aria-label="Ano">
+            <select id="viewSelect" onchange="triggerRenderWithLoading()">
+                <option value="tabela">Modo Lista</option>
+                <option value="calendario">Modo Calendário</option>
+            </select>
+        </div>
+    </header>
+
+    <div id="statusPanel" class="status-panel">
+        <div class="status-title" id="statusLabel"><i data-lucide="calendar-clock" style="width: 16px; height: 16px;"></i> Status</div>
+        <div class="status-content" id="statusTask"></div>
+    </div>
+
+    <div id="calendarioContainer" class="grid-meses"></div>
+</div>
+
+<div id="modal" onclick="closeModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <button class="close-btn" type="button" onclick="closeModal()" aria-label="Fechar" style="border:0;font-family:inherit"><i data-lucide="x" style="width: 18px; height: 18px;"></i></button>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3800); }
+
+    // ESTRUTURA DE DADOS
+    let useChecklist = localStorage.getItem('fabio_use_checklist') !== 'false'; 
+    let generalReminders = JSON.parse(localStorage.getItem('fabio_general_reminders') || '[]');
+    let completedTasks = JSON.parse(localStorage.getItem('fabio_completed_tasks') || '{}');
+    let customTasks = JSON.parse(localStorage.getItem('fabio_custom_tasks') || '[]');
+
+    const CORE_NAMES = ['Banheiro', 'Barba', 'Umidificador', 'Filtro Ar', 'Secadora Lavar', 'Aspirador Lavar', 'Secadora Pincel', 'Aspirador Pincel'];
+    
+    // LIMPEZA - Remove duplicatas acidentais nas Custom Tasks
+    const oldLength = customTasks.length;
+    customTasks = customTasks.filter(t => !CORE_NAMES.includes(t.name));
+    if (oldLength !== customTasks.length) localStorage.setItem('fabio_custom_tasks', JSON.stringify(customTasks));
+
+    // MIGRAÇÃO SEGURA (Apenas converte Array antigo para Objeto novo. NÃO DELETA MAIS NADA)
+    let needsMigrationSave = false;
+    for (let dKey in completedTasks) {
+        if (Array.isArray(completedTasks[dKey])) {
+            let newObj = {};
+            completedTasks[dKey].forEach(tName => { newObj[tName] = { status: 'done', note: '' }; });
+            completedTasks[dKey] = newObj;
+            needsMigrationSave = true;
+        }
+    }
+    if (needsMigrationSave) saveTasksToStorage();
+
+    const MARCO_ZERO = new Date(2026, 1, 13);
+    const HOJE = new Date(); HOJE.setHours(0,0,0,0);
+    const AVAILABLE_ICONS = ['star', 'zap', 'home', 'tool', 'brush', 'trash', 'calendar', 'alert-circle', 'droplets', 'wind', 'sun', 'moon', 'leaf', 'car', 'scissors', 'bath', 'shirt', 'fan'];
+
+    const CORES = {
+        'Banheiro': 'var(--color-banheiro)', 'Barba': 'var(--color-barba)', 'Umidificador': 'var(--color-umid)',
+        'Filtro Ar': 'var(--color-ar)', 'Secadora Lavar': 'var(--color-sec-lavar)', 
+        'Aspirador Lavar': 'var(--color-asp-lavar)', 'Secadora Pincel': 'var(--color-sec-pincel)', 'Aspirador Pincel': 'var(--color-asp-pincel)'
+    };
+    const ICONES_TAREFAS = {
+        'Banheiro': 'bath', 'Barba': 'scissors', 'Umidificador': 'droplets',
+        'Filtro Ar': 'wind', 'Secadora Lavar': 'shirt', 'Aspirador Lavar': 'fan', 
+        'Secadora Pincel': 'shirt', 'Aspirador Pincel': 'fan'
+    };
+
+    function getDateKey(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function saveTasksToStorage() { localStorage.setItem('fabio_completed_tasks', JSON.stringify(completedTasks)); scheduleCronSync(); }
+    function saveRemindersToStorage() { localStorage.setItem('fabio_general_reminders', JSON.stringify(generalReminders)); scheduleCronSync(); }
+    function saveCustomTasksToStorage() { localStorage.setItem('fabio_custom_tasks', JSON.stringify(customTasks)); scheduleCronSync(); }
+
+
+    function toggleConfigChecklist(checkbox) {
+        useChecklist = checkbox.checked;
+        localStorage.setItem('fabio_use_checklist', useChecklist);
+        scheduleCronSync();
+        triggerRenderWithLoading();
+    }
+
+    function getTarefa(data) {
+        let tags = [];
+        
+        const d1 = new Date(MARCO_ZERO.getFullYear(), MARCO_ZERO.getMonth(), MARCO_ZERO.getDate());
+        const d2 = new Date(data.getFullYear(), data.getMonth(), data.getDate());
+        const diff = Math.round((d2 - d1) / 86400000);
+        
+        if (diff % 4 === 0) { 
+            const numEvento = diff / 4;
+            const tipo = (((numEvento % 2) + 2) % 2) === 0 ? "Banheiro" : "Barba";
+            tags.push({ id: tipo, name: tipo, cl: `tag-${tipo.toLowerCase()}`, isCore: true });
+
+            const dAnt = new Date(data); dAnt.setDate(data.getDate() - 4);
+            if (data.getDate() >= 13 && (dAnt.getMonth() !== data.getMonth() || dAnt.getDate() < 13)) tags.push({ id: "Filtro Ar", name: "Filtro Ar", cl: "tag-ar", isCore: true });
+            if ((((numEvento % 4) + 4) % 4) === 2) tags.push({ id: "Umidificador", name: "Umidificador", cl: "tag-umid", isCore: true });
+
+            if (tipo === "Barba") {
+                const nB = Math.floor(numEvento / 2) + 1;
+                const cB = ((nB % 4) + 4) % 4;
+                if (cB === 0) tags.push({ id: "Secadora Lavar", name: "Secadora Lavar", cl: "tag-sec-lavar", isCore: true }, { id: "Aspirador Lavar", name: "Aspirador Lavar", cl: "tag-asp-lavar", isCore: true });
+                else if (cB === 2) tags.push({ id: "Secadora Lavar", name: "Secadora Lavar", cl: "tag-sec-lavar", isCore: true }, { id: "Aspirador Pincel", name: "Aspirador Pincel", cl: "tag-asp-pincel", isCore: true });
+                else tags.push({ id: "Secadora Pincel", name: "Secadora Pincel", cl: "tag-sec-pincel", isCore: true }, { id: "Aspirador Pincel", name: "Aspirador Pincel", cl: "tag-asp-pincel", isCore: true });
+            }
+        }
+
+        const timeTarget = data.getTime();
+        customTasks.forEach(task => {
+            if (!task.start || !task.freq) return;
+            const [y, m, d] = task.start.split('-').map(Number);
+            const startDate = new Date(y, m - 1, d);
+            startDate.setHours(0,0,0,0);
+            
+            const diffDays = Math.round((timeTarget - startDate.getTime()) / 86400000);
+            if (diffDays % task.freq === 0) { 
+                tags.push({ id: task.id.toString(), name: task.name, color: task.color, icon: task.icon, isCore: false });
+            }
+        });
+
+        if (tags.length === 0) return null;
+        return { 
+            tags: tags, 
+            dFmt: data.toLocaleDateString('pt-br', {weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'})
+        };
+    }
+
+    function cycleTaskStatus(dateKey, taskId) {
+        if (!useChecklist) return;
+        if (!completedTasks[dateKey]) completedTasks[dateKey] = {};
+        
+        let currentStatus = completedTasks[dateKey][taskId]?.status || 'pending';
+        let currentNote = completedTasks[dateKey][taskId]?.note || '';
+
+        if (currentStatus === 'pending') currentStatus = 'done';
+        else if (currentStatus === 'done') currentStatus = 'partial';
+        else currentStatus = 'pending';
+
+        if (currentStatus === 'pending' && currentNote === '') {
+            delete completedTasks[dateKey][taskId];
+            if (Object.keys(completedTasks[dateKey]).length === 0) delete completedTasks[dateKey];
+        } else {
+            if (!completedTasks[dateKey][taskId]) completedTasks[dateKey][taskId] = { note: '' };
+            completedTasks[dateKey][taskId].status = currentStatus;
+        }
+        
+        saveTasksToStorage();
+        const [y, m, d] = dateKey.split('-');
+        openTaskModal(parseInt(d), parseInt(m)-1, parseInt(y));
+        render(); 
+    }
+
+    let noteTimers = {};
+    function handleNoteInput(dateKey, taskId, textarea) {
+        const val = textarea.value;
+        clearTimeout(noteTimers[dateKey+taskId]);
+        
+        const btn = textarea.parentElement.previousElementSibling.querySelector('.note-toggle-btn');
+        if(val.trim() !== '') { btn.classList.add('has-note'); btn.innerHTML = '<i data-lucide="message-square-text" style="width:16px;height:16px"></i>'; }
+        else { btn.classList.remove('has-note'); btn.innerHTML = '<i data-lucide="message-square" style="width:16px;height:16px"></i>'; }
+        lucide.createIcons();
+
+        noteTimers[dateKey+taskId] = setTimeout(() => {
+            if (!completedTasks[dateKey]) completedTasks[dateKey] = {};
+            if (!completedTasks[dateKey][taskId]) completedTasks[dateKey][taskId] = { status: 'pending', note: '' };
+            completedTasks[dateKey][taskId].note = val;
+
+            if (val.trim() === '' && completedTasks[dateKey][taskId].status === 'pending') {
+                delete completedTasks[dateKey][taskId];
+                if (Object.keys(completedTasks[dateKey]).length === 0) delete completedTasks[dateKey];
+            }
+            saveTasksToStorage();
+            render(); 
+        }, 500);
+    }
+
+    function toggleNoteArea(btn, event) {
+        event.stopPropagation();
+        const area = btn.parentElement.nextElementSibling;
+        area.style.display = area.style.display === 'block' ? 'none' : 'block';
+        if(area.style.display === 'block') area.querySelector('textarea').focus();
+    }
+
+    function gerarHTMLTag(t, dateKey = null) {
+        let status = 'pending';
+        let hasNote = false;
+        
+        if (useChecklist && dateKey && completedTasks[dateKey] && completedTasks[dateKey][t.id]) {
+            status = completedTasks[dateKey][t.id].status || 'pending';
+            hasNote = (completedTasks[dateKey][t.id].note || '').trim() !== '';
+        }
+        
+        let statusClass = status === 'done' ? 'is-done' : (status === 'partial' ? 'is-partial' : '');
+        let noteIcon = hasNote ? `<i data-lucide="message-square-text" class="tag-note-icon"></i>` : '';
+        
+        if(t.isCore) {
+            return `<span class="tag ${t.cl} ${statusClass}"><span><i data-lucide="${ICONES_TAREFAS[t.id]}"></i> ${t.name}${noteIcon}</span></span>`;
+        } else {
+            return `<span class="tag ${statusClass}" style="background-color: ${t.color}"><span><i data-lucide="${t.icon}"></i> ${t.name}${noteIcon}</span></span>`;
+        }
+    }
+
+    function atualizarStatus() {
+        const infoHoje = getTarefa(HOJE);
+        const panel = document.getElementById('statusPanel');
+        const label = document.getElementById('statusLabel');
+        const content = document.getElementById('statusTask');
+
+        if (infoHoje) {
+            const dateKey = getDateKey(HOJE);
+            panel.classList.add('is-today');
+            label.innerHTML = `<i data-lucide="sparkles" style="width: 16px; height: 16px; color: #10b981;"></i> Hoje (${infoHoje.dFmt}):`;
+            content.innerHTML = infoHoje.tags.map(t => gerarHTMLTag(t, dateKey)).join(' ');
+            panel.setAttribute('onclick', `openTaskModal(${HOJE.getDate()}, ${HOJE.getMonth()}, ${HOJE.getFullYear()})`);
+        } else {
+            panel.classList.remove('is-today');
+            let busca = new Date(HOJE);
+            for(let i=1; i<=100; i++) {
+                busca.setDate(busca.getDate() + 1);
+                let prox = getTarefa(busca);
+                if(prox) {
+                    const dateKey = getDateKey(busca);
+                    label.innerHTML = `<i data-lucide="fast-forward" style="width: 16px; height: 16px;"></i> Próximas (${prox.dFmt}):`;
+                    content.innerHTML = prox.tags.map(t => gerarHTMLTag(t, dateKey)).join(' ');
+                    panel.setAttribute('onclick', `openTaskModal(${busca.getDate()}, ${busca.getMonth()}, ${busca.getFullYear()})`);
+                    break;
+                }
+            }
+        }
+    }
+
+    let typingTimer;
+    function handleInputDebounce() { clearTimeout(typingTimer); typingTimer = setTimeout(triggerRenderWithLoading, 500); }
+    function triggerRenderWithLoading() {
+        document.getElementById('calendarioContainer').innerHTML = `<div style="grid-column: 1 / -1;"><div class="loader-container"><i data-lucide="loader-2" class="lucide-spin" style="width: 40px; height: 40px;"></i><div style="font-weight: 600;">Calculando cronograma...</div></div></div>`;
+        lucide.createIcons(); setTimeout(render, 300);
+    }
+
+    function render() {
+        const inputAno = document.getElementById('anoInput');
+        if(!inputAno.value) inputAno.value = HOJE.getFullYear();
+        const ano = parseInt(inputAno.value);
+        const view = document.getElementById('viewSelect').value;
+        const container = document.getElementById('calendarioContainer');
+        if(!ano) return;
+        
+        container.innerHTML = '';
+        atualizarStatus();
+        const fragment = document.createDocumentFragment();
+
+        for(let m=0; m<12; m++) {
+            const card = document.createElement('div');
+            card.className = 'mes-card'; card.style.animationDelay = `${m * 0.05}s`; 
+            const nomeMes = new Date(ano, m, 1).toLocaleString('pt-br', {month:'long'});
+            let html = `<div class="mes-titulo">${nomeMes}</div>`;
+
+            if(view === 'tabela') {
+                for(let d=1; d<=new Date(ano, m+1, 0).getDate(); d++) {
+                    const dataIter = new Date(ano, m, d);
+                    const info = getTarefa(dataIter);
+                    if(info) {
+                        const dateKey = getDateKey(dataIter);
+                        const isToday = dataIter.getTime() === HOJE.getTime();
+                        html += `<div class="item-lista ${isToday ? 'is-today-row' : ''}" onclick="openTaskModal(${d},${m},${ano})">
+                            ${isToday ? '<span class="badge-hoje">Hoje</span>' : ''}
+                            <div class="data-extenso"><b>${d}</b> ${dataIter.toLocaleString('pt-br', {weekday:'short'}).replace('.','')}</div>
+                            <div style="display:flex; flex-wrap:wrap; gap:4px;">${info.tags.map(t => gerarHTMLTag(t, dateKey)).join('')}</div>
+                        </div>`;
+                    }
+                }
+            } else {
+                html += `<div class="cal-grid">`;
+                ['D','S','T','Q','Q','S','S'].forEach(d => html += `<div style="font-size:0.65rem; text-align:center; color:var(--text-sub); font-weight:800; padding-bottom:8px">${d}</div>`);
+                const prim = new Date(ano, m, 1).getDay();
+                for(let i=0; i<prim; i++) html += `<div></div>`;
+                
+                for(let d=1; d<=new Date(ano, m+1, 0).getDate(); d++) {
+                    const dataIter = new Date(ano, m, d);
+                    const info = getTarefa(dataIter);
+                    const isToday = dataIter.getTime() === HOJE.getTime();
+                    const dateKey = getDateKey(dataIter);
+                    
+                    let dotHtml = '';
+                    let dayHasNote = false;
+
+                    if (info) {
+                        dotHtml = info.tags.map(t => {
+                            let status = 'pending';
+                            if (useChecklist && completedTasks[dateKey] && completedTasks[dateKey][t.id]) {
+                                status = completedTasks[dateKey][t.id].status || 'pending';
+                                if ((completedTasks[dateKey][t.id].note || '').trim() !== '') dayHasNote = true;
+                            }
+                            
+                            let isPartial = status === 'partial';
+                            let isDone = status === 'done';
+                            
+                            let color = t.isCore ? CORES[t.id] : t.color;
+                            let styleAttr = isPartial ? `color:${color};` : `background:${color}; opacity:${isDone ? '0.2' : '1'};`;
+                                
+                            return `<div class="dot ${isPartial ? 'is-partial' : ''}" style="${styleAttr}"></div>`;
+                        }).join('');
+                    }
+                    
+                    let noteBadge = dayHasNote ? `<div class="cal-note-badge"><i data-lucide="message-square-text"></i></div>` : '';
+
+                    html += `<div class="cal-dia ${info ? 'has-task' : ''} ${isToday ? 'is-today-cal' : ''}" onclick="openTaskModal(${d},${m},${ano})">
+                        ${noteBadge}
+                        ${d} 
+                        <div class="dot-container">${dotHtml}</div>
+                    </div>`;
+                }
+                html += `</div>`;
+            }
+            card.innerHTML = html; fragment.appendChild(card);
+        }
+        container.appendChild(fragment); lucide.createIcons();
+    }
+
+    function openTaskModal(d, m, a) {
+        const dt = new Date(a,m,d);
+        const info = getTarefa(dt);
+        if(!info) return;
+        
+        const dateKey = getDateKey(dt);
+        let htmlBody = `<h3 style="margin:0 0 20px 0; font-size:1.3rem; text-transform:capitalize; font-weight: 800;">${info.dFmt}</h3>`;
+
+        if (useChecklist) {
+            htmlBody += `<div style="display:flex; flex-direction:column;">`;
+            info.tags.forEach(t => {
+                const status = completedTasks[dateKey]?.[t.id]?.status || 'pending';
+                const note = completedTasks[dateKey]?.[t.id]?.note || '';
+                
+                let iconCheck = status === 'done' ? 'check' : (status === 'partial' ? 'minus' : '');
+                let iconMsg = note.trim() !== '' ? 'message-square-text' : 'message-square';
+                let classHasNote = note.trim() !== '' ? 'has-note' : '';
+                let statusClass = status === 'done' ? 'status-done' : (status === 'partial' ? 'status-partial' : '');
+                let tagClass = status === 'done' ? 'is-done' : (status === 'partial' ? 'is-partial' : '');
+                
+                let spanTag = t.isCore 
+                    ? `<span class="tag ${t.cl} ${tagClass}" style="font-size:0.8rem; padding:8px 12px; border-radius: 10px;"><span><i data-lucide="${ICONES_TAREFAS[t.id]}"></i> ${esc(t.name)}</span></span>`
+                    : `<span class="tag ${tagClass}" style="font-size:0.8rem; padding:8px 12px; border-radius: 10px; background-color: ${t.color}"><span><i data-lucide="${t.icon}"></i> ${esc(t.name)}</span></span>`;
+
+                htmlBody += `
+                <div class="task-wrapper">
+                    <div class="checklist-item ${statusClass}" onclick="cycleTaskStatus('${dateKey}', '${t.id}')">
+                        ${spanTag}
+                        <button class="note-toggle-btn ${classHasNote}" onclick="toggleNoteArea(this, event)"><i data-lucide="${iconMsg}" style="width:16px;height:16px;"></i></button>
+                        <div class="check-box">${iconCheck ? `<i data-lucide="${iconCheck}" style="width:16px; height:16px;"></i>` : ''}</div>
+                    </div>
+                    <div class="note-area" style="display: ${note.trim() !== '' ? 'block' : 'none'}">
+                        <textarea placeholder="Adicionar observação (salva automaticamente)..." oninput="handleNoteInput('${dateKey}', '${t.id}', this)" onclick="event.stopPropagation()">${esc(note)}</textarea>
+                    </div>
+                </div>`;
+            });
+            htmlBody += `</div>`;
+            htmlBody += `<p style="font-size:0.7rem; color:var(--text-sub); text-align:center; margin-top:15px;">Toque na tarefa para alternar: Concluído ➞ Parcial ➞ Pendente</p>`;
+        } else {
+            htmlBody += `<div style="display:flex; flex-wrap:wrap; gap:6px;">
+                ${info.tags.map(t => {
+                    return t.isCore 
+                        ? `<span class="tag ${t.cl}" style="font-size:0.8rem; padding:8px 12px; border-radius: 10px;"><span><i data-lucide="${ICONES_TAREFAS[t.id]}"></i> ${esc(t.name)}</span></span>`
+                        : `<span class="tag" style="font-size:0.8rem; padding:8px 12px; border-radius: 10px; background-color: ${t.color}"><span><i data-lucide="${t.icon}"></i> ${esc(t.name)}</span></span>`;
+                }).join('')}
+            </div>`;
+        }
+
+        document.getElementById('modalBody').innerHTML = htmlBody;
+        document.getElementById('modal').style.display = 'flex';
+        lucide.createIcons();
+    }
+
+    function openSettingsModal() {
+        document.getElementById('modalBody').innerHTML = `
+            <h3 style="margin:0 0 20px 0; font-size:1.3rem; font-weight: 800; display:flex; align-items:center; gap:8px;"><i data-lucide="settings"></i> Configurações</h3>
+            
+            <button class="btn-primary" style="margin-bottom: 20px; background: #4f46e5;" onclick="openTaskManagerList()"><i data-lucide="list-plus"></i> Gerenciar Tarefas Adicionais</button>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; background: var(--bg-body); padding: 15px; border-radius: 16px; border: 1px solid var(--border-color);">
+                <div style="font-weight: 600; font-size: 0.95rem;">Checklist Interativo<br><small style="color:var(--text-sub); font-weight:400;">Controle de status e observações</small></div>
+                <label class="switch"><input type="checkbox" onchange="toggleConfigChecklist(this)" ${useChecklist ? 'checked' : ''}><span class="slider"></span></label>
+            </div>
+        `;
+        document.getElementById('modal').style.display = 'flex'; lucide.createIcons();
+    }
+
+    function openTaskManagerList() {
+        let listHtml = customTasks.map(t => `
+            <div class="log-card" style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div style="width: 15px; height: 15px; border-radius: 50%; background: ${t.color};"></div>
+                    <div>
+                        <div style="font-weight:700;"><i data-lucide="${t.icon}" style="width:14px;height:14px; margin-right:4px; color:var(--text-sub)"></i>${esc(t.name)}</div>
+                        <div style="font-size:0.75rem; color:var(--text-sub);">A cada ${t.freq} dias (Início: ${t.start.split('-').reverse().join('/')})</div>
+                    </div>
+                </div>
+                <div class="reminder-actions">
+                    <button class="btn-small" onclick="editTaskForm(${t.id})"><i data-lucide="edit-2" style="width:14px;height:14px"></i></button>
+                    <button class="btn-small" onclick="deleteTask(${t.id}, this)"><i data-lucide="trash-2" style="width:14px;height:14px; color:#ef4444"></i></button>
+                </div>
+            </div>
+        `).join('');
+
+        document.getElementById('modalBody').innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
+                <h3 style="margin:0; font-size:1.1rem; font-weight: 800; display:flex; align-items:center; gap:8px;"><i data-lucide="list-plus"></i> Tarefas Adicionais</h3>
+                <button class="icon-btn" onclick="openSettingsModal()" style="position:static;"><i data-lucide="arrow-left"></i></button>
+            </div>
+            <p style="font-size:0.8rem; color:var(--text-sub); margin-bottom: 15px;">A sua rotina de manutenção base (Banheiro, Barba, etc) continua rodando automaticamente. Use este painel <b>apenas</b> para criar novas tarefas extras.</p>
+            <div style="max-height: 40vh; overflow-y: auto; padding-right:5px; margin-bottom: 15px;">
+                ${listHtml.length > 0 ? listHtml : '<p style="text-align:center; color:var(--text-sub)">Nenhuma tarefa extra.</p>'}
+            </div>
+            <button class="btn-primary" onclick="editTaskForm(null)"><i data-lucide="plus"></i> Criar Tarefa Extra</button>
+        `;
+        lucide.createIcons();
+    }
+
+    function editTaskForm(taskId) {
+        let t = taskId ? customTasks.find(x => x.id === taskId) : { name: '', icon: 'star', color: '#4f46e5', start: getDateKey(HOJE), freq: 30 };
+        let isNew = !taskId;
+
+        let iconOptionsHtml = AVAILABLE_ICONS.map(ic => `
+            <div class="icon-select-btn ${t.icon === ic ? 'selected' : ''}" onclick="selectTaskIcon(this, '${ic}')">
+                <i data-lucide="${ic}"></i>
+            </div>
+        `).join('');
+
+        document.getElementById('modalBody').innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
+                <h3 style="margin:0; font-size:1.2rem; font-weight: 800;">${isNew ? 'Nova Tarefa' : 'Editar Tarefa'}</h3>
+                <button class="icon-btn" onclick="openTaskManagerList()" style="position:static;"><i data-lucide="arrow-left"></i></button>
+            </div>
+            
+            <input type="hidden" id="editTaskId" value="${isNew ? '' : t.id}">
+            <input type="hidden" id="editTaskIcon" value="${t.icon}">
+            
+            <div class="form-group">
+                <label>Nome da Tarefa Extra</label>
+                <input type="text" id="editTaskName" value="${esc(t.name)}" placeholder="Ex: Lavar Janelas">
+            </div>
+            
+            <div class="form-group" style="flex-direction:row; gap:10px;">
+                <div style="flex:1;">
+                    <label>Cor do Marcador</label>
+                    <input type="color" id="editTaskColor" value="${t.color}" style="border:none; padding:0; background:none;">
+                </div>
+                <div style="flex:2;">
+                    <label>Marco Zero (Início)</label>
+                    <input type="date" id="editTaskStart" value="${t.start}" style="width:100%;">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Repetir a cada X dias</label>
+                <input type="number" id="editTaskFreq" value="${t.freq}" min="1">
+            </div>
+
+            <div class="form-group">
+                <label>Ícone</label>
+                <div class="icon-grid">${iconOptionsHtml}</div>
+            </div>
+
+            <button class="btn-primary" onclick="saveTaskConfig()"><i data-lucide="save"></i> Salvar Tarefa Extra</button>
+        `;
+        lucide.createIcons();
+    }
+
+    function selectTaskIcon(element, iconName) {
+        document.querySelectorAll('.icon-select-btn').forEach(el => el.classList.remove('selected'));
+        element.classList.add('selected');
+        document.getElementById('editTaskIcon').value = iconName;
+    }
+
+    function saveTaskConfig() {
+        const idVal = document.getElementById('editTaskId').value;
+        const name = document.getElementById('editTaskName').value.trim();
+        const color = document.getElementById('editTaskColor').value;
+        const start = document.getElementById('editTaskStart').value;
+        const freq = parseInt(document.getElementById('editTaskFreq').value);
+        const icon = document.getElementById('editTaskIcon').value;
+
+        if(!name || !start || isNaN(freq) || freq < 1) return toast("Preencha os campos corretamente. A frequência deve ser maior que 0.");
+
+        if (idVal) { 
+            const idx = customTasks.findIndex(x => x.id === parseInt(idVal));
+            if (idx > -1) { customTasks[idx] = { id: parseInt(idVal), name, color, start, freq, icon }; }
+        } else { 
+            customTasks.push({ id: Date.now(), name, color, start, freq, icon });
+        }
+        
+        saveCustomTasksToStorage(); openTaskManagerList(); triggerRenderWithLoading();
+    }
+
+    function deleteTask(id, btn) {
+        if (btn && btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.innerHTML = '<b style="font-size:0.7rem;color:#ef4444">Excluir?</b>'; setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.innerHTML = '<i data-lucide="trash-2" style="width:14px;height:14px; color:#ef4444"></i>'; lucide.createIcons(); } }, 3000); return; }
+        customTasks = customTasks.filter(x => x.id !== id);
+        saveCustomTasksToStorage(); openTaskManagerList(); triggerRenderWithLoading();
+        toast('Tarefa extra excluída.');
+    }
+
+    // BACKUP IMPORT / EXPORT — JSON local mantido, com prévia antes de
+    // tocar em qualquer coisa: mesclar, substituir ou cancelar, e desfazer.
+    let pendingImport = null;
+    function openBackupModal() {
+        const hasUndo = !!localStorage.getItem('emohouse_cronograma_antes_importar');
+        document.getElementById('modalBody').innerHTML = `
+            <h3 style="margin:0 0 20px 0; font-size:1.3rem; font-weight: 800; display:flex; align-items:center; gap:8px;"><i data-lucide="database"></i> Backup de Dados</h3>
+            <p style="font-size:0.85rem; color:var(--text-sub); margin-bottom: 20px;">Salve ou restaure seu histórico, notas e tarefas extras em um arquivo JSON. A sincronização automática por usuário continua valendo; o JSON é o seu controle manual.</p>
+
+            <button class="btn-secondary" style="margin-top:0;" onclick="exportBackup()"><i data-lucide="download"></i> Exportar Backup (Baixar)</button>
+
+            <p style="margin:18px 0 6px;"><label style="font-weight:700;font-size:0.9rem;">Importar Backup (Restaurar)</label></p>
+            <div class="file-field"><label class="file-btn" for="importFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Escolher arquivo</label><span class="file-name" id="importFileName">Nenhum arquivo escolhido</span><input id="importFile" type="file" accept="application/json,.json" onchange="importBackup(event)"></div>
+            <div id="importPreview"></div>
+            ${hasUndo ? '<button class="btn-secondary" onclick="undoImport()"><i data-lucide="undo-2"></i> Desfazer importação</button>' : ''}
+            <p style="font-size:0.75rem; color:var(--text-sub); text-align:center; margin-top:15px; margin-bottom:0; font-weight:600;">Ao escolher o arquivo, você vê uma prévia e decide: mesclar com o que já tem ou substituir tudo. Nada muda antes disso.</p>
+            <div class="modal-foot"><button class="btn-ghost-emo" type="button" onclick="closeModal()">Fechar</button></div>
+        `;
+        document.getElementById('modal').style.display = 'flex'; lucide.createIcons();
+    }
+
+    function exportBackup() {
+        const st = collectCronState();
+        const dataToExport = {
+            format: CRON_FORMAT,
+            version: "3.2",
+            exportDate: new Date().toISOString(),
+            useChecklist: st.useChecklist,
+            useChecklistAt: st.useChecklistAt,
+            customTasks: st.customTasks,
+            customAt: st.customAt,
+            completedTasks: st.completedTasks,
+            completedAt: st.completedAt,
+            generalReminders: st.generalReminders,
+            remindersAt: st.remindersAt
+        };
+        const blob = new Blob([JSON.stringify(dataToExport, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `Backup_Cronograma_Fabio_${getDateKey(HOJE)}.json`;
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        toast('Backup baixado.');
+    }
+
+    function importBackup(event) {
+        const file = event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        const nameEl = document.getElementById('importFileName');
+        if (nameEl) nameEl.textContent = file.name;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            let obj;
+            try { obj = JSON.parse(e.target.result); }
+            catch (err) { toast('Arquivo inválido: não é JSON. Nada foi alterado.'); return; }
+            const err = validateCronImport(obj);
+            if (err) { toast(err + ' Nada foi alterado.'); return; }
+            pendingImport = stateFromBackup(obj);
+            const doneCount = Object.values(pendingImport.completedTasks).reduce((a, d) => a + Object.keys(d).length, 0);
+            const box = document.getElementById('importPreview');
+            box.innerHTML = `<div class="import-preview">
+                <p><b>Prévia do arquivo</b>${obj.exportDate ? ' · exportado em ' + esc(new Date(obj.exportDate).toLocaleString('pt-BR')) : ''}</p>
+                <p>${doneCount} registros de tarefas · ${pendingImport.customTasks.length} tarefas extras · ${pendingImport.generalReminders.length} lembretes</p>
+                <p style="color:var(--text-sub)">Mesclar junta com o que já existe, valendo o registro mais novo de cada item. Substituir troca tudo pelo arquivo.</p>
+                <div class="import-actions">
+                    <button class="btn-primary" onclick="applyImport('mesclar')">Mesclar</button>
+                    <button class="btn-secondary" onclick="applyImport('substituir')">Substituir tudo</button>
+                    <button class="btn-secondary" onclick="cancelImport()">Cancelar</button>
+                </div>
+            </div>`;
+        };
+        reader.onerror = () => toast('Não consegui ler o arquivo. Nada foi alterado.');
+        reader.readAsText(file);
+    }
+
+    function cancelImport() {
+        pendingImport = null;
+        const box = document.getElementById('importPreview');
+        if (box) box.innerHTML = '';
+        toast('Importação cancelada. Nada foi alterado.');
+    }
+
+    function applyImport(mode) {
+        if (!pendingImport) return;
+        try { localStorage.setItem('emohouse_cronograma_antes_importar', JSON.stringify(collectCronState())); } catch(e) {}
+        if (mode === 'substituir') replaceCronState(pendingImport);
+        else applyCronState(mergeCronStates(collectCronState(), pendingImport));
+        pendingImport = null;
+        scheduleCronSync();
+        closeModal(); triggerRenderWithLoading();
+        toast(mode === 'substituir' ? 'Backup restaurado substituindo tudo.' : 'Backup mesclado com o que já existia.');
+    }
+
+    function undoImport() {
+        let snap = null;
+        try { snap = JSON.parse(localStorage.getItem('emohouse_cronograma_antes_importar') || 'null'); } catch(e) {}
+        if (!snap) { toast('Nada para desfazer.'); return; }
+        replaceCronState(sanitizeCronState(snap));
+        try { localStorage.removeItem('emohouse_cronograma_antes_importar'); } catch(e) {}
+        scheduleCronSync();
+        closeModal(); triggerRenderWithLoading();
+        toast('Importação desfeita.');
+    }
+
+    function openNotebookModal(tab = 'history') {
+        let htmlBody = `
+            <h3 style="margin:0 0 15px 0; font-size:1.3rem; font-weight: 800; display:flex; align-items:center; gap:8px;"><i data-lucide="book-text"></i> Diário e Lembretes</h3>
+            <div class="tabs">
+                <button class="tab-btn ${tab === 'history' ? 'active' : ''}" onclick="openNotebookModal('history')">Histórico de Tarefas</button>
+                <button class="tab-btn ${tab === 'reminders' ? 'active' : ''}" onclick="openNotebookModal('reminders')">Lembretes Avulsos</button>
+            </div>
+            <div id="notebookContent" style="max-height: 50vh; overflow-y: auto; padding-right: 5px;"></div>
+        `;
+        document.getElementById('modalBody').innerHTML = htmlBody; document.getElementById('modal').style.display = 'flex';
+        const content = document.getElementById('notebookContent');
+
+        if (tab === 'history') {
+            let histHtml = '';
+            const sortedDates = Object.keys(completedTasks).sort((a,b) => new Date(b) - new Date(a));
+            let foundNotes = false;
+            
+            sortedDates.forEach(dKey => {
+                const tasks = completedTasks[dKey];
+                for(let tId in tasks) {
+                    if (tasks[tId].note && tasks[tId].note.trim() !== '') {
+                        foundNotes = true;
+                        const [y, m, d] = dKey.split('-');
+                        const dataFmt = new Date(y, m-1, d).toLocaleDateString('pt-br');
+                        
+                        let tName = tId; 
+                        if(!isNaN(tId)) { 
+                            const customT = customTasks.find(x => x.id === parseInt(tId));
+                            if(customT) tName = customT.name;
+                            else tName = 'Tarefa Excluída';
+                        }
+                        
+                        histHtml += `
+                            <div class="log-card" onclick="openTaskModal(${d},${m-1},${y})" style="cursor:pointer">
+                                <span class="log-date">${dataFmt} - ${tName}</span>
+                                <div class="log-text">${esc(tasks[tId].note)}</div>
+                            </div>`;
+                    }
+                }
+            });
+            content.innerHTML = foundNotes ? histHtml : `<div style="text-align:center; color:var(--text-sub); padding: 20px;">Nenhuma observação salva nas tarefas ainda.</div>`;
+        } else {
+            content.innerHTML = `
+                <div style="display:flex; gap:8px; margin-bottom: 15px;">
+                    <input type="text" id="newReminderInput" placeholder="Novo lembrete..." style="flex:1">
+                    <button class="btn-primary" style="width:auto; margin:0; padding:10px 15px;" onclick="addGeneralReminder()"><i data-lucide="plus"></i></button>
+                </div>
+                <div id="remindersList"></div>`;
+            renderGeneralReminders();
+        }
+        lucide.createIcons();
+    }
+
+    function renderGeneralReminders() {
+        const list = document.getElementById('remindersList');
+        if(!list) return;
+        if (generalReminders.length === 0) { list.innerHTML = `<div style="text-align:center; color:var(--text-sub); padding: 20px;">Nenhum lembrete salvo.</div>`; return; }
+        list.innerHTML = generalReminders.map((r, idx) => `
+            <div class="log-card">
+                <span class="log-date">${esc(r.date)}</span>
+                <div class="log-text">${esc(r.text)}</div>
+                <div class="reminder-actions"><button class="btn-small" onclick="deleteReminder(${idx}, this)"><i data-lucide="trash-2" style="width:14px;height:14px"></i> Excluir</button></div>
+            </div>`).join('');
+        lucide.createIcons();
+    }
+
+    function addGeneralReminder() {
+        const input = document.getElementById('newReminderInput');
+        if(input.value.trim() === '') return;
+        generalReminders.unshift({ id: Date.now(), text: input.value, date: new Date().toLocaleDateString('pt-br') });
+        saveRemindersToStorage(); input.value = ''; renderGeneralReminders();
+    }
+    function deleteReminder(idx, btn) {
+        if (btn && btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.innerHTML = '<b style="color:#ef4444">Excluir?</b>'; setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.innerHTML = '<i data-lucide="trash-2" style="width:14px;height:14px"></i> Excluir'; lucide.createIcons(); } }, 3000); return; }
+        generalReminders.splice(idx, 1); saveRemindersToStorage(); renderGeneralReminders();
+        toast('Lembrete excluído.');
+    }
+
+    function openReportModal() {
+        const anoAtual = HOJE.getFullYear();
+        document.getElementById('modalBody').innerHTML = `
+            <h3 style="margin:0 0 20px 0; font-size:1.3rem; font-weight: 800; display:flex; align-items:center; gap:8px;"><i data-lucide="file-spreadsheet"></i> Exportar Relatório CSV</h3>
+            <p style="font-size:0.85rem; color:var(--text-sub); margin-bottom: 20px;">Gera uma planilha com o status e todas as observações registradas nas tarefas.</p>
+            <div style="display:flex; gap:10px;">
+                <div class="form-group" style="flex:1;"><label>Início (Mês/Ano)</label><input type="month" id="repInicio" value="${anoAtual}-01"></div>
+                <div class="form-group" style="flex:1;"><label>Fim (Mês/Ano)</label><input type="month" id="repFim" value="${anoAtual}-12"></div>
+            </div>
+            <button class="btn-primary" onclick="downloadCSV()"><i data-lucide="download"></i> Gerar Planilha</button>
+        `;
+        document.getElementById('modal').style.display = 'flex'; lucide.createIcons();
+    }
+
+    function escapeCSV(str) {
+        if (!str) return '';
+        let escaped = str.toString().replace(/"/g, '""');
+        if (escaped.search(/("|,|\n)/g) >= 0) escaped = `"${escaped}"`;
+        return escaped;
+    }
+
+    function downloadCSV() {
+        const vInicio = document.getElementById('repInicio').value; 
+        const vFim = document.getElementById('repFim').value;
+        if(!vInicio || !vFim) return toast("Selecione as datas.");
+
+        const [y1, m1] = vInicio.split('-').map(Number);
+        const [y2, m2] = vFim.split('-').map(Number);
+        
+        let dIter = new Date(y1, m1 - 1, 1);
+        const dEnd = new Date(y2, m2, 0); 
+        
+        let csvContent = "\uFEFFData,Dia da Semana,Tarefa,Status,Observação\n";
+        
+        while(dIter <= dEnd) {
+            const info = getTarefa(dIter);
+            if (info) {
+                const dateKey = getDateKey(dIter);
+                const dataFmt = dIter.toLocaleDateString('pt-br');
+                const diaSemana = dIter.toLocaleDateString('pt-br', {weekday:'short'}).replace('.','');
+                
+                info.tags.forEach(t => {
+                    let statusTxt = "Pendente";
+                    let noteTxt = "";
+                    if(completedTasks[dateKey] && completedTasks[dateKey][t.id]) {
+                        const st = completedTasks[dateKey][t.id].status;
+                        if(st === 'done') statusTxt = "Concluída";
+                        if(st === 'partial') statusTxt = "Parcial";
+                        noteTxt = completedTasks[dateKey][t.id].note || "";
+                    }
+                    csvContent += `${dataFmt},${diaSemana},${t.name},${statusTxt},${escapeCSV(noteTxt)}\n`;
+                });
+            }
+            dIter.setDate(dIter.getDate() + 1);
+        }
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `Relatorio_Cronograma_Fabio_${vInicio}_ate_${vFim}.csv`;
+        link.style.visibility = 'hidden'; document.body.appendChild(link);
+        link.click(); document.body.removeChild(link);
+    }
+
+
+    // ---------- Sincronização automática por usuário (schedule_state) ----------
+    // Mesmo Supabase/casa das outras áreas, gaveta própria por usuário:
+    // cada pessoa tem o seu Cronograma. Enquanto a tabela não existir
+    // (schema-supabase-cronograma.sql), funciona neste aparelho e avisa.
+    // Local JSON continua: as chaves fabio_* de sempre + metadados de
+    // sincronização (carimbos por registro, para mesclar sem perder nada).
+// === CRONOGRAMA SYNC PURE START ===
+    const CRON_FORMAT = 'emohouse-cronograma';
+    function cronIsoOk(k) { return /^\d{4}-\d{2}-\d{2}$/.test(String(k || '')); }
+    function cronStamp(v) {
+        if (v && typeof v === 'object') return { at: Number(v.at) || 0, deleted: !!v.deleted };
+        return { at: Number(v) || 0, deleted: false };
+    }
+    function sanitizeCronState(raw) {
+        const out = { format: CRON_FORMAT, version: 1, useChecklist: true, useChecklistAt: 0,
+            completedTasks: {}, completedAt: {}, customTasks: [], customAt: {},
+            generalReminders: [], remindersAt: {} };
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+        out.useChecklist = raw.useChecklist !== false;
+        out.useChecklistAt = Number(raw.useChecklistAt) || 0;
+        const ct = raw.completedTasks;
+        if (ct && typeof ct === 'object' && !Array.isArray(ct)) {
+            Object.keys(ct).forEach(dateKey => {
+                if (!cronIsoOk(dateKey) || !ct[dateKey] || typeof ct[dateKey] !== 'object') return;
+                const day = Array.isArray(ct[dateKey])
+                    ? Object.fromEntries(ct[dateKey].map(n => [n, { status: 'done', note: '' }]))
+                    : ct[dateKey];
+                Object.keys(day).forEach(taskId => {
+                    const e = day[taskId] || {};
+                    const status = ['done', 'partial', 'pending'].includes(e.status) ? e.status : 'pending';
+                    const note = typeof e.note === 'string' ? e.note.slice(0, 2000) : '';
+                    if (status === 'pending' && !note.trim()) return;
+                    if (!out.completedTasks[dateKey]) out.completedTasks[dateKey] = {};
+                    out.completedTasks[dateKey][taskId] = { status, note };
+                });
+            });
+        }
+        if (raw.completedAt && typeof raw.completedAt === 'object' && !Array.isArray(raw.completedAt)) {
+            Object.keys(raw.completedAt).forEach(k => {
+                const st = cronStamp(raw.completedAt[k]);
+                if (st.at > 0) out.completedAt[k] = st.deleted ? st : { at: st.at };
+            });
+        }
+        Object.keys(out.completedTasks).forEach(dateKey =>
+            Object.keys(out.completedTasks[dateKey]).forEach(taskId => {
+                const k = dateKey + '|' + taskId;
+                if (!out.completedAt[k] || out.completedAt[k].deleted) out.completedAt[k] = { at: 1 };
+            }));
+        if (Array.isArray(raw.customTasks)) {
+            raw.customTasks.forEach(t => {
+                if (!t || typeof t !== 'object' || t.id == null || !String(t.name || '').trim()) return;
+                if (!cronIsoOk(t.start) || !(parseInt(t.freq, 10) >= 1)) return;
+                out.customTasks.push({
+                    id: t.id, name: String(t.name).slice(0, 80),
+                    color: /^#[0-9a-fA-F]{6}$/.test(t.color || '') ? t.color : '#4f46e5',
+                    start: t.start, freq: parseInt(t.freq, 10),
+                    icon: /^[a-z0-9-]+$/.test(t.icon || '') ? t.icon : 'star'
+                });
+            });
+        }
+        if (raw.customAt && typeof raw.customAt === 'object' && !Array.isArray(raw.customAt)) {
+            Object.keys(raw.customAt).forEach(k => {
+                const st = cronStamp(raw.customAt[k]);
+                if (st.at > 0) out.customAt[k] = st.deleted ? st : { at: st.at };
+            });
+        }
+        out.customTasks.forEach(t => {
+            const k = String(t.id);
+            if (!out.customAt[k] || out.customAt[k].deleted) out.customAt[k] = { at: 1 };
+        });
+        if (Array.isArray(raw.generalReminders)) {
+            raw.generalReminders.forEach((r, i) => {
+                if (!r || typeof r !== 'object' || !String(r.text || '').trim()) return;
+                out.generalReminders.push({
+                    id: r.id != null ? r.id : 'legacy-' + i + '-' + String(r.text).length,
+                    text: String(r.text).slice(0, 500),
+                    date: String(r.date || '').slice(0, 30)
+                });
+            });
+        }
+        if (raw.remindersAt && typeof raw.remindersAt === 'object' && !Array.isArray(raw.remindersAt)) {
+            Object.keys(raw.remindersAt).forEach(k => {
+                const st = cronStamp(raw.remindersAt[k]);
+                if (st.at > 0) out.remindersAt[k] = st.deleted ? st : { at: st.at };
+            });
+        }
+        out.generalReminders.forEach(r => {
+            const k = String(r.id);
+            if (!out.remindersAt[k] || out.remindersAt[k].deleted) out.remindersAt[k] = { at: 1 };
+        });
+        return out;
+    }
+    function mergeCronStates(a, b) {
+        const A = sanitizeCronState(a), B = sanitizeCronState(b);
+        const out = sanitizeCronState(null);
+        const chk = B.useChecklistAt >= A.useChecklistAt ? B : A;
+        out.useChecklist = chk.useChecklist; out.useChecklistAt = chk.useChecklistAt;
+        const mergeMap = (liveA, atA, liveB, atB, liveOut, atOut) => {
+            new Set([...Object.keys(atA), ...Object.keys(atB)]).forEach(k => {
+                const sa = atA[k] || { at: 0 }, sb = atB[k] || { at: 0 };
+                const winnerB = sb.at >= sa.at;
+                const st = winnerB ? sb : sa;
+                atOut[k] = st.deleted ? { at: st.at, deleted: true } : { at: st.at };
+                const val = winnerB ? liveB[k] : liveA[k];
+                if (!st.deleted && val !== undefined) liveOut[k] = val;
+            });
+        };
+        const flat = st => {
+            const m = {};
+            Object.keys(st.completedTasks).forEach(d =>
+                Object.keys(st.completedTasks[d]).forEach(t => { m[d + '|' + t] = st.completedTasks[d][t]; }));
+            return m;
+        };
+        const flatOut = {};
+        mergeMap(flat(A), A.completedAt, flat(B), B.completedAt, flatOut, out.completedAt);
+        Object.keys(flatOut).forEach(k => {
+            const [d, ...rest] = k.split('|');
+            if (!out.completedTasks[d]) out.completedTasks[d] = {};
+            out.completedTasks[d][rest.join('|')] = flatOut[k];
+        });
+        const byId = list => Object.fromEntries(list.map(x => [String(x.id), x]));
+        const customOut = {}, remOut = {};
+        mergeMap(byId(A.customTasks), A.customAt, byId(B.customTasks), B.customAt, customOut, out.customAt);
+        mergeMap(byId(A.generalReminders), A.remindersAt, byId(B.generalReminders), B.remindersAt, remOut, out.remindersAt);
+        out.customTasks = Object.values(customOut);
+        out.generalReminders = Object.values(remOut)
+            .sort((x, y) => (Number(y.id) || 0) - (Number(x.id) || 0));
+        return sanitizeCronState(out);
+    }
+    function validateCronImport(obj) {
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Arquivo inválido: não é um JSON do Cronograma.';
+        const known = obj.format === CRON_FORMAT || obj.completedTasks || obj.customTasks || obj.generalReminders;
+        if (!known) return 'Arquivo inválido: não reconheci tarefas, histórico nem lembretes.';
+        if (obj.completedTasks && (typeof obj.completedTasks !== 'object' || Array.isArray(obj.completedTasks)))
+            return 'Arquivo inválido: histórico em formato estranho.';
+        if (obj.customTasks && !Array.isArray(obj.customTasks)) return 'Arquivo inválido: tarefas extras em formato estranho.';
+        if (obj.generalReminders && !Array.isArray(obj.generalReminders)) return 'Arquivo inválido: lembretes em formato estranho.';
+        return '';
+    }
+    function stateFromBackup(obj) {
+        const st = sanitizeCronState(obj);
+        // Arquivo antigo, sem carimbos: vale a data de exportação dele.
+        const at = Date.parse(obj && obj.exportDate || '') || 1;
+        const fill = map => Object.keys(map).forEach(k => { if (map[k].at <= 1 && !map[k].deleted) map[k] = { at }; });
+        fill(st.completedAt); fill(st.customAt); fill(st.remindersAt);
+        if (!st.useChecklistAt) st.useChecklistAt = at;
+        return st;
+    }
+    function cronStateHasContent(st) {
+        const s = sanitizeCronState(st);
+        return Object.keys(s.completedAt).length > 0 || Object.keys(s.customAt).length > 0 ||
+            Object.keys(s.remindersAt).length > 0 || s.useChecklistAt > 0;
+    }
+// === CRONOGRAMA SYNC PURE END ===
+
+    const CRON_CFG = {
+        url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+        publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD',
+        houseName: 'EMOHOUSE'
+    };
+    let cronSession = null, cronHouseId = null, cronSyncTimer = null, cronTableMissing = false;
+    function cronMeta() {
+        try { const m = JSON.parse(localStorage.getItem('emohouse_cronograma_sync') || '{}');
+            return m && typeof m === 'object' ? m : {}; } catch(e) { return {}; }
+    }
+    function saveCronMeta(m) { try { localStorage.setItem('emohouse_cronograma_sync', JSON.stringify(m)); } catch(e) {} }
+    function cronLiveMaps() {
+        const completed = {};
+        Object.keys(completedTasks).forEach(d => {
+            if (completedTasks[d] && typeof completedTasks[d] === 'object')
+                Object.keys(completedTasks[d]).forEach(t => { completed[d + '|' + t] = completedTasks[d][t]; });
+        });
+        return {
+            completed,
+            custom: Object.fromEntries(customTasks.map(t => [String(t.id), t])),
+            reminders: Object.fromEntries(generalReminders.map(r => [String(r.id), r]))
+        };
+    }
+    // Carimba o que mudou desde a última coleta: registro novo/alterado ganha
+    // a hora de agora; registro que sumiu vira lápide, para a exclusão
+    // também sincronizar. Assim todo caminho de edição fica coberto.
+    function collectCronState() {
+        const meta = cronMeta();
+        const now = Date.now();
+        const live = cronLiveMaps();
+        const last = meta.lastKnown || { completed: {}, custom: {}, reminders: {} };
+        const stampDiff = (liveMap, lastMap, atMap) => {
+            const at = Object.assign({}, atMap || {});
+            Object.keys(liveMap).forEach(k => {
+                if (JSON.stringify(lastMap[k]) !== JSON.stringify(liveMap[k])) at[k] = { at: now };
+                else if (!at[k] || at[k].deleted) at[k] = { at: 1 };
+            });
+            Object.keys(lastMap).forEach(k => {
+                if (!(k in liveMap) && !(at[k] && at[k].deleted)) at[k] = { at: now, deleted: true };
+            });
+            return at;
+        };
+        meta.completedAt = stampDiff(live.completed, last.completed || {}, meta.completedAt);
+        meta.customAt = stampDiff(live.custom, last.custom || {}, meta.customAt);
+        meta.remindersAt = stampDiff(live.reminders, last.reminders || {}, meta.remindersAt);
+        if (meta.lastUseChecklist !== useChecklist) meta.useChecklistAt = now;
+        meta.lastUseChecklist = useChecklist;
+        meta.lastKnown = live;
+        saveCronMeta(meta);
+        return sanitizeCronState({
+            useChecklist, useChecklistAt: meta.useChecklistAt || 0,
+            completedTasks, completedAt: meta.completedAt,
+            customTasks, customAt: meta.customAt,
+            generalReminders, remindersAt: meta.remindersAt
+        });
+    }
+    function applyCronState(raw) {
+        const st = sanitizeCronState(raw);
+        completedTasks = st.completedTasks;
+        customTasks = st.customTasks.filter(t => !CORE_NAMES.includes(t.name));
+        generalReminders = st.generalReminders;
+        useChecklist = st.useChecklist;
+        localStorage.setItem('fabio_completed_tasks', JSON.stringify(completedTasks));
+        localStorage.setItem('fabio_custom_tasks', JSON.stringify(customTasks));
+        localStorage.setItem('fabio_general_reminders', JSON.stringify(generalReminders));
+        localStorage.setItem('fabio_use_checklist', useChecklist);
+        const meta = cronMeta();
+        meta.completedAt = st.completedAt; meta.customAt = st.customAt;
+        meta.remindersAt = st.remindersAt; meta.useChecklistAt = st.useChecklistAt;
+        meta.lastUseChecklist = useChecklist;
+        meta.lastKnown = cronLiveMaps();
+        saveCronMeta(meta);
+        return st;
+    }
+    // Substituir tudo: o estado novo carimba agora e o que só existia aqui
+    // vira lápide, para a substituição valer também nos outros aparelhos.
+    function replaceCronState(raw) {
+        const current = collectCronState();
+        const next = sanitizeCronState(raw);
+        const now = Date.now();
+        const restamp = (atMap, curAtMap) => {
+            const at = {};
+            Object.keys(atMap).forEach(k => { if (!atMap[k].deleted) at[k] = { at: now }; });
+            Object.keys(curAtMap).forEach(k => { if (!(k in at)) at[k] = { at: now, deleted: true }; });
+            return at;
+        };
+        next.completedAt = restamp(next.completedAt, current.completedAt);
+        next.customAt = restamp(next.customAt, current.customAt);
+        next.remindersAt = restamp(next.remindersAt, current.remindersAt);
+        next.useChecklistAt = now;
+        return applyCronState(next);
+    }
+    function setCronSyncStatus(text) {
+        const el = document.getElementById('syncStatus');
+        if (el) el.textContent = text;
+    }
+    function cronHeaders(auth) {
+        const h = { apikey: CRON_CFG.publishableKey, 'Content-Type': 'application/json' };
+        if (auth && cronSession) h.Authorization = 'Bearer ' + cronSession.access_token;
+        return h;
+    }
+    async function cronApi(path, opts) {
+        const r = await fetch(CRON_CFG.url + path,
+            Object.assign({ headers: cronHeaders(true) }, opts || {}));
+        if (!r.ok) { const err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+        const text = await r.text();
+        return text ? JSON.parse(text) : null;
+    }
+    async function ensureCronSession() {
+        try { cronSession = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+        catch(e) { cronSession = null; }
+        if (!cronSession || !cronSession.refresh_token) return false;
+        if (cronSession.expires_at && cronSession.expires_at * 1000 > Date.now() + 60000) return true;
+        try {
+            const r = await fetch(CRON_CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+                method: 'POST', headers: cronHeaders(false),
+                body: JSON.stringify({ refresh_token: cronSession.refresh_token })
+            });
+            if (!r.ok) return false;
+            cronSession = await r.json();
+            cronSession.expires_at = cronSession.expires_at ||
+                Math.floor(Date.now() / 1000) + (cronSession.expires_in || 3600);
+            if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(cronSession);
+            return true;
+        } catch(e) { return !!cronSession.access_token; }
+    }
+    async function loadCronHouse() {
+        if (cronHouseId) return cronHouseId;
+        const uid = cronSession && cronSession.user && cronSession.user.id;
+        if (!uid) return null;
+        const mine = await cronApi('/rest/v1/house_members?select=house_id&user_id=eq.' +
+            encodeURIComponent(uid));
+        cronHouseId = mine && mine[0] ? mine[0].house_id : null;
+        return cronHouseId;
+    }
+    async function syncCronNow() {
+        if (!navigator.onLine) { setCronSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+        if (!(await ensureCronSession())) {
+            setCronSyncStatus('Neste aparelho — entre pelo hub para sincronizar o seu Cronograma');
+            return;
+        }
+        try {
+            if (!(await loadCronHouse())) {
+                setCronSyncStatus('Neste aparelho — conta ainda não ligada à casa');
+                return;
+            }
+            setCronSyncStatus('Sincronizando o seu Cronograma…');
+            const uid = cronSession.user && cronSession.user.id;
+            const rows = await cronApi('/rest/v1/schedule_state?select=data,updated_at&house_id=eq.' +
+                encodeURIComponent(cronHouseId) + '&user_id=eq.' + encodeURIComponent(uid));
+            cronTableMissing = false;
+            const local = collectCronState();
+            const payload = data => JSON.stringify({
+                house_id: cronHouseId, user_id: uid, data,
+                updated_at: new Date().toISOString(), updated_by: uid || null
+            });
+            if (!rows || !rows.length) {
+                await cronApi('/rest/v1/schedule_state', {
+                    method: 'POST',
+                    headers: Object.assign(cronHeaders(true), { Prefer: 'return=minimal' }),
+                    body: payload(local)
+                });
+            } else {
+                const remote = sanitizeCronState(rows[0].data);
+                // Relê e mescla sobre o mais novo, registro a registro:
+                // alteração feita em outro aparelho não some.
+                const merged = mergeCronStates(remote, local);
+                applyCronState(merged);
+                if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+                    await cronApi('/rest/v1/schedule_state?house_id=eq.' + encodeURIComponent(cronHouseId) +
+                        '&user_id=eq.' + encodeURIComponent(uid), {
+                        method: 'PATCH',
+                        headers: Object.assign(cronHeaders(true), { Prefer: 'return=minimal' }),
+                        body: payload(merged)
+                    });
+                }
+                render();
+            }
+            setCronSyncStatus('Sincronizado — o seu Cronograma, nos seus aparelhos');
+        } catch(e) {
+            if (e.status === 404 || e.status === 400) {
+                cronTableMissing = true;
+                setCronSyncStatus('Neste aparelho — sincronização ainda não ativada (falta rodar o SQL do Cronograma uma vez)');
+            } else if (!navigator.onLine) {
+                setCronSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
+            } else {
+                setCronSyncStatus('Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+            }
+        }
+    }
+    function scheduleCronSync() {
+        setCronSyncStatus(navigator.onLine ? 'Sincronizando o seu Cronograma…' :
+            'Offline — vale neste aparelho e sincroniza quando a internet voltar');
+        clearTimeout(cronSyncTimer);
+        cronSyncTimer = setTimeout(syncCronNow, 1200);
+    }
+    window.addEventListener('online', () => syncCronNow());
+
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+    window.onload = function() { render(); syncCronNow(); };
+</script>
+<div id="toast" class="toast hidden" role="status"></div>
+</body>
+</html>

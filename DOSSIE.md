@@ -467,3 +467,41 @@ padrão e escolhas lembradas por pessoa neste aparelho, como antes.
 - Arrasto restaurado da 3.7 intacto; favoritos/pin/temas preservados;
   sem controle cru (estilo crítico embutido + `hub.css?v=3.8`).
 - `sw.js` 3.8.
+
+## Hub 3.9 — Cronograma do Fábio no hub (19/12/2026)
+
+- Fábio aprovou a Hub 3.8 (“Ótimo!”) e pediu só isto agora; Automações
+  (e os próximos webhooks) ficam para outro momento.
+- Origem: `Fabinhooh/Cronograma-do-Fabio` (único candidato nas buscas
+  cronograma/agenda/rotina; repositório original intacto, só origem).
+  Nova área `cronograma/` com a mesma lógica dele: rotina base a cada
+  4 dias do marco 13/02/2026 (Banheiro/Barba alternando, Filtro Ar,
+  Umidificador, Secadora/Aspirador), checklist de 3 estados com notas,
+  tarefas extras, diário/lembretes, relatório CSV e modos lista/calendário.
+- No máximo sincronização + design, como combinado: estética EMOHOUSE
+  (índigo/creme, Claro padrão/Escuro pelo tema do hub, sem tema próprio),
+  botão Hub, usuário logado discreto, lua/sol, sem controle cru,
+  sem diálogos nativos (toast e excluir em dois toques), texto do
+  usuário escapado.
+- **Sincronização automática por usuário**: gaveta `schedule_state`
+  (house_id + user_id) no mesmo Supabase/casa — cada pessoa tem o seu
+  Cronograma, ninguém vê o do outro. SQL pronto em
+  `schema-supabase-cronograma.sql`, para Fábio rodar uma vez; enquanto a
+  tabela não existir, funciona neste aparelho e avisa honestamente.
+  Mescla registro a registro com carimbos e lápides (exclusão também
+  sincroniza); relê e mescla sobre o mais novo, como no Cabelo.
+- **JSON local mantido**: mesmas chaves `fabio_*` de sempre (dados de
+  quem já usava o app original neste aparelho são aproveitados),
+  exportar no mesmo formato de antes (com carimbos a mais, ignorados
+  pelo app original) e importar com prévia, **Mesclar / Substituir
+  tudo / Cancelar** e **Desfazer importação**. Arquivo antigo sem
+  carimbos vale pela data de exportação dele.
+- Cartão na inicial e no Editar Áreas (favoritar, fixar, arrastar,
+  redimensionar, ocultar/renomear como as outras áreas). Backup
+  completo inclui a gaveta `schedule_state` do usuário e as chaves
+  locais do Cronograma, com prévia e escolha na restauração.
+- `sw.js` 3.9 (área no cache offline; `unpkg.com` do Lucide no cache
+  de CDN), `hub.css?v=3.9`.
+- Melhorias futuras anotadas, sem implementar agora: aprimorar o
+  Cronograma (o que Fábio sugerir), depois Automações com os próximos
+  webhooks, e o restante do plano parte por parte.

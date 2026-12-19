@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
-<link rel="stylesheet" href="shared/hub.css?v=3.8">
+<link rel="stylesheet" href="shared/hub.css?v=3.9">
 <style>
 /* Controles da inicial: estilo crítico embutido para nunca aparecerem crus,
    mesmo se o hub.css em cache estiver atrasado em relação ao HTML. */
@@ -151,6 +151,7 @@
       <div class="area-wrap" data-area="estoque"><a class="area" href="estoque/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="estoque" aria-pressed="false" aria-label="Favoritar Estoque" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="estoque" aria-pressed="false" aria-label="Fixar Estoque no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg></span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="automacoes" aria-pressed="false" aria-label="Favoritar Automações" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap" data-area="cabelo"><a class="area" href="cabelo/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg></span><b>Cabelo da Bruna</b><span>Calendário de lavagem</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="cabelo" aria-pressed="false" aria-label="Favoritar Cabelo da Bruna" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="cabelo" aria-pressed="false" aria-label="Fixar Cabelo da Bruna no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="cronograma"><a class="area" href="cronograma/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 16 2 2 4-4"/></svg></span><b>Cronograma do Fábio</b><span>Tarefas da casa pelos dias do mês</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="cronograma" aria-pressed="false" aria-label="Favoritar Cronograma do Fábio" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="cronograma" aria-pressed="false" aria-label="Fixar Cronograma do Fábio no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="mais" aria-pressed="false" aria-label="Favoritar Mais" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="mais" aria-pressed="false" aria-label="Fixar Mais no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap widget-wrap size-2x1 hidden" data-area="informacoes" id="casaHojeWrap">
     <section class="casa-hoje" id="casaHoje" tabindex="0" aria-label="Informações importantes">
@@ -984,7 +985,7 @@ async function decideAccessRequest(id, approve) {
 }
 
 // ---------- Ordem das áreas, arrastar, favoritos e busca ----------
-const AREA_IDS = ['financas','estoque','automacoes','cabelo','mais'];
+const AREA_IDS = ['financas','estoque','automacoes','cabelo','cronograma','mais'];
 function personSuffix(name) { return String(name || myName || 'casa').trim().toLowerCase(); }
 function favKey(name) { return 'emohouse_hub_favorites_' + personSuffix(name); }
 function pinnedKey(name) { return 'emohouse_hub_pinned_' + personSuffix(name); }
@@ -1947,7 +1948,9 @@ async function enterHome() {
 const BACKUP_FORMAT = 'emohouse-backup';
 const BACKUP_VERSION = 1;
 const LOCAL_BACKUP_KEYS = ['emohouse_theme','theme','sf_theme','emohouse_pin_remembered',
-  'emohouse_cabelo_config','emohouse_cabelo_notas','emohouse_cabelo_selecao','emohouse_automacoes'];
+  'emohouse_cabelo_config','emohouse_cabelo_notas','emohouse_cabelo_selecao','emohouse_automacoes',
+  'fabio_completed_tasks','fabio_custom_tasks','fabio_general_reminders','fabio_use_checklist',
+  'emohouse_cronograma_sync'];
 function localBackupData() {
   const out = {};
   const keys = new Set(LOCAL_BACKUP_KEYS);
@@ -1976,6 +1979,7 @@ function buildBackup(drawers, local, meta) {
       estoque: {drawer: 'house_state', data: drawers && drawers.estoque !== undefined ? drawers.estoque : null},
       financas: {drawer: 'finance_state', data: drawers && drawers.financas !== undefined ? drawers.financas : null},
       cabelo: {drawer: 'hair_state', data: drawers && drawers.cabelo !== undefined ? drawers.cabelo : null},
+      cronograma: {drawer: 'schedule_state', data: drawers && drawers.cronograma !== undefined ? drawers.cronograma : null},
       aparelho: {data: local || {}}
     },
     aviso: 'Contém dados da casa EMOHOUSE. Guarde com cuidado. Não contém senha, PIN, token de sessão nem segredo de webhook.'
@@ -1985,7 +1989,7 @@ function validateBackup(obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Arquivo inválido: não é um backup EMOHOUSE.';
   if (obj.format !== BACKUP_FORMAT) return 'Arquivo inválido: formato diferente de emohouse-backup.';
   if (!obj.areas || typeof obj.areas !== 'object') return 'Arquivo inválido: faltam as áreas do backup.';
-  const has = ['estoque','financas','cabelo','aparelho'].some(a => obj.areas[a] && 'data' in obj.areas[a]);
+  const has = ['estoque','financas','cabelo','cronograma','aparelho'].some(a => obj.areas[a] && 'data' in obj.areas[a]);
   if (!has) return 'Arquivo inválido: nenhuma área restaurável.';
   return '';
 }
@@ -2000,7 +2004,9 @@ function backupPreviewLines(obj) {
   lines.push('Finanças: ' + (fin && Array.isArray(fin.notes) ? fin.notes.length + ' notas' : fin ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada.');
   const cab = obj.areas.cabelo && obj.areas.cabelo.data;
   lines.push('Cabelo da Bruna: ' + (cab && cab.notas ? Object.keys(cab.notas).length + ' observações' : cab ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada da casa.');
-  lines.push('📱 Aparelho: ' + (loc ? Object.keys(loc).length + ' configurações locais (tema, favoritos, Cabelo, Automações)' : 'nada') + '.');
+  const cron = obj.areas.cronograma && obj.areas.cronograma.data;
+  lines.push('Cronograma do Fábio: ' + (cron && cron.completedTasks ? Object.keys(cron.completedTasks).length + ' dias com registro' : cron ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta do seu usuário.');
+  lines.push('📱 Aparelho: ' + (loc ? Object.keys(loc).length + ' configurações locais (tema, favoritos, Cabelo, Cronograma, Automações)' : 'nada') + '.');
   return lines;
 }
 async function readDrawers() {
@@ -2013,10 +2019,18 @@ async function readDrawers() {
     const hairRows = await api('/rest/v1/hair_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
     cabelo = hairRows && hairRows[0] ? hairRows[0].data : null;
   } catch(e) { cabelo = null; }
+  let cronograma = null;
+  try {
+    const uid = session && session.user && session.user.id;
+    const cronRows = await api('/rest/v1/schedule_state?select=data,updated_at&house_id=eq.' +
+      encodeURIComponent(houseId) + '&user_id=eq.' + encodeURIComponent(uid));
+    cronograma = cronRows && cronRows[0] ? cronRows[0].data : null;
+  } catch(e) { cronograma = null; }
   return {
     estoque: estRows && estRows[0] ? estRows[0].data : null,
     financas: finRows && finRows[0] ? finRows[0].data : null,
-    cabelo
+    cabelo,
+    cronograma
   };
 }
 function downloadJson(obj, filename) {
@@ -2059,6 +2073,7 @@ $('importBackupFile').addEventListener('change', () => {
       '<label class="checkline"><input type="checkbox" id="restoreEstoque" checked> Estoque</label>' +
       '<label class="checkline"><input type="checkbox" id="restoreFinancas" checked> Finanças</label>' +
       '<label class="checkline"><input type="checkbox" id="restoreCabelo" checked> Cabelo da Bruna</label>' +
+      '<label class="checkline"><input type="checkbox" id="restoreCronograma" checked> Cronograma do Fábio (o seu)</label>' +
       '<label class="checkline"><input type="checkbox" id="restoreAparelho" checked> 📱 Configurações deste aparelho</label>' +
       '<p><button class="btn" id="confirmRestoreBtn" type="button">Restaurar o escolhido</button> ' +
       '<button class="btn ghost" id="cancelRestoreBtn" type="button">Cancelar</button></p>';
@@ -2073,6 +2088,22 @@ $('importBackupFile').addEventListener('change', () => {
 });
 async function writeDrawer(area, data) {
   const now = new Date().toISOString();
+  if (area === 'cronograma') {
+    const uid = session && session.user && session.user.id;
+    const rows = await api('/rest/v1/schedule_state?select=house_id&house_id=eq.' +
+      encodeURIComponent(houseId) + '&user_id=eq.' + encodeURIComponent(uid));
+    if (rows && rows.length) {
+      await api('/rest/v1/schedule_state?house_id=eq.' + encodeURIComponent(houseId) +
+        '&user_id=eq.' + encodeURIComponent(uid), {
+        method: 'PATCH', headers: Object.assign(headers(true), {Prefer: 'return=minimal'}),
+        body: JSON.stringify({data, updated_at: now, updated_by: uid || null})});
+    } else {
+      await api('/rest/v1/schedule_state', {
+        method: 'POST', headers: Object.assign(headers(true), {Prefer: 'return=minimal'}),
+        body: JSON.stringify({house_id: houseId, user_id: uid, data, updated_at: now, updated_by: uid || null})});
+    }
+    return;
+  }
   if (area === 'cabelo') {
     const uid = session && session.user && session.user.id;
     const rows = await api('/rest/v1/hair_state?select=house_id&house_id=eq.' + encodeURIComponent(houseId));
@@ -2117,9 +2148,10 @@ async function restorePendingBackup() {
     estoque: $('restoreEstoque').checked,
     financas: $('restoreFinancas').checked,
     cabelo: $('restoreCabelo') ? $('restoreCabelo').checked : false,
+    cronograma: $('restoreCronograma') ? $('restoreCronograma').checked : false,
     aparelho: $('restoreAparelho').checked
   };
-  if (!want.estoque && !want.financas && !want.cabelo && !want.aparelho) return toast('Escolha pelo menos uma área.');
+  if (!want.estoque && !want.financas && !want.cabelo && !want.cronograma && !want.aparelho) return toast('Escolha pelo menos uma área.');
   try {
     // Cópia de segurança do estado atual antes de tocar em qualquer coisa.
     const safety = await makeCurrentBackup();
@@ -2128,6 +2160,7 @@ async function restorePendingBackup() {
     if (want.estoque) await writeDrawer('estoque', pendingBackup.areas.estoque.data);
     if (want.financas) await writeDrawer('financas', pendingBackup.areas.financas.data);
     if (want.cabelo && pendingBackup.areas.cabelo) await writeDrawer('cabelo', pendingBackup.areas.cabelo.data);
+    if (want.cronograma && pendingBackup.areas.cronograma) await writeDrawer('cronograma', pendingBackup.areas.cronograma.data);
     if (want.aparelho) applyLocalBackup(pendingBackup.areas.aparelho.data);
     pendingBackup = null;
     $('backupPreview').classList.add('hidden'); $('backupPreview').innerHTML = '';

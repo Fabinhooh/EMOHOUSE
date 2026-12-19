@@ -56,7 +56,7 @@
 
 ## Fase 2 — Áreas pessoais e da Bruna (em andamento; ordem combinada: Cabelo da Bruna → Cronograma do Fábio com Supabase/JSON → Automações → organizar a Casa)
 
-- **Cronograma do Fábio** — tarefas distribuídas pelos dias do mês.
+- [x] **Cronograma do Fábio** em `cronograma/` (de `Fabinhooh/Cronograma-do-Fabio`): tarefas distribuídas pelos dias do mês, estética EMOHOUSE, sincronização automática **por usuário** na gaveta `schedule_state`, JSON local com importar/exportar (prévia, mesclar/substituir, desfazer). Aprimorar depois, com as sugestões do Fábio.
 - [x] **Calendário do Cabelo da Bruna** em `cabelo/` (de `Fabinhooh/Calendario-do-Cabelo`): lavagem a cada 4 dias; calendário geral da casa, observações/seleções/config sincronizadas na gaveta `hair_state` para todos os usuários, importar/exportar JSON com controle.
 - **Lembretes** da casa e pessoais, com alertas no chat sem repetição.
 - **Listas** (Shopee e outras), compartilháveis.

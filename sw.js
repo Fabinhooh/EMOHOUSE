@@ -1,20 +1,21 @@
 // EMOHOUSE hub — service worker (casca offline de todas as áreas).
 // Navegações: network-first (online pega versão nova; offline cai no cache).
 // Supabase NUNCA é cacheado. CDNs: cache-first com preenchimento em runtime.
-const VERSION = '3.8';
+const VERSION = '3.9';
 const SHELL_CACHE = 'emohouse-hub-shell-' + VERSION;
 const RUNTIME_CACHE = 'emohouse-hub-runtime-' + VERSION;
 const SHELL_URLS = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.svg', './icon-512.svg', './icon-maskable.svg',
-  './shared/hub.css?v=3.7', './shared/session-bridge.js', './shared/theme.js',
+  './shared/hub.css?v=3.9', './shared/session-bridge.js', './shared/theme.js',
   './financas/', './financas/index.html',
   './estoque/', './estoque/index.html',
   './automacoes/', './automacoes/index.html',
   './mais/', './mais/index.html',
-  './cabelo/', './cabelo/index.html'
+  './cabelo/', './cabelo/index.html',
+  './cronograma/', './cronograma/index.html'
 ];
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com'];
+const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'unpkg.com'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
