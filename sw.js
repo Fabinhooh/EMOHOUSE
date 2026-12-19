@@ -1,0 +1,70 @@
+// EMOHOUSE hub — service worker (casca offline de todas as áreas).
+// Navegações: network-first (online pega versão nova; offline cai no cache).
+// Supabase NUNCA é cacheado. CDNs: cache-first com preenchimento em runtime.
+const VERSION = '1.1';
+const SHELL_CACHE = 'emohouse-hub-shell-' + VERSION;
+const RUNTIME_CACHE = 'emohouse-hub-runtime-' + VERSION;
+const SHELL_URLS = [
+  './', './index.html', './manifest.webmanifest',
+  './icon-192.svg', './icon-512.svg', './icon-maskable.svg',
+  './shared/hub.css', './shared/session-bridge.js',
+  './financas/', './financas/index.html',
+  './estoque/', './estoque/index.html',
+  './automacoes/', './automacoes/index.html',
+  './mais/', './mais/index.html'
+];
+const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com'];
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const shell = await caches.open(SHELL_CACHE);
+    await Promise.allSettled(SHELL_URLS.map(u => shell.add(u)));
+    self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== SHELL_CACHE && k !== RUNTIME_CACHE).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  if (url.hostname.endsWith('.supabase.co')) return; // dados nunca em cache
+  if (event.request.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(event.request);
+        const cache = await caches.open(SHELL_CACHE);
+        cache.put(event.request, fresh.clone());
+        return fresh;
+      } catch (e) {
+        return (await caches.match(event.request)) || (await caches.match('./index.html'));
+      }
+    })());
+    return;
+  }
+  if (CDN_HOSTS.includes(url.hostname)) {
+    event.respondWith((async () => {
+      const hit = await caches.match(event.request);
+      if (hit) return hit;
+      const fresh = await fetch(event.request);
+      const cache = await caches.open(RUNTIME_CACHE);
+      cache.put(event.request, fresh.clone());
+      return fresh;
+    })());
+    return;
+  }
+  if (url.origin === self.location.origin) {
+    event.respondWith((async () => {
+      const hit = await caches.match(event.request);
+      const network = fetch(event.request).then(async fresh => {
+        const cache = await caches.open(SHELL_CACHE);
+        cache.put(event.request, fresh.clone());
+        return fresh;
+      }).catch(() => hit);
+      return hit || network;
+    })());
+  }
+});

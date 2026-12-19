@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Automações — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/session-bridge.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <p><a class="btn ghost" href="../">← Hub EMOHOUSE</a></p>
+  <h1>💡 Automações</h1>
+  <div class="card">
+    <p><b>Etapa atual:</b> cadastre cômodos, dispositivos e favoritos para organizar a casa inteligente.</p>
+    <p class="muted">Os comandos reais (ligar/desligar) ainda não saem daqui de propósito: endereço de webhook é segredo e nunca fica no site público. Eles entram numa próxima etapa, com função protegida no servidor ou o mini servidor com Home Assistant. Por enquanto, peça ao Dollinho pelo chat, como já funciona com o ar da cozinha/sala.</p>
+    <p class="muted">Cadastro guardado neste aparelho nesta etapa; sincronização entre aparelhos entra junto com a gaveta de dados das Automações.</p>
+  </div>
+
+  <section class="card" aria-label="Novo cômodo">
+    <h2>Novo cômodo</h2>
+    <label for="roomName">Nome do cômodo</label>
+    <input id="roomName" type="text" placeholder="Ex.: Cozinha/sala">
+    <button class="btn" id="addRoomBtn" type="button">Adicionar cômodo</button>
+  </section>
+
+  <section class="card" aria-label="Novo dispositivo">
+    <h2>Novo dispositivo</h2>
+    <label for="devName">Nome</label>
+    <input id="devName" type="text" placeholder="Ex.: Ar-condicionado">
+    <label for="devRoom">Cômodo</label>
+    <select id="devRoom"></select>
+    <label for="devCat">Categoria</label>
+    <select id="devCat">
+      <option>Clima</option><option>Iluminação</option><option>Tomadas e energia</option>
+      <option>Segurança</option><option>Sensores</option><option>Cenas</option><option>Outro</option>
+    </select>
+    <label><input id="devFav" type="checkbox" style="width:auto;min-height:auto"> Favorito</label>
+    <p><button class="btn" id="addDevBtn" type="button">Adicionar dispositivo</button></p>
+  </section>
+
+  <section class="card" aria-label="Dispositivos">
+    <h2>⭐ Favoritos</h2>
+    <div id="favList" class="muted">Nenhum favorito ainda.</div>
+    <h2>Por cômodo</h2>
+    <div id="roomList" class="muted">Nenhum cômodo ainda.</div>
+  </section>
+</main>
+<div id="toast" class="toast hidden" role="status"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),3500);}
+function load(){try{const a=JSON.parse(localStorage.getItem('emohouse_automacoes')||'{}');return{rooms:a.rooms||[],devices:a.devices||[]};}catch(e){return{rooms:[],devices:[]};}}
+function save(a){try{localStorage.setItem('emohouse_automacoes',JSON.stringify(a));}catch(e){}}
+function render(){
+  const a=load();
+  $('devRoom').innerHTML=a.rooms.map(r=>'<option>'+esc(r)+'</option>').join('')||'<option value="">Cadastre um cômodo primeiro</option>';
+  const favs=a.devices.filter(d=>d.favorite);
+  $('favList').innerHTML=favs.length?favs.map(d=>'<p>⭐ <b>'+esc(d.name)+'</b> <span class="muted">'+esc(d.room)+' · '+esc(d.category)+'</span></p>').join(''):'Nenhum favorito ainda.';
+  $('roomList').innerHTML=a.rooms.length?a.rooms.map(r=>{
+    const devs=a.devices.filter(d=>d.room===r);
+    return '<h3>'+esc(r)+'</h3>'+(devs.length?devs.map(d=>'<p>'+(d.favorite?'⭐ ':'')+'<b>'+esc(d.name)+'</b> <span class="muted">'+esc(d.category)+' · comando em etapa protegida</span> <button type="button" class="btn ghost" data-del="'+esc(d.id)+'">Remover</button></p>').join(''):'<p class="muted">Sem dispositivos.</p>');
+  }).join(''):'Nenhum cômodo ainda.';
+  document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{
+    const x=load();x.devices=x.devices.filter(d=>String(d.id)!==b.getAttribute('data-del'));save(x);render();toast('Dispositivo removido.');
+  }));
+}
+$('addRoomBtn').addEventListener('click',()=>{
+  const name=$('roomName').value.trim();if(!name)return toast('Informe o nome do cômodo.');
+  const a=load();if(a.rooms.some(r=>r.toLowerCase()===name.toLowerCase()))return toast('Esse cômodo já existe.');
+  a.rooms.push(name);save(a);$('roomName').value='';render();toast('Cômodo adicionado.');
+});
+$('addDevBtn').addEventListener('click',()=>{
+  const name=$('devName').value.trim(),room=$('devRoom').value;
+  if(!name)return toast('Informe o nome do dispositivo.');
+  if(!room)return toast('Cadastre um cômodo primeiro.');
+  const a=load();
+  a.devices.push({id:Date.now(),name,room,category:$('devCat').value,favorite:$('devFav').checked});
+  save(a);$('devName').value='';$('devFav').checked=false;render();toast('Dispositivo adicionado.');
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+# EMOHOUSE — Dossiê do hub unificado
+
+## O que é
+
+Hub único da casa de Fábio e Bruna: **Casa · Finanças · Estoque · Automações · Mais**.
+Login único (Supabase, mesmo projeto/casa/usuários das áreas), PIN por pessoa,
+foto/inicial única, e o hub **sempre mostra a escolha de área ao entrar**.
+
+## Estrutura
+
+```
+index.html            hub/Casa (login, PIN, escolha de área, resumos)
+financas/index.html   Finanças 1.1 (antigo Soberania Financeira) — Cupons só aqui
+estoque/index.html    Estoque 1.0 (antigo Estoque_EMOHOUSE)
+automacoes/index.html cômodos/dispositivos/favoritos (comandos em etapa protegida)
+mais/index.html       Mais — por enquanto só Vouchers (dados nas Finanças)
+shared/hub.css        tema das telas novas do hub
+shared/session-bridge.js  espelha sessão/PINs entre hub e áreas (mesma origem)
+sw.js                 casca offline de todas as áreas; Supabase nunca cacheado
+manifest.webmanifest  PWA do hub
+emohouse-nfce.user.js script Tampermonkey (continua válido)
+PLANO.md              plano completo de evolução, por fases
+```
+
+Arquitetura multi-arquivo por decisão registrada em PLANO.md: GitHub Pages
+aceita muitos arquivos/pastas num repositório só.
+
+## Dados
+
+- Mesmo projeto Supabase, casa `EMOHOUSE`, mesmos usuários.
+- Gavetas separadas: `house_state` (Estoque), `finance_state` (Finanças),
+  `house_members` (perfil/foto), `house_invites` (convites).
+- Automações, nesta etapa, guardam o cadastro no aparelho
+  (`emohouse_automacoes`); gaveta própria entra com os comandos protegidos.
+- `dados.json` do Estoque **não** é publicado aqui.
+- Repositórios antigos continuam no ar como segurança; nada foi apagado.
+
+## Sessão e PIN
+
+Mesma origem (`fabinhooh.github.io`) compartilha `localStorage`.
+`shared/session-bridge.js` espelha a sessão entre `emohouse_session`,
+`inv_sync_session` e `sf_sync_session`, e os PINs entre `emohouse_people`,
+`inv_people` e `sf_people` (hash com salt, nunca texto puro). Entrar pelo hub
+e abrir uma área não pede login de novo no mesmo aparelho. Sair pelo hub
+limpa sessão e PINs do aparelho, sem apagar dados da casa.
+
+## Passo do Fábio no Supabase (uma vez)
+
+Authentication → URL Configuration → **Redirect URLs**: adicionar, **sem
+apagar as antigas**:
+
+```
+https://fabinhooh.github.io/EMOHOUSE/
+https://fabinhooh.github.io/EMOHOUSE/index.html
+```
+
+Isso faz o link de recuperação de senha voltar para o hub. A senha é a mesma
+para todas as áreas.
+
+## Limitações honestas desta entrega
+
+- Automações ainda não comandam aparelhos pela tela: webhook é segredo e não
+  pode viver no site público. Comando real entra com função protegida ou
+  Home Assistant (PLANO.md, Fase 6). Pelo chat, o Dollinho já comanda o ar.
+- Resumos da Casa são somente leitura e aproximados (ciclo/orçamento das
+  Finanças; críticos/vencendo do Estoque); a verdade completa fica em cada área.
+- Testes automatizados com stubs; teste final é nos aparelhos reais.
+
+## Histórico
+
+- Finanças: Soberania Financeira v1.1–v1.4 (pré-lançamento) → Finanças 1.0 → 1.1 (tela inicial enxuta, foco em registrar, histórico de alterações 🕘; temas em Ajustes; blocos recolhidos lembram estado no aparelho).
+- Estoque: v3.0–v5.3 (pré-lançamento) → Estoque 1.0.
+- Hub EMOHOUSE 1.0: unificação das áreas neste repositório.

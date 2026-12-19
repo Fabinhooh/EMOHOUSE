@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EMOHOUSE — Casa</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.svg">
+<link rel="stylesheet" href="shared/hub.css">
+<script src="shared/session-bridge.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header style="text-align:center;padding:18px 0 4px">
+    <div style="font-size:52px" aria-hidden="true">🏠</div>
+    <h1 style="margin:4px 0">EMOHOUSE</h1>
+    <p class="muted" style="margin:0">Tudo da casa, num só lugar.</p>
+  </header>
+
+  <!-- Recuperação de senha -->
+  <section id="recoveryBox" class="card hidden" aria-label="Definir nova senha">
+    <h2>Definir nova senha</h2>
+    <label for="newPass">Nova senha</label>
+    <input id="newPass" type="password" autocomplete="new-password">
+    <button class="btn" id="savePassBtn" type="button">Salvar nova senha</button>
+  </section>
+
+  <!-- Login -->
+  <section id="loginBox" class="card hidden" aria-label="Entrar">
+    <h2>Entrar</h2>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="username" inputmode="email">
+    <label for="password">Senha</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <button class="btn" id="loginBtn" type="button">Entrar</button>
+    <p><button class="btn ghost" id="forgotBtn" type="button">Esqueci minha senha</button></p>
+    <p class="muted">Mesma conta das Finanças e do Estoque. Sem internet e nunca entrou neste aparelho? Abra uma área pelo endereço antigo ou aguarde a conexão — o hub precisa da primeira entrada online.</p>
+  </section>
+
+  <!-- Quem está acessando -->
+  <section id="pinBox" class="card hidden" aria-label="Quem está acessando">
+    <h2>Quem está acessando?</h2>
+    <div id="peopleList"></div>
+    <div id="pinEntry" class="hidden">
+      <label for="pinInput" id="pinLabel">PIN</label>
+      <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="4 dígitos">
+      <button class="btn" id="pinOkBtn" type="button">Entrar</button>
+      <button class="btn ghost" id="pinBackBtn" type="button">Voltar</button>
+    </div>
+    <div id="pinCreate" class="hidden">
+      <p class="muted">Primeira vez neste aparelho: crie seu PIN de 4 dígitos.</p>
+      <label for="pinName">Seu nome</label>
+      <input id="pinName" type="text" autocomplete="name">
+      <label for="pinNew">PIN (4 dígitos)</label>
+      <input id="pinNew" type="password" inputmode="numeric" maxlength="4">
+      <button class="btn" id="pinCreateBtn" type="button">Criar PIN e entrar</button>
+    </div>
+  </section>
+
+  <!-- Casa + escolha de área (sempre) -->
+  <section id="homeBox" class="hidden" aria-label="Casa">
+    <div class="card" style="display:flex;align-items:center;gap:14px">
+      <span class="avatar" id="myAvatar">?</span>
+      <div style="flex:1">
+        <b id="helloName" style="font-size:19px">Olá!</b>
+        <div class="muted" id="syncState">Casa EMOHOUSE</div>
+      </div>
+      <button class="btn ghost" id="signOutBtn" type="button">Sair</button>
+    </div>
+
+    <div class="card" aria-label="Resumo da casa">
+      <h2 style="margin-top:0">Casa hoje</h2>
+      <p id="finSummary">💰 Finanças: carregando…</p>
+      <p id="estSummary">📦 Estoque: carregando…</p>
+      <p id="autSummary">💡 Automações: carregando…</p>
+    </div>
+
+    <h2>Para onde vamos?</h2>
+    <nav class="areas" aria-label="Áreas do EMOHOUSE">
+      <a class="area" href="financas/"><span class="ico">💰</span><b>Finanças</b><span>Orçamento, cupons, parcelas e caixinhas</span></a>
+      <a class="area" href="estoque/"><span class="ico">📦</span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a>
+      <a class="area" href="automacoes/"><span class="ico">💡</span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a>
+      <a class="area" href="mais/"><span class="ico">🎟️</span><b>Mais</b><span>Vouchers</span></a>
+    </nav>
+    <p class="muted" style="text-align:center">Qualidade de vida = tempo livre + conforto = liberdade.</p>
+  </section>
+</main>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+'use strict';
+const CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  // Chave publishable: pública por desenho; quem protege é login + RLS.
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD',
+  houseName: 'EMOHOUSE'
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+let session = null, houseId = null, members = [], myName = '', recoveryToken = '';
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 4200); }
+function show(id) { ['recoveryBox','loginBox','pinBox','homeBox'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+function headers(auth) {
+  const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  return h;
+}
+async function api(path, opts) {
+  const r = await fetch(CFG.url + path, Object.assign({headers: headers(true)}, opts || {}));
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+function saveSession(s) {
+  session = s;
+  if (s) { s.expires_at = s.expires_at || Math.floor(Date.now()/1000) + (s.expires_in || 3600); }
+  if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(s);
+}
+function loadSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); } catch(e) { session = null; }
+  return session;
+}
+async function ensureFreshSession() {
+  loadSession();
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if (!r.ok) return false;
+    saveSession(await r.json());
+    return true;
+  } catch(e) { return !!session.access_token; } // offline: segue com o que tem
+}
+
+// ---------- PIN por pessoa (mesmo formato das áreas) ----------
+function loadPeople() {
+  try { const l = JSON.parse(localStorage.getItem('emohouse_people') || '[]');
+    return Array.isArray(l) ? l.filter(p => p && p.name && p.pinHash && p.salt) : []; }
+  catch(e) { return []; }
+}
+function savePeople(list) {
+  ['emohouse_people','inv_people','sf_people'].forEach(k => {
+    try { localStorage.setItem(k, JSON.stringify(list)); } catch(e) {}
+  });
+}
+async function pinHash(pin, salt) {
+  const text = salt + ':' + pin;
+  try {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+  } catch(e) {}
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < text.length; i++) { h1 = Math.imul(h1 ^ text.charCodeAt(i), 0x01000193) >>> 0; h2 = Math.imul(h2 + text.charCodeAt(i), 31) >>> 0; }
+  return 'fnv' + h1.toString(16) + h2.toString(16);
+}
+function avatarHtml(name) {
+  const m = members.find(x => (x.display_name || '').trim().toLowerCase() === String(name).trim().toLowerCase());
+  if (m && m.avatar_data) return '<img alt="" src="' + esc(m.avatar_data) + '">';
+  return esc(String(name || '?').trim().charAt(0).toUpperCase() || '?');
+}
+let pinTarget = '';
+function renderPin() {
+  show('pinBox');
+  const people = loadPeople();
+  $('pinEntry').classList.add('hidden');
+  $('pinCreate').classList.toggle('hidden', people.length > 0);
+  if (myName && !$('pinName').value) $('pinName').value = myName;
+  $('peopleList').innerHTML = people.map(p =>
+    '<button type="button" class="person" data-person="' + esc(p.name) + '">' +
+    '<span class="avatar">' + avatarHtml(p.name) + '</span>' + esc(p.name) + '</button>').join('');
+  document.querySelectorAll('[data-person]').forEach(b => b.addEventListener('click', () => {
+    pinTarget = b.getAttribute('data-person');
+    $('pinLabel').textContent = 'PIN de ' + pinTarget;
+    $('pinEntry').classList.remove('hidden');
+    $('pinInput').value = ''; $('pinInput').focus();
+  }));
+}
+async function unlock(name) {
+  myName = name;
+  try {
+    sessionStorage.setItem('emohouse_person', name);
+    sessionStorage.setItem('inv_person_unlocked', name);
+  } catch(e) {}
+  await enterHome();
+}
+$('pinOkBtn').addEventListener('click', async () => {
+  const person = loadPeople().find(p => p.name === pinTarget);
+  if (!person) return;
+  if ((await pinHash($('pinInput').value.trim(), person.salt)) === person.pinHash) unlock(person.name);
+  else toast('PIN incorreto. Tente de novo.');
+});
+$('pinBackBtn').addEventListener('click', renderPin);
+$('pinCreateBtn').addEventListener('click', async () => {
+  const name = $('pinName').value.trim(), pin = $('pinNew').value.trim();
+  if (!name) return toast('Informe seu nome.');
+  if (!/^\d{4}$/.test(pin)) return toast('O PIN precisa ter exatamente 4 dígitos.');
+  const salt = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2,'0')).join('');
+  const list = loadPeople().filter(p => p.name.trim().toLowerCase() !== name.toLowerCase());
+  list.push({name, pinHash: await pinHash(pin, salt), salt});
+  savePeople(list);
+  unlock(name);
+});
+
+// ---------- Login / recuperação ----------
+$('loginBtn').addEventListener('click', async () => {
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=password', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({email: $('email').value.trim(), password: $('password').value})
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error_description || data.msg || 'Não consegui entrar.');
+    saveSession(data);
+    await afterLogin();
+  } catch(e) { toast(e.message || 'Sem conexão. Tente de novo.'); }
+});
+$('forgotBtn').addEventListener('click', async () => {
+  const email = $('email').value.trim();
+  if (!email) return toast('Informe seu e-mail primeiro.');
+  try {
+    const redirect = location.origin + location.pathname;
+    const r = await fetch(CFG.url + '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirect), {
+      method: 'POST', headers: headers(false), body: JSON.stringify({email})
+    });
+    if (!r.ok) throw new Error('Não consegui enviar. O plano gratuito manda poucos e-mails por hora; aguarde e tente uma vez.');
+    toast('E-mail de recuperação enviado. O link volta para o hub.');
+  } catch(e) { toast(e.message); }
+});
+$('savePassBtn').addEventListener('click', async () => {
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/user', {
+      method: 'PUT',
+      headers: {apikey: CFG.publishableKey, 'Content-Type': 'application/json', Authorization: 'Bearer ' + recoveryToken},
+      body: JSON.stringify({password: $('newPass').value})
+    });
+    if (!r.ok) throw new Error('Não consegui salvar. Peça um novo link.');
+    toast('Senha nova salva. Entre com ela.');
+    show('loginBox');
+  } catch(e) { toast(e.message); }
+});
+$('signOutBtn').addEventListener('click', async () => {
+  try { await fetch(CFG.url + '/auth/v1/logout', {method: 'POST', headers: headers(true)}); } catch(e) {}
+  if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.clearAll();
+  session = null; members = []; houseId = null;
+  show('loginBox');
+  toast('Você saiu. Sessão e PINs limpos neste aparelho.');
+});
+
+async function loadHouse() {
+  const uid = session && session.user && session.user.id;
+  if (!uid) return;
+  const mine = await api('/rest/v1/house_members?select=house_id,display_name&user_id=eq.' + encodeURIComponent(uid));
+  if (!mine || !mine.length) throw new Error('Sua conta ainda não está ligada à casa EMOHOUSE. Entre por Finanças/Estoque com um convite.');
+  houseId = mine[0].house_id;
+  myName = mine[0].display_name || myName;
+  try {
+    members = await api('/rest/v1/house_members?select=display_name,user_id,avatar_data&house_id=eq.' + encodeURIComponent(houseId)) || [];
+  } catch(e) {
+    members = await api('/rest/v1/house_members?select=display_name,user_id&house_id=eq.' + encodeURIComponent(houseId)) || [];
+  }
+}
+async function afterLogin() {
+  try { await loadHouse(); } catch(e) { toast(e.message); }
+  renderPin(); // hub sempre pede quem está acessando / escolha de área
+}
+
+// ---------- Casa: resumos somente leitura ----------
+function cycleRange(startDay) {
+  const now = new Date(); let y = now.getFullYear(), m = now.getMonth();
+  if (now.getDate() < startDay) { m--; if (m < 0) { m = 11; y--; } }
+  const start = new Date(y, m, startDay);
+  const end = new Date(y, m + 1, startDay);
+  return {start, end};
+}
+async function finSummary() {
+  const rows = await api('/rest/v1/finance_state?select=data&house_id=eq.' + encodeURIComponent(houseId));
+  const db = rows && rows[0] && rows[0].data;
+  if (!db) return '💰 Finanças: ainda sem dados sincronizados.';
+  const cfg = db.cfg || {};
+  const startDay = Math.min(28, Math.max(1, Number(cfg.cycleStartDay || cfg.cycleDay || 13)));
+  const {start, end} = cycleRange(startDay);
+  const inCycle = d => { const t = new Date(d); return t >= start && t < end; };
+  let spent = 0;
+  (db.notes || []).forEach(n => {
+    if (n.installments && n.installments.schedule) {
+      n.installments.schedule.forEach(p => { if (!p.paid && inCycle(p.due || p.date)) spent += Number(p.value || 0); });
+    } else if (inCycle(n.date)) spent += Number(n.value || n.amount || 0);
+  });
+  const budget = Number(cfg.budget || 0);
+  const left = budget - spent;
+  return '💰 Finanças: ' + money(spent) + ' no ciclo' + (budget ? ' · disponível ' + money(left) + ' de ' + money(budget) : '') + '.';
+}
+async function estSummary() {
+  const rows = await api('/rest/v1/house_state?select=data&id=eq.' + encodeURIComponent(houseId));
+  const data = rows && rows[0] && rows[0].data;
+  if (!data || !Array.isArray(data.items)) return '📦 Estoque: ainda sem dados sincronizados.';
+  let critical = 0, expiring = 0;
+  const soon = Date.now() + 7 * 86400000;
+  data.items.forEach(it => {
+    const q = parseFloat(String(it.qty).replace(',', '.'));
+    if (!isNaN(q) && it.alertRed !== '' && it.alertRed != null && q <= Number(it.alertRed)) critical++;
+    if (it.expiry) { const t = new Date(it.expiry).getTime(); if (t && t <= soon) expiring++; }
+  });
+  return '📦 Estoque: ' + data.items.length + ' itens · ' + critical + ' críticos · ' + expiring + ' vencendo em até 7 dias.';
+}
+function autSummary() {
+  try {
+    const a = JSON.parse(localStorage.getItem('emohouse_automacoes') || '{}');
+    const favs = (a.devices || []).filter(d => d.favorite).length;
+    return '💡 Automações: ' + (a.rooms || []).length + ' cômodos · ' + (a.devices || []).length + ' dispositivos · ' + favs + ' favoritos.';
+  } catch(e) { return '💡 Automações: cadastre cômodos e dispositivos na área.'; }
+}
+async function enterHome() {
+  show('homeBox'); // escolha de área sempre aparece ao entrar
+  $('helloName').textContent = 'Olá, ' + (myName || 'casa') + '!';
+  $('myAvatar').innerHTML = avatarHtml(myName);
+  $('syncState').textContent = navigator.onLine ? 'Casa EMOHOUSE · conectado' : 'Casa EMOHOUSE · offline, sincroniza ao voltar';
+  $('autSummary').textContent = autSummary();
+  if (!houseId) { try { await loadHouse(); } catch(e) {} }
+  if (houseId) {
+    finSummary().then(t => $('finSummary').textContent = t)
+      .catch(() => $('finSummary').textContent = '💰 Finanças: não consegui ler agora; a área continua disponível.');
+    estSummary().then(t => $('estSummary').textContent = t)
+      .catch(() => $('estSummary').textContent = '📦 Estoque: não consegui ler agora; a área continua disponível.');
+  } else {
+    $('finSummary').textContent = '💰 Finanças: abra a área para sincronizar.';
+    $('estSummary').textContent = '📦 Estoque: abra a área para sincronizar.';
+  }
+}
+
+// ---------- Início ----------
+(async function init() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (hash.get('type') === 'recovery' && hash.get('access_token')) {
+    recoveryToken = hash.get('access_token');
+    history.replaceState(null, '', location.pathname);
+    show('recoveryBox');
+    return;
+  }
+  if (await ensureFreshSession()) {
+    try { await loadHouse(); } catch(e) {}
+    renderPin();
+  } else {
+    show('loginBox');
+  }
+})();
+</script>
+</body>
+</html>
