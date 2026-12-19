@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T07:17:00-03:00",
+  "atualizadoEm": "2026-12-19T07:28:00-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.17",
+  "versaoHub": "3.18",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -365,6 +365,11 @@
       "data": "2026-12-19",
       "versao": "Hub 3.17",
       "resumo": "Rodada dos 9 prints: Finanças (navbar Relatórios visível, sol/lua+engrenagem no topo, Hub esquerda/foto direita) e Estoque (trocar usuário opaco, Modo mercado removido); zerar incluindo cupons por área com filtro de data e tombstones nos dois; Copiar Script Tampermonkey nos dois; datas dd/mm/aaaa."
+    },
+    {
+      "data": "2026-12-19",
+      "versao": "Hub 3.18",
+      "resumo": "Foto de perfil por último no topo das Finanças, depois da engrenagem (ordem: Hub, nome, tema, relógio, engrenagem, foto); só a ordem dos elementos, comportamento inalterado; sw.js VERSION 3.18."
     }
   ]
 }

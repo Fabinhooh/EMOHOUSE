@@ -489,6 +489,11 @@ acréscimos a partir da reescrita.
 
 ### Entradas
 
+- **2026-12-19 · Hub 3.18 · Foto por último no topo das Finanças.** A pedido
+  do Fábio, a ordem do topo ficou Hub · nome · tema · relógio · engrenagem
+  · foto de perfil (foto depois da engrenagem). Só a ordem dos elementos;
+  comportamento inalterado. `sw.js` VERSION 3.18.
+
 - **2026-12-19 · Hub 3.17 · Rodada dos 9 prints (Finanças + Estoque).**
   Finanças: navbar de Relatórios sempre visível e ações em grade sem corte;
   sol/lua de tema e engrenagem ao lado do relógio no topo; Hub em cima à
