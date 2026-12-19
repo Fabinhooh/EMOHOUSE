@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T11:40-03:00",
+  "atualizadoEm": "2026-12-19T11:33-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.26",
+  "versaoHub": "3.27",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -100,11 +100,11 @@
       "id": "automacoes",
       "nome": "Automações",
       "caminho": "automacoes/index.html",
-      "versao": "3.26",
-      "estado": "Hub 3.26, fase 3 do plano unido feita: histórico de alterações, zerar padrão e backup completo comum/protegido; fases 1 e 2 provadas no aparelho; pendente SQL da fase 3 e teste",
+      "versao": "3.27",
+      "estado": "Hub 3.27, fase 3 feita e SQL da fase 3 rodado por Fábio; configurações pela engrenagem (histórico, backup, importar, zerar); pendente teste do backup no aparelho",
       "sincronizacao": "tabelas automation_* com RLS de membros; segredos só service_role via Edge Function emohouse-automacoes (publicada via GitHub Actions); Cron de 1 em 1 minuto ativo",
-      "resumo": "Cômodos, dispositivos acionador/exibidor/ambos com leituras, comandos GET/POST com ícones, grade, favoritos, Cenas, Rotinas no servidor, microfone pt-BR, histórico de acionamentos e de alterações, zerar por categoria/período e backup JSON completo sem segredo ou protegido por senha (webhooks cifrados no servidor). Webhook no cofre, nunca em texto no frontend.",
-      "detalhe": "Cofre ativado; Ligar/Desligar ar pela tela, rotina e voz apitaram; SQL fase 2 rodado. Fase 3: tabela automation_change_history (SQL fase3 idempotente, tolerado antes), zerar sem ressurreição com dependências, exportação protegida PBKDF2-SHA256+AES-GCM na Edge Function sem endereço em texto no navegador."
+      "resumo": "Cômodos, dispositivos acionador/exibidor/ambos com leituras, comandos GET/POST com ícones, grade, favoritos, Cenas, Rotinas no servidor, microfone pt-BR. Gestão na engrenagem de Configurações: cofre, histórico de acionamentos e de alterações, backup exportar sem senha e com senha lado a lado, importar e zerar por categoria/período. Webhook no cofre, nunca em texto no frontend.",
+      "detalhe": "Cofre ativado; Ligar/Desligar ar pela tela, rotina e voz apitaram; SQLs fase 2 e 3 rodados. Hub 3.27: engrenagem no topo antes da foto, histórico fora dos bubbles e só nas Configurações, bloco solto de backup removido da página."
     },
     {
       "id": "mais",
@@ -314,8 +314,8 @@
       "estado": "desenho anotado para lembrar, não implementado"
     },
     {
-      "item": "Rodar schema-supabase-automacoes-fase3.sql no SQL Editor e testar fase 3 no aparelho (backup antes; zerar só histórico para não apagar o Ar)",
-      "estado": "aguardando Fábio — Hub 3.26 publicada, app tolera antes do SQL"
+      "item": "Testar fase 3 no aparelho pela engrenagem de Configurações (exportar sem/com senha, importar até a prévia, zerar só histórico para não apagar o Ar)",
+      "estado": "aguardando Fábio — SQL da fase 3 rodado em 2026-12-19; Hub 3.27 publicada"
     },
     {
       "item": "Plano unido das Automações, fase 4",
@@ -442,6 +442,11 @@
       "versao": "3.26",
       "data": "2026-12-19",
       "resumo": "Automações fase 3 do plano unido (fases 1 e 2 provadas: tela, rotina e voz apitaram; SQL fase 2 rodado): histórico de alterações em aba própria com quem/data/hora com segundos e segredo nunca aparecendo (SQL idempotente schema-supabase-automacoes-fase3.sql; antes dele fica no aparelho e sobe depois); zerar padrão Finanças/Estoque com checkbox desmarcado, Selecionar tudo/Desmarcar tudo, dd/mm/aaaa, ZERAR, confirmação final, dependências, segredo pelo cofre e sem ressurreição; backup JSON completo com prévia/juntar/substituir/duplicados, comum sem segredo e protegido por senha com webhooks cifrados no servidor (PBKDF2-SHA256 + AES-GCM), sem endereço em texto no navegador."
+    },
+    {
+      "versao": "3.27",
+      "data": "2026-12-19",
+      "resumo": "Automações reorganizadas a pedido de Fábio: engrenagem de Configurações no topo (antes da foto, foto por último) reunindo cofre/verificar, histórico de acionamentos e alterações (sub-abas), backup com Exportar sem senha e Exportar com senha lado a lado em português simples, importar e zerar; histórico removido dos bubbles e bloco solto de backup removido da página. Nenhuma função perdida; microfone, grade, cenas, rotinas e favoritos intactos."
     }
   ]
 }

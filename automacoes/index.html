@@ -146,6 +146,14 @@ html[data-theme="dark"] .reading-meta.warn{color:#fbbf24}
 .hist-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
 .data-actions{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
 .data-actions .btn{min-height:48px}
+.settings-section{border-top:1px solid var(--line);padding:16px 0 6px;margin-top:8px}
+.settings-section:first-child{border-top:0;padding-top:2px;margin-top:0}
+.settings-section>h3{margin:0 0 6px;font-size:18px}
+.export-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.export-card{border:1.5px solid var(--line);border-radius:1.25rem;padding:14px;background:var(--card);display:flex;flex-direction:column}
+.export-card h4{margin:0 0 6px;font-size:16px}
+.export-card .hint{flex:1}
+.export-card .btn{width:100%;min-height:52px;padding:10px 8px;font-size:15px}
 html{color-scheme:light}
 html[data-theme="dark"]{color-scheme:dark}
 </style>
@@ -156,6 +164,7 @@ html[data-theme="dark"]{color-scheme:dark}
     <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
     <div class="spacer"></div>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <button class="icon-btn" type="button" id="settingsBtn" aria-label="Configurações das Automações" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
   <h1>Automações</h1>
@@ -178,35 +187,6 @@ html[data-theme="dark"]{color-scheme:dark}
   <nav class="auto-tabs" id="tabs" aria-label="Exibição das Automações"></nav>
   <section id="panel" aria-live="polite"></section>
 
-  <details class="minimal" id="dataBox">
-    <summary>Backup, importar e zerar dados</summary>
-    <h3>Exportar backup completo</h3>
-    <p class="hint">O backup comum leva cômodos, dispositivos (papel e leituras), comandos, cenas, rotinas, históricos e configurações <b>sem nenhum webhook nem corpo de requisição</b> — segredo nunca sai do cofre em texto. Ao importar o comum, os comandos ficam “sem webhook — configure”.</p>
-    <div class="data-actions">
-      <button class="btn ghost" type="button" id="exportBtn">Exportar JSON (sem segredos)</button>
-    </div>
-    <h3>Exportar protegido por senha (com webhooks criptografados)</h3>
-    <p class="hint">Para controle total: o servidor cifra os webhooks do cofre com a senha que você digitar agora (AES-GCM + PBKDF2) e devolve só o bloco cifrado — o endereço nunca aparece nesta tela, nem em texto no arquivo. A senha não fica guardada em lugar nenhum: <b>se esquecer, o bloco protegido não abre</b>. Guarde o arquivo como guarda uma senha.</p>
-    <label for="exportPassword">Senha do backup protegido</label>
-    <input type="password" id="exportPassword" autocomplete="new-password" placeholder="Pelo menos 8 caracteres">
-    <label for="exportPassword2">Repita a senha</label>
-    <input type="password" id="exportPassword2" autocomplete="new-password" placeholder="A mesma senha de novo">
-    <div class="data-actions">
-      <button class="btn" type="button" id="exportProtectedBtn">Exportar protegido por senha</button>
-    </div>
-    <h3>Importar backup</h3>
-    <p class="hint">Você vê a prévia e escolhe <b>juntar</b> (cópias, rotinas desativadas) ou <b>substituir tudo</b>. Arquivo protegido pede a senha só na importação, e os webhooks vão direto ao cofre pelo servidor, sem aparecer na tela.</p>
-    <div class="file-field">
-      <label class="file-btn" for="importFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg> Importar JSON</label>
-      <input type="file" id="importFile" accept=".json,application/json">
-      <span class="file-name" id="importName">Nenhum arquivo escolhido</span>
-    </div>
-    <h3>Zerar dados</h3>
-    <p class="hint">Mesmo padrão das Finanças e do Estoque: categorias desmarcadas, período opcional em dd/mm/aaaa, digitar ZERAR e confirmação final. Faça um backup antes — depois de zerar, não há desfazer.</p>
-    <div class="data-actions">
-      <button class="btn danger" type="button" id="zeroBtn">Zerar dados das Automações…</button>
-    </div>
-  </details>
 
   <p class="hint" style="margin-top:18px">Último estado conhecido: com base em acionamentos via EMOHOUSE; outras formas de automação não constam aqui.</p>
 </main>
@@ -426,7 +406,7 @@ function autoSanitizeState(raw) {
     !Array.isArray(raw.settings)) ? raw.settings : {};
   out.settings = {
     theme: ['light', 'dark'].includes(rawSettings.theme) ? rawSettings.theme : null,
-    view: ['dispositivos', 'comodos', 'comandos', 'cenas', 'rotinas', 'historico']
+    view: ['dispositivos', 'comodos', 'comandos', 'cenas', 'rotinas']
       .includes(rawSettings.view) ? rawSettings.view : null
   };
   const bySort = (a, b) => (a.sort - b.sort) || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
@@ -1500,10 +1480,11 @@ async function callFunction(payload) {
 }
 
 // ---------- Renderização ----------
+// Histórico não é bubble: mora nas Configurações (engrenagem no topo).
 const TABS = [
   ['dispositivos', 'Dispositivos'], ['comodos', 'Cômodos'],
   ['comandos', 'Comandos'], ['cenas', 'Cenas'],
-  ['rotinas', 'Rotinas'], ['historico', 'Histórico']
+  ['rotinas', 'Rotinas']
 ];
 function renderBanner() {
   const box = $('banner');
@@ -1854,8 +1835,9 @@ function renderAll() {
     activeTab === 'comodos' ? renderRooms() :
     activeTab === 'comandos' ? renderCommands() :
     activeTab === 'cenas' ? renderScenes() :
-    activeTab === 'rotinas' ? renderRoutines() :
-    activeTab === 'historico' ? renderHistory() : renderDevices();
+    activeTab === 'rotinas' ? renderRoutines() : renderDevices();
+  const settingsHist = $('settingsHistory');
+  if (settingsHist) settingsHist.innerHTML = renderHistory();
 }
 
 // ---------- Modais ----------
@@ -2938,7 +2920,7 @@ async function exportProtectedJson() {
     toast('Não consegui exportar protegido: ' + (e.message || 'erro inesperado'));
   } finally {
     pwEl.value = ''; pw2El.value = '';
-    btn.disabled = false; btn.textContent = 'Exportar protegido por senha';
+    btn.disabled = false; btn.textContent = 'Exportar com senha';
   }
 }
 // Apaga tudo do servidor (substituir na importação): segredos pelo
@@ -3393,6 +3375,79 @@ document.addEventListener('contextmenu', ev => {
 });
 
 // ---------- Cliques (delegação) ----------
+
+// ---------- Configurações (engrenagem no topo) ----------
+// Tudo que é gestão mora aqui, como nas outras áreas: cofre, histórico
+// (acionamentos e alterações), backup exportar sem/com senha lado a
+// lado, importar e zerar. Histórico não fica nos bubbles.
+function openSettings() {
+  const cofreTxt = mode === 'server'
+    ? 'Cofre ativo e sincronizado — os comandos acionam pelo servidor, sem o endereço sair de lá.'
+    : 'Modo local neste aparelho — o cofre ainda não foi confirmado nesta tela. ' +
+      'Comando nenhum é chamado direto do navegador.';
+  const body =
+    '<section class="settings-section"><h3>Cofre e sincronização</h3>' +
+    '<p class="hint">' + esc(cofreTxt) + '</p>' +
+    '<div class="data-actions"><button class="btn ghost" type="button" ' +
+    'data-act="retry-server">Verificar cofre de novo</button></div></section>' +
+
+    '<section class="settings-section"><div id="settingsHistory">' +
+    renderHistory() + '</div></section>' +
+
+    '<section class="settings-section"><h3>Backup</h3>' +
+    '<p class="hint">O backup leva cômodos, dispositivos (papel e leituras), ' +
+    'comandos, cenas, rotinas, históricos e configurações. Escolha como exportar:</p>' +
+    '<div class="export-grid">' +
+    '<div class="export-card"><h4>Exportar sem senha</h4>' +
+    '<p class="hint">Arquivo comum, <b>sem nenhum webhook</b> — segredo nunca sai ' +
+    'do cofre em texto. Ao importar, os comandos ficam “sem webhook — configure”.</p>' +
+    '<button class="btn ghost" type="button" id="exportBtn">Exportar sem senha</button></div>' +
+    '<div class="export-card"><h4>Exportar com senha</h4>' +
+    '<p class="hint">Controle total: os webhooks vão <b>criptografados</b> no arquivo ' +
+    'e só abrem com a senha abaixo. O endereço nunca aparece nesta tela, nem em ' +
+    'texto no arquivo.</p>' +
+    '<button class="btn" type="button" id="exportProtectedBtn">Exportar com senha</button></div>' +
+    '</div>' +
+    '<label for="exportPassword">Senha do backup com senha</label>' +
+    '<input type="password" id="exportPassword" autocomplete="new-password" ' +
+    'placeholder="Pelo menos 8 caracteres">' +
+    '<label for="exportPassword2">Repita a senha</label>' +
+    '<input type="password" id="exportPassword2" autocomplete="new-password" ' +
+    'placeholder="A mesma senha de novo">' +
+    '<p class="hint">A senha não fica guardada em lugar nenhum: <b>se esquecer, ' +
+    'o backup com senha não abre</b>. Guarde o arquivo como guarda uma senha.</p>' +
+    '<h4 style="margin:16px 0 6px;font-size:16px">Importar backup</h4>' +
+    '<p class="hint">Você vê a prévia e escolhe <b>juntar</b> (cópias, rotinas ' +
+    'desativadas) ou <b>substituir tudo</b>. Arquivo com senha pede a senha só na ' +
+    'importação, e os webhooks vão direto ao cofre pelo servidor, sem aparecer na tela.</p>' +
+    '<div class="file-field">' +
+    '<label class="file-btn" for="importFile"><svg viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg> ' +
+    'Importar JSON</label>' +
+    '<input type="file" id="importFile" accept=".json,application/json">' +
+    '<span class="file-name" id="importName">Nenhum arquivo escolhido</span></div></section>' +
+
+    '<section class="settings-section"><h3>Zerar dados</h3>' +
+    '<p class="hint">Mesmo padrão das Finanças e do Estoque: categorias desmarcadas, ' +
+    'período opcional em dd/mm/aaaa, digitar ZERAR e confirmação final. Faça um ' +
+    'backup antes — depois de zerar, não há desfazer.</p>' +
+    '<div class="data-actions"><button class="btn danger" type="button" ' +
+    'id="zeroBtn">Zerar dados das Automações…</button></div></section>';
+  const card = openModal('Configurações', body);
+  card.querySelector('#exportBtn').addEventListener('click', exportJson);
+  card.querySelector('#exportProtectedBtn')
+    .addEventListener('click', exportProtectedJson);
+  card.querySelector('#zeroBtn').addEventListener('click', openZeroModal);
+  card.querySelector('#importFile').addEventListener('change', ev => {
+    const file = ev.target.files && ev.target.files[0];
+    const nameEl = card.querySelector('#importName');
+    if (nameEl) nameEl.textContent = file ? file.name : 'Nenhum arquivo escolhido';
+    if (file) importJsonFile(file);
+    ev.target.value = '';
+  });
+}
+
 document.addEventListener('click', ev => {
   if (Date.now() < suppressClickUntil && ev.target.closest &&
       ev.target.closest('[data-drag-id]')) { ev.preventDefault(); return; }
@@ -3418,7 +3473,7 @@ document.addEventListener('click', ev => {
   if (act === 'tab') { activeTab = id; renderAll(); return; }
   if (act === 'hist-view') { histView = id; renderAll(); return; }
   if (act === 'migrate-server') { migrateLocalToServer(); return; }
-  if (act === 'retry-server') { localReason = 'carregando'; localError = ''; renderAll(); connectServer(); return; }
+  if (act === 'retry-server') { if ($('settingsHistory')) closeModal(true); localReason = 'carregando'; localError = ''; renderAll(); connectServer(); return; }
   if (act === 'add-room') { openRoomForm(null); return; }
   if (act === 'add-device') { openDeviceForm(null); return; }
   if (act === 'add-command') { openCommandForm(null); return; }
@@ -3483,15 +3538,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && $('modalRoot').firstChild) closeModal();
 });
-$('exportBtn').addEventListener('click', exportJson);
-$('exportProtectedBtn').addEventListener('click', exportProtectedJson);
-$('zeroBtn').addEventListener('click', openZeroModal);
-$('importFile').addEventListener('change', ev => {
-  const file = ev.target.files && ev.target.files[0];
-  $('importName').textContent = file ? file.name : 'Nenhum arquivo escolhido';
-  if (file) importJsonFile(file);
-  ev.target.value = '';
-});
+$('settingsBtn').addEventListener('click', openSettings);
 
 // ---------- Ligação com o servidor / degradação elegante ----------
 async function connectServer() {
