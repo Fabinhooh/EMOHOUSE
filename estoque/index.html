@@ -125,7 +125,7 @@
             button[class] { transition: none; }
             button[class]:active { transform: none; }
         }
-        /* Visualização rápida (v3.8): conferir sem editar, no mercado/cozinha.
+        /* Visualização rápida (v3.8): conferir sem editar, na rua/cozinha.
            v3.9.1: filtros recolhidos e compactos; a lista domina a tela. */
         #quickViewModal > div { height: min(93dvh, 52rem); overflow: hidden; }
         #quickViewSearch { min-height: 2.5rem; }
@@ -163,6 +163,22 @@
         @media (prefers-reduced-motion: reduce) {
             #quickViewFilters, #quickViewFiltersToggle .quick-view-chevron { transition: none; }
         }
+        /* Trocar de pessoa / login: tela opaca por cima de tudo (print 6).
+           Sem transparência: o conteúdo atrás não pode vazar. */
+        #loginScreen { z-index: 80; background: linear-gradient(180deg, #e0e7ff 0%, #eef2ff 240px, #f7f5ff 100%); }
+        html.dark #loginScreen { background: linear-gradient(180deg, #23263d 0%, #1b1e2e 260px, #101218 100%); }
+        #loginScreen > div { background: #ffffff; }
+        html.dark #loginScreen > div { background: #20222f; }
+        /* Cabeçalho padronizado (print 5): Hub à esquerda, ações à direita,
+           sem estourar em 360px — o título encolhe/trunca primeiro. */
+        .header-icon-btn { width: 2.75rem; height: 2.75rem; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; }
+        @media (max-width: 420px) {
+            .header-icon-btn { width: 2.5rem; height: 2.5rem; }
+            #mainHeader { padding-left: .65rem; padding-right: .65rem; }
+        }
+        /* Datas brasileiras dd/mm/aaaa (valor interno ISO em data-iso) */
+        input.br-date-input { font-variant-numeric: tabular-nums; }
+        input.br-date-input[aria-invalid="true"] { border-color: #dc2626 !important; box-shadow: 0 0 0 2px rgba(220,38,38,.25); }
         /* Item de menu que aparece só com pessoas cadastradas (v3.3) */
         #menuSwitchPerson:not(.hidden) { display: block; }
     </style>
@@ -173,8 +189,8 @@
     <datalist id="compendiumList"></datalist>
 
     <!-- TELA DE LOGIN -->
-    <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center animate-fade p-4">
-        <div class="bg-white/90 dark:bg-darkcard p-8 rounded-[2rem] shadow-2xl shadow-indigo-200/50 dark:shadow-black/40 w-full max-w-sm text-center border border-white dark:border-gray-700">
+    <div id="loginScreen" class="fixed inset-0 z-[80] flex items-center justify-center animate-fade p-4">
+        <div class="bg-white dark:bg-darkcard p-8 rounded-[2rem] shadow-2xl shadow-indigo-200/50 dark:shadow-black/40 w-full max-w-sm text-center border border-indigo-100 dark:border-gray-700">
             <div class="mx-auto mb-4 w-16 h-16 rounded-3xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center"><i class="fa-solid fa-house-chimney text-3xl text-primary"></i></div>
             <h1 class="text-2xl font-bold mb-1">Estoque EMOHOUSE</h1>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">A despensa da casa, organizada com carinho · 1.0</p>
@@ -217,22 +233,22 @@
             <!-- Quem está acessando? PIN por pessoa (v3.3) -->
             <div id="peoplePanel" class="hidden">
                 <p class="text-sm font-bold mb-1">Quem está acessando?</p>
-                <p class="text-xs text-gray-500 mb-4">Toque no seu nome e digite o seu PIN. As alterações ficam registradas no nome de quem entrou.</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Toque no seu nome e digite o seu PIN. As alterações ficam registradas no nome de quem entrou.</p>
                 <div id="peopleList" class="flex flex-col gap-2 mb-4"></div>
-                <label class="flex items-center justify-center gap-2 cursor-pointer mb-2"><input type="checkbox" id="rememberLastLogin" onchange="toggleRememberLast(this.checked)" class="w-4 h-4 text-primary rounded"><span class="text-xs text-gray-500">Lembrar a última pessoa neste aparelho</span></label>
-                <button onclick="pinForgot()" class="mt-2 text-xs text-gray-500 hover:text-primary underline font-medium">Entrar com e-mail e senha</button>
+                <label class="flex items-center justify-center gap-2 cursor-pointer mb-2"><input type="checkbox" id="rememberLastLogin" onchange="toggleRememberLast(this.checked)" class="w-4 h-4 text-primary rounded"><span class="text-xs text-gray-500 dark:text-gray-400">Lembrar a última pessoa neste aparelho</span></label>
+                <button onclick="pinForgot()" class="mt-2 text-xs text-gray-500 dark:text-gray-400 hover:text-primary underline font-medium">Entrar com e-mail e senha</button>
             </div>
 
             <!-- PIN por pessoa / PIN da casa legado (v3.3) -->
             <div id="pinPanel" class="hidden">
-                <p id="pinPanelTitle" class="text-xs text-gray-500 mb-6">Digite o PIN da casa para abrir o app neste aparelho</p>
+                <p id="pinPanelTitle" class="text-xs text-gray-500 dark:text-gray-400 mb-6">Digite o PIN da casa para abrir o app neste aparelho</p>
                 <form onsubmit="event.preventDefault(); pinUnlock(); return false;">
                     <label for="pinInput" class="sr-only">PIN de 4 dígitos</label><div class="relative mb-3"><input type="password" id="pinInput" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required class="w-full p-3 pr-11 border rounded-lg dark:bg-gray-800 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-primary dark:text-white text-center font-bold text-2xl tracking-[0.5em]"><button type="button" onclick="toggleShowPassword('pinInput', this)" aria-label="Mostrar PIN" aria-pressed="false" class="absolute right-1 top-1/2 -translate-y-1/2 p-2 text-gray-400 hover:text-primary transition"><i class="fa-solid fa-eye"></i></button></div>
                     <p id="pinError" class="hidden text-xs text-red-500 font-medium mb-3" role="alert"></p>
                     <button type="submit" id="btnPinUnlock" class="w-full bg-primary text-white p-3 rounded-lg hover:bg-indigo-600 transition font-bold text-lg shadow-md">Desbloquear <i class="fa-solid fa-lock-open ml-1"></i></button>
                 </form>
-                <button id="btnSwitchPersonLogin" onclick="showPeoplePanel()" class="hidden mt-4 text-xs text-gray-500 hover:text-primary underline font-medium">Trocar de pessoa</button>
-                <button onclick="pinForgot()" class="mt-4 ml-3 text-xs text-gray-500 hover:text-primary underline font-medium">Esqueci o PIN — entrar com e-mail e senha</button>
+                <button id="btnSwitchPersonLogin" onclick="showPeoplePanel()" class="hidden mt-4 text-xs text-gray-500 dark:text-gray-400 hover:text-primary underline font-medium">Trocar de pessoa</button>
+                <button onclick="pinForgot()" class="mt-4 ml-3 text-xs text-gray-500 dark:text-gray-400 hover:text-primary underline font-medium">Esqueci o PIN — entrar com e-mail e senha</button>
             </div>
 
             <!-- Criar conta com convite da casa (v5.2) -->
@@ -267,21 +283,23 @@
 
     <!-- HEADER -->
     <header id="mainHeader" class="hidden bg-white dark:bg-darkcard shadow-sm border-b border-gray-200 dark:border-gray-800 p-4 sticky top-0 z-40">
-        <div class="max-w-6xl mx-auto flex justify-between items-center">
-            <div class="flex items-center gap-2">
-                <span class="w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-house-chimney text-primary text-lg"></i></span>
-                <span><h1 class="text-lg sm:text-xl font-bold tracking-tight text-gray-800 dark:text-white leading-tight">Estoque <span class="text-primary">EMOHOUSE</span></h1>
+        <div class="max-w-6xl mx-auto flex justify-between items-center gap-1.5 sm:gap-3">
+            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+                <a href="../" id="btnHubHeader" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE" class="shrink-0 inline-flex items-center gap-1 h-11 px-2.5 sm:px-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm shadow-indigo-600/25 transition"><span aria-hidden="true">🏠</span><span>Hub</span></a>
+                <span class="hidden min-[480px]:flex w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 items-center justify-center shrink-0"><i class="fa-solid fa-house-chimney text-primary text-lg"></i></span>
+                <span class="min-w-0"><h1 class="text-base sm:text-xl font-bold tracking-tight text-gray-800 dark:text-white leading-tight truncate">Estoque <span class="text-primary">EMOHOUSE</span></h1>
                 <span class="hidden sm:block text-[11px] text-gray-500 dark:text-gray-400 leading-tight">a despensa da casa</span></span>
             </div>
-            <div class="flex items-center gap-3">
-                <button type="button" onclick="openQuickView()" aria-label="Visualização rápida do estoque" title="Visualização rápida" class="w-11 h-11 flex items-center justify-center rounded-full text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-gray-800 transition"><i class="fa-solid fa-eye text-lg" aria-hidden="true"></i></button>
-                <button onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" class="text-gray-500 hover:text-primary transition">
+            <div class="flex items-center gap-0.5 sm:gap-2 shrink-0">
+                <button type="button" onclick="openQuickView()" aria-label="Visualização rápida do estoque" title="Visualização rápida" class="header-icon-btn text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-gray-800 transition"><i class="fa-solid fa-eye text-lg" aria-hidden="true"></i></button>
+                <button type="button" onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro" class="header-icon-btn text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-gray-800 transition">
                     <i class="fa-solid fa-moon text-lg" id="themeIcon"></i>
                 </button>
+                <button type="button" id="btnSettingsHeader" onclick="openModal('settingsModal')" aria-label="Configurações" title="Configurações" class="header-icon-btn text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-gray-800 transition"><i class="fa-solid fa-gear text-lg" aria-hidden="true"></i></button>
                 <div class="relative">
-                    <button onclick="toggleDropdown('profileMenu')" aria-label="Abrir menu do perfil" aria-haspopup="true" class="flex items-center gap-1 text-sm font-medium hover:text-primary transition bg-gray-100 dark:bg-gray-800 py-1.5 px-3 rounded-full">
+                    <button onclick="toggleDropdown('profileMenu')" aria-label="Abrir menu do perfil" aria-haspopup="true" class="flex items-center gap-1 text-sm font-medium hover:text-primary transition bg-gray-100 dark:bg-gray-800 py-1.5 px-2 sm:px-3 rounded-full min-h-[2.75rem]">
                         <span id="profileAvatar" class="shrink-0 inline-flex"><i class="fa-regular fa-circle-user text-lg"></i></span>
-                        <span id="displayUserName" class="block truncate max-w-[80px] sm:max-w-[150px]">Usuário</span>
+                        <span id="displayUserName" class="block truncate max-w-[44px] min-[480px]:max-w-[80px] sm:max-w-[150px]">Usuário</span>
                     </button>
                     <!-- Dropdown Perfil -->
                     <div id="profileMenu" class="absolute right-0 mt-2 w-56 bg-white dark:bg-darkcard border dark:border-gray-700 rounded-xl shadow-lg hidden transition-all z-50">
@@ -476,7 +494,7 @@
                     <div id="itemTagsContainer" class="flex flex-wrap gap-2 items-center"></div>
                 </div>
 
-                <div class="col-extra col-expiry hidden"><label for="itemExpiry" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Validade</label><input type="date" id="itemExpiry" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"></div>
+                <div class="col-extra col-expiry hidden"><label for="itemExpiry" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Validade</label><input type="text" id="itemExpiry" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this)" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"></div>
                 <div class="col-extra col-establishment hidden"><label for="itemEstablishment" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Estabelecimento</label><input type="text" id="itemEstablishment" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"></div>
                 <div class="col-extra col-price hidden"><label for="itemPrice" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Preço (R$)</label><input type="number" step="0.01" id="itemPrice" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"></div>
             </div>
@@ -498,7 +516,7 @@
                     <label for="shoppingSearch" class="sr-only">Buscar na lista de compras</label><input type="text" id="shoppingSearch" oninput="renderShoppingList()" placeholder="Buscar nome ou estabelecimento..." class="w-full pl-8 pr-3 py-1.5 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none shadow-inner">
                 </div>
                 <div class="flex gap-2 overflow-x-auto pb-1 items-center" id="shoppingQuickFilters">
-                    <!-- Preenchido via JS exclusivamente para a lista de mercado -->
+                    <!-- Preenchido via JS exclusivamente para a lista de compras -->
                 </div>
             </div>
 
@@ -521,7 +539,7 @@
         </div>
     </div>
 
-    <!-- Modal Visualização Rápida (v3.8; filtros compactos v3.9.1): somente leitura, para conferir no mercado/cozinha -->
+    <!-- Modal Visualização Rápida (v3.8; filtros compactos v3.9.1): somente leitura, para conferir na rua/cozinha -->
     <div id="quickViewModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center backdrop-blur-sm p-4 animate-fade">
         <div class="relative bg-white dark:bg-darkcard p-4 sm:p-5 rounded-2xl w-full max-w-3xl border dark:border-gray-700 shadow-2xl flex flex-col max-h-[95vh]" role="document" aria-labelledby="quickViewTitle"><button type="button" onclick="closeModal('quickViewModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             <h2 id="quickViewTitle" class="text-lg sm:text-xl font-bold leading-tight"><i class="fa-solid fa-eye text-indigo-600 dark:text-indigo-300 mr-2" aria-hidden="true"></i> Visualização rápida</h2>
@@ -544,7 +562,6 @@
                 <select id="quickViewSort" onchange="setQuickViewFilter('sort', this.value)" aria-label="Ordenar itens" class="flex-1 min-w-[8.75rem] max-w-[13rem] border border-indigo-100 dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary">
                     <option value="name">Ordenar: nome</option><option value="qtyAsc">Qtd: menor primeiro</option><option value="qtyDesc">Qtd: maior primeiro</option><option value="expiry">Validade mais próxima</option><option value="category">Ordenar: categoria</option>
                 </select>
-                <button type="button" id="quickViewMarketMode" onclick="toggleMarketMode()" aria-pressed="false" class="h-10 px-3 inline-flex items-center gap-1.5 bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/25 dark:hover:bg-orange-900/40 text-orange-700 dark:text-orange-200 border border-orange-200 dark:border-orange-800 rounded-full text-xs font-bold"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Modo mercado</button>
                 <p id="quickViewCount" class="ml-auto text-xs font-bold text-gray-600 dark:text-gray-300 whitespace-nowrap" role="status" aria-live="polite"></p>
                 <button type="button" id="quickViewClearFilters" onclick="clearQuickViewFilters()" class="hidden h-10 px-2.5 items-center gap-1 bg-white hover:bg-indigo-50 dark:bg-gray-800 dark:hover:bg-indigo-900/30 text-indigo-700 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 rounded-full text-xs font-bold"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> Limpar</button>
             </div>
@@ -816,6 +833,28 @@
         </div>
     </div>
 
+
+    <!-- Modal ZERAR ESTOQUE (print 7): tudo ou por período, só esta área -->
+    <div id="zeroStockModal" class="fixed inset-0 bg-black/50 z-[70] hidden items-center justify-center backdrop-blur-sm p-4 animate-fade">
+        <div class="relative bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md border dark:border-gray-700 shadow-2xl max-h-[95vh] overflow-y-auto"><button type="button" onclick="closeModal('zeroStockModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <h2 class="text-xl font-bold mb-1"><i class="fa-solid fa-triangle-exclamation text-red-500 mr-2" aria-hidden="true"></i>Zerar dados do Estoque</h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Apaga <b>só o Estoque</b> (esta área), incluindo os cupons fiscais daqui. Um cupom que também está nas <b>Finanças continua lá</b> e pode ser reenviado manualmente de lá para cá. Envios pendentes para as Finanças dos cupons apagados são cancelados aqui (nada é apagado lá). Categorias, tags, compêndio e configurações são preservados.</p>
+            <p class="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-2 mb-3">⚠️ Antes de zerar, faça um backup: menu do seu nome → Arquivos e backup → Exportar JSON. Depois de zerar, não há desfazer.</p>
+            <div class="grid grid-cols-2 gap-2 mb-2">
+                <div><label for="zeroFromDate" class="text-xs text-gray-500 uppercase block mb-1">De (opcional)</label><input type="text" id="zeroFromDate" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this); updateZeroStockPreview()" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
+                <div><label for="zeroToDate" class="text-xs text-gray-500 uppercase block mb-1">Até (opcional)</label><input type="text" id="zeroToDate" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this); updateZeroStockPreview()" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
+            </div>
+            <p class="text-[11px] text-gray-500 dark:text-gray-400 mb-3">Deixe as duas datas vazias para zerar <b>tudo</b> (itens, cupons, movimentações e histórico). Com período, saem só os cupons e as movimentações daquele intervalo — os itens não têm data, então <b>só saem no “tudo”</b> (cupom/movimentação sem data válida também só sai no “tudo”). Preencher só uma das datas vale como “daquela data em diante” ou “até aquela data”.</p>
+            <div id="zeroPreviewBox" class="text-sm bg-red-50 dark:bg-red-900/15 border border-red-200 dark:border-red-800 rounded-lg p-3 mb-3" role="status" aria-live="polite"></div>
+            <label for="zeroConfirmInput" class="text-xs text-gray-500 uppercase block mb-1">Para confirmar, digite ZERAR</label>
+            <input type="text" id="zeroConfirmInput" autocomplete="off" autocapitalize="characters" placeholder="ZERAR" oninput="updateZeroStockPreview()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm font-bold tracking-widest uppercase mb-4">
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal('zeroStockModal')" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg text-sm font-medium btn-fechar">Cancelar</button>
+                <button type="button" id="btnConfirmZeroStock" onclick="confirmZeroStock()" disabled class="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg text-sm font-bold min-h-[2.75rem]">Zerar agora</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modais Genéricos Simples (Com Lápis de Edição) -->
     <div id="tagsModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 animate-fade"><div class="relative bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-sm"><button type="button" onclick="closeModal('tagsModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><h2 class="text-xl font-bold mb-4">Gerenciar Tags</h2><div class="flex gap-2 mb-4"><label for="newTagName" class="sr-only">Nova tag</label><input type="text" id="newTagName" placeholder="Nova tag" class="w-full p-2 border rounded-lg text-sm dark:bg-gray-800 focus:ring-primary outline-none"><button onclick="addTag()" aria-label="Adicionar tag" class="bg-primary text-white px-3 py-2 rounded-lg"><i class="fa-solid fa-plus"></i></button></div><div id="tagsList" class="max-h-60 overflow-y-auto space-y-2"></div><div class="flex justify-end mt-4"><button onclick="closeModal('tagsModal')" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg text-sm font-bold btn-fechar">Fechar</button></div></div></div>
     <div id="categoryModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 animate-fade"><div class="relative bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md"><button type="button" onclick="closeModal('categoryModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><h2 class="text-xl font-bold mb-4">Categorias</h2><div class="flex gap-2 mb-4"><label for="newCatName" class="sr-only">Nova categoria</label><input type="text" id="newCatName" placeholder="Nova categoria" class="w-full p-2 border rounded-lg text-sm dark:bg-gray-800 focus:ring-primary outline-none"><button onclick="addCategory()" aria-label="Adicionar categoria" class="bg-primary text-white px-3 py-2 rounded-lg"><i class="fa-solid fa-plus"></i></button></div><div id="categoriesList" class="max-h-60 overflow-y-auto space-y-2 p-2"></div><div class="flex justify-end mt-4"><button onclick="closeModal('categoryModal')" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg text-sm font-bold btn-fechar">Fechar</button></div></div></div>
@@ -875,7 +914,7 @@
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2 text-xs">
                 <div><label for="receiptPeriodMode" class="text-gray-500 uppercase block mb-1">Período</label>
                     <select id="receiptPeriodMode" onchange="renderReceipts()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="all">Todos</option><option value="month">Mês</option><option value="cycle">Ciclo de orçamento</option><option value="day">Dia</option></select></div>
-                <div><label for="receiptPeriodRef" class="text-gray-500 uppercase block mb-1">Mês/Dia de referência</label><input type="date" id="receiptPeriodRef" onchange="renderReceipts()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
+                <div><label for="receiptPeriodRef" class="text-gray-500 uppercase block mb-1">Mês/Dia de referência</label><input type="text" id="receiptPeriodRef" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this)" onchange="renderReceipts()" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
                 <div class="col-span-2"><label for="receiptSearch" class="text-gray-500 uppercase block mb-1">Estabelecimento</label><input type="text" id="receiptSearch" oninput="renderReceipts()" placeholder="Buscar estabelecimento..." class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
             </div>
             <div id="receiptsTotals" class="text-xs bg-teal-50 dark:bg-teal-900/20 border border-teal-100 dark:border-teal-800 rounded-lg p-2 mb-2"></div>
@@ -904,7 +943,10 @@
                     <button type="button" onclick="pasteReceiptFromClipboard()" class="px-3 py-2 bg-white dark:bg-gray-800 border border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300 rounded-lg text-xs font-bold min-h-[2.75rem]"><i class="fa-solid fa-clipboard mr-1"></i>Colar da área de transferência</button>
                     <button type="button" onclick="applyReceiptPaste()" class="px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold min-h-[2.75rem]"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Preencher formulário</button>
                     <button type="button" onclick="clearReceiptPaste()" class="px-3 py-2 bg-gray-100 dark:bg-gray-800 border dark:border-gray-600 rounded-lg text-xs font-bold min-h-[2.75rem]">Limpar</button>
+                    <button type="button" id="btnCopyTampermonkeyScript" onclick="copyTampermonkeyScript()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold min-h-[2.75rem]"><i class="fa-solid fa-copy mr-1" aria-hidden="true"></i>Copiar Script Tampermonkey</button>
                 </div>
+                <p id="tampermonkeyCopyStatus" class="hidden text-xs mt-2 font-medium" role="status" aria-live="polite"></p>
+                <p id="tampermonkeyFallback" class="hidden text-xs mt-2">Se a cópia automática não funcionar neste aparelho, <a href="../emohouse-nfce.user.js" target="_blank" rel="noopener" download class="text-indigo-700 dark:text-indigo-300 underline font-bold">abrir/baixar o script Tampermonkey</a> e copiar o conteúdo de lá.</p>
                 <div id="receiptPasteInfo" class="hidden text-xs mt-2 rounded-lg p-2 border" role="status"></div>
                 <details class="mt-2 text-xs text-gray-600 dark:text-gray-400">
                     <summary class="cursor-pointer font-bold">Formato do bloco (contrato com o script)</summary>
@@ -921,7 +963,7 @@ Outro item;;1;3,78;Alimentos</pre>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="sm:col-span-2"><label for="receiptEstablishment" class="text-xs text-gray-500 uppercase block mb-1">Estabelecimento *</label><input type="text" id="receiptEstablishment" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
-                <div><label for="receiptDate" class="text-xs text-gray-500 uppercase block mb-1">Data *</label><input type="date" id="receiptDate" onchange="this.dataset.auto=''" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
+                <div><label for="receiptDate" class="text-xs text-gray-500 uppercase block mb-1">Data * (dd/mm/aaaa)</label><input type="text" id="receiptDate" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this)" onchange="this.dataset.auto=''" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
                 <div><label for="receiptTime" class="text-xs text-gray-500 uppercase block mb-1">Horário (com segundos)</label><input type="time" step="1" id="receiptTime" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
                 <div><label for="receiptTotal" class="text-xs text-gray-500 uppercase block mb-1">Valor total (R$)</label><input type="number" step="0.01" min="0" id="receiptTotal" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
                 <div class="sm:col-span-2"><label for="receiptAccessKey" class="text-xs text-gray-500 uppercase block mb-1">Chave de acesso (44 dígitos) — é o registro oficial do cupom</label><input type="text" inputmode="numeric" id="receiptAccessKey" maxlength="70" placeholder="Cole a chave, com ou sem espaços: 0000 0000 0000 ..." oninput="onAccessKeyInput()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm">
@@ -997,7 +1039,7 @@ Outro item;;1;3,78;Alimentos</pre>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2 text-xs">
                 <div><label for="movementPeriodMode" class="text-gray-500 uppercase block mb-1">Período</label>
                     <select id="movementPeriodMode" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="all">Todos</option><option value="month">Mês</option><option value="cycle">Ciclo de orçamento</option><option value="day">Dia</option></select></div>
-                <div><label for="movementPeriodRef" class="text-gray-500 uppercase block mb-1">Mês/Dia de referência</label><input type="date" id="movementPeriodRef" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
+                <div><label for="movementPeriodRef" class="text-gray-500 uppercase block mb-1">Mês/Dia de referência</label><input type="text" id="movementPeriodRef" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this)" onchange="renderMovements()" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
                 <div><label for="movementTypeFilter" class="text-gray-500 uppercase block mb-1">Tipo</label>
                     <select id="movementTypeFilter" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="">Todos</option><option value="entrada">Entradas</option><option value="saida">Saídas</option><option value="ajuste">Ajustes</option></select></div>
                 <div><label for="movementSearch" class="text-gray-500 uppercase block mb-1">Item</label><input type="text" id="movementSearch" oninput="renderMovements()" placeholder="Buscar item..." class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
@@ -1023,7 +1065,7 @@ Outro item;;1;3,78;Alimentos</pre>
         // ================= ESTRUTURA DE DADOS BASE =================
         let appData = {
             items: [], categories: [{ name: "Alimentos", subcats: ["Despensa"] }, { name: "Limpeza", subcats: [] }],
-            tags: ["Perecível", "Urgente", "Pesado", "Uso Diário"], compendium: ["Arroz", "Feijão", "Detergente"], logs: [], receipts: [], movements: [],
+            tags: ["Perecível", "Urgente", "Pesado", "Uso Diário"], compendium: ["Arroz", "Feijão", "Detergente"], logs: [], receipts: [], movements: [], removedReceipts: [],
             lastUpdated: null,
             settings: { 
                 showExpiry: false, showEstablishment: false, showPrice: false, 
@@ -1215,7 +1257,12 @@ Outro item;;1;3,78;Alimentos</pre>
             applyRemote(remote, announce) {
                 this.applyingRemote = true;
                 try {
-                    appData = migrateData({ ...appData, ...(remote.data || {}), settings: { ...appData.settings, ...((remote.data && remote.data.settings) || {}) } });
+                    // Cupom zerado aqui não ressuscita por estado velho de
+                    // outro aparelho: une os tombstones e filtra os cupons.
+                    const remoteData = remote.data || {};
+                    const removedReceipts = unionRemovedReceipts(appData.removedReceipts, remoteData.removedReceipts);
+                    const remoteReceipts = Array.isArray(remoteData.receipts) ? remoteData.receipts : (appData.receipts || []);
+                    appData = migrateData({ ...appData, ...remoteData, removedReceipts, receipts: filterReceiptsByTombstones(remoteReceipts, removedReceipts), settings: { ...appData.settings, ...(remoteData.settings || {}) } });
                     appData.lastUpdated = remote.updated_at || appData.lastUpdated;
                     try { localStorage.setItem('inv_data', JSON.stringify(appData)); } catch(e) {}
                 } finally { this.applyingRemote = false; }
@@ -1910,7 +1957,7 @@ Outro item;;1;3,78;Alimentos</pre>
         }
         function showLoginScreen(panel) {
             const ls = document.getElementById('loginScreen');
-            ls.classList.replace('hidden', 'flex');
+            ls.classList.remove('hidden'); ls.classList.add('flex');
             showLoginPanel(panel || 'auth');
         }
         // Olhinho de mostrar/ocultar senha (v3.2.1)
@@ -2075,7 +2122,7 @@ Outro item;;1;3,78;Alimentos</pre>
         }
         function backToLocalMode() {
             const ls = document.getElementById('loginScreen');
-            if(ls) ls.classList.replace('flex', 'hidden');
+            if(ls) { ls.classList.remove('flex'); ls.classList.add('hidden'); }
             renderAccessBanner();
         }
         function toggleRedeemCodeField() {
@@ -2376,7 +2423,9 @@ Outro item;;1;3,78;Alimentos</pre>
                 keys.forEach(k => receiptKeys.add(k));
                 receipts.push(r);
             });
-            merged.receipts = receipts;
+            // Cupom zerado em qualquer lado não volta na mesclagem.
+            merged.removedReceipts = unionRemovedReceipts(local.removedReceipts, remote.removedReceipts);
+            merged.receipts = filterReceiptsByTombstones(receipts, merged.removedReceipts);
             // Movimentações e logs (id ou assinatura do registro)
             const mergeBySignature = (remoteList, localList, signature) => {
                 const out = Array.isArray(remoteList) ? remoteList.slice() : [];
@@ -2605,6 +2654,331 @@ Outro item;;1;3,78;Alimentos</pre>
             document.addEventListener('keydown', e => { if(e.key === 'Escape') { if(confirmResolver) closeConfirm(false); else if(promptResolver) closePrompt(null); } });
         }
 
+
+        // ================= DATAS BRASILEIRAS dd/mm/aaaa =================
+        // Na tela, toda data é dd/mm/aaaa com máscara; por dentro, o valor
+        // continua ISO (aaaa-mm-dd) em dataset.iso. Quem lê/escreve campo de
+        // data usa getDateInputISO/setDateInputISO — nunca .value direto.
+        function isValidISODate(iso) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+            if(!m) return false;
+            const y = +m[1], mo = +m[2], d = +m[3];
+            if(mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+            const dt = new Date(Date.UTC(y, mo - 1, d));
+            return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+        }
+        function parseBRDateToISO(value) {
+            const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(value || '').trim());
+            if(!m) return '';
+            const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+            return isValidISODate(iso) ? iso : '';
+        }
+        function normalizeISODateValue(value) {
+            const v = String(value || '').trim();
+            if(!v) return '';
+            if(isValidISODate(v.slice(0, 10)) && /^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+            return parseBRDateToISO(v);
+        }
+        function localDateISO(date) {
+            const d = date instanceof Date ? date : new Date(date);
+            if(isNaN(d)) return '';
+            const p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+        }
+        function todayLocalISO() { return localDateISO(new Date()); }
+        function formatISOToBR(iso) {
+            const v = normalizeISODateValue(iso);
+            return v ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : '';
+        }
+        function getDateInputISO(el) {
+            if(!el) return '';
+            const raw = String(el.value || '').trim();
+            if(!raw) return '';
+            const parsed = normalizeISODateValue(raw);
+            if(parsed) { if(el.dataset) el.dataset.iso = parsed; return parsed; }
+            return '';
+        }
+        function setDateInputISO(el, iso) {
+            if(!el) return '';
+            const v = normalizeISODateValue(iso);
+            if(el.dataset) el.dataset.iso = v;
+            el.value = v ? formatISOToBR(v) : '';
+            el.removeAttribute('aria-invalid');
+            return v;
+        }
+        // Máscara ao digitar/colar. Data completa válida (ou campo apagado)
+        // dispara o onchange que já existia (renderReceipts/renderMovements).
+        function onBRDateInput(el) {
+            if(!el) return '';
+            const raw = String(el.value || '');
+            const parsedWhole = normalizeISODateValue(raw);
+            if(parsedWhole) {
+                if(el.dataset) el.dataset.iso = parsedWhole;
+                el.value = formatISOToBR(parsedWhole);
+                el.removeAttribute('aria-invalid');
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                return parsedWhole;
+            }
+            const digits = raw.replace(/\D/g, '').slice(0, 8);
+            let masked = digits;
+            if(digits.length > 4) masked = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+            else if(digits.length > 2) masked = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+            el.value = masked;
+            const iso = digits.length === 8 ? parseBRDateToISO(masked) : '';
+            if(el.dataset) el.dataset.iso = iso;
+            if(digits.length === 8 && !iso) el.setAttribute('aria-invalid', 'true');
+            else el.removeAttribute('aria-invalid');
+            if(!digits || iso) el.dispatchEvent(new Event('change', { bubbles: true }));
+            return iso;
+        }
+
+        // ================= CUPONS REMOVIDOS (tombstones) =================
+        // Ao zerar, cada cupom removido deixa um registro em
+        // appData.removedReceipts para um estado velho de outro aparelho
+        // (sync/merge) não ressuscitar o cupom. Importar JSON à mão NÃO
+        // filtra: quem importa manda nos dados.
+        function receiptKeyDigits(receiptOrTombstone) {
+            const r = receiptOrTombstone || {};
+            return String(r.accessKey || r.key || '').replace(/\D/g, '');
+        }
+        function normalizeRemovedReceipts(list) {
+            const byIdentity = new Map();
+            (Array.isArray(list) ? list : []).forEach(t => {
+                if(!t || typeof t !== 'object') return;
+                const entry = {
+                    key: receiptKeyDigits(t),
+                    id: t.id === null || t.id === undefined ? '' : String(t.id),
+                    sourceId: t.sourceId === null || t.sourceId === undefined ? '' : String(t.sourceId),
+                    date: t.date || '',
+                    removedAt: t.removedAt || ''
+                };
+                const identity = entry.key ? 'key:' + entry.key : (entry.id || entry.sourceId ? 'id:' + (entry.id || entry.sourceId) : '');
+                if(!identity) return;
+                const existing = byIdentity.get(identity);
+                if(!existing || String(entry.removedAt) >= String(existing.removedAt)) byIdentity.set(identity, entry);
+            });
+            return [...byIdentity.values()];
+        }
+        function unionRemovedReceipts() {
+            return normalizeRemovedReceipts([].concat(...Array.from(arguments).map(l => Array.isArray(l) ? l : [])));
+        }
+        function receiptMatchesTombstone(receipt, tombstone) {
+            if(!receipt || !tombstone) return false;
+            const tombKey = String(tombstone.key || '').replace(/\D/g, '');
+            if(tombKey) return receiptKeyDigits(receipt) === tombKey;
+            if(tombstone.id && receipt.id !== null && receipt.id !== undefined && String(receipt.id) === String(tombstone.id)) return true;
+            if(tombstone.sourceId && receipt.id !== null && receipt.id !== undefined && String(receipt.id) === String(tombstone.sourceId)) return true;
+            return false;
+        }
+        // Relançar o cupom à mão aqui no Estoque é decisão explícita:
+        // limpa o tombstone dele, senão o próximo sync apagaria o cupom
+        // recém-lançado. (O envio automático/integração continua barrado
+        // enquanto ninguém relançar manualmente.)
+        function clearTombstonesForReceipt(receipt) {
+            if(!receipt || !Array.isArray(appData.removedReceipts)) return;
+            appData.removedReceipts = appData.removedReceipts.filter(t => !receiptMatchesTombstone(receipt, t));
+        }
+        function filterReceiptsByTombstones(receipts, tombstones) {
+            const tombs = normalizeRemovedReceipts(tombstones);
+            const list = Array.isArray(receipts) ? receipts : [];
+            if(!tombs.length) return list.slice();
+            return list.filter(r => !tombs.some(t => receiptMatchesTombstone(r, t)));
+        }
+        function tombstoneForReceipt(receipt, removedAt) {
+            return {
+                key: receiptKeyDigits(receipt),
+                id: receipt && receipt.id !== null && receipt.id !== undefined ? String(receipt.id) : '',
+                sourceId: receipt && receipt.id !== null && receipt.id !== undefined ? String(receipt.id) : '',
+                date: (receipt && receipt.date) || '',
+                removedAt: removedAt || new Date().toISOString()
+            };
+        }
+
+        // ================= ZERAR O ESTOQUE (tudo ou por período) =================
+        // Sem período: itens, cupons, movimentações e histórico saem
+        // (categorias/tags/compêndio/configurações ficam). Com período:
+        // só cupons e movimentações com data no intervalo — item não tem
+        // data, então só sai no "tudo".
+        function zeroStockDateOf(record) {
+            const raw = String((record && record.date) || '').trim();
+            if(/^\d{4}-\d{2}-\d{2}$/.test(raw)) return isValidISODate(raw) ? raw : '';
+            if(!raw) return '';
+            const parsed = new Date(raw);
+            return isNaN(parsed) ? '' : localDateISO(parsed);
+        }
+        function zeroStockInRange(record, fromISO, toISO) {
+            const d = zeroStockDateOf(record);
+            if(!d) return false;
+            if(fromISO && d < fromISO) return false;
+            if(toISO && d > toISO) return false;
+            return true;
+        }
+        function zeroStockPreview(fromISO, toISO) {
+            const from = normalizeISODateValue(fromISO);
+            const to = normalizeISODateValue(toISO);
+            const invalidInput = (!!String(fromISO || '').trim() && !from) || (!!String(toISO || '').trim() && !to);
+            const all = !from && !to && !invalidInput;
+            const valid = !invalidInput && !(from && to && from > to);
+            const receipts = valid ? (appData.receipts || []).filter(r => all || zeroStockInRange(r, from, to)) : [];
+            const movements = valid ? (appData.movements || []).filter(m => all || zeroStockInRange(m, from, to)) : [];
+            const counts = {
+                items: valid && all ? (appData.items || []).length : 0,
+                receipts: receipts.length,
+                movements: movements.length,
+                logs: valid && all ? (appData.logs || []).length : 0,
+                undatedReceipts: valid && !all ? (appData.receipts || []).filter(r => !zeroStockDateOf(r)).length : 0,
+                undatedMovements: valid && !all ? (appData.movements || []).filter(m => !zeroStockDateOf(m)).length : 0
+            };
+            return {
+                valid, all, fromISO: from, toISO: to,
+                items: counts.items, receipts: counts.receipts,
+                movements: counts.movements, logs: counts.logs,
+                counts, receiptIds: receipts.map(r => String(r.id))
+            };
+        }
+        function purgeFinanceArtifactsForRemoved(removedReceipts) {
+            if(typeof localStorage === 'undefined') return;
+            const removedIds = new Set((removedReceipts || []).map(r => String(r.id)));
+            const removedKeys = new Set((removedReceipts || []).map(r => receiptKeyDigits(r)).filter(Boolean));
+            try {
+                const queue = JSON.parse(localStorage.getItem('inv_finance_queue') || '[]');
+                if(Array.isArray(queue)) {
+                    const kept = queue.filter(entry => {
+                        if(!entry) return false;
+                        if(removedIds.has(String(entry.receiptId))) return false;
+                        const snap = entry.receiptSnapshot || {};
+                        if(removedIds.has(String(snap.id))) return false;
+                        const snapKey = receiptKeyDigits(snap);
+                        return !(snapKey && removedKeys.has(snapKey));
+                    });
+                    localStorage.setItem('inv_finance_queue', JSON.stringify(kept));
+                }
+            } catch(e) {}
+            try {
+                const cache = JSON.parse(localStorage.getItem('inv_finance_keys_cache') || '{}');
+                if(cache && cache.keys && typeof cache.keys === 'object') {
+                    removedKeys.forEach(k => { delete cache.keys[k]; });
+                    localStorage.setItem('inv_finance_keys_cache', JSON.stringify(cache));
+                }
+            } catch(e) {}
+        }
+        function applyZeroStock(fromISO, toISO) {
+            const preview = zeroStockPreview(fromISO, toISO);
+            if(!preview.valid) return preview;
+            const removedAt = new Date().toISOString();
+            const removedReceipts = (appData.receipts || []).filter(r => preview.all || zeroStockInRange(r, preview.fromISO, preview.toISO));
+            appData.removedReceipts = unionRemovedReceipts(appData.removedReceipts, removedReceipts.map(r => tombstoneForReceipt(r, removedAt)));
+            if(preview.all) {
+                appData.items = [];
+                appData.receipts = [];
+                appData.movements = [];
+                appData.logs = [];
+            } else {
+                appData.receipts = (appData.receipts || []).filter(r => !zeroStockInRange(r, preview.fromISO, preview.toISO));
+                appData.movements = (appData.movements || []).filter(m => !zeroStockInRange(m, preview.fromISO, preview.toISO));
+            }
+            purgeFinanceArtifactsForRemoved(removedReceipts);
+            const periodLabel = preview.all ? 'tudo' : `período ${preview.fromISO ? formatISOToBR(preview.fromISO) : '…'} a ${preview.toISO ? formatISOToBR(preview.toISO) : '…'}`;
+            const detail = `Zerou o Estoque (${periodLabel}): ${preview.counts.items} item(ns), ${preview.counts.receipts} cupom(ns), ${preview.counts.movements} movimentação(ões)${preview.all ? `, ${preview.counts.logs} registro(s) de histórico` : ''}. Só o Estoque foi zerado; Finanças não foram tocadas.`;
+            if(typeof addLog === 'function') addLog('Zerou o Estoque', detail);
+            else appData.logs = [{ date: new Date().toLocaleString('pt-BR'), user: typeof currentUser !== 'undefined' ? currentUser : '', action: 'Zerou o Estoque', details: detail }].concat(appData.logs || []);
+            if(typeof manualSaveSilent === 'function') manualSaveSilent();
+            if(typeof refreshAllUI === 'function') refreshAllUI();
+            if(typeof document !== 'undefined') {
+                const receiptsModal = document.getElementById('receiptsModal');
+                if(receiptsModal && !receiptsModal.classList.contains('hidden') && typeof renderReceipts === 'function') renderReceipts();
+                const historyModal = document.getElementById('historyModal');
+                if(historyModal && !historyModal.classList.contains('hidden')) {
+                    if(typeof renderMovements === 'function') renderMovements();
+                    if(typeof renderLogs === 'function') renderLogs();
+                }
+            }
+            if(typeof toast === 'function') toast(`Estoque zerado (${periodLabel}): ${preview.counts.receipts} cupom(ns) e ${preview.counts.movements} movimentação(ões) removidos${preview.all ? `, ${preview.counts.items} item(ns) removidos` : ''}.`, 'success');
+            return { ...preview, removedReceiptIds: preview.receiptIds.slice() };
+        }
+        function openZeroStockModal() {
+            closeModal('adminModal');
+            setDateInputISO(document.getElementById('zeroFromDate'), '');
+            setDateInputISO(document.getElementById('zeroToDate'), '');
+            const confirmInput = document.getElementById('zeroConfirmInput');
+            if(confirmInput) confirmInput.value = '';
+            updateZeroStockPreview();
+            openModal('zeroStockModal');
+            setTimeout(() => { const el = document.getElementById('zeroFromDate'); if(el) el.focus(); }, 50);
+        }
+        function updateZeroStockPreview() {
+            const fromEl = document.getElementById('zeroFromDate');
+            const toEl = document.getElementById('zeroToDate');
+            const box = document.getElementById('zeroPreviewBox');
+            const btn = document.getElementById('btnConfirmZeroStock');
+            const confirmInput = document.getElementById('zeroConfirmInput');
+            if(!fromEl || !toEl || !box) return null;
+            const fromRaw = String(fromEl.value || '').trim();
+            const toRaw = String(toEl.value || '').trim();
+            const fromISO = getDateInputISO(fromEl);
+            const toISO = getDateInputISO(toEl);
+            let error = '';
+            const incomplete = raw => raw && raw.replace(/\D/g, '').length < 8;
+            if(incomplete(fromRaw) || incomplete(toRaw)) error = 'Complete a data em dd/mm/aaaa (ou deixe vazia para zerar tudo).';
+            else if(fromRaw && !fromISO) error = 'Data inicial inválida: use dd/mm/aaaa.';
+            else if(toRaw && !toISO) error = 'Data final inválida: use dd/mm/aaaa.';
+            else if(fromISO && toISO && fromISO > toISO) error = 'A data inicial está depois da data final.';
+            const preview = error ? null : zeroStockPreview(fromISO, toISO);
+            if(error) {
+                box.innerHTML = `<b>${esc(error)}</b>`;
+            } else if(preview.all) {
+                box.innerHTML = `<b>Zerar tudo do Estoque:</b> ${preview.counts.items} item(ns), ${preview.counts.receipts} cupom(ns) fiscal(is), ${preview.counts.movements} movimentação(ões) e ${preview.counts.logs} registro(s) de histórico serão removidos (fica só o registro deste zerar).`;
+            } else {
+                const range = fromISO && toISO ? `${formatISOToBR(fromISO)} a ${formatISOToBR(toISO)}`
+                    : (fromISO ? `de ${formatISOToBR(fromISO)} em diante` : `até ${formatISOToBR(toISO)}`);
+                const undated = preview.counts.undatedReceipts + preview.counts.undatedMovements;
+                box.innerHTML = `<b>Zerar o período ${esc(range)}:</b> ${preview.counts.receipts} cupom(ns) fiscal(is) e ${preview.counts.movements} movimentação(ões) serão removidos. Os itens <b>não</b> saem com período (item não tem data)${undated ? `, e ${undated} registro(s) sem data válida também ficam` : ''} — para apagar tudo isso, deixe as datas vazias e zere tudo.`;
+            }
+            if(btn) btn.disabled = !!error || !confirmInput || confirmInput.value.trim() !== 'ZERAR';
+            return preview;
+        }
+        function confirmZeroStock() {
+            const fromEl = document.getElementById('zeroFromDate');
+            const toEl = document.getElementById('zeroToDate');
+            const confirmInput = document.getElementById('zeroConfirmInput');
+            if(!confirmInput || confirmInput.value.trim() !== 'ZERAR') { toast('Digite ZERAR (em maiúsculo) para confirmar.', 'warning'); return null; }
+            const preview = updateZeroStockPreview();
+            if(!preview || !preview.valid) { toast('Confira o período: use datas dd/mm/aaaa válidas, com a inicial antes da final.', 'warning'); return null; }
+            const result = applyZeroStock(getDateInputISO(fromEl), getDateInputISO(toEl));
+            closeModal('zeroStockModal');
+            return result;
+        }
+
+        // Copiar o script Tampermonkey de verdade (print 8): busca o arquivo
+        // publicado ao lado do hub; se buscar/copiar falhar, mostra o link.
+        async function copyTampermonkeyScript() {
+            const status = document.getElementById('tampermonkeyCopyStatus');
+            const fallback = document.getElementById('tampermonkeyFallback');
+            const showStatus = (text, ok) => {
+                if(!status) return;
+                status.textContent = text;
+                status.className = 'text-xs mt-2 font-medium ' + (ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300');
+            };
+            try {
+                const response = await fetch('../emohouse-nfce.user.js', { cache: 'no-store' });
+                if(!response.ok) throw new Error('HTTP ' + response.status);
+                const text = await response.text();
+                if(!text.trim()) throw new Error('script vazio');
+                const copied = await copyTextToClipboard(text, 'Script Tampermonkey copiado! Cole no Tampermonkey para instalar/atualizar.');
+                if(copied) {
+                    if(fallback) fallback.classList.add('hidden');
+                    showStatus('✅ Script Tampermonkey copiado! Cole no Tampermonkey para instalar/atualizar.', true);
+                    return true;
+                }
+                throw new Error('cópia automática recusada');
+            } catch(e) {
+                if(fallback) fallback.classList.remove('hidden');
+                showStatus('Não consegui copiar o script automaticamente neste aparelho. Use o link abaixo para abrir/baixar e copiar de lá.', false);
+                toast('Não consegui copiar o script automaticamente. Use o link “abrir/baixar o script Tampermonkey”.', 'warning');
+                return false;
+            }
+        }
+
         // Migração/retrocompatibilidade de bases antigas (v3.0)
         function migrateData(data) {
             if(!data || typeof data !== 'object') data = {};
@@ -2616,6 +2990,9 @@ Outro item;;1;3,78;Alimentos</pre>
             if(!Array.isArray(data.logs)) data.logs = [];
             if(!Array.isArray(data.receipts)) data.receipts = [];
             if(!Array.isArray(data.movements)) data.movements = [];
+            // Preserva e deduplica os tombstones, sem filtrar cupons aqui:
+            // importar JSON à mão não pode ter cupom barrado pela migração.
+            data.removedReceipts = normalizeRemovedReceipts(data.removedReceipts);
             data.items.forEach(i => { if(!Array.isArray(i.tags)) i.tags = []; i.barcode = String(i.barcode || '').replace(/\D/g,''); });
             data.receipts.forEach(r => { if(!Array.isArray(r.items)) r.items = []; if(r.financeStatus===undefined) r.financeStatus=''; if(r.financeNoteId===undefined) r.financeNoteId=null; r.time = normalizeReceiptTime(r.time) || r.time || ''; r.items.forEach(i => { i.barcode = String(i.barcode || '').replace(/\D/g,''); i.cat = i.cat || ''; }); });
             if(!data.settings || typeof data.settings !== 'object') data.settings = {};
@@ -3063,7 +3440,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 return result;
             }
             if(header.establishment) document.getElementById('receiptEstablishment').value = header.establishment;
-            if(header.date) { const d = document.getElementById('receiptDate'); d.value = header.date; d.dataset.auto = ''; }
+            if(header.date) { const d = document.getElementById('receiptDate'); setDateInputISO(d, header.date); d.dataset.auto = ''; }
             if(header.time) document.getElementById('receiptTime').value = header.time;
             if(header.total !== undefined) document.getElementById('receiptTotal').value = header.total.toFixed(2);
             if(header.accessKey) { document.getElementById('receiptAccessKey').value = header.accessKey; onAccessKeyInput(); }
@@ -3182,10 +3559,11 @@ Outro item;;1;3,78;Alimentos</pre>
             let msg = '✅ Chave válida — ' + accessKeySummary(info) + '.';
             const dateEl = document.getElementById('receiptDate');
             const suggested = `${info.year}-${String(info.month).padStart(2, '0')}-01`;
-            if(dateEl && (!dateEl.value || dateEl.dataset.auto)) {
-                if(dateEl.value !== suggested) { dateEl.value = suggested; msg += ' Data sugerida pelo mês da chave — confira o dia da compra.'; }
+            const currentDateISO = getDateInputISO(dateEl);
+            if(dateEl && ((!currentDateISO && !String(dateEl.value || '').trim()) || dateEl.dataset.auto)) {
+                if(currentDateISO !== suggested) { setDateInputISO(dateEl, suggested); msg += ' Data sugerida pelo mês da chave — confira o dia da compra.'; }
                 dateEl.dataset.auto = '';
-            } else if(dateEl && dateEl.value && !dateEl.value.startsWith(`${info.year}-${String(info.month).padStart(2, '0')}`)) {
+            } else if(dateEl && currentDateISO && !currentDateISO.startsWith(`${info.year}-${String(info.month).padStart(2, '0')}`)) {
                 msg += ' ⚠️ A data do formulário está em outro mês/ano que o da chave — confira.';
             }
             const dup = findDuplicateAccessKey(digits, document.getElementById('receiptId').value);
@@ -3227,13 +3605,13 @@ Outro item;;1;3,78;Alimentos</pre>
             return open;
         }
         function openReceipts() {
-            const ref = document.getElementById('receiptPeriodRef'); if(ref && !ref.value) ref.value = new Date().toISOString().slice(0,10);
+            const ref = document.getElementById('receiptPeriodRef'); if(ref && !getDateInputISO(ref)) setDateInputISO(ref, todayLocalISO());
             renderReceipts(); openModal('receiptsModal');
             if(typeof refreshFinanceBadges === 'function') refreshFinanceBadges(false);
         }
         function filteredReceipts() {
             const mode = document.getElementById('receiptPeriodMode').value;
-            const range = getPeriodRange(mode, document.getElementById('receiptPeriodRef').value);
+            const range = getPeriodRange(mode, getDateInputISO(document.getElementById('receiptPeriodRef')));
             const q = document.getElementById('receiptSearch').value.toLowerCase();
             return (appData.receipts||[]).filter(r => dateInRange(r.date, range) && (!q || (r.establishment||'').toLowerCase().includes(q)))
                 .sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')));
@@ -3244,7 +3622,7 @@ Outro item;;1;3,78;Alimentos</pre>
             const byEst = {};
             list.forEach(r => { const k = r.establishment || 'Sem estabelecimento'; byEst[k] = (byEst[k]||0) + (parseFloat(r.total)||0); });
             const mode = document.getElementById('receiptPeriodMode').value;
-            const range = getPeriodRange(mode, document.getElementById('receiptPeriodRef').value);
+            const range = getPeriodRange(mode, getDateInputISO(document.getElementById('receiptPeriodRef')));
             document.getElementById('receiptsTotals').innerHTML = `<b>${list.length}</b> cupom(ns)${range ? ' em ' + esc(range.label) : ''} · Total: <b>${fmtMoney(total)}</b>` +
                 (Object.keys(byEst).length ? '<br>Por estabelecimento: ' + Object.entries(byEst).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k)}: <b>${fmtMoney(v)}</b>`).join(' · ') : '');
             const c = document.getElementById('receiptsList');
@@ -3322,7 +3700,7 @@ Outro item;;1;3,78;Alimentos</pre>
             document.getElementById('receiptModalTitle').textContent = receipt ? 'Editar Cupom Fiscal' : 'Novo Cupom Fiscal';
             document.getElementById('receiptId').value = receipt ? receipt.id : '';
             document.getElementById('receiptEstablishment').value = receipt ? (receipt.establishment||'') : '';
-            const dateEl = document.getElementById('receiptDate'); dateEl.value = receipt ? (receipt.date||'') : new Date().toISOString().slice(0,10); dateEl.dataset.auto = receipt ? '' : '1';
+            const dateEl = document.getElementById('receiptDate'); setDateInputISO(dateEl, receipt ? (receipt.date||'') : todayLocalISO()); dateEl.dataset.auto = receipt ? '' : '1';
             document.getElementById('receiptTime').value = receipt ? (normalizeReceiptTime(receipt.time) || '') : '';
             const pasteBox = document.getElementById('receiptPasteBox'); if(pasteBox) pasteBox.classList.remove('hidden');
             clearReceiptPaste();
@@ -3368,8 +3746,10 @@ Outro item;;1;3,78;Alimentos</pre>
         }
         async function saveReceipt() {
             const establishment = document.getElementById('receiptEstablishment').value.trim();
-            const date = document.getElementById('receiptDate').value;
-            if(!establishment || !date) { toast('Estabelecimento e data são obrigatórios.', 'warning'); return; }
+            const dateEl = document.getElementById('receiptDate');
+            const date = getDateInputISO(dateEl);
+            if(!establishment) { toast('Estabelecimento e data são obrigatórios.', 'warning'); return; }
+            if(!date) { toast(String(dateEl.value || '').trim() ? 'Data do cupom inválida. Use dd/mm/aaaa, ex.: 19/12/2026.' : 'Estabelecimento e data são obrigatórios. Informe a data em dd/mm/aaaa.', 'warning'); dateEl.focus(); return; }
             const accessKey = document.getElementById('receiptAccessKey').value.replace(/\D/g,'');
             if(accessKey) {
                 const parsedKey = parseAccessKey(accessKey);
@@ -3425,6 +3805,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 sendReceiptToFinanceDirect(receipt, 'finance');
                 return;
             }
+            clearTombstonesForReceipt(receipt);
             if(existing) appData.receipts[appData.receipts.indexOf(existing)] = receipt; else appData.receipts.unshift(receipt);
             addLog(existing ? 'Editou Cupom' : 'Novo Cupom', `${establishment} — ${fmtMoney(receipt.total)} (${rows.length} item(ns))${apply ? ' lançado no estoque' : ''}`);
             renderNameAutocomplete(); renderItems(); renderReceipts(); manualSaveSilent(); closeModal('receiptModal');
@@ -3444,6 +3825,8 @@ Outro item;;1;3,78;Alimentos</pre>
             const r = (appData.receipts||[]).find(x=>x.id===id); if(!r) return;
             if(!undoEnabled() && !await confirmDialog(`Excluir o cupom de ${r.establishment} (${fmtMoney(r.total)})?\nAs quantidades já lançadas no estoque NÃO são desfeitas.`, {title:'Excluir cupom', danger:true, okLabel:'Excluir'})) return;
             captureUndo('exclusão do cupom');
+            appData.removedReceipts = unionRemovedReceipts(appData.removedReceipts, [tombstoneForReceipt(r)]);
+            purgeFinanceArtifactsForRemoved([r]);
             appData.receipts = appData.receipts.filter(x=>x.id!==id);
             addLog('Excluiu Cupom', `${r.establishment} — ${fmtMoney(r.total)}`);
             renderReceipts(); manualSaveSilent();
@@ -3816,10 +4199,26 @@ Outro item;;1;3,78;Alimentos</pre>
         }
         function ensureFinanceDataShape(data) {
             const d = (data && typeof data === 'object' && !Array.isArray(data)) ? cloneData(data) : {};
-            ['notes','vouchers','reminders','fixedExpenses','colorLegends'].forEach(k => { if(!Array.isArray(d[k])) d[k] = []; });
+            ['notes','vouchers','reminders','fixedExpenses','colorLegends','removedCoupons'].forEach(k => { if(!Array.isArray(d[k])) d[k] = []; });
             if(!d.cfg || typeof d.cfg !== 'object') d.cfg = { budget: 2800.00, pay: true, useColors: true };
             if(!d.profiles || typeof d.profiles !== 'object') d.profiles = {};
             return d;
+        }
+        // Cupom removido nas Finanças deixa tombstone em removedCoupons
+        // ({key,id,sourceId,...}: id = id da nota, sourceId = id do cupom
+        // aqui no Estoque). Envio automático/fila NÃO recria a despesa;
+        // só o reenvio manual explícito volta — e limpa o tombstone.
+        function financeRemovedCouponMatch(removedCoupons, receipt, opts) {
+            const key = accessKeyDigits(receipt && receipt.accessKey);
+            const noteIds = [receipt && receipt.financeNoteId, opts && opts.noteId]
+                .filter(v => v !== null && v !== undefined && v !== '').map(String);
+            return (Array.isArray(removedCoupons) ? removedCoupons : []).find(t => {
+                if(!t) return false;
+                if(key && accessKeyDigits(t.key || t.accessKey || t.chave) === key) return true;
+                if(t.id !== null && t.id !== undefined && noteIds.includes(String(t.id))) return true;
+                if(t.sourceId !== null && t.sourceId !== undefined && receipt && String(t.sourceId) === String(receipt.id)) return true;
+                return false;
+            }) || null;
         }
         async function fetchFinanceState() {
             if(!Sync.houseId) await Sync.loadMembership();
@@ -3829,18 +4228,23 @@ Outro item;;1;3,78;Alimentos</pre>
             return rows[0];
         }
         // Núcleo do envio (testável com Sync.api stubado). Retorna
-        // {status:'sent'|'already'|'possible-duplicate', noteId}.
+        // {status:'sent'|'already'|'possible-duplicate'|'removed', noteId}.
         // Sem allowDuplicate, possível duplicidade NÃO grava nada.
         async function sendFinanceNote(receipt, opts) {
             opts = opts || {};
             for(let attempt = 0; attempt < 4; attempt++) {
                 const remote = await fetchFinanceState();
                 const data = ensureFinanceDataShape(remote.data);
+                const removedMatch = financeRemovedCouponMatch(data.removedCoupons, receipt, opts);
+                if(removedMatch && opts.manualResend !== true) return { status: 'removed', noteId: removedMatch.id ?? null };
                 const dup = findFinanceDuplicate(data.notes, receipt);
                 if(dup && dup.type === 'key') return { status: 'already', noteId: dup.note.id };
                 if(dup && dup.type === 'possible' && !opts.allowDuplicate) return { status: 'possible-duplicate', noteId: dup.note.id };
                 const note = buildFinanceNoteFromReceipt(receipt, opts);
                 if(data.notes.some(n => String(n.id) === String(note.id))) note.id = note.id + 1;
+                if(removedMatch && opts.manualResend === true) {
+                    data.removedCoupons = data.removedCoupons.filter(t => !financeRemovedCouponMatch([t], receipt, opts));
+                }
                 data.notes.push(note);
                 if(note.user && !data.profiles[note.user]) {
                     const colors = { 'Fábio': '#10b981', 'Bruna': '#2563eb', 'Dollinho': '#7c3aed' };
@@ -3914,6 +4318,22 @@ Outro item;;1;3,78;Alimentos</pre>
                     if(!ok) { toast('Envio cancelado. Nada foi duplicado nas Finanças.', 'info'); return { status: 'cancelled' }; }
                     result = await sendFinanceNote(receipt, { ...opts, allowDuplicate: true });
                 }
+                if(result.status === 'removed') {
+                    // Removido nas Finanças: envio automático não recria.
+                    // Descarta da fila e limpa o selo para o botão manual
+                    // "Enviar despesa para Finanças" reaparecer.
+                    saveFinanceQueue(loadFinanceQueue().filter(x => String(x.receiptId) !== String(receipt.id)));
+                    const localReceipt = (appData.receipts || []).find(r => String(r.id) === String(receipt.id));
+                    if(localReceipt && (localReceipt.financeStatus || localReceipt.financeNoteId !== null)) {
+                        localReceipt.financeStatus = '';
+                        localReceipt.financeNoteId = null;
+                        manualSaveSilent();
+                    }
+                    const removedKey = accessKeyDigits(receipt.accessKey);
+                    if(removedKey) { const keys = loadFinanceKeysCache(); delete keys[removedKey]; saveFinanceKeysCache(keys); }
+                    renderReceipts();
+                    toast('Esse cupom foi removido das Finanças, então o envio automático foi descartado e nada foi recriado lá. Se quiser voltar com ele, toque em “Enviar despesa para Finanças” no cupom.', 'warning');
+                }
                 if(result.status === 'sent' || result.status === 'already') {
                     saveFinanceQueue(loadFinanceQueue().filter(x => String(x.receiptId) !== String(receipt.id)));
                     markReceiptFinance(receipt.id, 'sent', result.noteId);
@@ -3933,10 +4353,12 @@ Outro item;;1;3,78;Alimentos</pre>
         }
         function sendReceiptToFinanceDirect(receipt, destination) {
             const prefs = loadFinancePrefs();
+            // Envio direto ao lançar o cupom é ação manual explícita.
             return deliverFinanceSend(receipt, {
                 method: prefs.method, bank: prefs.bank, color: prefs.color,
                 user: currentPersonName() || currentUser || Sync.displayName || '',
-                destination: destination || receipt.destination || 'both'
+                destination: destination || receipt.destination || 'both',
+                manualResend: true
             }, true);
         }
         async function processFinanceQueue(interactive) {
@@ -3947,10 +4369,12 @@ Outro item;;1;3,78;Alimentos</pre>
             try {
                 for(const item of queue) {
                     const receipt = (appData.receipts || []).find(r => String(r.id) === String(item.receiptId)) || item.receiptSnapshot;
+                    // Fila NUNCA é reenvio manual, mesmo com interação.
                     const result = await deliverFinanceSend(receipt, {
                         method: item.method, bank: item.bank, color: item.color,
                         user: item.user, destination: item.destination,
-                        allowDuplicate: item.allowDuplicate
+                        allowDuplicate: item.allowDuplicate,
+                        manualResend: false
                     }, !!interactive);
                     if(result.status === 'possible-duplicate' && !interactive) {
                         // Sem interação agora: mantém na fila e avisa uma vez.
@@ -3999,7 +4423,8 @@ Outro item;;1;3,78;Alimentos</pre>
                 bank: document.getElementById('financeBank').value.trim(),
                 color: document.getElementById('financeColor').value || 'NONE',
                 user: currentPersonName() || currentUser || Sync.displayName || '',
-                destination: receipt.destination === 'finance' ? 'finance' : 'both'
+                destination: receipt.destination === 'finance' ? 'finance' : 'both',
+                manualResend: true
             };
             saveFinancePrefs({ method: opts.method, bank: opts.bank, color: opts.color });
             closeModal('financeSendModal');
@@ -4021,11 +4446,27 @@ Outro item;;1;3,78;Alimentos</pre>
                 });
                 saveFinanceKeysCache(keys);
                 financeColorOptions = data.colorLegends || [];
+                const noteIds = new Set((data.notes || []).map(n => String(n.id)));
+                const sourceReceiptIds = new Set((data.notes || []).map(n => String(n.sourceReceiptId || '')).filter(Boolean));
                 let changed = false;
                 (appData.receipts || []).forEach(r => {
                     const k = accessKeyDigits(r.accessKey);
                     if(k && keys[k] !== undefined && r.financeStatus !== 'sent') {
                         r.financeStatus = 'sent'; r.financeNoteId = keys[k]; changed = true;
+                        return;
+                    }
+                    // Reconciliação do selo (só com leitura bem-sucedida,
+                    // nunca por erro de rede): marcado como enviado, mas
+                    // não está mais nas Finanças e não há fila pendente ->
+                    // limpa para o botão manual de reenvio reaparecer.
+                    if(r.financeStatus === 'sent' && !financeQueueHas(r.id)) {
+                        const stillThere = k
+                            ? keys[k] !== undefined
+                            : ((r.financeNoteId !== null && r.financeNoteId !== undefined && noteIds.has(String(r.financeNoteId))) || sourceReceiptIds.has(String(r.id)));
+                        const provable = !!k || (r.financeNoteId !== null && r.financeNoteId !== undefined && r.financeNoteId !== '');
+                        if(provable && !stillThere) {
+                            r.financeStatus = ''; r.financeNoteId = null; changed = true;
+                        }
                     }
                 });
                 if(changed) manualSaveSilent();
@@ -4036,7 +4477,7 @@ Outro item;;1;3,78;Alimentos</pre>
 
         // ================= HISTÓRICO E MOVIMENTAÇÕES: TELA (v3.0; fundida na v3.7) =================
         function openHistory(tab = 'movements') {
-            const ref = document.getElementById('movementPeriodRef'); if(ref && !ref.value) ref.value = new Date().toISOString().slice(0,10);
+            const ref = document.getElementById('movementPeriodRef'); if(ref && !getDateInputISO(ref)) setDateInputISO(ref, todayLocalISO());
             renderMovements(); renderLogs(); showHistoryTab(tab); openModal('historyModal');
         }
         function openMovements() { openHistory('movements'); }
@@ -4053,7 +4494,7 @@ Outro item;;1;3,78;Alimentos</pre>
         }
         function filteredMovements() {
             const mode = document.getElementById('movementPeriodMode').value;
-            const range = getPeriodRange(mode, document.getElementById('movementPeriodRef').value);
+            const range = getPeriodRange(mode, getDateInputISO(document.getElementById('movementPeriodRef')));
             const type = document.getElementById('movementTypeFilter').value;
             const q = document.getElementById('movementSearch').value.toLowerCase();
             return (appData.movements||[]).filter(mv => dateInRange(mv.date, range) && (!type || mv.type===type) && (!q || (mv.itemName||'').toLowerCase().includes(q)));
@@ -4062,7 +4503,7 @@ Outro item;;1;3,78;Alimentos</pre>
             const list = filteredMovements();
             const entradas = list.filter(m=>m.type==='entrada').length, saidas = list.filter(m=>m.type==='saida').length, ajustes = list.filter(m=>m.type==='ajuste').length;
             const mode = document.getElementById('movementPeriodMode').value;
-            const range = getPeriodRange(mode, document.getElementById('movementPeriodRef').value);
+            const range = getPeriodRange(mode, getDateInputISO(document.getElementById('movementPeriodRef')));
             document.getElementById('movementsTotals').innerHTML = `<b>${list.length}</b> movimentação(ões)${range ? ' em ' + esc(range.label) : ''} · 🟢 ${entradas} entrada(s) · 🔴 ${saidas} saída(s) · ⚪ ${ajustes} ajuste(s)`;
             const c = document.getElementById('movementsList');
             if(!list.length) { c.innerHTML = '<p class="text-sm text-gray-500 p-4 text-center">Nenhuma movimentação neste recorte. Elas são registradas ao criar/editar quantidades, no cadastro rápido e ao lançar cupons.</p>'; return; }
@@ -4147,7 +4588,7 @@ Outro item;;1;3,78;Alimentos</pre>
         function updateThemeIcon() { document.getElementById('themeIcon').className = document.documentElement.classList.contains('dark') ? "fa-solid fa-sun text-yellow-400 text-lg" : "fa-solid fa-moon text-lg"; }
         
         function iniciarInterfacePrincipal() {
-            document.getElementById('loginScreen').classList.replace('flex', 'hidden');
+            { const ls = document.getElementById('loginScreen'); ls.classList.remove('flex'); ls.classList.add('hidden'); }
             document.getElementById('mainHeader').classList.remove('hidden'); document.getElementById('mainContent').classList.remove('hidden');
             document.getElementById('displayUserName').innerText = currentUser;
             applySettingsUI(); renderCategories(); renderTagsList(); renderNameAutocomplete(); renderTableHeaders(); restoreHomeGroups(); renderItems(); renderExpiryPanel(); renderLogs(); updateTimestampUI(); setupVoiceSearch(); renderInstallHelp();
@@ -4453,11 +4894,11 @@ Outro item;;1;3,78;Alimentos</pre>
 
         // ================= MANIPULAÇÃO DE ITENS =================
         function renderItemTagsCheckbox(sel=[]) { const container = document.getElementById('itemTagsContainer'); let html = appData.tags.map(t=>`<label class="cursor-pointer"><input type="checkbox" value="${esc(t)}" class="item-tag-cb hidden tag-checkbox" ${sel.includes(t)?'checked':''}><span class="px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 text-xs rounded-lg border transition shadow-sm">${esc(t)}</span></label>`).join(''); html += `<button type="button" onclick="openModal('tagsModal')" aria-label="Gerenciar tags" class="ml-2 px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-[10px] rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition shadow-sm font-bold"><i class="fa-solid fa-pen"></i></button>`; container.innerHTML = html; }
-        function openItemModal() { updateVisibility(); toggleExtraColumns(); document.getElementById('itemModalTitle').innerText="Novo Item"; document.getElementById('itemId').value=""; document.getElementById('itemName').value=""; document.getElementById('itemQty').value=""; document.getElementById('itemAlertRed').value=appData.settings.defaultAlertRed ?? 1; document.getElementById('itemAlertOrange').value=appData.settings.defaultAlertOrange ?? 3; document.getElementById('itemUnit').value="un"; document.getElementById('itemCat').value=""; updateSubcatOptions(); renderItemTagsCheckbox(); document.getElementById('itemExpiry').value=""; document.getElementById('itemEstablishment').value=""; document.getElementById('itemPrice').value=""; document.getElementById('itemBarcode').value=""; onItemBarcodeInput(); openModal('itemModal'); }
+        function openItemModal() { updateVisibility(); toggleExtraColumns(); document.getElementById('itemModalTitle').innerText="Novo Item"; document.getElementById('itemId').value=""; document.getElementById('itemName').value=""; document.getElementById('itemQty').value=""; document.getElementById('itemAlertRed').value=appData.settings.defaultAlertRed ?? 1; document.getElementById('itemAlertOrange').value=appData.settings.defaultAlertOrange ?? 3; document.getElementById('itemUnit').value="un"; document.getElementById('itemCat').value=""; updateSubcatOptions(); renderItemTagsCheckbox(); setDateInputISO(document.getElementById('itemExpiry'), ''); document.getElementById('itemEstablishment').value=""; document.getElementById('itemPrice').value=""; document.getElementById('itemBarcode').value=""; onItemBarcodeInput(); openModal('itemModal'); }
         function saveItem() {
             const n=document.getElementById('itemName').value.trim(); if(!n) { toast("O nome é obrigatório!", 'warning'); return; }
             const selTags=Array.from(document.querySelectorAll('.item-tag-cb:checked')).map(c=>c.value);
-            const item = { id: document.getElementById('itemId').value || Date.now().toString(), name: n, qty: document.getElementById('itemQty').value.trim(), alertRed: parseFloat(document.getElementById('itemAlertRed').value)||0, alertOrange: parseFloat(document.getElementById('itemAlertOrange').value)||0, unit: document.getElementById('itemUnit').value, cat: document.getElementById('itemCat').value, subcat: document.getElementById('itemSubcat').value, tags: selTags, expiry: document.getElementById('itemExpiry').value, establishment: document.getElementById('itemEstablishment').value.trim(), price: parseFloat(document.getElementById('itemPrice').value)||0, barcode: barcodeDigits(document.getElementById('itemBarcode').value), lastUpdate: new Date().toISOString() };
+            const item = { id: document.getElementById('itemId').value || Date.now().toString(), name: n, qty: document.getElementById('itemQty').value.trim(), alertRed: parseFloat(document.getElementById('itemAlertRed').value)||0, alertOrange: parseFloat(document.getElementById('itemAlertOrange').value)||0, unit: document.getElementById('itemUnit').value, cat: document.getElementById('itemCat').value, subcat: document.getElementById('itemSubcat').value, tags: selTags, expiry: getDateInputISO(document.getElementById('itemExpiry')), establishment: document.getElementById('itemEstablishment').value.trim(), price: parseFloat(document.getElementById('itemPrice').value)||0, barcode: barcodeDigits(document.getElementById('itemBarcode').value), lastUpdate: new Date().toISOString() };
             const idx=appData.items.findIndex(x=>x.id===item.id); 
             if(idx===-1) { appData.items.push(item); recordQtyMovement(null, item); addLog("Add Item", `${item.name} (${item.qty||0} ${item.unit})`); } 
             else { captureUndo('edição do item'); const old = appData.items[idx]; let chg = []; if(old.qty != item.qty) chg.push(`Qtd: ${old.qty||0} ➔ ${item.qty||0}`); if(old.name != item.name) chg.push(`Nome ➔ ${item.name}`); if(old.cat != item.cat) chg.push(`Cat: ${old.cat||'-'} ➔ ${item.cat||'-'}`); if(old.price != item.price) chg.push(`R$ ${old.price||0} ➔ ${item.price||0}`); recordQtyMovement(old, item); appData.items[idx] = item; addLog("Editou", `${item.name} ${chg.length>0 ? `(${chg.join(', ')})` : ''}`); }
@@ -4469,7 +4910,7 @@ Outro item;;1;3,78;Alimentos</pre>
             else if(idx !== -1 && undoEnabled()) toastUndo('Item salvo.');
             else toast('Item salvo.', 'success');
         }
-        function editItem(id) { const i=appData.items.find(x=>x.id===id); if(i){ updateVisibility(); toggleExtraColumns(); document.getElementById('itemModalTitle').innerText="Editar Item"; document.getElementById('itemId').value=i.id; document.getElementById('itemName').value=i.name; document.getElementById('itemQty').value=i.qty||""; document.getElementById('itemAlertRed').value=i.alertRed??1; document.getElementById('itemAlertOrange').value=i.alertOrange??3; document.getElementById('itemUnit').value=i.unit; document.getElementById('itemCat').value=i.cat; updateSubcatOptions(); document.getElementById('itemSubcat').value=i.subcat||""; renderItemTagsCheckbox(i.tags||[]); document.getElementById('itemExpiry').value=i.expiry||""; document.getElementById('itemEstablishment').value=i.establishment||""; document.getElementById('itemPrice').value=i.price||""; document.getElementById('itemBarcode').value=i.barcode||""; onItemBarcodeInput(); openModal('itemModal'); } }
+        function editItem(id) { const i=appData.items.find(x=>x.id===id); if(i){ updateVisibility(); toggleExtraColumns(); document.getElementById('itemModalTitle').innerText="Editar Item"; document.getElementById('itemId').value=i.id; document.getElementById('itemName').value=i.name; document.getElementById('itemQty').value=i.qty||""; document.getElementById('itemAlertRed').value=i.alertRed??1; document.getElementById('itemAlertOrange').value=i.alertOrange??3; document.getElementById('itemUnit').value=i.unit; document.getElementById('itemCat').value=i.cat; updateSubcatOptions(); document.getElementById('itemSubcat').value=i.subcat||""; renderItemTagsCheckbox(i.tags||[]); setDateInputISO(document.getElementById('itemExpiry'), i.expiry||''); document.getElementById('itemEstablishment').value=i.establishment||""; document.getElementById('itemPrice').value=i.price||""; document.getElementById('itemBarcode').value=i.barcode||""; onItemBarcodeInput(); openModal('itemModal'); } }
         async function deleteItem(id) { const i=appData.items.findIndex(x=>x.id===id); if(i===-1) return; const item = appData.items[i];
             if(!undoEnabled() && !await confirmDialog(`Deletar "${item.name}" permanentemente?`, {title:'Excluir item', danger:true, okLabel:'Deletar'})) return;
             captureUndo('exclusão do item');
@@ -4537,17 +4978,17 @@ Outro item;;1;3,78;Alimentos</pre>
         function shareWhatsApp() { window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(getShoppingText())}`, '_blank'); }
 
         // ================= VISUALIZAÇÃO RÁPIDA (v3.8) =================
-        // Tela somente leitura para conferir a despensa no mercado/cozinha.
+        // Tela somente leitura para conferir a despensa na rua/cozinha.
         // Estado próprio e isolado: não altera os filtros da tela principal,
         // da lista de compras nem qualquer dado do appData. Tocar num item
         // não faz nada de propósito — editar continua na tela principal.
         const QUICK_VIEW_NONE = '__none__';
-        let quickViewState = { query:'', cat:'', subcat:'', tag:'', status:'', expiry:'', establishment:'', barcode:'', sort:'name', market:false };
+        let quickViewState = { query:'', cat:'', subcat:'', tag:'', status:'', expiry:'', establishment:'', barcode:'', sort:'name' };
         let quickViewFiltersOpen = false; // v3.9.1: recolhidos ao abrir; itens em foco
         function quickViewActiveFilterCount(state) {
             const st = state || quickViewState;
             return ['cat','subcat','tag','status','expiry','establishment','barcode']
-                .filter(key => !!st[key]).length + (st.market ? 1 : 0);
+                .filter(key => !!st[key]).length;
         }
         function updateQuickViewFilterChrome() {
             const active = quickViewActiveFilterCount();
@@ -4565,23 +5006,8 @@ Outro item;;1;3,78;Alimentos</pre>
                 panel.setAttribute('aria-hidden', quickViewFiltersOpen ? 'false' : 'true');
                 panel.inert = !quickViewFiltersOpen;
             }
-            const marketBtn = document.getElementById('quickViewMarketMode');
-            if(marketBtn) {
-                marketBtn.setAttribute('aria-pressed', quickViewState.market ? 'true' : 'false');
-                marketBtn.classList.toggle('bg-orange-500', !!quickViewState.market);
-                marketBtn.classList.toggle('text-white', !!quickViewState.market);
-            }
             const hasRefinement = active > 0 || !!String(quickViewState.query || '').trim() || quickViewState.sort !== 'name';
             if(clear) clear.classList.toggle('hidden', !hasRefinement);
-        }
-        // Modo mercado (v4.0): preset do que falta — crítico + atenção,
-        // ordenado por categoria. Reversível tocando de novo ou em Limpar.
-        function toggleMarketMode(force) {
-            quickViewState.market = typeof force === 'boolean' ? force : !quickViewState.market;
-            if(quickViewState.market) quickViewState.sort = 'category';
-            renderQuickViewFilters();
-            renderQuickView();
-            return quickViewState.market;
         }
         function toggleQuickViewFilters(force) {
             quickViewFiltersOpen = typeof force === 'boolean' ? force : !quickViewFiltersOpen;
@@ -4618,7 +5044,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 const tags = Array.isArray(item.tags) ? item.tags : [];
                 const matchesTag = !st.tag || (st.tag === QUICK_VIEW_NONE ? tags.length === 0 : tags.includes(st.tag));
                 const itemStatus = getItemStatus(item);
-            const matchesStatus = st.market ? (itemStatus === 'red' || itemStatus === 'orange') : (!st.status || itemStatus === st.status);
+            const matchesStatus = !st.status || itemStatus === st.status;
                 const matchesEstablishment = !st.establishment
                     || (st.establishment === QUICK_VIEW_NONE ? !String(item.establishment || '').trim() : item.establishment === st.establishment);
                 const hasBarcode = !!barcodeDigits(item.barcode);
@@ -4690,7 +5116,7 @@ Outro item;;1;3,78;Alimentos</pre>
             renderQuickView();
         }
         function clearQuickViewFilters() {
-            quickViewState = { query:'', cat:'', subcat:'', tag:'', status:'', expiry:'', establishment:'', barcode:'', sort:'name', market:false };
+            quickViewState = { query:'', cat:'', subcat:'', tag:'', status:'', expiry:'', establishment:'', barcode:'', sort:'name' };
             const search = document.getElementById('quickViewSearch'); if(search) search.value = '';
             renderQuickViewFilters();
             renderQuickView();
@@ -5100,12 +5526,12 @@ Outro item;;1;3,78;Alimentos</pre>
                 const exp = e.line.expiry || '';
                 if(exp && e.receipt.date) {
                     const days = Math.round((new Date(exp + 'T12:00:00') - new Date(e.receipt.date + 'T12:00:00')) / 86400000);
-                    if(days > 0) return new Date(base.getTime() + days * 86400000).toISOString().slice(0, 10);
+                    if(days > 0) return localDateISO(new Date(base.getTime() + days * 86400000));
                 }
             }
             if(item.expiry && entries.length && entries[0].receipt.date) {
                 const days = Math.round((new Date(item.expiry + 'T12:00:00') - new Date(entries[0].receipt.date + 'T12:00:00')) / 86400000);
-                if(days > 0) return new Date(base.getTime() + days * 86400000).toISOString().slice(0, 10);
+                if(days > 0) return localDateISO(new Date(base.getTime() + days * 86400000));
             }
             return '';
         }
@@ -5145,7 +5571,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 return `<div class="flex items-center gap-2 py-2 border-b border-dashed dark:border-gray-700">
                     <span class="flex-grow text-sm font-medium min-w-0 break-words">${esc(item.name)}${sug ? `<span class="block text-[11px] text-gray-400">sugestão pela compra anterior</span>` : ''}</span>
                     <label class="sr-only" for="expiryInput-${esc(item.id)}">Validade de ${esc(item.name)}</label>
-                    <input type="date" id="expiryInput-${esc(item.id)}" data-item-id="${esc(item.id)}" value="${esc(sug)}" class="expiry-ask-input p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm">
+                    <input type="text" id="expiryInput-${esc(item.id)}" data-item-id="${esc(item.id)}" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="${esc(sug)}" value="${esc(formatISOToBR(sug))}" oninput="onBRDateInput(this)" class="expiry-ask-input br-date-input p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm">
                 </div>`;
             }).join('');
             body.innerHTML = `
@@ -5160,16 +5586,19 @@ Outro item;;1;3,78;Alimentos</pre>
             if(!expiryAskState) return 0;
             const receipt = (appData.receipts || []).find(r => r.id === expiryAskState.receiptId);
             let saved = 0;
+            let invalidExpiry = false;
             document.querySelectorAll('.expiry-ask-input').forEach(inp => {
-                const value = inp.value;
-                if(!value) return;
+                const value = getDateInputISO(inp);
+                if(!value) { if(String(inp.value || '').trim()) invalidExpiry = true; return; }
                 const item = (appData.items || []).find(i => i.id === inp.getAttribute('data-item-id'));
                 if(!item) return;
                 item.expiry = value; saved++;
                 if(receipt) (receipt.items || []).forEach(line => { if(line.itemId === item.id) line.expiry = value; });
             });
+            if(invalidExpiry && !saved) { toast('Validade inválida em algum item. Use dd/mm/aaaa ou deixe o campo vazio.', 'warning'); return 0; }
             expiryAskState = null;
             closeModal('expiryAskModal');
+            if(invalidExpiry) toast('Alguma validade inválida foi pulada. Use dd/mm/aaaa da próxima vez.', 'warning');
             if(saved) {
                 addLog('Validades informadas', `${saved} produto(s) do cupom${receipt ? ' de ' + receipt.establishment : ''}`);
                 renderItems(); renderExpiryPanel(); renderHouseSummary(); manualSaveSilent();
@@ -5453,6 +5882,10 @@ Outro item;;1;3,78;Alimentos</pre>
                     const imp = JSON.parse(evt.target.result);
                     if(imp && typeof imp === 'object') {
                         appData = migrateData({ ...appData, ...imp, settings: { ...appData.settings, ...(imp.settings || {}) } });
+                        // Importar à mão é restauração explícita: cupom que veio
+                        // no arquivo não pode ser apagado depois pelo tombstone
+                        // de um zerar antigo no próximo sync.
+                        (appData.receipts || []).forEach(r => clearTombstonesForReceipt(r));
                         appData.lastUpdated = new Date().toISOString();
                         addMovement('ajuste', { id:'', name:'Importação de base JSON' }, appData.items.length, 'importacao');
                         saveData(); sessionStorage.setItem('skipStartupModal', 'true'); toast("Base de dados atualizada com sucesso!", 'success'); setTimeout(()=>location.reload(), 900);
@@ -5464,12 +5897,10 @@ Outro item;;1;3,78;Alimentos</pre>
         // ================= ADMINISTRAÇÃO LOTE (CSV EXCEL COMPLETO) =================
         function exportBatchCSV() { downloadCSV([['Nome','Quantidade','Unidade','Categoria','Subcategoria','AlertaVermelho','AlertaLaranja','Validade','Estabelecimento','Preco','Tags','CodigoBarras']].concat(appData.items.map(i=>[i.name,i.qty||'',i.unit||'',i.cat||'',i.subcat||'',i.alertRed??1,i.alertOrange??3,i.expiry||'',i.establishment||'',i.price||0,(i.tags||[]).join(';'),i.barcode||''])), `BaseLote_EMOHOUSE_${getFormattedDateString()}.csv`); closeModal('adminModal'); }
         
-        async function clearDatabase() {
-            if(await confirmDialog("⚠️ AVISO CRÍTICO!\nIsso apagará TODOS os itens da sua base de dados atual.\nTem certeza que deseja continuar?", {title:'Zerar Base de Dados', danger:true, okLabel:'Continuar'})) {
-                if(await promptDialog("Digite 'ZERAR' (em maiúsculo) para confirmar:") === 'ZERAR') {
-                    appData.items = []; addLog("Admin", "Zerou a base de dados de itens."); manualSaveSilent(); renderItems(); renderExpiryPanel(); toast("Base de dados zerada com sucesso!", 'success');
-                } else { toast("Ação cancelada.", 'info'); }
-            }
+        function clearDatabase() {
+            // Zerar agora tem tela própria: tudo ou por período, incluindo
+            // cupons, só do Estoque (print 7). Ver zeroStockModal.
+            openZeroStockModal();
         }
         
         async function promptCsvUpload() {
@@ -5501,6 +5932,5 @@ Outro item;;1;3,78;Alimentos</pre>
 
         function triggerDownload(b, f) { const l=document.createElement("a"); l.href=URL.createObjectURL(b); l.download=f; l.click(); }
     </script>
-<a href="../" aria-label="Voltar ao hub EMOHOUSE" style="position:fixed;left:12px;bottom:12px;z-index:9999;background:#4f46e5;color:#fff;text-decoration:none;font:700 15px system-ui;padding:12px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)">🏠 Hub</a>
 </body>
 </html>

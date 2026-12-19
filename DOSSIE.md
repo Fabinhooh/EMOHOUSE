@@ -489,6 +489,17 @@ acréscimos a partir da reescrita.
 
 ### Entradas
 
+- **2026-12-19 · Hub 3.17 · Rodada dos 9 prints (Finanças + Estoque).**
+  Finanças: navbar de Relatórios sempre visível e ações em grade sem corte;
+  sol/lua de tema e engrenagem ao lado do relógio no topo; Hub em cima à
+  esquerda e foto de perfil à direita, topo padronizado. Estoque: trocar
+  usuário sem transparência; Modo mercado removido (redundante com filtros da
+  Visualização rápida e lista de compras). Nos dois: zerar dados incluindo
+  cupons respeitando a área (zerar uma área não apaga a outra; tombstones
+  impedem ressurreição e relançamento manual volta a exibir), com filtro de
+  data de-até e confirmação digitando ZERAR; botão Copiar Script
+  Tampermonkey no cupom automatizado; datas dd/mm/aaaa. `sw.js` VERSION 3.17.
+
 - **2026-12-19 · Hub 3.16 · Setinha do Cabelo corrigida.** A seta de ir ao
   mês atual agora funciona também nos modos lista e tabela (âncoras próprias
   por modo e rolagem para o modo visível). Pendência da seta encerrada.

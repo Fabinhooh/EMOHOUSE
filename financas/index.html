@@ -41,8 +41,6 @@
         .u-avatar { background-color: var(--u-color); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 900; font-size: 14px; overflow: hidden; box-shadow: inset 0 0 10px rgba(0,0,0,0.1); }
         .u-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-        /* Forçar placeholders visíveis */
-        input[type="date"]:not(:focus):not(:valid)::before, input[type="month"]:not(:focus):not(:valid)::before { content: attr(placeholder); width: 100%; color: #9ca3af; }
 
         /* Estilos de Cores Customizadas para Nome do Estabelecimento do Voucher nos Temas */
         .voucher-store-name { color: #1f2937; }
@@ -176,6 +174,40 @@
         body.theme-dark .bg-blue-50,body.theme-dark .bg-violet-50,body.theme-dark .bg-amber-100,body.theme-dark .bg-blue-100,body.theme-dark .bg-red-100,body.theme-dark .bg-violet-100,body.theme-dark .bg-emerald-200,body.theme-dark .bg-gray-300 { background-color:#262a3d !important; color:#eceaf4 !important; }
         body.theme-dark .bg-gray-500 { background-color:#4b5563 !important; }
         [data-theme-btn][aria-pressed="true"] { outline:3px solid #818cf8; outline-offset:2px; }
+        /* Prints 2026-12-19 (Finanças): navbar sempre visível, cabeçalho padronizado,
+           ações dos Relatórios sem corte e datas dd/mm/aaaa sem input nativo. */
+        #main-nav:not(.hidden) { display:flex !important; position:fixed !important;
+            left:16px !important; right:16px !important;
+            bottom:calc(12px + env(safe-area-inset-bottom)) !important; z-index:900 !important; }
+        .screen { padding-bottom:calc(140px + env(safe-area-inset-bottom)); }
+        @media print { #main-nav:not(.hidden) { display:none !important; } }
+        #main-header.hidden, #main-nav.hidden { display:none !important; }
+        #main-header { padding:10px 12px 6px; gap:6px; }
+        .hub-back-btn { flex:none; display:inline-flex; align-items:center; gap:4px; min-height:44px;
+            padding:8px 10px; border-radius:999px; background:#4f46e5; color:#fff; text-decoration:none;
+            font-size:12.5px; font-weight:800; line-height:1; box-shadow:0 4px 14px rgba(79,70,229,.30); }
+        .hub-back-btn:active { transform:scale(.98); }
+        #header-user { font-size:15px; line-height:1.15; letter-spacing:0; white-space:nowrap;
+            overflow:hidden; text-overflow:ellipsis; }
+        #btnSwitchUser { min-height:0; padding:2px 0; font-size:10px; line-height:1.25; letter-spacing:0; font-weight:800;
+            text-transform:uppercase; color:#4f46e5; white-space:nowrap; overflow:hidden;
+            text-overflow:ellipsis; max-width:100%; text-align:left; }
+        #syncStatusHeader { font-size:10px; line-height:1.25; letter-spacing:0; font-weight:800;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .header-icon-btn { flex:none; width:36px; height:44px; min-height:44px; border-radius:999px;
+            background:rgba(99,102,241,.08); border:1px solid rgba(99,102,241,.16); color:#2b2b3a;
+            font-size:17px; line-height:1; display:inline-flex; align-items:center; justify-content:center; }
+        #user-avatar-container { flex:none; width:36px; height:36px; }
+        body.theme-dark .header-icon-btn { background:#262a3d; border-color:rgba(165,180,252,.28); color:#eceaf4; }
+        body.theme-dark #btnSwitchUser { color:#a5b4fc; }
+        .rep-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:16px; }
+        .rep-actions button { min-width:0; width:100%; white-space:normal; text-align:center;
+            line-height:1.25; padding:10px 8px; }
+        @media (min-width:640px) { .rep-actions { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+        input[aria-invalid="true"] { border-color:#dc2626 !important; outline:2px solid rgba(220,38,38,.35); outline-offset:1px; }
+        .zero-preview-line { display:flex; justify-content:space-between; gap:12px; padding:3px 0;
+            font-size:12px; font-weight:700; }
+        .zero-preview-line b { font-weight:900; }
     </style>
 <script src="../shared/session-bridge.js"></script>
 </head>
@@ -270,15 +302,17 @@
     </div>
 
     <!-- HEADER -->
-    <header id="main-header" class="flex justify-between items-center hidden no-print">
-        <div class="flex items-center gap-3">
-            <div id="user-avatar-container" class="u-avatar">--</div>
-            <div>
-                <h1 id="header-user" class="text-sm font-black leading-tight">---</h1>
-                <button id="btnSwitchUser" onclick="logout()" class="text-[9px] font-bold text-red-500 uppercase tracking-tighter">Trocar de pessoa ⇄</button><p id="syncStatusHeader" class="text-[9px] font-black text-emerald-600" aria-live="polite"></p>
-            </div>
+    <header id="main-header" class="flex items-center hidden no-print">
+        <a href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE" class="hub-back-btn">🏠 Hub</a>
+        <div class="flex-1 min-w-0">
+            <h1 id="header-user" class="font-black">---</h1>
+            <button id="btnSwitchUser" onclick="logout()">Trocar de pessoa ⇄</button>
+            <p id="syncStatusHeader" class="text-emerald-600" aria-live="polite"></p>
         </div>
-        <button onclick="openHistory()" aria-label="Histórico de alterações" title="Histórico de alterações" class="w-11 h-11 rounded-full bg-gray-100 border text-lg flex-none">🕘</button>
+        <button type="button" id="btn-theme-toggle" onclick="toggleTheme()" aria-label="Ativar tema escuro" title="Ativar tema escuro" class="header-icon-btn">🌙</button>
+        <button type="button" onclick="openHistory()" aria-label="Histórico de alterações" title="Histórico de alterações" class="header-icon-btn">🕘</button>
+        <div id="user-avatar-container" class="u-avatar">--</div>
+        <button type="button" onclick="showScr('scr-cfg')" aria-label="Abrir Ajustes" title="Ajustes" class="header-icon-btn">⚙️</button>
     </header>
 
     <div id="accessBanner" class="hidden no-print mx-4 mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-black flex items-center justify-between gap-3" role="status" aria-live="polite">
@@ -438,7 +472,7 @@
             <details class="card p-4 mb-4 no-print sf-group"><summary class="text-xs uppercase">Filtros</summary><div class="space-y-3 mt-2">
                 <div class="grid grid-cols-2 gap-2 w-full">
                     <input id="v-f-store" type="text" placeholder="Estabelecimento..." oninput="renderVouchers()" class="p-2 rounded-lg text-[10px] border w-full" style="background-color: var(--bg); color: var(--text);">
-                    <input id="v-f-date" type="text" onfocus="dateFocus(this, 'month')" onblur="dateBlur(this)" placeholder="Mês Emissão/Expiração" oninput="renderVouchers()" class="p-2 rounded-lg text-[10px] border w-full" style="background-color: var(--bg); color: var(--text);">
+                    <input id="v-f-date" type="text" onfocus="dateFocus(this, 'month')" onblur="dateBlur(this)" placeholder="Mês emissão/expiração (mm/aaaa)" inputmode="numeric" autocomplete="off" maxlength="7" oninput="renderVouchers()" class="p-2 rounded-lg text-[10px] border w-full" style="background-color: var(--bg); color: var(--text);">
                     <select id="v-f-status" onchange="renderVouchers()" class="p-2 rounded-lg text-[10px] border w-full col-span-2" style="background-color: var(--bg); color: var(--text);">
                         <option value="">Todos Status</option>
                         <option value="utilizado">Utilizado</option>
@@ -492,7 +526,7 @@
                         <option value="ambito">Agrupar: âmbito</option><option value="tipo">Agrupar: tipo</option>
                     </select>
                     <input id="f-store" type="text" placeholder="Estabelecimento..." oninput="renderReports()" class="p-2 rounded-lg text-[10px] border w-full" style="background-color: var(--bg); color: var(--text);">
-                    <input id="f-date" type="text" onfocus="dateFocus(this, 'month')" onblur="dateBlur(this)" placeholder="Mês/Ano" oninput="renderReports()" class="p-2 rounded-lg text-[10px] border w-full" style="background-color: var(--bg); color: var(--text);">
+                    <input id="f-date" type="text" onfocus="dateFocus(this, 'month')" onblur="dateBlur(this)" placeholder="Mês/Ano (mm/aaaa)" inputmode="numeric" autocomplete="off" maxlength="7" oninput="renderReports()" class="p-2 rounded-lg text-[10px] border w-full" style="background-color: var(--bg); color: var(--text);">
                     <select id="f-pay" onchange="renderReports()" class="p-2 rounded-lg text-[10px] border w-full" style="background-color: var(--bg); color: var(--text);">
                         <option value="">Todos Pagamentos</option>
                         <option value="Cartão de Crédito">Cartão de Crédito</option>
@@ -522,13 +556,13 @@
                 </div>
             </div></details>
             
-            <div class="flex gap-2 justify-center mb-4 no-print">
-                <button onclick="window.print()" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg text-[10px] font-bold uppercase shadow-sm">📄 Exportar PDF</button>
-                <button onclick="exportCSV()" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg text-[10px] font-bold uppercase shadow-sm">📊 CSV do recorte</button>
-                <button onclick="exportReportJSON()" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg text-[10px] font-bold uppercase shadow-sm">🗂️ JSON do recorte</button>
-                <button onclick="shareReportWhatsApp()" class="bg-emerald-100 text-emerald-800 px-4 py-2 rounded-lg text-[10px] font-bold uppercase shadow-sm">💬 Resumo no WhatsApp</button>
-                <button onclick="openCsvImport()" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg text-[10px] font-bold uppercase shadow-sm">📥 Importar CSV fatura/extrato</button>
-                <button onclick="downloadCsvTemplate()" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg text-[10px] font-bold uppercase shadow-sm">🧾 Modelo CSV</button>
+            <div class="rep-actions no-print">
+                <button onclick="window.print()" class="bg-gray-200 text-gray-800 rounded-lg text-[10px] font-bold uppercase shadow-sm">📄 Exportar PDF</button>
+                <button onclick="exportCSV()" class="bg-gray-200 text-gray-800 rounded-lg text-[10px] font-bold uppercase shadow-sm">📊 CSV do recorte</button>
+                <button onclick="exportReportJSON()" class="bg-gray-200 text-gray-800 rounded-lg text-[10px] font-bold uppercase shadow-sm">🗂️ JSON do recorte</button>
+                <button onclick="shareReportWhatsApp()" class="bg-emerald-100 text-emerald-800 rounded-lg text-[10px] font-bold uppercase shadow-sm">💬 Resumo no WhatsApp</button>
+                <button onclick="openCsvImport()" class="bg-gray-200 text-gray-800 rounded-lg text-[10px] font-bold uppercase shadow-sm">📥 Importar CSV fatura/extrato</button>
+                <button onclick="downloadCsvTemplate()" class="bg-gray-200 text-gray-800 rounded-lg text-[10px] font-bold uppercase shadow-sm">🧾 Modelo CSV</button>
             </div>
             <div id="rep-category-summary" class="card p-4 mb-4 text-left no-print"></div>
 
@@ -650,7 +684,10 @@
                 <div class="card p-4 space-y-2">
                     <button onclick="exportData()" class="w-full text-left py-3 border-b text-sm font-bold flex justify-between">Exportar Backup <span>📥</span></button>
                     <label class="w-full text-left py-3 border-b text-sm font-bold flex justify-between cursor-pointer">Importar Backup <span>📤</span><input type="file" accept=".json" onchange="importData(event)" class="hidden"></label>
-                    <button onclick="clearAll()" class="w-full text-left py-3 text-red-500 text-sm font-black uppercase">Limpar Dados (Cache)</button>
+                    <button onclick="openZeroFinance()" class="w-full text-left py-3 border-b text-red-500 text-sm font-black uppercase">Zerar dados das Finanças…</button>
+                    <p class="text-[11px] font-bold opacity-60 py-2">Zera só as Finanças (inclusive cupons/notas), tudo ou num período de datas. O cupom original do Estoque/Despensa continua lá e pode ser reenviado manualmente depois.</p>
+                    <button onclick="clearAll()" class="w-full text-left py-3 text-red-500 text-sm font-black uppercase">Limpar cache deste aparelho (só cache)</button>
+                    <p class="text-[11px] font-bold opacity-60 pb-2">Isto apaga só a cópia guardada neste aparelho — não zera as Finanças. Ao entrar de novo, a base sincronizada da casa volta para cá.</p>
                 </div>
             </div>
         </section>
@@ -755,7 +792,7 @@
             </div>
             <details class="w-full mb-4 bg-gray-50 p-3 rounded-2xl border sf-group"><summary class="text-xs uppercase">Filtros</summary>
             <div class="grid grid-cols-2 gap-2 w-full mt-2">
-                <input id="mn-date" type="text" onfocus="dateFocus(this, 'month')" onblur="dateBlur(this)" placeholder="Mês/Ano" oninput="renderManageNotes()" class="p-2 rounded-lg text-[10px] border w-full">
+                <input id="mn-date" type="text" onfocus="dateFocus(this, 'month')" onblur="dateBlur(this)" placeholder="Mês/Ano (mm/aaaa)" inputmode="numeric" autocomplete="off" maxlength="7" oninput="renderManageNotes()" class="p-2 rounded-lg text-[10px] border w-full">
                 <select id="mn-pay" onchange="renderManageNotes()" class="p-2 rounded-lg text-[10px] border w-full">
                     <option value="">Todos Pagamentos</option>
                     <option value="Cartão de Crédito">Cartão de Crédito</option>
@@ -780,7 +817,7 @@
         <div class="bg-white p-6 rounded-3xl w-full max-w-sm text-black max-h-[90vh] overflow-y-auto">
             <h3 id="entry-title" class="font-black mb-4 uppercase text-center">Nova Nota</h3>
             <div class="space-y-3">
-                <input id="n-date" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="Data da Nota" class="w-full p-3 border rounded-xl text-sm">
+                <input id="n-date" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="Data da nota (dd/mm/aaaa)" inputmode="numeric" autocomplete="off" maxlength="10" class="w-full p-3 border rounded-xl text-sm">
                 <label for="n-store" class="field-label">Estabelecimento</label><input id="n-store" type="text" placeholder="Estabelecimento" class="w-full p-3 border rounded-xl text-sm font-bold">
                 <label for="n-val" class="field-label">Valor</label><input id="n-val" type="number" step="0.01" oninput="updateInstallmentPreview()" placeholder="Valor R$" class="w-full p-3 border rounded-xl text-lg font-black text-emerald-600">
                 <div><label for="n-scope" class="field-label">Âmbito</label>
@@ -821,7 +858,7 @@
                             <div><label for="n-inst-count" class="field-label">Parcelas (1 a 24)</label><input id="n-inst-count" type="number" min="1" max="24" step="1" value="2" oninput="updateInstallmentPreview()" class="w-full p-3 border rounded-xl text-sm font-bold"></div>
                             <div><label for="n-inst-amount" class="field-label">Valor da parcela</label><input id="n-inst-amount" type="number" min="0" step="0.01" placeholder="Automático" oninput="updateInstallmentPreview()" class="w-full p-3 border rounded-xl text-sm font-bold"></div>
                         </div>
-                        <div><label for="n-inst-first-due" class="field-label">Vencimento da primeira parcela</label><input id="n-inst-first-due" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this);updateInstallmentPreview()" placeholder="Data do primeiro vencimento" class="w-full p-3 border rounded-xl text-sm"></div>
+                        <div><label for="n-inst-first-due" class="field-label">Vencimento da primeira parcela</label><input id="n-inst-first-due" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this);updateInstallmentPreview()" placeholder="dd/mm/aaaa" inputmode="numeric" autocomplete="off" maxlength="10" class="w-full p-3 border rounded-xl text-sm"></div>
                         <div><label for="n-inst-detail" id="n-inst-detail-label" class="field-label">Cartão / banco</label><input id="n-inst-detail" type="text" placeholder="Ex.: Nubank, carnê da loja…" class="w-full p-3 border rounded-xl text-sm"></div>
                         <div><label for="n-inst-obs" class="field-label">Observação (opcional)</label><input id="n-inst-obs" type="text" placeholder="Observação livre" class="w-full p-3 border rounded-xl text-sm"></div>
                         <p id="n-inst-preview" class="text-[11px] font-bold text-emerald-700" aria-live="polite"></p>
@@ -881,8 +918,8 @@
                 <input id="v-store" type="text" placeholder="Estabelecimento" class="w-full p-3 border rounded-xl text-sm font-bold">
                 <input id="v-val" type="number" step="0.01" placeholder="Valor R$" class="w-full p-3 border rounded-xl text-sm font-black text-blue-600">
                 <input id="v-code" type="text" placeholder="Código do Voucher" class="w-full p-3 border rounded-xl text-sm font-mono tracking-widest uppercase bg-gray-50">
-                <input id="v-dateGen" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="Data de Emissão" class="w-full p-3 border rounded-xl text-sm">
-                <input id="v-dateExp" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="Data de Expiração" class="w-full p-3 border rounded-xl text-sm border-red-100 bg-red-50">
+                <input id="v-dateGen" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="Emissão (dd/mm/aaaa)" inputmode="numeric" autocomplete="off" maxlength="10" class="w-full p-3 border rounded-xl text-sm">
+                <input id="v-dateExp" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="Expiração (dd/mm/aaaa)" inputmode="numeric" autocomplete="off" maxlength="10" class="w-full p-3 border rounded-xl text-sm border-red-100 bg-red-50">
                 <p class="text-[11px] font-bold opacity-60">Foto opcional, só se ajudar você.</p>
                 <div id="v-photo-gallery" class="flex flex-wrap gap-2 mb-3"></div>
                 <button id="btn-remove-v-photos" onclick="removeCurrentPhotos('v-photo-gallery')" class="hidden w-full py-2 bg-red-50 text-red-600 border border-red-200 rounded-xl text-[10px] font-black uppercase">Remover fotos</button>
@@ -906,7 +943,7 @@
             <h3 id="r-title" class="font-black mb-4 uppercase text-center">Novo Lembrete</h3>
             <div class="space-y-3">
                 <input id="r-text" type="text" placeholder="O que lembrar?" class="w-full p-3 border rounded-xl text-sm font-bold">
-                <input id="r-date" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="Data do Lembrete" class="w-full p-3 border rounded-xl text-sm">
+                <input id="r-date" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="Data do lembrete (dd/mm/aaaa)" inputmode="numeric" autocomplete="off" maxlength="10" class="w-full p-3 border rounded-xl text-sm">
                 <div class="bg-gray-50 p-3 rounded-xl border flex flex-col gap-3">
                     <label class="flex items-center justify-between text-xs font-bold uppercase cursor-pointer">
                         <span>Mostrar na Agenda</span>
@@ -997,6 +1034,8 @@
                 <button type="button" onclick="pasteReceiptFromClipboard()" class="flex-1 py-3 bg-white border border-teal-300 text-teal-700 rounded-xl text-[11px] font-black uppercase">Colar da área de transferência</button>
                 <button type="button" onclick="analyzePasteReceipt()" class="flex-1 py-3 bg-teal-600 text-white rounded-xl text-[11px] font-black uppercase">Conferir prévia</button>
             </div>
+            <button type="button" id="btn-copy-tampermonkey" onclick="copyTampermonkeyScript()" class="w-full py-3 mb-2 bg-white border border-teal-300 text-teal-700 rounded-xl text-[11px] font-black uppercase">📋 Copiar Script Tampermonkey</button>
+            <p id="tampermonkey-fallback" class="hidden text-[11px] font-bold text-gray-500 mb-2">Não consegui copiar automaticamente. <a href="../emohouse-nfce.user.js" target="_blank" rel="noopener" download class="text-teal-700 font-black underline">Abrir/baixar o script emohouse-nfce.user.js</a> e copie o conteúdo dele.</p>
             <p id="pasteMsg" class="text-xs font-bold text-red-500 min-h-[18px] mb-2" aria-live="polite"></p>
             <div id="pastePreview"></div>
             <button onclick="closeMod('mod-paste-receipt')" class="w-full mt-4 p-3 bg-gray-200 rounded-xl font-bold text-sm uppercase">Fechar</button>
@@ -1046,7 +1085,7 @@
             <h3 id="reserve-move-title" class="font-black mb-4 uppercase text-center">Guardar</h3>
             <div class="space-y-3">
                 <div><label for="reserve-move-amount" class="field-label">Valor</label><input id="reserve-move-amount" type="number" min="0" step="0.01" placeholder="R$ 0,00" class="w-full p-3 border rounded-xl text-lg font-black text-emerald-600"></div>
-                <div><label for="reserve-move-date" class="field-label">Data</label><input id="reserve-move-date" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="Data" class="w-full p-3 border rounded-xl text-sm"></div>
+                <div><label for="reserve-move-date" class="field-label">Data</label><input id="reserve-move-date" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="dd/mm/aaaa" inputmode="numeric" autocomplete="off" maxlength="10" class="w-full p-3 border rounded-xl text-sm"></div>
                 <div><label for="reserve-move-obs" class="field-label">Observação (opcional)</label><input id="reserve-move-obs" type="text" placeholder="Observação" class="w-full p-3 border rounded-xl text-sm"></div>
             </div>
             <div class="flex gap-2 mt-6">
@@ -1080,7 +1119,7 @@
             <h3 id="income-title" class="font-black mb-4 uppercase text-center">Nova entrada</h3>
             <div class="space-y-3">
                 <div><label for="income-amount" class="field-label">Valor</label><input id="income-amount" type="number" min="0" step="0.01" placeholder="R$ 0,00" class="w-full p-3 border rounded-xl text-lg font-black text-emerald-600"></div>
-                <div><label for="income-date" class="field-label">Data</label><input id="income-date" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="Data" class="w-full p-3 border rounded-xl text-sm"></div>
+                <div><label for="income-date" class="field-label">Data</label><input id="income-date" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this)" placeholder="dd/mm/aaaa" inputmode="numeric" autocomplete="off" maxlength="10" class="w-full p-3 border rounded-xl text-sm"></div>
                 <div><label for="income-source" class="field-label">Origem</label><input id="income-source" type="text" placeholder="Ex.: salário, trabalho, venda" class="w-full p-3 border rounded-xl text-sm font-bold"></div>
                 <div><label for="income-user" class="field-label">Responsável</label><input id="income-user" type="text" placeholder="Quem recebe" class="w-full p-3 border rounded-xl text-sm"></div>
                 <label class="sf-switch-row text-sm font-bold"><span>Recorrente todo mês</span><input type="checkbox" id="income-recurring" class="w-5 h-5 accent-emerald-500"></label>
@@ -1131,7 +1170,7 @@
                     <div><label for="sim-count" class="field-label">Parcelas (1 a 24)</label><input id="sim-count" type="number" min="1" max="24" step="1" value="1" oninput="renderSimulator()" class="w-full p-3 border rounded-xl text-sm font-bold"></div>
                     <div><label for="sim-down" class="field-label">Entrada (opcional)</label><input id="sim-down" type="number" min="0" step="0.01" oninput="renderSimulator()" class="w-full p-3 border rounded-xl text-sm font-bold"></div>
                 </div>
-                <div><label for="sim-first-due" class="field-label">Primeira parcela vence</label><input id="sim-first-due" type="text" onfocus="dateFocus(this)" onblur="dateBlur(this);renderSimulator()" class="w-full p-3 border rounded-xl text-sm"></div>
+                <div><label for="sim-first-due" class="field-label">Primeira parcela vence</label><input id="sim-first-due" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" onfocus="dateFocus(this)" onblur="dateBlur(this);renderSimulator()" class="w-full p-3 border rounded-xl text-sm"></div>
             </div>
             <div id="simulator-body" class="mt-4"></div>
             <button onclick="closeMod('mod-simulator')" class="w-full mt-4 p-3 bg-gray-200 rounded-xl font-bold text-sm uppercase">Fechar</button>
@@ -1160,6 +1199,25 @@
             <div class="flex gap-2">
                 <button onclick="closePrompt(null)" class="flex-1 p-3 bg-gray-200 rounded-xl font-bold text-sm uppercase">Cancelar</button>
                 <button onclick="closePrompt(document.getElementById('prompt-input').value)" class="flex-1 p-3 bg-emerald-600 text-white rounded-xl font-black text-sm uppercase">OK</button>
+            </div>
+        </div>
+    </div>
+    <div id="mod-zero-finance" class="modal no-print" role="dialog" aria-modal="true" aria-labelledby="zero-finance-title">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-md text-black max-h-[95vh] overflow-y-auto">
+            <h3 id="zero-finance-title" class="font-black mb-2 uppercase text-center text-lg text-red-600">Zerar dados das Finanças</h3>
+            <p class="text-[11px] font-bold text-gray-500 mb-3">Só as Finanças são zeradas, inclusive cupons/notas. Se o cupom original é do Estoque/Despensa, ele <b>continua lá</b> e pode ser reenviado manualmente depois (pelo detalhe da nota ou colando o cupom de novo). Nada é apagado do Estoque por aqui.</p>
+            <div class="grid grid-cols-2 gap-2 mb-2">
+                <div><label for="zero-from" class="field-label">De (opcional)</label><input id="zero-from" type="text" inputmode="numeric" autocomplete="off" maxlength="10" onfocus="dateFocus(this)" onblur="dateBlur(this);renderZeroFinancePreview()" oninput="renderZeroFinancePreview()" placeholder="dd/mm/aaaa" class="w-full p-3 border rounded-xl text-sm font-bold"></div>
+                <div><label for="zero-to" class="field-label">Até (opcional)</label><input id="zero-to" type="text" inputmode="numeric" autocomplete="off" maxlength="10" onfocus="dateFocus(this)" onblur="dateBlur(this);renderZeroFinancePreview()" oninput="renderZeroFinancePreview()" placeholder="dd/mm/aaaa" class="w-full p-3 border rounded-xl text-sm font-bold"></div>
+            </div>
+            <p class="text-[11px] font-bold opacity-60 mb-3">Deixe os dois vazios para zerar <b>tudo</b> das Finanças. Com período, só saem os registros datados no intervalo; despesas fixas, caixinhas (contêineres) e fechamentos de ciclo só saem no “zerar tudo”.</p>
+            <div id="zero-preview" class="bg-gray-50 border border-gray-100 rounded-2xl p-3 mb-3" aria-live="polite"></div>
+            <button type="button" onclick="exportData()" class="w-full py-3 mb-3 bg-white border border-gray-300 rounded-xl text-[11px] font-black uppercase">📥 Exportar backup antes de zerar</button>
+            <label for="zero-confirm-text" class="field-label">Digite ZERAR para confirmar</label>
+            <input id="zero-confirm-text" type="text" autocomplete="off" oninput="renderZeroFinancePreview()" placeholder="ZERAR" class="w-full p-3 border rounded-xl text-sm font-black uppercase mb-4">
+            <div class="flex gap-2">
+                <button type="button" onclick="closeMod('mod-zero-finance')" class="flex-1 p-3 bg-gray-200 rounded-xl font-bold text-sm uppercase">Cancelar</button>
+                <button type="button" id="zero-confirm-btn" onclick="confirmZeroFinance()" class="flex-1 p-3 bg-red-600 text-white rounded-xl font-black text-sm uppercase disabled:opacity-40" disabled>Zerar</button>
             </div>
         </div>
     </div>
@@ -1213,10 +1271,52 @@
         function restackModals() { modalStack.forEach((id,i)=>{ const el=document.getElementById(id); if(el) el.style.zIndex=String(3000+i*10); }); }
         function openModal(id) { const el=document.getElementById(id); if(!el) return; const i=modalStack.indexOf(id); if(i>=0) modalStack.splice(i,1); modalStack.push(id); el.classList.add('active'); restackModals(); }
         function closeModal(id) { const el=document.getElementById(id); if(el){el.classList.remove('active'); el.style.zIndex='';} const i=modalStack.indexOf(id); if(i>=0) modalStack.splice(i,1); restackModals(); }
-        function defaultData() { return { lastUpdated:null, notes:[], vouchers:[], reminders:[], fixedExpenses:[], fixedPayments:[], reserves:[], incomes:[], closings:[], history:[], subscriptionDecisions:{}, colorLegends:[], cfg:{budget:2800.00,pay:true,useColors:true,cycleStartDay:13,countFixedInAvailable:false,budgetAlert:true,showCycleSummary:true,showCommitments:true,showReserves:true,budgetFromIncomes:false,showAlerts:true,showSubscriptions:true,showPantryCost:true,voiceSearch:true}, profiles:{'Fábio':{name:'Fábio',photo:null,color:'#10b981'},'Bruna':{name:'Bruna',photo:null,color:'#2563eb'}} }; }
+        // Tombstones das Finanças: cupom/nota removido ao zerar não ressuscita de
+        // outro aparelho velho (merge/applyRemote filtram por chave, id ou origem).
+        // Importar backup manual NÃO filtra: restaurar é intenção manual.
+        function normalizeRemovedCoupon(t) {
+            if(!t || typeof t!=='object') return null;
+            const key=accessKeyDigits(t.key || t.accessKey || '');
+            const id=(t.id===undefined||t.id===null||t.id==='') ? null : t.id;
+            const sourceId=(t.sourceId===undefined||t.sourceId===null||t.sourceId==='') ? null : t.sourceId;
+            if(!key && id===null && sourceId===null) return null;
+            return { key, id, sourceId, date:String(t.date || ''), removedAt:String(t.removedAt || '') };
+        }
+        function dedupeRemovedCoupons(list) {
+            const seen=new Set(), out=[];
+            (Array.isArray(list)?list:[]).forEach(t=>{
+                const n=normalizeRemovedCoupon(t); if(!n) return;
+                const sig=n.key+'|'+(n.id===null?'':String(n.id))+'|'+(n.sourceId===null?'':String(n.sourceId));
+                if(seen.has(sig)) return; seen.add(sig); out.push(n);
+            });
+            return out;
+        }
+        function unionRemovedCoupons(a, b) { return dedupeRemovedCoupons([...(a || []), ...(b || [])]); }
+        function noteMatchesRemovedCoupon(note, tombstones) {
+            if(!note || !Array.isArray(tombstones) || !tombstones.length) return false;
+            const key=accessKeyDigits(note.key || '');
+            return tombstones.some(t=>{
+                const n=normalizeRemovedCoupon(t); if(!n) return false;
+                if(key && n.key && key===n.key) return true;
+                if(n.id!==null && note.id!==undefined && note.id!==null && String(n.id)===String(note.id)) return true;
+                if(n.sourceId!==null && note.pantryReceiptId && String(n.sourceId)===String(note.pantryReceiptId)) return true;
+                return false;
+            });
+        }
+        function filterRemovedNotes(notes, tombstones) {
+            return (notes || []).filter(n=>!noteMatchesRemovedCoupon(n, tombstones));
+        }
+        function clearFinanceTombstoneForNote(note) {
+            // Reexibição manual (colar cupom / reenviar): a intenção manual vence o
+            // tombstone, senão o próximo merge apagaria a nota recém-relançada.
+            if(!note || !Array.isArray(db.removedCoupons) || !db.removedCoupons.length) return;
+            db.removedCoupons=db.removedCoupons.filter(t=>!noteMatchesRemovedCoupon(note, [t]));
+        }
+        function defaultData() { return { lastUpdated:null, removedCoupons:[], notes:[], vouchers:[], reminders:[], fixedExpenses:[], fixedPayments:[], reserves:[], incomes:[], closings:[], history:[], subscriptionDecisions:{}, colorLegends:[], cfg:{budget:2800.00,pay:true,useColors:true,cycleStartDay:13,countFixedInAvailable:false,budgetAlert:true,showCycleSummary:true,showCommitments:true,showReserves:true,budgetFromIncomes:false,showAlerts:true,showSubscriptions:true,showPantryCost:true,voiceSearch:true}, profiles:{'Fábio':{name:'Fábio',photo:null,color:'#10b981'},'Bruna':{name:'Bruna',photo:null,color:'#2563eb'}} }; }
         function migrateData(raw) {
             const d=(raw && typeof raw==='object' && !Array.isArray(raw)) ? raw : {};
             ['notes','vouchers','reminders','fixedExpenses','fixedPayments','reserves','incomes','closings','history','colorLegends'].forEach(k=>{ if(!Array.isArray(d[k])) d[k]=[]; });
+            d.removedCoupons=dedupeRemovedCoupons(d.removedCoupons); // preserva e deduplica; não filtra (import manual restaura)
             if(d.lastUpdated!==undefined && d.lastUpdated!==null && typeof d.lastUpdated!=='string') d.lastUpdated=null;
             if(!d.cfg || typeof d.cfg!=='object') d.cfg={};
             if(d.cfg.budget===undefined) d.cfg.budget=2800.00;
@@ -1843,7 +1943,7 @@
                     +(!bad?'<details class="sf-group mt-1"><summary class="text-[11px] uppercase">Editar linha</summary><div class="grid grid-cols-2 gap-2 mt-2">'
                         +'<input value="'+esc(p.store)+'" onchange="updateCsvRow('+i+',\'store\',this.value)" aria-label="Estabelecimento" class="p-2 border rounded-lg text-xs font-bold">'
                         +'<input value="'+(isNaN(p.value)?'':p.value.toFixed(2))+'" onchange="updateCsvRow('+i+',\'value\',this.value)" aria-label="Valor total" class="p-2 border rounded-lg text-xs font-bold">'
-                        +'<input value="'+esc(p.date)+'" onchange="updateCsvRow('+i+',\'date\',this.value)" aria-label="Data (AAAA-MM-DD)" class="p-2 border rounded-lg text-xs font-bold">'
+                        +'<input value="'+esc(p.date?formatDate(p.date):'')+'" onchange="updateCsvRow('+i+',\'date\',this.value)" aria-label="Data (dd/mm/aaaa)" placeholder="dd/mm/aaaa" inputmode="numeric" autocomplete="off" maxlength="10" class="p-2 border rounded-lg text-xs font-bold">'
                         +'<input value="'+p.installments+'" onchange="updateCsvRow('+i+',\'installments\',this.value)" aria-label="Parcelas" class="p-2 border rounded-lg text-xs font-bold">'
                         +'</div></details>':'')
                     +'</div>';
@@ -2291,19 +2391,98 @@
         let uEditId = null; // ID for editing users (their original key)
         let fxEditId = null;
 
-        function dateFocus(el, type='date') { el.type = type; if(el.dataset.raw) el.value = el.dataset.raw; }
-        function dateBlur(el) { 
-            if(el.value) { 
-                el.dataset.raw = el.value; 
-                el.type = 'text'; 
-                let parts = el.value.split('-');
-                if(parts.length === 3) el.value = `${parts[2]}/${parts[1]}/${parts[0]}`;
-                else if(parts.length === 2) el.value = `${parts[1]}/${parts[0]}`;
-            } else { el.type = 'text'; el.dataset.raw = ''; }
+        // Datas brasileiras com máscara (dd/mm/aaaa; mês mm/aaaa), sem input nativo
+        // type=date/month (que mostra formato americano no aparelho). O valor interno
+        // continua ISO em dataset.raw; call sites que setam dataset.raw + value=
+        // formatDate(...) seguem funcionando. Data inválida não salva lixo: mantém a
+        // anterior (com aviso discreto) ou deixa raw vazio, sempre com aria-invalid.
+        function isRealISODate(y, m, d) {
+            if(m<1||m>12||d<1||d>31) return false;
+            const dt=new Date(y, m-1, d, 12);
+            return dt.getFullYear()===y && dt.getMonth()===m-1 && dt.getDate()===d;
         }
-        function getRawDate(id) { 
-            const el = document.getElementById(id);
-            return el.type === 'date' || el.type === 'month' ? el.value : (el.dataset.raw || "");
+        function isoFromBRDate(value) {
+            const v=String(value || '').trim();
+            let m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+            if(m) return isRealISODate(+m[1],+m[2],+m[3]) ? v : '';
+            m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);
+            if(m && isRealISODate(+m[3],+m[2],+m[1])) return m[3]+'-'+pad2(+m[2])+'-'+pad2(+m[1]);
+            return '';
+        }
+        function isoMonthFromBR(value) {
+            const v=String(value || '').trim();
+            let m=/^(\d{4})-(\d{2})$/.exec(v);
+            if(m) return (+m[2]>=1&&+m[2]<=12) ? v : '';
+            m=/^(\d{1,2})\/(\d{4})$/.exec(v);
+            if(m && +m[1]>=1 && +m[1]<=12) return m[2]+'-'+pad2(+m[1]);
+            return '';
+        }
+        function formatMonthBR(raw) {
+            const m=/^(\d{4})-(\d{2})/.exec(String(raw || ''));
+            return m ? m[2]+'/'+m[1] : '';
+        }
+        function dateKindOf(el) { return (el && el.dataset && el.dataset.dateKind==='month') ? 'month' : 'date'; }
+        function maskDateInput(el) {
+            const kind=dateKindOf(el);
+            let v=String(el.value || '');
+            // Colou ISO (aaaa-mm-dd / aaaa-mm): converte para exibição brasileira.
+            if(/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) v=formatDate(v.trim());
+            else if(kind==='month' && /^\d{4}-\d{2}$/.test(v.trim())) v=formatMonthBR(v.trim());
+            const digits=v.replace(/\D/g,'').slice(0, kind==='month'?6:8);
+            let out=digits.slice(0,2);
+            if(digits.length>2) out+='/'+digits.slice(2, kind==='month'?6:4);
+            if(kind!=='month' && digits.length>4) out+='/'+digits.slice(4,8);
+            el.value=out;
+            const iso=kind==='month' ? isoMonthFromBR(out) : isoFromBRDate(out);
+            if(!out) { el.dataset.raw=''; el.removeAttribute('aria-invalid'); }
+            else if(iso) { el.dataset.raw=iso; el.removeAttribute('aria-invalid'); }
+            else if(digits.length===(kind==='month'?6:8)) el.setAttribute('aria-invalid','true');
+            // Incompleto digitando: dataset.raw mantém o anterior até validar no blur.
+        }
+        function dateFocus(el, type='date') {
+            el.type='text';
+            el.dataset.dateKind=(type==='month') ? 'month' : 'date';
+            el.setAttribute('inputmode','numeric'); el.setAttribute('autocomplete','off');
+            el.maxLength=(type==='month') ? 7 : 10;
+            if(!el.placeholder) el.placeholder=(type==='month') ? 'mm/aaaa' : 'dd/mm/aaaa';
+            // Anterior válido: raw já setado ou o que está exibido em dd/mm/aaaa.
+            const shown=(type==='month') ? isoMonthFromBR(el.value) : isoFromBRDate(el.value);
+            el.dataset.prevRaw=el.dataset.raw || shown || '';
+            if(shown) el.dataset.raw=shown;
+            el.removeAttribute('aria-invalid');
+            if(!el.dataset.dateBound) { el.dataset.dateBound='1'; el.addEventListener('input', ()=>maskDateInput(el)); }
+        }
+        function dateBlur(el) {
+            el.type='text';
+            const kind=dateKindOf(el), v=String(el.value || '').trim();
+            if(!v) { el.dataset.raw=''; el.removeAttribute('aria-invalid'); return; }
+            const iso=kind==='month' ? isoMonthFromBR(v) : isoFromBRDate(v);
+            if(iso) {
+                el.dataset.raw=iso;
+                el.value=kind==='month' ? formatMonthBR(iso) : formatDate(iso);
+                el.removeAttribute('aria-invalid');
+                return;
+            }
+            el.setAttribute('aria-invalid','true');
+            const prev=el.dataset.prevRaw || '';
+            if(prev) {
+                el.dataset.raw=prev;
+                el.value=kind==='month' ? formatMonthBR(prev) : formatDate(prev);
+                toast('Data inválida — mantive a anterior ('+el.value+'). Confira o formato '+(kind==='month'?'mm/aaaa':'dd/mm/aaaa')+'.','warning');
+            } else {
+                el.dataset.raw='';
+                toast('Data inválida. Use o formato '+(kind==='month'?'mm/aaaa':'dd/mm/aaaa')+'.','warning');
+            }
+        }
+        function getRawDate(id) {
+            const el=document.getElementById(id);
+            if(!el) return '';
+            const v=String(el.value || '').trim();
+            if(!v) return '';
+            const iso=dateKindOf(el)==='month' ? isoMonthFromBR(v) : isoFromBRDate(v);
+            if(iso) return iso;
+            // Digitando/inválido: vale o anterior guardado (nunca o texto lixo).
+            return el.dataset.raw || '';
         }
         function formatNFCe(el) {
             el.value = accessKeyDigits(el.value).slice(0,44);
@@ -2677,8 +2856,9 @@
 
         function formatDate(dStr) {
             if(!dStr) return "---";
-            const parts = dStr.split('-');
+            const parts = String(dStr).split('-');
             if(parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            if(parts.length === 2) return `${parts[1]}/${parts[0]}`; // aaaa-mm -> mm/aaaa
             return dStr;
         }
 
@@ -2848,7 +3028,7 @@
         function renderManageNotes() {
             const list = document.getElementById('manage-notes-list');
             const q = document.getElementById('mn-store').value;
-            const dt = document.getElementById('mn-date').dataset.raw || document.getElementById('mn-date').value;
+            const dt = getRawDate('mn-date');
             const pay = document.getElementById('mn-pay').value;
             const col = document.getElementById('mn-color').value;
             const filtered = db.notes.filter(n => {
@@ -3116,7 +3296,7 @@
         function renderVouchers() {
             const list = document.getElementById('voucher-list');
             const storeF = document.getElementById('v-f-store').value.toLowerCase();
-            const dateF = document.getElementById('v-f-date').dataset.raw || '';
+            const dateF = getRawDate('v-f-date');
             const statusF = document.getElementById('v-f-status').value;
             const today=todayISO();
             const filtered = db.vouchers.filter(v =>
@@ -3188,9 +3368,8 @@
         function toggleReportMode(m) { reportMode = m; document.getElementById('btn-rep-compras').setAttribute('aria-pressed', String(m==='compras')); document.getElementById('btn-rep-vouchers').setAttribute('aria-pressed', String(m==='vouchers')); renderReports(); }
         function reportFilters(){
             const val=id=>{ const e=document.getElementById(id); return e?e.value:''; };
-            const dateEl=document.getElementById('f-date');
             return { search:val('rep-search'), store:val('f-store').toLowerCase(),
-                date:(dateEl&&dateEl.dataset.raw)||val('f-date'), user:val('f-user'),
+                date:getRawDate('f-date'), user:val('f-user'),
                 pay:val('f-pay'), color:val('f-color'), voucherStatus:val('f-v-status'),
                 period:val('f-period'), type:val('f-type'), scope:val('f-scope'),
                 status:val('f-status'), bank:val('f-bank').toLowerCase(), group:val('f-group')||'categoria' };
@@ -3503,6 +3682,7 @@
                     </div>
                 `;
                 actions.innerHTML = `
+                    ${(item.items||[]).length ? `<button onclick="resendNoteToPantry(${encArg(item.id)})" class="w-full p-3 bg-teal-50 text-teal-700 border border-teal-200 rounded-xl font-black text-sm uppercase shadow-sm">🧺 Enviar/Reenviar à despensa</button>` : ''}
                     <button onclick="closeMod('mod-detail'); openEntryById(${encArg(item.id)})" class="w-full p-3 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl font-black text-sm uppercase shadow-sm">✏️ Editar Nota${isInstallmentNote(item)?' / parcelas futuras':''}</button>
                     <button onclick="deleteDirectly('note', ${encArg(item.id)})" class="w-full p-3 bg-red-50 text-red-600 border border-red-200 rounded-xl font-black text-sm uppercase shadow-sm">🗑️ Excluir Permanentemente</button>
                 `;
@@ -3668,6 +3848,7 @@
             };
             if(!data.date || !data.store || !data.val) return toast("Preencha Data, Estabelecimento e Valor.","warning");
             if(data.key && !parseAccessKey(data.key).valid) toast('Atenção: '+parseAccessKey(data.key).error+' A nota foi salva mesmo assim para você corrigir depois.','warning');
+            clearFinanceTombstoneForNote(data); // lançamento manual vence tombstone do zerar
             if(editingId) { const i = db.notes.findIndex(n => String(n.id) === String(editingId)); const old = db.notes[i] || {}; db.notes[i] = { ...old, ...data, items:old.items || [], pantryStatus:old.pantryStatus || '', destination:old.destination || '', discount:old.discount || 0, time:old.time || '', notes:old.notes || '', source:old.source || '' }; }
             else { db.notes.push(data); }
             if(!save()) return; closeMod('mod-entry'); toast(editingId?'Nota atualizada.':'Nota salva.');
@@ -3683,7 +3864,15 @@
         }
 
         // --- UTILS ---
-        function setTheme(t) { t=(t==='dark'||t==='bw'||t==='black')?'dark':'light'; document.body.classList.remove('theme-blue','theme-bw'); document.body.classList.toggle('theme-dark', t==='dark'); try{localStorage.setItem('emohouse_theme',t);localStorage.setItem('theme',t);localStorage.setItem('sf_theme',t);document.documentElement.setAttribute('data-theme',t);}catch(e){} document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.themeBtn===t))); }
+        function updateThemeToggle(t) {
+            const b=document.getElementById('btn-theme-toggle'); if(!b) return;
+            const dark=(t==='dark');
+            b.textContent=dark ? '☀️' : '🌙';
+            const label=dark ? 'Ativar tema claro' : 'Ativar tema escuro';
+            b.setAttribute('aria-label', label); b.title=label; b.setAttribute('aria-pressed', String(dark));
+        }
+        function setTheme(t) { t=(t==='dark'||t==='bw'||t==='black')?'dark':'light'; document.body.classList.remove('theme-blue','theme-bw'); document.body.classList.toggle('theme-dark', t==='dark'); try{localStorage.setItem('emohouse_theme',t);localStorage.setItem('theme',t);localStorage.setItem('sf_theme',t);document.documentElement.setAttribute('data-theme',t);}catch(e){} document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.themeBtn===t))); updateThemeToggle(t); }
+        function toggleTheme() { setTheme(document.body.classList.contains('theme-dark') ? 'light' : 'dark'); }
         function triggerInput(id) { document.getElementById(id).click(); }
         function closeMod(id) { closeModal(id); if(id==='mod-entry'||id==='mod-voucher'){ currentPhotos = []; editingId = null; } }
         function syncSettingsUI(){
@@ -3726,9 +3915,170 @@
             save(); syncSettingsUI(); updateColorSelectors(); refreshCommitmentViews(); renderReminders(); renderVouchers();
         }
         async function clearAll() {
-            if(await confirmAction('Isso apaga TODOS os dados locais das Finanças neste aparelho. Exporte um backup antes se quiser guardar.\n\nDigite APAGAR para confirmar.',{title:'Limpar dados',okLabel:'Apagar tudo',requireText:'APAGAR'})) {
-                localStorage.removeItem('sf_1000'); toast(Sync.session?'Dados locais apagados. Ao entrar, a base sincronizada da casa volta para este aparelho.':'Dados locais apagados. Recarregando…','warning'); setTimeout(()=>location.reload(),700);
+            if(await confirmAction('Isso apaga só o cache das Finanças guardado NESTE aparelho — não zera as Finanças da casa. Ao entrar de novo, a base sincronizada volta para cá.\n\nPara apagar de verdade (inclusive cupons), use “Zerar dados das Finanças…”.\n\nDigite APAGAR para confirmar.',{title:'Limpar cache deste aparelho',okLabel:'Limpar cache',requireText:'APAGAR'})) {
+                localStorage.removeItem('sf_1000'); toast(Sync.session?'Cache deste aparelho apagado. Ao entrar, a base sincronizada da casa volta para cá.':'Cache deste aparelho apagado. Recarregando…','warning'); setTimeout(()=>location.reload(),700);
             }
+        }
+
+
+        // --- Zerar dados das Finanças por área e período (print 7) ---
+        // Só Finanças: o original do Estoque/Despensa continua lá. Sem período =
+        // tudo (notes, vouchers, reminders, fixedExpenses, fixedPayments, reserves,
+        // incomes, closings, history). Com período, só registros datados no
+        // intervalo; fixedExpenses/reserves (contêineres sem data) e closings só
+        // saem no "tudo". cfg, profiles e colorLegends são sempre preservados.
+        // Toda nota removida vira tombstone em db.removedCoupons.
+        function zeroFinanceSelection(fromISO, toISO) {
+            const from=isoFromBRDate(fromISO || ''), to=isoFromBRDate(toISO || '');
+            const all=!from && !to;
+            const inRange=v=>{
+                if(all) return true;
+                // Timestamp (histórico/pagamento de fixa): vale a data LOCAL do
+                // aparelho, não o dia UTC do ISO — senão a borda do período erra.
+                let d=String(v || '').slice(0,10);
+                if(String(v || '').includes('T')) { const dt=new Date(v); d=isNaN(dt)?'':isoDate(dt); }
+                if(!isoFromBRDate(d)) return false; // sem data: período não remove
+                return (!from || d>=from) && (!to || d<=to);
+            };
+            const reserveEntries=[];
+            (db.reserves || []).forEach(r=>(r.entries || []).forEach(e=>{ if(inRange(e.date)) reserveEntries.push({reserve:r, entry:e}); }));
+            return {
+                all, from, to,
+                notes:(db.notes || []).filter(n=>inRange(n.date)),
+                vouchers:(db.vouchers || []).filter(v=>inRange(v.dateGen)),
+                reminders:(db.reminders || []).filter(r=>inRange(r.date)),
+                fixedExpenses:all ? [...(db.fixedExpenses || [])] : [],
+                fixedPayments:(db.fixedPayments || []).filter(x=>inRange(x.paidAt)),
+                reserves:all ? [...(db.reserves || [])] : [],
+                reserveEntries,
+                incomes:(db.incomes || []).filter(i=>inRange(i.date)),
+                closings:all ? [...(db.closings || [])] : [],
+                history:(db.history || []).filter(h=>inRange(h.at))
+            };
+        }
+        function zeroFinancePreview(fromISO, toISO) {
+            const sel=zeroFinanceSelection(fromISO, toISO);
+            const counts={
+                notes:sel.notes.length, vouchers:sel.vouchers.length, reminders:sel.reminders.length,
+                fixedExpenses:sel.fixedExpenses.length, fixedPayments:sel.fixedPayments.length,
+                reserves:sel.reserves.length, reserveEntries:sel.reserveEntries.length,
+                incomes:sel.incomes.length, closings:sel.closings.length, history:sel.history.length
+            };
+            // Total sem dupla contagem: no "tudo" a caixinha conta como contêiner;
+            // no período contam os lançamentos datados dentro das caixinhas.
+            counts.total=counts.notes+counts.vouchers+counts.reminders+counts.fixedExpenses
+                +counts.fixedPayments+(sel.all?counts.reserves:counts.reserveEntries)
+                +counts.incomes+counts.closings+counts.history;
+            return { all:sel.all, from:sel.from, to:sel.to, ...counts };
+        }
+        function applyZeroFinance(fromISO, toISO) {
+            const sel=zeroFinanceSelection(fromISO, toISO);
+            const counts=zeroFinancePreview(fromISO, toISO);
+            const removedAt=new Date().toISOString();
+            const newTombstones=sel.notes.map(n=>({
+                key:accessKeyDigits(n.key || ''), id:(n.id===undefined||n.id===null||n.id==='')?null:n.id,
+                sourceId:n.pantryReceiptId || null, date:n.date || '', removedAt
+            }));
+            db.removedCoupons=unionRemovedCoupons(db.removedCoupons, newTombstones);
+            const drop=(arr, items)=>{ const set=new Set(items); return (arr || []).filter(x=>!set.has(x)); };
+            db.notes=drop(db.notes, sel.notes);
+            db.vouchers=drop(db.vouchers, sel.vouchers);
+            db.reminders=drop(db.reminders, sel.reminders);
+            db.fixedExpenses=drop(db.fixedExpenses, sel.fixedExpenses);
+            db.fixedPayments=drop(db.fixedPayments, sel.fixedPayments);
+            db.incomes=drop(db.incomes, sel.incomes);
+            db.closings=drop(db.closings, sel.closings);
+            db.history=drop(db.history, sel.history);
+            if(sel.all) db.reserves=[];
+            else sel.reserveEntries.forEach(({reserve, entry})=>{
+                reserve.entries=(reserve.entries || []).filter(e=>e!==entry);
+            });
+            // Fila da despensa: entrada de nota removida ou chave tombstonada sai,
+            // para o envio automático não relançar o que foi zerado.
+            const removedNoteIds=new Set(sel.notes.map(n=>String(n.id)));
+            const queueBefore=loadPantryQueue();
+            const queueAfter=queueBefore.filter(entry=>{
+                const payload=entry.payload || {};
+                if(entry.noteId!==null && entry.noteId!==undefined && removedNoteIds.has(String(entry.noteId))) return false;
+                if(payload.financeNoteId!==null && payload.financeNoteId!==undefined && removedNoteIds.has(String(payload.financeNoteId))) return false;
+                const key=accessKeyDigits(payload.accessKey || '');
+                if(key && newTombstones.some(t=>t.key && t.key===key)) return false;
+                return true;
+            });
+            const purgedQueue=queueBefore.length-queueAfter.length;
+            if(purgedQueue) savePantryQueue(queueAfter);
+            return { ...counts, purgedQueue, removedNoteIds:[...removedNoteIds], tombstones:newTombstones };
+        }
+        function zeroFinanceDates() {
+            // Estrito com o texto da tela: data digitada inválida/incompleta NÃO
+            // cai no valor anterior guardado (getRawDate faria isso) — zerar é
+            // destrutivo, o período tem que ser exatamente o que está escrito.
+            const read=id=>{
+                const el=document.getElementById(id);
+                const v=String((el && el.value) || '').trim();
+                if(!v) return { iso:'', invalid:false, incomplete:false };
+                const iso=isoFromBRDate(v);
+                const incomplete=!iso && v.replace(/\D/g,'').length<8; // ainda digitando
+                return { iso, invalid:!iso && !incomplete, incomplete };
+            };
+            const f=read('zero-from'), t=read('zero-to');
+            return { from:f.iso, to:t.iso, incomplete:f.incomplete || t.incomplete,
+                     invalid:f.invalid || t.invalid || !!(f.iso && t.iso && f.iso>t.iso) };
+        }
+        function openZeroFinance() {
+            ['zero-from','zero-to'].forEach(id=>{
+                const el=document.getElementById(id);
+                el.value=''; el.dataset.raw=''; el.dataset.prevRaw=''; el.removeAttribute('aria-invalid');
+            });
+            document.getElementById('zero-confirm-text').value='';
+            renderZeroFinancePreview();
+            openModal('mod-zero-finance');
+        }
+        function renderZeroFinancePreview() {
+            const box=document.getElementById('zero-preview');
+            const btn=document.getElementById('zero-confirm-btn');
+            if(!box || !btn) return;
+            const fromEl=document.getElementById('zero-from'), toEl=document.getElementById('zero-to');
+            [fromEl,toEl].forEach(el=>{ if(el.dataset.dateBound) maskDateInput(el); });
+            const { from, to, invalid, incomplete }=zeroFinanceDates();
+            const confirmText=(document.getElementById('zero-confirm-text').value || '').trim().toUpperCase();
+            if(invalid || incomplete) {
+                box.innerHTML=incomplete && !invalid
+                    ? '<p class="text-xs font-bold opacity-60">Complete as datas no formato dd/mm/aaaa — ou deixe os dois campos vazios para zerar tudo.</p>'
+                    : '<p class="text-xs font-black text-red-600">Confira o período: use dd/mm/aaaa, com a data inicial antes da final (ou deixe vazio para zerar tudo).</p>';
+                btn.disabled=true; return;
+            }
+            const p=zeroFinancePreview(from, to);
+            const line=(label, n)=>'<div class="zero-preview-line"><span>'+esc(label)+'</span><b>'+n+'</b></div>';
+            box.innerHTML='<p class="text-[11px] font-black uppercase opacity-60 mb-1">Prévia — '
+                +(p.all ? 'zerar tudo das Finanças' : 'período '+(p.from?formatDate(p.from):'início')+' a '+(p.to?formatDate(p.to):'em diante'))
+                +'</p>'
+                +line('Notas/cupons das Finanças', p.notes)
+                +line('Vouchers', p.vouchers)
+                +line('Lembretes', p.reminders)
+                +line('Despesas fixas'+(p.all?'':' (só no zerar tudo)'), p.fixedExpenses)
+                +line('Pagamentos de fixas', p.fixedPayments)
+                +line(p.all?'Caixinhas (com lançamentos)':'Lançamentos de caixinhas no período', p.all?p.reserves:p.reserveEntries)
+                +line('Entradas', p.incomes)
+                +line('Fechamentos de ciclo'+(p.all?'':' (só no zerar tudo)'), p.closings)
+                +line('Histórico de alterações', p.history)
+                +'<div class="zero-preview-line border-t border-gray-200 mt-1 pt-2"><span>Total de registros</span><b>'+p.total+'</b></div>'
+                +(p.total ? '' : '<p class="text-[11px] font-bold opacity-60 mt-1">Nada para remover neste recorte.</p>')
+                +'<p class="text-[11px] font-bold opacity-60 mt-1">Preservados sempre: ajustes (ciclo/orçamento), pessoas/responsáveis e categorias. O Estoque/Despensa não é mexido.</p>';
+            btn.disabled=!(p.total>0 && confirmText==='ZERAR');
+        }
+        async function confirmZeroFinance() {
+            const { from, to, invalid, incomplete }=zeroFinanceDates();
+            const confirmText=(document.getElementById('zero-confirm-text').value || '').trim().toUpperCase();
+            if(confirmText!=='ZERAR') { toast('Digite ZERAR para confirmar.','warning'); return; }
+            if(invalid || incomplete) { toast('Confira o período: use dd/mm/aaaa, com a data inicial antes da final (ou deixe vazio para zerar tudo).','warning'); renderZeroFinancePreview(); return; }
+            const result=applyZeroFinance(from, to);
+            closeModal('mod-zero-finance');
+            resetHistorySnapshot(); // o diff do zerar não recria histórico apagado
+            if(!save()) return;
+            refreshFinanceUI(); renderPantryQueueInfo();
+            if(typeof Sync!=='undefined' && Sync.session) { try { await Sync.push(); } catch(e) {} }
+            toast('Finanças zeradas'+(result.all?' (tudo)':' no período')+': '+result.total+' registro(s) removido(s), incluindo '+result.notes+' nota(s)/cupom(ns). O Estoque/Despensa não foi mexido.','success','',null,9000);
         }
 
         function handleImages(e, isVoucher = false) {
@@ -3974,9 +4324,19 @@
             },
             applyRemote(remote, announce) {
                 this.applyingRemote = true;
+                let tombstoneChangedRemote = false;
                 try {
                     const localProfiles = db.profiles;
+                    const localRemovedCoupons = db.removedCoupons;
                     db = migrateData(remote.data || {}); resetHistorySnapshot();
+                    // Estado velho de outro aparelho não ressuscita cupom zerado:
+                    // une os tombstones dos dois lados e filtra as notas casadas.
+                    const remoteTombstones = db.removedCoupons.length;
+                    const notesBeforeFilter = db.notes.length;
+                    db.removedCoupons = unionRemovedCoupons(localRemovedCoupons, db.removedCoupons);
+                    db.notes = filterRemovedNotes(db.notes, db.removedCoupons);
+                    tombstoneChangedRemote = db.removedCoupons.length !== remoteTombstones
+                        || db.notes.length !== notesBeforeFilter;
                     // Garante o perfil de quem está usando, sem apagar os remotos.
                     Object.keys(localProfiles || {}).forEach(k => { if(!db.profiles[k]) db.profiles[k] = localProfiles[k]; });
                     db.lastUpdated = remote.updated_at || db.lastUpdated;
@@ -3986,6 +4346,10 @@
                 this.dirty = false; this.everSynced = true; this.saveMeta();
                 refreshFinanceUI();
                 if(announce) toast('Finanças atualizadas pelo outro aparelho.', 'success');
+                // O filtro de tombstone mudou o que veio da nuvem: devolve o
+                // estado filtrado para o cupom zerado não ficar ressuscitado lá
+                // (nem voltar para os outros aparelhos). Sem mudança, não envia.
+                if(tombstoneChangedRemote && this.session) this.schedulePush();
             },
             applyCloudChoice(remote) {
                 this.applyingRemote = true;
@@ -4415,6 +4779,8 @@
             // chaves novas (1.0) que a nuvem antiga ainda não tem não apagam a escolha local
             ['cycleStartDay','countFixedInAvailable','budgetAlert','showCycleSummary','showCommitments','showReserves','budgetFromIncomes','showAlerts','showSubscriptions','showPantryCost','voiceSearch']
                 .forEach(k=>{ if((!remoteRaw || !remoteRaw.cfg || remoteRaw.cfg[k]===undefined) && localRaw && localRaw.cfg && localRaw.cfg[k]!==undefined) merged.cfg[k]=local.cfg[k]; });
+            merged.removedCoupons=unionRemovedCoupons(local.removedCoupons, remote.removedCoupons);
+            merged.notes=filterRemovedNotes(merged.notes, merged.removedCoupons);
             merged.lastUpdated=new Date().toISOString();
             return migrateData(merged);
         }
@@ -5156,12 +5522,38 @@
         }
         // Envia à despensa relendo antes de gravar; PATCH condicional em updated_at:
         // se mudou durante, reaplica sobre o mais novo (até 3 tentativas).
+        function removedReceiptMatches(entry, payload) {
+            if(!entry || typeof entry!=='object' || !payload) return false;
+            const entryKey=accessKeyDigits(entry.key || entry.accessKey || '');
+            const payloadKey=accessKeyDigits(payload.accessKey || '');
+            if(entryKey && payloadKey && entryKey===payloadKey) return true;
+            const entryId=(entry.id!==undefined&&entry.id!==null&&entry.id!=='') ? entry.id
+                : ((entry.receiptId!==undefined&&entry.receiptId!==null&&entry.receiptId!=='') ? entry.receiptId
+                : ((entry.sourceId!==undefined&&entry.sourceId!==null&&entry.sourceId!=='') ? entry.sourceId : null));
+            if(entryId!==null && payload.receiptId && String(entryId)===String(payload.receiptId)) return true;
+            return false;
+        }
+        function findRemovedReceipt(appData, payload) {
+            const list=(appData && Array.isArray(appData.removedReceipts)) ? appData.removedReceipts : [];
+            return list.find(e=>removedReceiptMatches(e, payload)) || null;
+        }
         async function sendReceiptToPantry(payload, opts) {
             opts = opts || {};
             let lastErr = null;
             for(let attempt = 0; attempt < 3; attempt++) {
                 const row = await fetchHouseStateRow();
                 const current = JSON.parse(JSON.stringify(row.data || {}));
+                // Cupom removido da despensa (tombstone no house_state): envio
+                // automático/fila não relança. Reexibição manual (manualResend)
+                // remove o tombstone casado antes de aplicar.
+                const removedMatch=findRemovedReceipt(current, payload);
+                if(removedMatch && !opts.manualResend) {
+                    const e=new Error('Este cupom foi removido da despensa e não foi relançado automaticamente. Para voltar, reenvie manualmente pelo detalhe da nota.');
+                    e.code='REMOVED_IN_PANTRY'; e.removedReceipt=removedMatch; throw e;
+                }
+                if(removedMatch && opts.manualResend && Array.isArray(current.removedReceipts)) {
+                    current.removedReceipts=current.removedReceipts.filter(e=>!removedReceiptMatches(e, payload));
+                }
                 const dup = findPantryDuplicate(current, payload);
                 if(dup && !opts.confirmedDuplicate) { const e = new Error('Cupom já existe na despensa: ' + (dup.establishment || '') + (dup.date ? ' em ' + formatDate(dup.date) : '') + ' (' + money(dup.total) + ').'); e.code = 'PANTRY_DUPLICATE'; e.duplicate = dup; throw e; }
                 const applied = applyReceiptToHouseData(current, payload, currentUser || Sync.displayName || '');
@@ -5205,6 +5597,7 @@
             let q = loadPantryQueue();
             if(!q.length) { renderPantryQueueInfo(); return; }
             pantryQueueBusy = true;
+            let removedNoticeShown = false;
             try {
                 for(const entry of [...q]) {
                     try {
@@ -5216,11 +5609,88 @@
                         }
                         toast('Cupom pendente enviado à despensa: ' + (entry.payload.establishment || '') + '.', 'success');
                     } catch(e) {
+                        if(e && e.code === 'REMOVED_IN_PANTRY') {
+                            // Removido da despensa de propósito: descarta da fila,
+                            // a nota fica só nas Finanças e avisa uma vez.
+                            q = q.filter(x => x.id !== entry.id); savePantryQueue(q);
+                            if(entry.noteId) {
+                                const note = (db.notes || []).find(n => String(n.id) === String(entry.noteId));
+                                if(note) { note.pantryStatus = 'financas'; save(); renderHome(); renderReports(); if(document.getElementById('mod-manage-notes').classList.contains('active')) renderManageNotes(); }
+                            }
+                            if(!removedNoticeShown) { removedNoticeShown = true; toast('Um cupom pendente tinha sido removido da despensa e não foi relançado. Ele saiu da fila; para voltar, reenvie manualmente pelo detalhe da nota.', 'warning', '', null, 9000); }
+                            continue;
+                        }
                         if(e && e.code === 'PANTRY_DUPLICATE') toast('Cupom pendente já existe na despensa e não foi relançado: ' + e.message + ' Ele continua na fila para você decidir.', 'warning', '', null, 9000);
                         break; // sem rede/erro: tenta de novo quando voltar
                     }
                 }
             } finally { pantryQueueBusy = false; renderPantryQueueInfo(); }
+        }
+        // Reexibição manual: nota com itens volta à despensa mesmo se o cupom
+        // tinha sido removido de lá (manualResend limpa o tombstone casado).
+        async function resendNoteToPantry(idEnc) {
+            const id=decArg(idEnc);
+            const note=(db.notes || []).find(n=>String(n.id)===String(id));
+            if(!note) return;
+            const selected=(note.items || []).filter(i=>i && i.name && i.send!==false);
+            if(!selected.length) { toast('Esta nota não tem itens marcados para a despensa.','warning'); return; }
+            if(!Sync.session || localMode || !navigator.onLine) {
+                toast('Para enviar à despensa agora, entre na conta com internet. Não deixei na fila automática para o cupom removido não ser descartado sem você ver.','warning','',null,9000);
+                return;
+            }
+            const payload={
+                establishment:note.store || '', date:note.date || '', time:note.time || '',
+                total:Math.round((parseFloat(note.val) || 0) * 100) / 100,
+                discount:Math.round((parseFloat(note.discount) || 0) * 100) / 100,
+                accessKey:accessKeyDigits(note.key || ''), notes:note.notes || '',
+                items:selected.map(i=>({ name:i.name, barcode:i.barcode || '', qty:parseFloat(i.qty) || 0, unit:i.unit || 'un', price:parseFloat(i.price) || 0, cat:i.cat || '' })),
+                financeNoteId:note.id, receiptId:note.pantryReceiptId || undefined
+            };
+            const attempt=confirmedDuplicate=>sendReceiptToPantry(payload, { manualResend:true, confirmedDuplicate:!!confirmedDuplicate });
+            try {
+                let res;
+                try { res=await attempt(false); }
+                catch(e) {
+                    if(!e || e.code!=='PANTRY_DUPLICATE') throw e;
+                    if(!await confirmAction(e.message+'\n\nEnviar mesmo assim, duplicando o cupom na despensa?',{title:'Cupom já existe na despensa',okLabel:'Enviar duplicando',danger:false})) return;
+                    res=await attempt(true);
+                }
+                note.pantryStatus='enviado'; note.pantryReceiptId=res.receiptId;
+                clearFinanceTombstoneForNote(note);
+                save(); renderHome(); renderReports();
+                if(document.getElementById('mod-manage-notes').classList.contains('active')) renderManageNotes();
+                openDetail(note, false);
+                toast('Cupom enviado à despensa: '+(note.store || '')+' ('+selected.length+' item(ns)).','success','',null,8000);
+            } catch(e) {
+                toast('Não consegui enviar à despensa: '+((e && e.message) || e),'error','',null,9000);
+            }
+        }
+        // Copiar o script Tampermonkey real (mesmo arquivo do hub) — print 8.
+        async function copyTampermonkeyScript() {
+            const fallback=document.getElementById('tampermonkey-fallback');
+            try {
+                const resp=await fetch('../emohouse-nfce.user.js', { cache:'no-store' });
+                if(!resp.ok) throw new Error('HTTP '+resp.status);
+                const text=await resp.text();
+                if(!text.trim()) throw new Error('script vazio');
+                let copied=false;
+                try {
+                    if(navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); copied=true; }
+                } catch(e) { copied=false; }
+                if(!copied) {
+                    const ta=document.createElement('textarea');
+                    ta.value=text; ta.style.position='fixed'; ta.style.left='-999999px'; ta.style.top='-999999px';
+                    document.body.appendChild(ta); ta.focus(); ta.select();
+                    try { copied=document.execCommand('copy'); } catch(e) { copied=false; }
+                    ta.remove();
+                }
+                if(!copied) throw new Error('cópia automática recusada');
+                if(fallback) fallback.classList.add('hidden');
+                toast('Script Tampermonkey copiado. Cole no Tampermonkey para instalar/atualizar.','success','',null,8000);
+            } catch(e) {
+                if(fallback) fallback.classList.remove('hidden');
+                toast('Não consegui copiar o script automaticamente. Use o link “Abrir/baixar o script” logo abaixo do botão.','warning','',null,9000);
+            }
         }
         // --- Prévia do colar cupom ---
         let pastePreview = null;
@@ -5316,7 +5786,7 @@
                 + (pastePreview.warnings.length ? '<div class="bg-gray-50 border border-gray-200 text-gray-600 rounded-2xl p-3 text-xs font-bold mb-3">' + pastePreview.warnings.map(w => 'Linha ' + w.line + ': ' + esc(w.msg)).join('<br>') + '</div>' : '')
                 + '<div class="space-y-3 text-left">'
                 + '<div><label for="pasteStore" class="field-label">Estabelecimento</label><input id="pasteStore" type="text" value="' + esc(h.establishment || '') + '" class="w-full p-3 border rounded-xl text-sm font-bold"></div>'
-                + '<div class="grid grid-cols-2 gap-2"><div><label for="pasteDate" class="field-label">Data</label><input id="pasteDate" type="date" value="' + esc(h.date || '') + '" class="w-full p-3 border rounded-xl text-sm"></div>'
+                + '<div class="grid grid-cols-2 gap-2"><div><label for="pasteDate" class="field-label">Data</label><input id="pasteDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-raw="' + esc(h.date || '') + '" value="' + esc(h.date ? formatDate(h.date) : '') + '" onfocus="dateFocus(this)" onblur="dateBlur(this)" class="w-full p-3 border rounded-xl text-sm"></div>'
                 + '<div><label for="pasteTime" class="field-label">Hora (com segundos)</label><input id="pasteTime" type="text" inputmode="numeric" placeholder="HH:MM:SS" value="' + esc(h.time || '') + '" class="w-full p-3 border rounded-xl text-sm"></div></div>'
                 + '<div class="grid grid-cols-2 gap-2"><div><label for="pasteTotal" class="field-label">Total R$</label><input id="pasteTotal" type="text" inputmode="decimal" value="' + esc(h.total !== undefined ? String(h.total).replace('.', ',') : '') + '" oninput="updatePasteReconciliation()" class="w-full p-3 border rounded-xl text-lg font-black text-emerald-600"></div>'
                 + '<div><label for="pasteDiscount" class="field-label">Desconto R$</label><input id="pasteDiscount" type="text" inputmode="decimal" value="' + esc(h.discount ? String(h.discount).replace('.', ',') : '') + '" oninput="updatePasteReconciliation()" class="w-full p-3 border rounded-xl text-sm font-bold"></div></div>'
@@ -5348,7 +5818,7 @@
             if(!pastePreview) { toast('Cole o bloco e toque em "Conferir prévia" primeiro.', 'warning'); return; }
             const h = {
                 establishment:document.getElementById('pasteStore').value.trim(),
-                date:document.getElementById('pasteDate').value,
+                date:getRawDate('pasteDate'),
                 time:normalizeReceiptTime(document.getElementById('pasteTime').value),
                 total:parseMoneyBR(document.getElementById('pasteTotal').value),
                 discount:parseMoneyBR(document.getElementById('pasteDiscount').value) || 0,
@@ -5386,6 +5856,7 @@
                     items, pantryStatus:dest === 'financas' ? 'financas' : 'pendente',
                     destination:dest, notes:h.notes, source:'colar-cupom'
                 };
+                clearFinanceTombstoneForNote(note);
                 db.notes.push(note);
                 if(!save()) { db.notes = db.notes.filter(n => n !== note); return; }
             }
@@ -5406,7 +5877,7 @@
                 return;
             }
             try {
-                const res = await sendReceiptToPantry(payload, { confirmedDuplicate:confirmedDup });
+                const res = await sendReceiptToPantry(payload, { confirmedDuplicate:confirmedDup, manualResend:true });
                 if(note) { note.pantryStatus = 'enviado'; note.pantryReceiptId = res.receiptId; save(); }
                 finish(dest === 'despensa'
                     ? 'Cupom lançado só na Despensa (' + selected.length + ' item(ns)). Nenhuma despesa foi lançada nas Finanças.'
@@ -5426,9 +5897,9 @@
 
 
         enhanceAccessibility();
+        try { setTheme(localStorage.getItem('sf_theme') || 'light'); } catch(e) { updateThemeToggle(document.body.classList.contains('theme-dark') ? 'dark' : 'light'); }
         setupPWA();
         bootSync();
     </script>
-<a href="../" aria-label="Voltar ao hub EMOHOUSE" style="position:fixed;left:12px;bottom:12px;z-index:9999;background:#4f46e5;color:#fff;text-decoration:none;font:700 15px system-ui;padding:12px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)">🏠 Hub</a>
 </body>
 </html>
