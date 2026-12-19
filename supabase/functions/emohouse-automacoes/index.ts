@@ -676,28 +676,69 @@ function supabaseBase(): string {
   return envGet("SUPABASE_URL").replace(/\/$/, "");
 }
 
+// Chaves novas (sb_publishable_/sb_secret_) vêm em SUPABASE_PUBLISHABLE_KEYS /
+// SUPABASE_SECRET_KEYS como JSON por nome; as antigas (JWT) em
+// SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY. Aceita os dois formatos.
+function apiKeyFromEnv(jsonName: string, legacyName: string): string {
+  const raw = envGet(jsonName);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        const v = parsed.default ?? Object.values(parsed)[0];
+        if (typeof v === "string" && v) return v;
+      }
+    } catch {
+      if (!raw.startsWith("{")) return raw;
+    }
+  }
+  return envGet(legacyName);
+}
+function serviceKey(): string {
+  return apiKeyFromEnv("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
+}
+function publishableKey(): string {
+  return apiKeyFromEnv("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY") ||
+    serviceKey();
+}
+
 async function db(
   path: string,
   init: { method?: string; body?: unknown; prefer?: string } = {},
 ): Promise<any> {
   const base = supabaseBase();
-  const key = envGet("SUPABASE_SERVICE_ROLE_KEY");
+  const key = serviceKey();
   if (!base || !key) throw new HttpError(500, "Servidor não configurado.");
+  // Chave nova (sb_secret_) não é JWT: vai só no apikey. Mandar também em
+  // Authorization: Bearer faz a plataforma recusar como JWT inválido.
+  // Chave antiga (JWT eyJ...) pode ir nos dois, como sempre foi.
+  const headers: Record<string, string> = {
+    "apikey": key,
+    "Content-Type": "application/json",
+    ...(init.prefer ? { "Prefer": init.prefer } : {}),
+  };
+  if (key.startsWith("eyJ")) headers["Authorization"] = `Bearer ${key}`;
   const res = await fetch(`${base}/rest/v1/${path}`, {
     method: init.method ?? "GET",
-    headers: {
-      "apikey": key,
-      "Authorization": `Bearer ${key}`,
-      "Content-Type": "application/json",
-      ...(init.prefer ? { "Prefer": init.prefer } : {}),
-    },
+    headers,
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
   const text = await res.text();
   if (!res.ok) {
-    // Só o nome da tabela no log; nunca valores nem segredos.
-    console.error("erro no banco", res.status, path.split("?")[0]);
-    throw new HttpError(502, "Falha ao acessar o banco de dados.");
+    // Só tabela, status e código no log; nunca valores nem segredos.
+    let code = "", message = "";
+    try {
+      const parsed = JSON.parse(text);
+      code = String(parsed?.code ?? "");
+      message = String(parsed?.message ?? "").slice(0, 200);
+    } catch { /* resposta sem JSON */ }
+    console.error("erro no banco", res.status, path.split("?")[0], code);
+    const detail = [code, message].filter(Boolean).join(": ");
+    throw new HttpError(
+      502,
+      "Falha ao acessar o banco de dados" +
+        (detail ? ` (${detail})` : ` (HTTP ${res.status})`) + ".",
+    );
   }
   return text ? JSON.parse(text) : null;
 }
@@ -705,6 +746,7 @@ async function db(
 interface UserInfo {
   id: string;
   email: string | null;
+  token: string;
 }
 
 async function requireUser(req: Request): Promise<UserInfo> {
@@ -713,8 +755,7 @@ async function requireUser(req: Request): Promise<UserInfo> {
   if (!token) throw new HttpError(401, "Faça login para continuar.");
   const base = supabaseBase();
   if (!base) throw new HttpError(500, "Servidor não configurado.");
-  const apikey = envGet("SUPABASE_ANON_KEY") ||
-    envGet("SUPABASE_SERVICE_ROLE_KEY");
+  const apikey = publishableKey();
   const res = await fetch(`${base}/auth/v1/user`, {
     headers: { "apikey": apikey, "Authorization": `Bearer ${token}` },
   });
@@ -725,15 +766,29 @@ async function requireUser(req: Request): Promise<UserInfo> {
   if (!user?.id) {
     throw new HttpError(401, "Sessão inválida ou expirada. Faça login de novo.");
   }
-  return { id: user.id, email: user.email ?? null };
+  return { id: user.id, email: user.email ?? null, token };
 }
 
 /** Confere que o usuário é da casa e devolve o nome para o histórico. */
 async function requireMember(user: UserInfo, houseId: string): Promise<string> {
-  const rows = await db(
-    `house_members?select=display_name&house_id=eq.${encodeURIComponent(houseId)}` +
+  // Lê o vínculo com o JWT do próprio usuário (a RLS de house_members já
+  // deixa cada um ver os próprios vínculos, como a tela faz). Assim não
+  // dependemos de grant da chave de serviço nessa tabela antiga.
+  const base = supabaseBase();
+  const res = await fetch(
+    `${base}/rest/v1/house_members?select=display_name` +
+      `&house_id=eq.${encodeURIComponent(houseId)}` +
       `&user_id=eq.${encodeURIComponent(user.id)}&limit=1`,
+    { headers: { "apikey": publishableKey(), "Authorization": `Bearer ${user.token}` } },
   );
+  if (!res.ok) {
+    let code = "";
+    try { code = String((await res.json())?.code ?? ""); } catch { /* sem JSON */ }
+    console.error("erro ao conferir vínculo", res.status, code);
+    throw new HttpError(502, "Falha ao acessar o banco de dados" +
+      (code ? ` (${code})` : ` (HTTP ${res.status})`) + ".");
+  }
+  const rows = await res.json().catch(() => null);
   if (!Array.isArray(rows) || rows.length === 0) {
     throw new HttpError(403, "Você não faz parte desta casa.");
   }
@@ -1137,7 +1192,7 @@ async function actionSetSecret(
   if (!mb.ok) throw new HttpError(400, mb.error);
   const command = await getCommand(commandId);
   await requireMember(user, command.house_id);
-  await db("automation_command_secrets", {
+  await db("automation_command_secrets?on_conflict=command_id", {
     method: "POST",
     prefer: "resolution=merge-duplicates,return=minimal",
     body: {

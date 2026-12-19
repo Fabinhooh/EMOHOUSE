@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T10:48-03:00",
+  "atualizadoEm": "2026-12-19T10:53-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.23",
+  "versaoHub": "3.24",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -429,6 +429,11 @@
       "versao": "3.23",
       "data": "2026-12-19",
       "resumo": "Automações: corrigido desencontro de schema (automation_scenes.sort inexistente); cenas/rotinas ordenam por created_at, gravações com lista branca de colunas do schema, intervalo de cena até 600 s. Sem SQL novo."
+    },
+    {
+      "versao": "3.24",
+      "data": "2026-12-19",
+      "resumo": "Automações: corrigida falha ao salvar comando com webhook. Edge Function lê chaves novas do Supabase (SUPABASE_SECRET_KEYS/PUBLISHABLE_KEYS, JSON) com fallback legado e manda sb_secret_ só no apikey (nunca Bearer); vínculo conferido com JWT do usuário; upsert do segredo com on_conflict; erros com código. Tela: PATCH sem linha insere, POST duplicado atualiza, kind indefinido em passos de cena corrigido, migração/importação com lista branca. Sem SQL novo."
     }
   ]
 }
