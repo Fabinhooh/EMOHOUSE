@@ -370,3 +370,20 @@ padrão e escolhas lembradas por pessoa neste aparelho, como antes.
   configuração antiga é aproveitada na mesma chave interna
   (`emohouse_hub_casa_hoje_<nome>`), no backup como antes.
 - `sw.js` 3.3.
+
+## Hub 3.4 — nunca controle cru (19/12/2026)
+
+- Correção do print em que **Todas/Favoritos** e as **estrelas**
+  apareceram como quadradinhos brancos crus fora dos cartões: o HTML
+  novo chegou ao aparelho antes do `hub.css` novo (cache desencontrado).
+  Filtro virou pílulas modernas da paleta EMOHOUSE e estrela/alfinete
+  discretos dentro do cartão, alinhados, sem quebrar a grade — com o
+  estilo crítico desses controles também embutido no `index.html` e
+  `hub.css?v=3.4` para o cache não desencontrar de novo.
+- **Regra permanente (pedido de Fábio): nunca entregar controle sem
+  estilo ou quadrado branco cru.** Todo controle novo nasce no padrão
+  visual EMOHOUSE (paleta índigo/creme, cantos arredondados, ícones
+  SVG consistentes) e é conferido nos temas claro e escuro antes de
+  publicar. Se um controle depende de CSS novo, o HTML e o CSS sobem
+  juntos e com quebra de cache.
+- `sw.js` 3.4.

@@ -7,7 +7,22 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
-<link rel="stylesheet" href="shared/hub.css">
+<link rel="stylesheet" href="shared/hub.css?v=3.4">
+<style>
+/* Controles da inicial: estilo crítico embutido para nunca aparecerem crus,
+   mesmo se o hub.css em cache estiver atrasado em relação ao HTML. */
+.area-filter{display:flex;gap:8px;margin:0 0 12px}
+.filter-chip{appearance:none;-webkit-appearance:none;min-height:40px;padding:8px 18px;border-radius:999px;border:1px solid var(--line,rgba(99,102,241,.25));background:var(--card,#fff);color:var(--muted,#6b7280);font:inherit;font-weight:800;font-size:14px;cursor:pointer;box-shadow:var(--shadow,0 8px 24px rgba(49,46,129,.08));transition:background-color .15s ease,color .15s ease,transform .12s ease}
+.filter-chip:active{transform:scale(.97)}
+.filter-chip.is-on{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.area-actions{position:absolute;top:6px;right:6px;display:inline-flex;gap:2px;z-index:2}
+.area-actions .fav-btn,.area-actions .pin-btn{appearance:none;-webkit-appearance:none;position:static;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted,#6b7280);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.area-actions svg{width:19px;height:19px;display:block}
+.area-actions .fav-btn[aria-pressed="true"]{color:#d97706}
+.area-actions .fav-btn[aria-pressed="true"] svg path{fill:currentColor}
+.area-actions .pin-btn[aria-pressed="true"]{color:var(--brand,#4f46e5)}
+.area-actions .pin-btn[aria-pressed="true"] svg path:first-child{fill:currentColor}
+</style>
 <script src="shared/theme.js"></script>
 <script src="shared/session-bridge.js"></script>
 </head>
