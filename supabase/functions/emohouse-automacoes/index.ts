@@ -22,6 +22,16 @@
 //                 requisição (PBKDF2-SHA256 + AES-GCM) e devolve só
 //                 o bloco cifrado: o endereço nunca volta em texto
 //                 ao navegador. A senha não é guardada nem logada.
+//   weather_search {house_id, query}               (login + membro)
+//   weather_now    {house_id, config?, force?}     (login + membro)
+//   set_weather_secret / delete_weather_secret     (login + membro)
+//   create_sensor_token / delete_sensor_token      (login + membro)
+//   set_sensor_poll / delete_sensor_poll           (login + membro)
+//   phase4_status  {house_id}                      (login + membro)
+//   delete_phase4_secrets {house_id, scope, device_ids?} (login + membro)
+//   sensor_ingest  {device_id, readings} + header
+//                  x-emohouse-sensor-token (chave própria do sensor,
+//                  guardada só como hash; mostrada uma única vez)
 //   import_protected_secrets {house_id, password, protected_secrets,
 //                 command_id_map} (login + membro) abre o bloco aqui
 //                 no servidor e grava cada webhook direto no cofre,
@@ -75,6 +85,8 @@ export interface Schedule {
   start_date?: string;
   end_date?: string;
   timezone?: string;
+  // Gatilho (fase 4): {type:"trigger", trigger:{...}, from?, to?}
+  trigger?: unknown;
 }
 
 interface CommandRow {
@@ -416,8 +428,14 @@ function parseInstant(s: unknown): Date | null {
 
 /** Formato do frontend: {type, at | days+time | every+unit+start, from?, to?}. */
 function validateScheduleFrontend(s: Schedule): string | null {
-  if (s.type !== "once" && s.type !== "weekly" && s.type !== "interval") {
+  if (
+    s.type !== "once" && s.type !== "weekly" && s.type !== "interval" &&
+    s.type !== "trigger"
+  ) {
     return "Agendamento inválido.";
+  }
+  if (s.type === "trigger" && sanitizeTrigger(s.trigger) === null) {
+    return "Gatilho inválido. Confira condição, valor e janela.";
   }
   const from = s.from !== undefined && s.from !== null && s.from !== ""
     ? parseDateStr(s.from)
@@ -535,6 +553,14 @@ function computeNextRunFrontend(s: Schedule, from: Date): Date | null {
       (periodTo === null || key <= dateKey(periodTo));
   };
 
+  if (s.type === "trigger") {
+    // Gatilho é avaliado a cada minuto pelo cron (o clima usa cache de
+    // 12 min no servidor; sensor só conta leitura nova). Sem próxima
+    // avaliação se o período já acabou.
+    const next = new Date(from.getTime() + 60000);
+    if (periodTo && spDateKey(next) > dateKey(periodTo)) return null;
+    return next;
+  }
   if (s.type === "once") {
     const at = parseInstant(s.at);
     if (!at || at.getTime() <= from.getTime() || !inPeriod(at)) return null;
@@ -655,6 +681,856 @@ export function computeNextRun(schedule: Schedule, from: Date): Date | null {
   return when;
 }
 
+
+// ---------------------------------------------------------------------
+// Fase 4 — gatilhos de clima e de sensor (núcleo puro, testável)
+//
+// schedule do gatilho: {type:"trigger", from?, to?, trigger:{
+//   kind:"weather"|"sensor",
+//   metric:"temperatura"|"umidade"|"chuva_mm"|"chuva_probabilidade"
+//          (clima) ou "temperatura"|"umidade"|"luminosidade" (sensor),
+//   device_id (sensor), op:"above"|"below", value:number,
+//   hysteresis:number (folga), min_interval_minutes:number,
+//   confirmations:number (leituras seguidas), stale_minutes:number
+//   (sensor), window:{days:[0..6], from:"HH:MM", to:"HH:MM"}|null }}
+//
+// Folga: disparou "acima de 25" com folga 2, só rearma quando cair a
+// 23 ou menos — sem liga/desliga a cada leitura tremendo no limiar.
+// Confirmação conta só leitura NOVA (chave distinta: hora da leitura
+// do clima/sensor); reler o mesmo valor no cron não conta de novo.
+// Fora da janela ou dentro do intervalo mínimo, a confirmação fica
+// pendente e dispara na primeira avaliação liberada com valor ainda
+// na condição (ex.: janela do sono abre às 20:00).
+// ---------------------------------------------------------------------
+
+export interface TriggerConfig {
+  kind: "weather" | "sensor";
+  metric: string;
+  device_id: string | null;
+  op: "above" | "below";
+  value: number;
+  hysteresis: number;
+  min_interval_minutes: number;
+  confirmations: number;
+  stale_minutes: number;
+  window: { days: number[]; from: string; to: string } | null;
+}
+
+export interface TriggerState {
+  armed: boolean;
+  count: number;
+  pending: boolean;
+  last_fired_at: string | null;
+  last_key: string | null;
+  last_value: number | null;
+  last_at: string | null;
+  reason: string;
+}
+
+const WEATHER_METRICS = [
+  "temperatura",
+  "umidade",
+  "chuva_mm",
+  "chuva_probabilidade",
+];
+const SENSOR_METRICS = ["temperatura", "umidade", "luminosidade"];
+// Campos que um site personalizado pode mapear (gatilho usa só os 4
+// primeiros; os demais são exibição/previsão no Hub e nas Automações).
+const WEATHER_FIELDS = [
+  ...WEATHER_METRICS,
+  "sensacao",
+  "vento_kmh",
+  "pressao",
+  "uv",
+  "condicao",
+  "previsao_horas",
+  "previsao_dias",
+];
+
+function triggerNumber(v: unknown, fallback: number): number {
+  const n = typeof v === "string" ? Number(v.replace(",", ".")) : Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+export function sanitizeTrigger(raw: unknown): TriggerConfig | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const t = raw as Record<string, unknown>;
+  const kind = t.kind === "weather" || t.kind === "sensor" ? t.kind : null;
+  if (!kind) return null;
+  const metric = typeof t.metric === "string" ? t.metric : "";
+  if (kind === "weather" && !WEATHER_METRICS.includes(metric)) return null;
+  if (kind === "sensor" && !SENSOR_METRICS.includes(metric)) return null;
+  const deviceId = typeof t.device_id === "string" && UUID_RE.test(t.device_id)
+    ? t.device_id
+    : null;
+  if (kind === "sensor" && !deviceId) return null;
+  const op = t.op === "above" || t.op === "below" ? t.op : null;
+  if (!op) return null;
+  const value = triggerNumber(t.value, NaN);
+  if (!Number.isFinite(value) || value < -100 || value > 200000) return null;
+  let window: TriggerConfig["window"] = null;
+  if (t.window && typeof t.window === "object" && !Array.isArray(t.window)) {
+    const w = t.window as Record<string, unknown>;
+    const days = Array.isArray(w.days)
+      ? [...new Set(w.days.map(Number).filter((d) =>
+        Number.isInteger(d) && d >= 0 && d <= 6
+      ))]
+      : [];
+    const from = typeof w.from === "string" && parseTimeStr(w.from) &&
+        /^\d{1,2}:\d{2}/.test(w.from)
+      ? w.from.slice(0, 5).padStart(5, "0")
+      : null;
+    const to = typeof w.to === "string" && parseTimeStr(w.to) &&
+        /^\d{1,2}:\d{2}/.test(w.to)
+      ? w.to.slice(0, 5).padStart(5, "0")
+      : null;
+    if (!days.length || !from || !to || from === to) return null;
+    window = { days, from, to };
+  } else if (t.window !== null && t.window !== undefined) {
+    return null;
+  }
+  const clampInt = (v: unknown, min: number, max: number, fb: number) =>
+    Math.max(min, Math.min(max, Math.round(triggerNumber(v, fb))));
+  return {
+    kind,
+    metric,
+    device_id: kind === "sensor" ? deviceId : null,
+    op,
+    value,
+    hysteresis: Math.max(0, Math.min(1000, triggerNumber(t.hysteresis, 0))),
+    min_interval_minutes: clampInt(t.min_interval_minutes, 0, 10080, 15),
+    confirmations: clampInt(t.confirmations, 1, 20, 1),
+    stale_minutes: clampInt(t.stale_minutes, 5, 1440, 60),
+    window,
+  };
+}
+
+export function emptyTriggerState(): TriggerState {
+  return {
+    armed: true,
+    count: 0,
+    pending: false,
+    last_fired_at: null,
+    last_key: null,
+    last_value: null,
+    last_at: null,
+    reason: "aguardando leitura",
+  };
+}
+
+export function sanitizeTriggerState(raw: unknown): TriggerState {
+  const base = emptyTriggerState();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
+  const s = raw as Record<string, unknown>;
+  return {
+    armed: s.armed !== false,
+    count: Math.max(0, Math.min(20, Math.round(triggerNumber(s.count, 0)))),
+    pending: s.pending === true,
+    last_fired_at: typeof s.last_fired_at === "string" ? s.last_fired_at : null,
+    last_key: typeof s.last_key === "string" ? s.last_key : null,
+    last_value: Number.isFinite(triggerNumber(s.last_value, NaN))
+      ? triggerNumber(s.last_value, NaN)
+      : null,
+    last_at: typeof s.last_at === "string" ? s.last_at : null,
+    reason: typeof s.reason === "string" ? s.reason.slice(0, 160) : base.reason,
+  };
+}
+
+/** Janela de horário/dias em America/Sao_Paulo; from>to cruza a meia-noite. */
+export function triggerWindowOk(
+  trigger: TriggerConfig,
+  now: Date,
+): boolean {
+  if (!trigger.window) return true;
+  const p = zonedParts(now, DEFAULT_TIMEZONE);
+  const weekday = weekdayOf({ y: p.y, m: p.m, d: p.d });
+  const mins = p.hh * 60 + p.mm;
+  const [fh, fm] = trigger.window.from.split(":").map(Number);
+  const [th, tm] = trigger.window.to.split(":").map(Number);
+  const from = fh * 60 + fm;
+  const to = th * 60 + tm;
+  if (from < to) {
+    return trigger.window.days.includes(weekday) && mins >= from && mins < to;
+  }
+  // Janela que cruza a meia-noite (ex.: sono 20:00–08:00): a parte da
+  // madrugada pertence ao dia em que a janela começou.
+  if (mins >= from) return trigger.window.days.includes(weekday);
+  if (mins < to) return trigger.window.days.includes((weekday + 6) % 7);
+  return false;
+}
+
+export function evaluateTrigger(
+  trigger: TriggerConfig,
+  value: number | null,
+  prevRaw: unknown,
+  opts: { now: Date; readingKey: string; readingAt?: string | null },
+): { fire: boolean; state: TriggerState; reason: string } {
+  const state = sanitizeTriggerState(prevRaw);
+  const now = opts.now;
+  if (value === null || !Number.isFinite(value)) {
+    state.reason = "sem leitura válida";
+    return { fire: false, state, reason: state.reason };
+  }
+  const isNew = opts.readingKey !== state.last_key;
+  const meets = trigger.op === "above"
+    ? value >= trigger.value
+    : value <= trigger.value;
+  const rearmed = trigger.op === "above"
+    ? value <= trigger.value - trigger.hysteresis
+    : value >= trigger.value + trigger.hysteresis;
+  if (isNew) {
+    state.last_key = opts.readingKey;
+    state.last_value = value;
+    state.last_at = opts.readingAt ?? now.toISOString();
+    if (!state.armed) {
+      if (rearmed) {
+        state.armed = true;
+        state.count = 0;
+        state.pending = false;
+        state.reason = "rearmado pela folga";
+      } else {
+        state.count = 0;
+        state.pending = false;
+        state.reason = "aguardando sair da faixa de folga";
+        return { fire: false, state, reason: state.reason };
+      }
+    }
+    if (state.armed) {
+      if (meets) {
+        state.count = Math.min(trigger.confirmations, state.count + 1);
+      } else {
+        state.count = 0;
+        state.pending = false;
+        state.reason = "fora da condição";
+        return { fire: false, state, reason: state.reason };
+      }
+    }
+  } else if (!state.armed || !meets) {
+    // Mesma leitura relida: só interessa se estava pendente.
+    if (!state.pending) return { fire: false, state, reason: state.reason };
+  }
+  if (state.count < trigger.confirmations) {
+    state.pending = false;
+    state.reason = `confirmando ${state.count}/${trigger.confirmations}`;
+    return { fire: false, state, reason: state.reason };
+  }
+  if (!triggerWindowOk(trigger, now)) {
+    state.pending = true;
+    state.reason = "condição confirmada, aguardando a janela de horário";
+    return { fire: false, state, reason: state.reason };
+  }
+  const lastFired = state.last_fired_at
+    ? Date.parse(state.last_fired_at)
+    : NaN;
+  if (
+    Number.isFinite(lastFired) &&
+    now.getTime() - lastFired < trigger.min_interval_minutes * 60000
+  ) {
+    state.pending = true;
+    state.reason = "condição confirmada, aguardando o intervalo mínimo";
+    return { fire: false, state, reason: state.reason };
+  }
+  state.armed = false;
+  state.count = 0;
+  state.pending = false;
+  state.last_fired_at = now.toISOString();
+  state.reason = "disparou";
+  return { fire: true, state, reason: state.reason };
+}
+
+// --- Clima: configuração e leitura dos provedores ---
+
+export interface WeatherCustomSite {
+  id: string;
+  name: string;
+  paths: Record<string, string>;
+}
+
+export interface WeatherConfig {
+  provider: string; // open-meteo | wttr | openweather | weatherapi | custom:<id>
+  city_name: string;
+  latitude: number;
+  longitude: number;
+  custom_sites: WeatherCustomSite[];
+  configured: boolean;
+}
+
+export interface WeatherHour {
+  time: string;
+  temperatura: number | null;
+  sensacao: number | null;
+  umidade: number | null;
+  chuva_mm: number | null;
+  chuva_probabilidade: number | null;
+  vento_kmh: number | null;
+  condicao: string | null;
+}
+
+export interface WeatherDay {
+  date: string;
+  min: number | null;
+  max: number | null;
+  chuva_mm: number | null;
+  chuva_probabilidade: number | null;
+  vento_kmh: number | null;
+  uv: number | null;
+  condicao: string | null;
+}
+
+export interface WeatherReading {
+  temperatura: number | null;
+  umidade: number | null;
+  chuva_mm: number | null;
+  chuva_probabilidade: number | null;
+  sensacao: number | null;
+  vento_kmh: number | null;
+  vento_direcao: string | null;
+  pressao: number | null;
+  uv: number | null;
+  condicao: string | null;
+  forecast: { hourly: WeatherHour[]; daily: WeatherDay[] };
+  provider: string;
+  provider_label: string;
+  city_name: string;
+  fetched_at: string;
+  observed_at: string | null;
+}
+
+const WMO_CONDICAO: Record<number, string> = {
+  0: "céu limpo", 1: "quase limpo", 2: "parcialmente nublado",
+  3: "nublado", 45: "neblina", 48: "neblina", 51: "garoa fraca",
+  53: "garoa", 55: "garoa forte", 56: "garoa gelada", 57: "garoa gelada",
+  61: "chuva fraca", 63: "chuva", 65: "chuva forte", 66: "chuva gelada",
+  67: "chuva gelada", 71: "neve fraca", 73: "neve", 75: "neve forte",
+  77: "neve", 80: "pancadas fracas", 81: "pancadas de chuva",
+  82: "pancadas fortes", 85: "pancadas de neve", 86: "pancadas de neve",
+  95: "trovoada", 96: "trovoada com granizo", 99: "trovoada com granizo",
+};
+
+function ventoDirecao(deg: number | null): string | null {
+  if (deg === null || !Number.isFinite(deg)) return null;
+  const dirs = ["N", "NE", "L", "SE", "S", "SO", "O", "NO"];
+  return dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
+function condicaoTexto(v: unknown): string | null {
+  return typeof v === "string" && v.trim() ? v.trim().slice(0, 80) : null;
+}
+
+export function defaultWeatherConfig(): WeatherConfig {
+  // Palhoça/SC (coordenadas públicas da cidade).
+  return {
+    provider: "open-meteo",
+    city_name: "Palhoça/SC",
+    latitude: -27.645,
+    longitude: -48.6678,
+    custom_sites: [],
+    configured: false,
+  };
+}
+
+export function sanitizeWeatherConfig(raw: unknown): WeatherConfig {
+  const base = defaultWeatherConfig();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
+  const c = raw as Record<string, unknown>;
+  const lat = triggerNumber(c.latitude, base.latitude);
+  const lon = triggerNumber(c.longitude, base.longitude);
+  const sites: WeatherCustomSite[] = [];
+  if (Array.isArray(c.custom_sites)) {
+    for (const item of c.custom_sites.slice(0, 10)) {
+      if (!item || typeof item !== "object") continue;
+      const site = item as Record<string, unknown>;
+      const id = typeof site.id === "string" && /^[a-zA-Z0-9-]{1,64}$/.test(site.id)
+        ? site.id
+        : null;
+      if (!id || sites.some((x) => x.id === id)) continue;
+      const rawPaths = site.paths && typeof site.paths === "object"
+        ? site.paths as Record<string, unknown>
+        : {};
+      const paths: Record<string, string> = {};
+      for (const metric of WEATHER_FIELDS) {
+        const path = typeof rawPaths[metric] === "string"
+          ? rawPaths[metric].trim().slice(0, 200)
+          : "";
+        if (/^[a-zA-Z0-9_.-]+$/.test(path)) paths[metric] = path;
+      }
+      sites.push({
+        id,
+        name: typeof site.name === "string" && site.name.trim()
+          ? site.name.trim().slice(0, 80)
+          : "Site personalizado",
+        paths,
+      });
+    }
+  }
+  let provider = typeof c.provider === "string" ? c.provider : base.provider;
+  if (
+    !["open-meteo", "wttr", "openweather", "weatherapi"].includes(provider) &&
+    !sites.some((x) => provider === `custom:${x.id}`)
+  ) {
+    provider = "open-meteo";
+  }
+  return {
+    provider,
+    city_name: typeof c.city_name === "string" && c.city_name.trim()
+      ? c.city_name.trim().slice(0, 120)
+      : base.city_name,
+    latitude: Math.max(-90, Math.min(90, lat)),
+    longitude: Math.max(-180, Math.min(180, lon)),
+    custom_sites: sites,
+    configured: c.configured === true,
+  };
+}
+
+function weatherNum(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "string" ? Number(v.replace(",", ".")) : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Caminho JSON com pontos e índices: "current.temp", "hourly.0.prob". */
+export function parseJsonPath(data: unknown, path: string): unknown {
+  if (!path) return undefined;
+  let cur: unknown = data;
+  for (const part of path.split(".")) {
+    if (cur === null || cur === undefined) return undefined;
+    if (Array.isArray(cur)) {
+      const idx = Number(part);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= cur.length) {
+        return undefined;
+      }
+      cur = cur[idx];
+    } else if (typeof cur === "object") {
+      cur = (cur as Record<string, unknown>)[part];
+    } else {
+      return undefined;
+    }
+  }
+  return cur;
+}
+
+function nearestHourlyProbability(
+  times: unknown,
+  probs: unknown,
+  now: Date,
+): number | null {
+  if (!Array.isArray(times) || !Array.isArray(probs)) return null;
+  let best: number | null = null;
+  let bestDiff = Infinity;
+  times.forEach((t, i) => {
+    const when = typeof t === "string" ? Date.parse(t) : NaN;
+    const prob = weatherNum(probs[i]);
+    if (!Number.isFinite(when) || prob === null) return;
+    const diff = Math.abs(when - now.getTime());
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = prob;
+    }
+  });
+  return best;
+}
+
+export function parseOpenMeteo(
+  data: any,
+  config: WeatherConfig,
+  now: Date,
+): WeatherReading {
+  const cur = data?.current ?? {};
+  const h = data?.hourly ?? {};
+  const times: unknown[] = Array.isArray(h.time) ? h.time : [];
+  const at = (arr: unknown, i: number) =>
+    weatherNum(Array.isArray(arr) ? arr[i] : null);
+  // Próximas 24h a partir da hora atual (horários já vêm em SP).
+  const hourly: WeatherHour[] = [];
+  // Horários do Open-Meteo vêm no relógio de São Paulo, sem fuso:
+  // comparar como texto com o "agora" de São Paulo (não em UTC).
+  const spThreshold = (() => {
+    const p = zonedParts(new Date(now.getTime() - 3600000), DEFAULT_TIMEZONE);
+    const z = (n: number) => String(n).padStart(2, "0");
+    return `${p.y}-${z(p.m)}-${z(p.d)}T${z(p.hh)}:00`;
+  })();
+  times.forEach((t, i) => {
+    if (hourly.length >= 24 || typeof t !== "string") return;
+    if (t < spThreshold) return;
+    const code = at(h.weather_code, i);
+    hourly.push({
+      time: t,
+      temperatura: at(h.temperature_2m, i),
+      sensacao: at(h.apparent_temperature, i),
+      umidade: at(h.relative_humidity_2m, i),
+      chuva_mm: at(h.precipitation, i),
+      chuva_probabilidade: at(h.precipitation_probability, i),
+      vento_kmh: at(h.wind_speed_10m, i),
+      condicao: code !== null ? WMO_CONDICAO[code] ?? null : null,
+    });
+  });
+  const d = data?.daily ?? {};
+  const daily: WeatherDay[] = (Array.isArray(d.time) ? d.time : [])
+    .slice(0, 7)
+    .map((date: unknown, i: number) => {
+      const code = at(d.weather_code, i);
+      return {
+        date: String(date),
+        min: at(d.temperature_2m_min, i),
+        max: at(d.temperature_2m_max, i),
+        chuva_mm: at(d.precipitation_sum, i),
+        chuva_probabilidade: at(d.precipitation_probability_max, i),
+        vento_kmh: at(d.wind_speed_10m_max, i),
+        uv: at(d.uv_index_max, i),
+        condicao: code !== null ? WMO_CONDICAO[code] ?? null : null,
+      };
+    });
+  const code = weatherNum(cur.weather_code);
+  return {
+    temperatura: weatherNum(cur.temperature_2m),
+    umidade: weatherNum(cur.relative_humidity_2m),
+    chuva_mm: weatherNum(cur.precipitation),
+    chuva_probabilidade: nearestHourlyProbability(
+      h.time,
+      h.precipitation_probability,
+      now,
+    ),
+    sensacao: weatherNum(cur.apparent_temperature),
+    vento_kmh: weatherNum(cur.wind_speed_10m),
+    vento_direcao: ventoDirecao(weatherNum(cur.wind_direction_10m)),
+    pressao: weatherNum(cur.surface_pressure),
+    uv: daily[0]?.uv ?? null,
+    condicao: code !== null ? WMO_CONDICAO[code] ?? null : null,
+    forecast: { hourly, daily },
+    provider: "open-meteo",
+    provider_label: "Open-Meteo",
+    city_name: config.city_name,
+    fetched_at: now.toISOString(),
+    observed_at: typeof cur.time === "string" ? cur.time : null,
+  };
+}
+
+export function parseWttr(
+  data: any,
+  config: WeatherConfig,
+  now: Date,
+): WeatherReading {
+  const cur = Array.isArray(data?.current_condition)
+    ? data.current_condition[0] ?? {}
+    : {};
+  const days = Array.isArray(data?.weather) ? data.weather : [];
+  const sp = zonedParts(now, DEFAULT_TIMEZONE);
+  const nowMins = sp.hh * 60 + sp.mm;
+  let prob: number | null = null;
+  let bestDiff = Infinity;
+  const hourly: WeatherHour[] = [];
+  days.slice(0, 2).forEach((day: any, dayIdx: number) => {
+    const date = typeof day?.date === "string" ? day.date : "";
+    (Array.isArray(day?.hourly) ? day.hourly : []).forEach((slot: any) => {
+      const t = Number(slot?.time);
+      if (!Number.isFinite(t)) return;
+      const hh = Math.floor(t / 100);
+      const mins = hh * 60 + (t % 100);
+      if (dayIdx === 0) {
+        const chance = weatherNum(slot?.chanceofrain);
+        const diff = Math.abs(mins - nowMins);
+        if (chance !== null && diff < bestDiff) {
+          bestDiff = diff;
+          prob = chance;
+        }
+        if (mins < nowMins - 180) return; // faixa já passada hoje
+      }
+      if (hourly.length >= 24) return;
+      hourly.push({
+        time: `${date}T${String(hh).padStart(2, "0")}:00`,
+        temperatura: weatherNum(slot?.tempC),
+        sensacao: weatherNum(slot?.FeelsLikeC),
+        umidade: weatherNum(slot?.humidity),
+        chuva_mm: weatherNum(slot?.precipMM),
+        chuva_probabilidade: weatherNum(slot?.chanceofrain),
+        vento_kmh: weatherNum(slot?.windspeedKmph),
+        condicao: condicaoTexto(slot?.weatherDesc?.[0]?.value),
+      });
+    });
+  });
+  const daily: WeatherDay[] = days.slice(0, 7).map((day: any) => {
+    const slots = Array.isArray(day?.hourly) ? day.hourly : [];
+    const chances = slots.map((x: any) => weatherNum(x?.chanceofrain))
+      .filter((x: number | null): x is number => x !== null);
+    const winds = slots.map((x: any) => weatherNum(x?.windspeedKmph))
+      .filter((x: number | null): x is number => x !== null);
+    const uvs = slots.map((x: any) => weatherNum(x?.uvIndex))
+      .filter((x: number | null): x is number => x !== null);
+    return {
+      date: String(day?.date ?? ""),
+      min: weatherNum(day?.mintempC),
+      max: weatherNum(day?.maxtempC),
+      chuva_mm: weatherNum(day?.totalSnow_cm) !== null
+        ? slots.reduce(
+          (a: number, x: any) => a + (weatherNum(x?.precipMM) ?? 0),
+          0,
+        )
+        : null,
+      chuva_probabilidade: chances.length ? Math.max(...chances) : null,
+      vento_kmh: winds.length ? Math.max(...winds) : null,
+      uv: uvs.length ? Math.max(...uvs) : weatherNum(day?.uvIndex),
+      condicao: condicaoTexto(slots[4]?.weatherDesc?.[0]?.value) ??
+        condicaoTexto(slots[0]?.weatherDesc?.[0]?.value),
+    };
+  });
+  return {
+    temperatura: weatherNum(cur.temp_C),
+    umidade: weatherNum(cur.humidity),
+    chuva_mm: weatherNum(cur.precipMM),
+    chuva_probabilidade: prob,
+    sensacao: weatherNum(cur.FeelsLikeC),
+    vento_kmh: weatherNum(cur.windspeedKmph),
+    vento_direcao: condicaoTexto(cur.winddir16Point),
+    pressao: weatherNum(cur.pressure),
+    uv: weatherNum(cur.uvIndex),
+    condicao: condicaoTexto(cur.weatherDesc?.[0]?.value),
+    forecast: { hourly, daily },
+    provider: "wttr",
+    provider_label: "wttr.in",
+    city_name: config.city_name,
+    fetched_at: now.toISOString(),
+    observed_at: typeof cur.observation_time === "string"
+      ? cur.observation_time
+      : null,
+  };
+}
+
+export function parseOpenWeather(
+  data: any,
+  config: WeatherConfig,
+  now: Date,
+  forecastData?: any,
+): WeatherReading {
+  const list = Array.isArray(forecastData?.list) ? forecastData.list : [];
+  const hourly: WeatherHour[] = list.slice(0, 8).map((item: any) => ({
+    time: Number.isFinite(Number(item?.dt))
+      ? new Date(Number(item.dt) * 1000).toISOString()
+      : String(item?.dt_txt ?? ""),
+    temperatura: weatherNum(item?.main?.temp),
+    sensacao: weatherNum(item?.main?.feels_like),
+    umidade: weatherNum(item?.main?.humidity),
+    chuva_mm: weatherNum(item?.rain?.["3h"]) ?? 0,
+    chuva_probabilidade: weatherNum(item?.pop) !== null
+      ? Math.round((weatherNum(item?.pop) as number) * 100)
+      : null,
+    vento_kmh: weatherNum(item?.wind?.speed) !== null
+      ? Math.round((weatherNum(item?.wind?.speed) as number) * 3.6)
+      : null,
+    condicao: condicaoTexto(item?.weather?.[0]?.description),
+  }));
+  // Próximos dias: agrupa a previsão de 3 em 3h por data (SP).
+  const byDay = new Map<string, WeatherDay & { _probs: number[] }>();
+  list.forEach((item: any) => {
+    const dt = Number(item?.dt);
+    if (!Number.isFinite(dt)) return;
+    const p = zonedParts(new Date(dt * 1000), DEFAULT_TIMEZONE);
+    const date = `${p.y}-${String(p.m).padStart(2, "0")}-${
+      String(p.d).padStart(2, "0")
+    }`;
+    let day = byDay.get(date);
+    if (!day) {
+      day = {
+        date, min: null, max: null, chuva_mm: 0,
+        chuva_probabilidade: null, vento_kmh: null, uv: null,
+        condicao: condicaoTexto(item?.weather?.[0]?.description),
+        _probs: [],
+      };
+      byDay.set(date, day);
+    }
+    const tmin = weatherNum(item?.main?.temp_min);
+    const tmax = weatherNum(item?.main?.temp_max);
+    if (tmin !== null) day.min = day.min === null ? tmin : Math.min(day.min, tmin);
+    if (tmax !== null) day.max = day.max === null ? tmax : Math.max(day.max, tmax);
+    day.chuva_mm = (day.chuva_mm ?? 0) + (weatherNum(item?.rain?.["3h"]) ?? 0);
+    const pop = weatherNum(item?.pop);
+    if (pop !== null) day._probs.push(Math.round(pop * 100));
+    const wind = weatherNum(item?.wind?.speed);
+    if (wind !== null) {
+      const kmh = Math.round(wind * 3.6);
+      day.vento_kmh = day.vento_kmh === null ? kmh : Math.max(day.vento_kmh, kmh);
+    }
+  });
+  const daily: WeatherDay[] = [...byDay.values()].slice(0, 6).map((day) => {
+    const { _probs, ...rest } = day;
+    return {
+      ...rest,
+      chuva_probabilidade: _probs.length ? Math.max(..._probs) : null,
+    };
+  });
+  const windMs = weatherNum(data?.wind?.speed);
+  return {
+    temperatura: weatherNum(data?.main?.temp),
+    umidade: weatherNum(data?.main?.humidity),
+    chuva_mm: weatherNum(data?.rain?.["1h"]) ?? 0,
+    chuva_probabilidade: hourly[0]?.chuva_probabilidade ?? null,
+    sensacao: weatherNum(data?.main?.feels_like),
+    vento_kmh: windMs !== null ? Math.round(windMs * 3.6) : null,
+    vento_direcao: ventoDirecao(weatherNum(data?.wind?.deg)),
+    pressao: weatherNum(data?.main?.pressure),
+    uv: null,
+    condicao: condicaoTexto(data?.weather?.[0]?.description),
+    forecast: { hourly, daily },
+    provider: "openweather",
+    provider_label: "OpenWeather",
+    city_name: config.city_name,
+    fetched_at: now.toISOString(),
+    observed_at: Number.isFinite(Number(data?.dt))
+      ? new Date(Number(data.dt) * 1000).toISOString()
+      : null,
+  };
+}
+
+export function parseWeatherApi(
+  data: any,
+  config: WeatherConfig,
+  now: Date,
+): WeatherReading {
+  const cur = data?.current ?? {};
+  const forecastDays = Array.isArray(data?.forecast?.forecastday)
+    ? data.forecast.forecastday
+    : [];
+  const hourly: WeatherHour[] = [];
+  forecastDays.slice(0, 2).forEach((day: any) => {
+    (Array.isArray(day?.hour) ? day.hour : []).forEach((h: any) => {
+      if (hourly.length >= 24) return;
+      const epoch = Number(h?.time_epoch);
+      if (Number.isFinite(epoch) && epoch * 1000 < now.getTime() - 3600000) {
+        return;
+      }
+      hourly.push({
+        time: String(h?.time ?? "").replace(" ", "T"),
+        temperatura: weatherNum(h?.temp_c),
+        sensacao: weatherNum(h?.feelslike_c),
+        umidade: weatherNum(h?.humidity),
+        chuva_mm: weatherNum(h?.precip_mm),
+        chuva_probabilidade: weatherNum(h?.chance_of_rain),
+        vento_kmh: weatherNum(h?.wind_kph),
+        condicao: condicaoTexto(h?.condition?.text),
+      });
+    });
+  });
+  const daily: WeatherDay[] = forecastDays.slice(0, 7).map((day: any) => ({
+    date: String(day?.date ?? ""),
+    min: weatherNum(day?.day?.mintemp_c),
+    max: weatherNum(day?.day?.maxtemp_c),
+    chuva_mm: weatherNum(day?.day?.totalprecip_mm),
+    chuva_probabilidade: weatherNum(day?.day?.daily_chance_of_rain),
+    vento_kmh: weatherNum(day?.day?.maxwind_kph),
+    uv: weatherNum(day?.day?.uv),
+    condicao: condicaoTexto(day?.day?.condition?.text),
+  }));
+  return {
+    temperatura: weatherNum(cur.temp_c),
+    umidade: weatherNum(cur.humidity),
+    chuva_mm: weatherNum(cur.precip_mm),
+    chuva_probabilidade: hourly[0]?.chuva_probabilidade ?? null,
+    sensacao: weatherNum(cur.feelslike_c),
+    vento_kmh: weatherNum(cur.wind_kph),
+    vento_direcao: condicaoTexto(cur.wind_dir),
+    pressao: weatherNum(cur.pressure_mb),
+    uv: weatherNum(cur.uv),
+    condicao: condicaoTexto(cur.condition?.text),
+    forecast: { hourly, daily },
+    provider: "weatherapi",
+    provider_label: "WeatherAPI",
+    city_name: config.city_name,
+    fetched_at: now.toISOString(),
+    observed_at: typeof cur.last_updated === "string"
+      ? cur.last_updated
+      : null,
+  };
+}
+
+export function parseCustomWeather(
+  data: unknown,
+  config: WeatherConfig,
+  site: WeatherCustomSite,
+  now: Date,
+): WeatherReading {
+  const get = (metric: string) =>
+    weatherNum(parseJsonPath(data, site.paths[metric] ?? ""));
+  const getText = (metric: string) =>
+    condicaoTexto(parseJsonPath(data, site.paths[metric] ?? ""));
+  // Previsão personalizada (opcional): caminho para uma lista de objetos
+  // com chaves conhecidas (time/date, temperatura/temp, umidade, ...).
+  const pick = (obj: any, keys: string[]) => {
+    for (const k of keys) {
+      const v = weatherNum(obj?.[k]);
+      if (v !== null) return v;
+    }
+    return null;
+  };
+  const pickText = (obj: any, keys: string[]) => {
+    for (const k of keys) {
+      const v = condicaoTexto(obj?.[k]);
+      if (v) return v;
+    }
+    return null;
+  };
+  const rawHours = parseJsonPath(data, site.paths["previsao_horas"] ?? "");
+  const hourly: WeatherHour[] = (Array.isArray(rawHours) ? rawHours : [])
+    .slice(0, 24)
+    .map((item: any) => ({
+      time: pickText(item, ["time", "hora", "datetime"]) ?? "",
+      temperatura: pick(item, ["temperatura", "temp", "temperature"]),
+      sensacao: pick(item, ["sensacao", "feels_like", "feelslike"]),
+      umidade: pick(item, ["umidade", "humidity"]),
+      chuva_mm: pick(item, ["chuva_mm", "precip_mm", "precipitation"]),
+      chuva_probabilidade: pick(item, [
+        "chuva_probabilidade",
+        "chance_of_rain",
+        "pop",
+      ]),
+      vento_kmh: pick(item, ["vento_kmh", "wind_kph", "wind_speed"]),
+      condicao: pickText(item, ["condicao", "condition", "descricao"]),
+    }))
+    .filter((h) => h.time || h.temperatura !== null);
+  const rawDays = parseJsonPath(data, site.paths["previsao_dias"] ?? "");
+  const daily: WeatherDay[] = (Array.isArray(rawDays) ? rawDays : [])
+    .slice(0, 7)
+    .map((item: any) => ({
+      date: pickText(item, ["date", "data", "dia"]) ?? "",
+      min: pick(item, ["min", "minima", "temp_min", "mintemp_c"]),
+      max: pick(item, ["max", "maxima", "temp_max", "maxtemp_c"]),
+      chuva_mm: pick(item, ["chuva_mm", "precip_mm", "totalprecip_mm"]),
+      chuva_probabilidade: pick(item, [
+        "chuva_probabilidade",
+        "chance_of_rain",
+        "daily_chance_of_rain",
+      ]),
+      vento_kmh: pick(item, ["vento_kmh", "wind_kph", "maxwind_kph"]),
+      uv: pick(item, ["uv", "uv_index"]),
+      condicao: pickText(item, ["condicao", "condition", "descricao"]),
+    }))
+    .filter((d) => d.date || d.max !== null);
+  return {
+    temperatura: get("temperatura"),
+    umidade: get("umidade"),
+    chuva_mm: get("chuva_mm"),
+    chuva_probabilidade: get("chuva_probabilidade"),
+    sensacao: get("sensacao"),
+    vento_kmh: get("vento_kmh"),
+    vento_direcao: null,
+    pressao: get("pressao"),
+    uv: get("uv"),
+    condicao: getText("condicao"),
+    forecast: { hourly, daily },
+    provider: `custom:${site.id}`,
+    provider_label: site.name,
+    city_name: config.city_name,
+    fetched_at: now.toISOString(),
+    observed_at: null,
+  };
+}
+
+export function weatherMetricValue(
+  reading: WeatherReading,
+  metric: string,
+): number | null {
+  const v = (reading as unknown as Record<string, unknown>)[metric];
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
 // ---------------------------------------------------------------------
 // Infra: CORS, respostas, banco (REST com chave de serviço), login
 // ---------------------------------------------------------------------
@@ -669,7 +1545,7 @@ function corsHeaders(req: Request): Record<string, string> {
       origin === ALLOWED_ORIGIN || isLocalhost ? origin : ALLOWED_ORIGIN,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-emohouse-cron-secret",
+      "authorization, x-client-info, apikey, content-type, x-emohouse-cron-secret, x-emohouse-sensor-token",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
@@ -1050,7 +1926,7 @@ async function executeLoadedCommand(
   origin: string,
   actorName: string,
   timeoutMs = 10000,
-  opts: { updateLast?: boolean } = {},
+  opts: { updateLast?: boolean; detail?: string } = {},
 ): Promise<CallResult> {
   const deviceName = await getDeviceName(command.device_id);
   const secrets = await db(
@@ -1094,7 +1970,9 @@ async function executeLoadedCommand(
     actor_name: actorName,
     origin,
     success: result.success,
-    message: result.message,
+    message: opts.detail
+      ? `${result.message} · ${opts.detail}`.slice(0, 500)
+      : result.message,
   });
   if (opts.updateLast !== false) {
     await updateDeviceLast(command.device_id, command.name, result.success, actorName);
@@ -1112,6 +1990,7 @@ async function executeScene(
   origin: string,
   actorName: string,
   deadlineMs: number,
+  detail?: string,
 ): Promise<CallResult & { steps: number }> {
   const scenes = await db(
     `automation_scenes?select=id,house_id,name,interval_seconds` +
@@ -1160,6 +2039,7 @@ async function executeScene(
         origin,
         actorName,
         Math.min(10000, remaining),
+        { detail },
       );
       if (result.success) okCount++;
     } catch {
@@ -1328,6 +2208,1172 @@ async function actionTest(
 }
 
 // ---------------------------------------------------------------------
+// Fase 4 — servidor: clima (cache 12 min), segredos, sensor, gatilhos
+// ---------------------------------------------------------------------
+
+const WEATHER_CACHE_MS = 12 * 60 * 1000;
+const SENSOR_POLL_MS = 5 * 60 * 1000;
+
+function isMissingTableError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return /42P01|PGRST205|PGRST202|does not exist|schema cache/i.test(msg);
+}
+
+async function fetchJsonSafe(
+  rawUrl: string,
+  timeoutMs = 8000,
+): Promise<{ ok: boolean; status: number | null; data: unknown }> {
+  let current = rawUrl;
+  const deadline = Date.now() + timeoutMs;
+  for (let hop = 0; hop <= 3; hop++) {
+    const validation = validateWebhookUrl(current);
+    if (!validation.ok) return { ok: false, status: null, data: null };
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return { ok: false, status: null, data: null };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), remaining);
+    let res: Response;
+    try {
+      res = await fetch(validation.url.href, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": "EMOHOUSE-Automacoes/1.0",
+          "Accept": "application/json, text/plain",
+        },
+      });
+    } catch {
+      clearTimeout(timer);
+      return { ok: false, status: null, data: null };
+    }
+    clearTimeout(timer);
+    const status = res.status;
+    const location = res.headers.get("location");
+    if ([301, 302, 303, 307, 308].includes(status)) {
+      try { await res.body?.cancel(); } catch { /* segue */ }
+      if (!location || hop === 3) return { ok: false, status, data: null };
+      try {
+        current = new URL(location, validation.url).href;
+      } catch {
+        return { ok: false, status, data: null };
+      }
+      continue;
+    }
+    let text = "";
+    try {
+      text = await res.text();
+    } catch {
+      return { ok: false, status, data: null };
+    }
+    if (text.length > 512000) return { ok: false, status, data: null };
+    let data: unknown = text;
+    try { data = JSON.parse(text); } catch { /* texto puro (polling) */ }
+    return { ok: status >= 200 && status < 300, status, data };
+  }
+  return { ok: false, status: null, data: null };
+}
+
+async function getPhase4Secret(
+  houseId: string,
+  kind: string,
+  refId: string,
+): Promise<string | null> {
+  const rows = await db(
+    `automation_phase4_secrets?select=secret` +
+      `&house_id=eq.${encodeURIComponent(houseId)}` +
+      `&kind=eq.${encodeURIComponent(kind)}` +
+      `&ref_id=eq.${encodeURIComponent(refId)}&limit=1`,
+  );
+  return Array.isArray(rows) && rows.length ? String(rows[0].secret) : null;
+}
+
+async function setPhase4Secret(
+  houseId: string,
+  kind: string,
+  refId: string,
+  secret: string,
+): Promise<void> {
+  await db(
+    "automation_phase4_secrets?on_conflict=house_id,kind,ref_id",
+    {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: {
+        house_id: houseId,
+        kind,
+        ref_id: refId,
+        secret,
+        updated_at: new Date().toISOString(),
+      },
+    },
+  );
+}
+
+async function deletePhase4Secret(
+  houseId: string,
+  kind: string,
+  refId: string,
+): Promise<void> {
+  await db(
+    `automation_phase4_secrets?house_id=eq.${encodeURIComponent(houseId)}` +
+      `&kind=eq.${encodeURIComponent(kind)}` +
+      `&ref_id=eq.${encodeURIComponent(refId)}`,
+    { method: "DELETE", prefer: "return=minimal" },
+  );
+}
+
+interface WeatherConfigRow {
+  config: WeatherConfig;
+  last_reading: WeatherReading | null;
+  exists: boolean;
+  tableMissing: boolean;
+}
+
+async function getWeatherConfigRow(houseId: string): Promise<WeatherConfigRow> {
+  try {
+    const rows = await db(
+      `automation_weather_config?select=config,last_reading` +
+        `&house_id=eq.${encodeURIComponent(houseId)}&limit=1`,
+    );
+    if (Array.isArray(rows) && rows.length) {
+      return {
+        config: sanitizeWeatherConfig(rows[0].config),
+        last_reading: rows[0].last_reading ?? null,
+        exists: true,
+        tableMissing: false,
+      };
+    }
+    return {
+      config: defaultWeatherConfig(),
+      last_reading: null,
+      exists: false,
+      tableMissing: false,
+    };
+  } catch (err) {
+    if (isMissingTableError(err)) {
+      return {
+        config: defaultWeatherConfig(),
+        last_reading: null,
+        exists: false,
+        tableMissing: true,
+      };
+    }
+    throw err;
+  }
+}
+
+function weatherProviderLabel(config: WeatherConfig): string {
+  if (config.provider === "open-meteo") return "Open-Meteo";
+  if (config.provider === "wttr") return "wttr.in";
+  if (config.provider === "openweather") return "OpenWeather";
+  if (config.provider === "weatherapi") return "WeatherAPI";
+  const site = config.custom_sites.find(
+    (x) => config.provider === `custom:${x.id}`,
+  );
+  return site ? site.name : "Site personalizado";
+}
+
+/**
+ * Leitura do clima com cache de 12 minutos gravado na linha da casa
+ * (plano gratuito: o cron de 1 em 1 minuto não vira 1 chamada/min ao
+ * provedor). Erro nunca inclui endereço nem chave.
+ */
+async function fetchWeatherReading(
+  houseId: string,
+  config: WeatherConfig,
+  opts: { force?: boolean; cached?: WeatherReading | null } = {},
+): Promise<WeatherReading> {
+  const now = new Date();
+  const cached = opts.cached ?? null;
+  if (!opts.force && cached && cached.provider === config.provider) {
+    const fetched = Date.parse(cached.fetched_at || "");
+    if (Number.isFinite(fetched) && now.getTime() - fetched < WEATHER_CACHE_MS) {
+      return cached;
+    }
+  }
+  const lat = config.latitude;
+  const lon = config.longitude;
+  let url = "";
+  let parse: (data: unknown) => WeatherReading;
+  if (config.provider === "wttr") {
+    url = `https://wttr.in/${lat},${lon}?format=j1`;
+    parse = (data) => parseWttr(data, config, now);
+  } else if (config.provider === "openweather") {
+    const key = await getPhase4Secret(houseId, "weather_api_key", "openweather")
+      .catch(() => null);
+    if (!key) {
+      throw new HttpError(
+        400,
+        "Falta a chave da OpenWeather nas Configurações (engrenagem) > Clima.",
+      );
+    }
+    url = "https://api.openweathermap.org/data/2.5/weather" +
+      `?lat=${lat}&lon=${lon}&units=metric&lang=pt_br&appid=${encodeURIComponent(key)}`;
+    parse = (data) => parseOpenWeather(data, config, now);
+  } else if (config.provider === "weatherapi") {
+    const key = await getPhase4Secret(houseId, "weather_api_key", "weatherapi")
+      .catch(() => null);
+    if (!key) {
+      throw new HttpError(
+        400,
+        "Falta a chave da WeatherAPI nas Configurações (engrenagem) > Clima.",
+      );
+    }
+    // Plano gratuito da WeatherAPI: previsão de até 3 dias.
+    url = "https://api.weatherapi.com/v1/forecast.json" +
+      `?key=${encodeURIComponent(key)}&q=${lat},${lon}&days=3&aqi=no&alerts=no&lang=pt`;
+    parse = (data) => parseWeatherApi(data, config, now);
+  } else if (config.provider.startsWith("custom:")) {
+    const siteId = config.provider.slice("custom:".length);
+    const site = config.custom_sites.find((x) => x.id === siteId);
+    if (!site) throw new HttpError(400, "Site personalizado não encontrado.");
+    const siteUrl = await getPhase4Secret(
+      houseId,
+      "weather_custom_url",
+      siteId,
+    ).catch(() => null);
+    if (!siteUrl) {
+      throw new HttpError(
+        400,
+        "Falta o endereço do site personalizado nas Configurações > Clima.",
+      );
+    }
+    url = siteUrl;
+    parse = (data) => parseCustomWeather(data, config, site, now);
+  } else {
+    url = "https://api.open-meteo.com/v1/forecast" +
+      `?latitude=${lat}&longitude=${lon}` +
+      "&current=temperature_2m,relative_humidity_2m,apparent_temperature," +
+      "precipitation,weather_code,surface_pressure,wind_speed_10m," +
+      "wind_direction_10m" +
+      "&hourly=temperature_2m,relative_humidity_2m,apparent_temperature," +
+      "precipitation_probability,precipitation,weather_code,wind_speed_10m" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min," +
+      "precipitation_sum,precipitation_probability_max,wind_speed_10m_max," +
+      "uv_index_max&forecast_days=7&timezone=America%2FSao_Paulo";
+    parse = (data) => parseOpenMeteo(data, config, now);
+  }
+  const res = await fetchJsonSafe(url);
+  if (!res.ok || res.data === null || typeof res.data !== "object") {
+    throw new HttpError(
+      502,
+      `Não consegui ler o clima agora (${weatherProviderLabel(config)}` +
+        `${res.status ? `, HTTP ${res.status}` : ""}). Tente de novo em alguns minutos.`,
+    );
+  }
+  let reading = parse(res.data);
+  if (config.provider === "openweather") {
+    // Previsão 5 dias/3h em chamada extra (cache de 12 min segura o
+    // plano gratuito); se falhar, a leitura atual continua valendo.
+    try {
+      const key = await getPhase4Secret(houseId, "weather_api_key", "openweather")
+        .catch(() => null);
+      if (key) {
+        const fc = await fetchJsonSafe(
+          "https://api.openweathermap.org/data/2.5/forecast" +
+            `?lat=${lat}&lon=${lon}&units=metric&lang=pt_br&appid=${
+              encodeURIComponent(key)
+            }`,
+        );
+        if (fc.ok && fc.data && typeof fc.data === "object") {
+          reading = parseOpenWeather(res.data, config, now, fc.data);
+        }
+      }
+    } catch { /* previsão é bônus */ }
+  }
+  if (
+    reading.temperatura === null && reading.umidade === null &&
+    reading.chuva_mm === null && reading.chuva_probabilidade === null
+  ) {
+    throw new HttpError(
+      502,
+      `O provedor ${weatherProviderLabel(config)} respondeu sem valores aproveitáveis` +
+        (config.provider.startsWith("custom:")
+          ? " — confira os caminhos JSON do site personalizado."
+          : "."),
+    );
+  }
+  return reading;
+}
+
+async function saveWeatherCache(
+  houseId: string,
+  config: WeatherConfig,
+  reading: WeatherReading,
+): Promise<void> {
+  try {
+    await db("automation_weather_config?on_conflict=house_id", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: {
+        house_id: houseId,
+        config,
+        last_reading: reading,
+        updated_at: new Date().toISOString(),
+      },
+    });
+  } catch {
+    // Sem a tabela da fase 4 não há cache; a leitura ainda vale agora.
+  }
+}
+
+const METRIC_LABEL: Record<string, { label: string; unit: string }> = {
+  temperatura: { label: "temperatura", unit: "ºC" },
+  umidade: { label: "umidade", unit: "%" },
+  luminosidade: { label: "luminosidade", unit: "lux" },
+  chuva_mm: { label: "chuva", unit: "mm" },
+  chuva_probabilidade: { label: "probabilidade de chuva", unit: "%" },
+};
+
+function fmtNumPt(value: number): string {
+  return String(Math.round(value * 10) / 10).replace(".", ",");
+}
+
+function triggerDetail(
+  trigger: TriggerConfig,
+  value: number,
+  sourceText: string,
+): string {
+  const meta = METRIC_LABEL[trigger.metric] ??
+    { label: trigger.metric, unit: "" };
+  const opText = trigger.op === "above" ? "acima de" : "abaixo de";
+  return `Gatilho ${trigger.kind === "weather" ? "clima" : "sensor"}: ` +
+    `${meta.label} ${fmtNumPt(value)} ${meta.unit} ` +
+    `(${opText} ${fmtNumPt(trigger.value)} ${meta.unit}) · ${sourceText}`;
+}
+
+/** Executa o alvo de uma rotina (comando/cena) com origem/detalhe. */
+async function executeRoutineTarget(
+  routine: any,
+  origin: string,
+  actorName: string,
+  detail: string | undefined,
+  deadlineMs: number,
+): Promise<CallResult> {
+  try {
+    if (routine.target_type === "scene") {
+      const result = await executeScene(
+        routine.target_id,
+        routine.house_id,
+        origin,
+        actorName,
+        deadlineMs,
+        detail,
+      );
+      if (result.message === "Cena não encontrada.") {
+        await recordHistory({
+          house_id: routine.house_id,
+          command_id: null,
+          device_name: null,
+          command_name: null,
+          actor_name: actorName,
+          origin,
+          success: false,
+          message: detail
+            ? `Alvo da rotina não encontrado. · ${detail}`
+            : "Alvo da rotina não encontrado.",
+        });
+      }
+      return result;
+    }
+    const command = await getCommand(routine.target_id);
+    if (command.house_id !== routine.house_id) {
+      throw new HttpError(404, "Comando não encontrado.");
+    }
+    const remaining = Math.max(1000, deadlineMs - Date.now());
+    return await executeLoadedCommand(
+      command,
+      origin,
+      actorName,
+      Math.min(10000, remaining),
+      { detail },
+    );
+  } catch {
+    await recordHistory({
+      house_id: routine.house_id,
+      command_id: routine.target_type === "command" ? routine.target_id : null,
+      device_name: null,
+      command_name: null,
+      actor_name: actorName,
+      origin,
+      success: false,
+      message: detail
+        ? `Alvo da rotina não encontrado. · ${detail}`
+        : "Alvo da rotina não encontrado.",
+    });
+    return {
+      success: false,
+      status: null,
+      message: "Alvo da rotina não encontrado.",
+    };
+  }
+}
+
+interface TriggerStateRow {
+  state: TriggerState;
+  updated_at: string | null;
+  tableMissing: boolean;
+}
+
+async function loadTriggerState(routineId: string): Promise<TriggerStateRow> {
+  try {
+    const rows = await db(
+      `automation_trigger_state?select=state,updated_at` +
+        `&routine_id=eq.${encodeURIComponent(routineId)}&limit=1`,
+    );
+    if (Array.isArray(rows) && rows.length) {
+      return {
+        state: sanitizeTriggerState(rows[0].state),
+        updated_at: rows[0].updated_at ?? null,
+        tableMissing: false,
+      };
+    }
+    return { state: emptyTriggerState(), updated_at: null, tableMissing: false };
+  } catch (err) {
+    if (isMissingTableError(err)) {
+      return { state: emptyTriggerState(), updated_at: null, tableMissing: true };
+    }
+    throw err;
+  }
+}
+
+/**
+ * Grava o estado do gatilho com trava otimista: só avança quem trocar
+ * a linha que leu. Sem a tabela da fase 4, não dispara (sem estado não
+ * há folga/confirmação confiáveis).
+ */
+async function saveTriggerState(
+  routine: any,
+  state: TriggerState,
+  prevUpdatedAt: string | null,
+): Promise<boolean> {
+  const nowIso = new Date().toISOString();
+  if (prevUpdatedAt) {
+    const claimed = await db(
+      `automation_trigger_state?routine_id=eq.${encodeURIComponent(routine.id)}` +
+        `&updated_at=eq.${encodeURIComponent(prevUpdatedAt)}`,
+      {
+        method: "PATCH",
+        prefer: "return=representation",
+        body: { state, updated_at: nowIso },
+      },
+    );
+    return Array.isArray(claimed) && claimed.length > 0;
+  }
+  try {
+    await db("automation_trigger_state", {
+      method: "POST",
+      prefer: "return=minimal",
+      body: {
+        routine_id: routine.id,
+        house_id: routine.house_id,
+        state,
+        updated_at: nowIso,
+      },
+    });
+    return true;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (/23505|409|duplicate/i.test(msg)) return false;
+    throw err;
+  }
+}
+
+/**
+ * Avalia um gatilho com um valor e dispara se for a hora. O estado é
+ * gravado ANTES de executar (desarmado), para nunca duplicar.
+ */
+async function evaluateTriggerRoutine(
+  routine: any,
+  trigger: TriggerConfig,
+  value: number | null,
+  readingKey: string,
+  readingAt: string | null,
+  sourceText: string,
+  deadlineMs: number,
+  opts: { staleReason?: string } = {},
+): Promise<{ fired: boolean; success?: boolean; reason: string }> {
+  const schedule = (routine.schedule ?? {}) as Schedule;
+  const now = new Date();
+  const spDate = (() => {
+    const p = zonedParts(now, DEFAULT_TIMEZONE);
+    return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
+  })();
+  if (
+    (schedule.from && spDate < schedule.from) ||
+    (schedule.to && spDate > schedule.to)
+  ) {
+    return { fired: false, reason: "fora do período da rotina" };
+  }
+  const loaded = await loadTriggerState(routine.id);
+  if (loaded.tableMissing) {
+    return {
+      fired: false,
+      reason: "falta o SQL da fase 4 (schema-supabase-automacoes-fase4.sql)",
+    };
+  }
+  if (opts.staleReason) {
+    const state = { ...loaded.state, reason: opts.staleReason };
+    if (JSON.stringify(state) !== JSON.stringify(loaded.state)) {
+      await saveTriggerState(routine, state, loaded.updated_at).catch(() => false);
+    }
+    return { fired: false, reason: opts.staleReason };
+  }
+  const outcome = evaluateTrigger(trigger, value, loaded.state, {
+    now,
+    readingKey,
+    readingAt,
+  });
+  const changed = JSON.stringify(outcome.state) !== JSON.stringify(loaded.state);
+  if (changed || outcome.fire) {
+    const saved = await saveTriggerState(
+      routine,
+      outcome.state,
+      loaded.updated_at,
+    );
+    if (!saved) {
+      // Outra avaliação (cron/ingestão) chegou primeiro: não duplica.
+      return { fired: false, reason: "avaliação simultânea ignorada" };
+    }
+  }
+  if (!outcome.fire || value === null) {
+    return { fired: false, reason: outcome.reason };
+  }
+  const origin = trigger.kind === "weather" ? "clima" : "sensor";
+  const actorName = trigger.kind === "weather"
+    ? `Clima: ${routine.name}`
+    : `Sensor: ${routine.name}`;
+  const detail = triggerDetail(trigger, value, sourceText);
+  const result = await executeRoutineTarget(
+    routine,
+    origin,
+    actorName,
+    detail,
+    deadlineMs,
+  );
+  const runsDone = (Number(routine.runs_done) || 0) + 1;
+  const hasMax = routine.max_runs !== null && routine.max_runs !== undefined &&
+    Number.isFinite(Number(routine.max_runs));
+  const exhausted = hasMax && runsDone >= Number(routine.max_runs);
+  try {
+    await db(`automation_routines?id=eq.${encodeURIComponent(routine.id)}`, {
+      method: "PATCH",
+      prefer: "return=minimal",
+      body: {
+        runs_done: runsDone,
+        last_run_at: now.toISOString(),
+        enabled: exhausted ? false : routine.enabled,
+        next_run_at: exhausted
+          ? null
+          : new Date(now.getTime() + 60000).toISOString(),
+      },
+    });
+  } catch {
+    console.error("falha ao atualizar rotina de gatilho após disparo");
+  }
+  return { fired: true, success: result.success, reason: result.message };
+}
+
+function parseReadingNumber(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "string" ? Number(v.replace(",", ".")) : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Atualiza as leituras de um dispositivo exibidor e avalia gatilhos. */
+async function applySensorReadings(
+  device: any,
+  incoming: Record<string, unknown>,
+  sourceLabel: string,
+  deadlineMs: number,
+): Promise<{ updated: string[]; fired: string[] }> {
+  const nowIso = new Date().toISOString();
+  const readings = Array.isArray(device.readings)
+    ? device.readings.map((r: any) => ({ ...r }))
+    : [];
+  const updated: string[] = [];
+  const ranges: Record<string, [number, number]> = {
+    temperatura: [-50, 80],
+    umidade: [0, 100],
+    luminosidade: [0, 200000],
+  };
+  for (const [type, rawValue] of Object.entries(incoming)) {
+    if (type === "estado") {
+      const text = String(rawValue ?? "").trim().slice(0, 80);
+      if (!text) continue;
+      const existing = readings.find((r: any) => r.type === type);
+      if (existing) {
+        existing.value = text;
+        existing.updated_at = nowIso;
+        existing.source = "sensor";
+      } else {
+        readings.push({
+          type,
+          label: "Estado",
+          unit: "",
+          value: text,
+          updated_at: nowIso,
+          source: "sensor",
+        });
+      }
+      updated.push(type);
+      continue;
+    }
+    if (!SENSOR_METRICS.includes(type)) continue;
+    const value = parseReadingNumber(rawValue);
+    if (value === null) continue;
+    const [min, max] = ranges[type];
+    if (value < min || value > max) continue;
+    const labels: Record<string, [string, string]> = {
+      temperatura: ["Temperatura", "ºC"],
+      umidade: ["Umidade", "%"],
+      luminosidade: ["Luminosidade", "lux"],
+    };
+    const existing = readings.find((r: any) => r.type === type);
+    if (existing) {
+      existing.value = String(Math.round(value * 100) / 100);
+      existing.updated_at = nowIso;
+      existing.source = "sensor";
+    } else {
+      readings.push({
+        type,
+        label: labels[type][0],
+        unit: labels[type][1],
+        value: String(Math.round(value * 100) / 100),
+        updated_at: nowIso,
+        source: "sensor",
+      });
+    }
+    updated.push(type);
+  }
+  if (!updated.length) return { updated, fired: [] };
+  await db(`automation_devices?id=eq.${encodeURIComponent(device.id)}`, {
+    method: "PATCH",
+    prefer: "return=minimal",
+    body: { readings },
+  });
+  device.readings = readings;
+  // Avalia os gatilhos de sensor deste dispositivo na hora.
+  const fired: string[] = [];
+  let routines: any[] = [];
+  try {
+    routines = await db(
+      `automation_routines?select=*&house_id=eq.${encodeURIComponent(device.house_id)}` +
+        `&enabled=eq.true&limit=100`,
+    );
+  } catch {
+    routines = [];
+  }
+  for (const routine of Array.isArray(routines) ? routines : []) {
+    if (Date.now() > deadlineMs) break;
+    const schedule = (routine.schedule ?? {}) as Schedule;
+    if (schedule.type !== "trigger") continue;
+    const trigger = sanitizeTrigger(schedule.trigger);
+    if (!trigger || trigger.kind !== "sensor") continue;
+    if (trigger.device_id !== device.id) continue;
+    if (!updated.includes(trigger.metric)) continue;
+    const reading = readings.find((r: any) => r.type === trigger.metric);
+    const value = parseReadingNumber(reading?.value);
+    const outcome = await evaluateTriggerRoutine(
+      routine,
+      trigger,
+      value,
+      `${device.id}:${trigger.metric}:${nowIso}`,
+      nowIso,
+      `${device.name} via ${sourceLabel}`,
+      deadlineMs,
+    );
+    if (outcome.fired) fired.push(String(routine.name));
+  }
+  return { updated, fired };
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+const sensorHits = new Map<string, number[]>();
+function checkSensorRateLimit(deviceId: string): boolean {
+  const now = Date.now();
+  const recent = (sensorHits.get(deviceId) ?? []).filter(
+    (t) => now - t < 60000,
+  );
+  if (recent.length >= 60) {
+    sensorHits.set(deviceId, recent);
+    return false;
+  }
+  recent.push(now);
+  sensorHits.set(deviceId, recent);
+  return true;
+}
+
+async function getDeviceRow(deviceId: string): Promise<any> {
+  const rows = await db(
+    `automation_devices?select=*&id=eq.${encodeURIComponent(deviceId)}&limit=1`,
+  );
+  if (!Array.isArray(rows) || !rows.length) {
+    throw new HttpError(404, "Dispositivo não encontrado.");
+  }
+  return rows[0];
+}
+
+// --- Ações de usuário da fase 4 (login + membro) ---
+
+async function actionWeatherSearch(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  const houseId = requireUuid(payload.house_id, "Casa");
+  await requireMember(user, houseId);
+  const query = typeof payload.query === "string"
+    ? payload.query.trim().slice(0, 80)
+    : "";
+  if (query.length < 2) {
+    throw new HttpError(400, "Digite pelo menos 2 letras da cidade.");
+  }
+  const url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
+    `${encodeURIComponent(query)}&count=6&language=pt&format=json`;
+  const res = await fetchJsonSafe(url);
+  if (!res.ok || !res.data || typeof res.data !== "object") {
+    throw new HttpError(502, "Busca de cidade indisponível agora.");
+  }
+  const results = Array.isArray((res.data as any).results)
+    ? (res.data as any).results.slice(0, 6).map((r: any) => ({
+      name: [r.name, r.admin1, r.country].filter(Boolean).join(", "),
+      latitude: weatherNum(r.latitude),
+      longitude: weatherNum(r.longitude),
+    })).filter((r: any) => r.latitude !== null && r.longitude !== null)
+    : [];
+  return jsonResponse(req, 200, { ok: true, results });
+}
+
+async function actionWeatherNow(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  const houseId = requireUuid(payload.house_id, "Casa");
+  await requireMember(user, houseId);
+  const row = await getWeatherConfigRow(houseId);
+  const override = payload.config !== undefined && payload.config !== null;
+  const config = override
+    ? sanitizeWeatherConfig(payload.config)
+    : row.config;
+  const reading = await fetchWeatherReading(houseId, config, {
+    force: payload.force === true || override,
+    cached: override ? null : row.last_reading,
+  });
+  if (!override && !row.tableMissing) {
+    await saveWeatherCache(houseId, config, reading);
+  }
+  return jsonResponse(req, 200, {
+    ok: true,
+    reading,
+    config,
+    table_missing: row.tableMissing,
+  });
+}
+
+async function actionSetWeatherSecret(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  const houseId = requireUuid(payload.house_id, "Casa");
+  await requireMember(user, houseId);
+  const kind = payload.kind;
+  if (kind === "weather_api_key") {
+    const provider = payload.provider;
+    if (provider !== "openweather" && provider !== "weatherapi") {
+      throw new HttpError(400, "Provedor inválido para chave.");
+    }
+    const secret = typeof payload.secret === "string"
+      ? payload.secret.trim()
+      : "";
+    if (secret.length < 8 || secret.length > 300) {
+      throw new HttpError(400, "Chave inválida.");
+    }
+    await setPhase4Secret(houseId, kind, provider, secret);
+    return jsonResponse(req, 200, { ok: true });
+  }
+  if (kind === "weather_custom_url") {
+    const siteId = typeof payload.site_id === "string" ? payload.site_id : "";
+    if (!/^[a-zA-Z0-9-]{1,64}$/.test(siteId)) {
+      throw new HttpError(400, "Site personalizado inválido.");
+    }
+    const validation = validateWebhookUrl(payload.url);
+    if (!validation.ok) throw new HttpError(400, validation.error);
+    await setPhase4Secret(houseId, kind, siteId, validation.url.href);
+    return jsonResponse(req, 200, { ok: true });
+  }
+  throw new HttpError(400, "Tipo de segredo inválido.");
+}
+
+async function actionDeleteWeatherSecret(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  const houseId = requireUuid(payload.house_id, "Casa");
+  await requireMember(user, houseId);
+  const kind = payload.kind;
+  if (kind === "weather_api_key") {
+    const provider = payload.provider;
+    if (provider !== "openweather" && provider !== "weatherapi") {
+      throw new HttpError(400, "Provedor inválido.");
+    }
+    await deletePhase4Secret(houseId, kind, provider);
+    return jsonResponse(req, 200, { ok: true });
+  }
+  if (kind === "weather_custom_url") {
+    const siteId = typeof payload.site_id === "string" ? payload.site_id : "";
+    if (!/^[a-zA-Z0-9-]{1,64}$/.test(siteId)) {
+      throw new HttpError(400, "Site personalizado inválido.");
+    }
+    await deletePhase4Secret(houseId, kind, siteId);
+    return jsonResponse(req, 200, { ok: true });
+  }
+  throw new HttpError(400, "Tipo de segredo inválido.");
+}
+
+async function actionPhase4Status(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  const houseId = requireUuid(payload.house_id, "Casa");
+  await requireMember(user, houseId);
+  try {
+    const rows = await db(
+      `automation_phase4_secrets?select=kind,ref_id` +
+        `&house_id=eq.${encodeURIComponent(houseId)}&limit=200`,
+    );
+    const list = Array.isArray(rows) ? rows : [];
+    const refs = (kind: string) =>
+      list.filter((r: any) => r.kind === kind).map((r: any) => String(r.ref_id));
+    return jsonResponse(req, 200, {
+      ok: true,
+      table_missing: false,
+      api_key_providers: refs("weather_api_key"),
+      custom_url_site_ids: refs("weather_custom_url"),
+      sensor_token_device_ids: refs("sensor_token_hash"),
+      sensor_poll_device_ids: refs("sensor_poll"),
+    });
+  } catch (err) {
+    if (isMissingTableError(err)) {
+      return jsonResponse(req, 200, {
+        ok: true,
+        table_missing: true,
+        api_key_providers: [],
+        custom_url_site_ids: [],
+        sensor_token_device_ids: [],
+        sensor_poll_device_ids: [],
+      });
+    }
+    throw err;
+  }
+}
+
+async function actionCreateSensorToken(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  const deviceId = requireUuid(payload.device_id, "Dispositivo");
+  const device = await getDeviceRow(deviceId);
+  await requireMember(user, device.house_id);
+  if (device.role === "acionador") {
+    throw new HttpError(
+      400,
+      "Este dispositivo é só acionador. Mude o papel para exibidor ou ambos antes de gerar a chave do sensor.",
+    );
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const token = "emo_sensor_" + bytesToBase64(bytes)
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  await setPhase4Secret(
+    device.house_id,
+    "sensor_token_hash",
+    device.id,
+    await sha256Hex(token),
+  );
+  try {
+    await db(`automation_devices?id=eq.${encodeURIComponent(device.id)}`, {
+      method: "PATCH",
+      prefer: "return=minimal",
+      body: { ingest_enabled: true },
+    });
+  } catch { /* coluna da fase 4 ainda não existe */ }
+  return jsonResponse(req, 200, {
+    ok: true,
+    // Mostrada uma única vez, só nesta resposta ao membro logado.
+    token,
+    device_id: device.id,
+    endpoint: `${supabaseBase()}/functions/v1/emohouse-automacoes`,
+    header_name: "x-emohouse-sensor-token",
+  });
+}
+
+async function actionDeleteSensorToken(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  const deviceId = requireUuid(payload.device_id, "Dispositivo");
+  const device = await getDeviceRow(deviceId);
+  await requireMember(user, device.house_id);
+  await deletePhase4Secret(device.house_id, "sensor_token_hash", device.id);
+  try {
+    await db(`automation_devices?id=eq.${encodeURIComponent(device.id)}`, {
+      method: "PATCH",
+      prefer: "return=minimal",
+      body: { ingest_enabled: false },
+    });
+  } catch { /* coluna da fase 4 ainda não existe */ }
+  return jsonResponse(req, 200, { ok: true });
+}
+
+async function actionSetSensorPoll(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  const deviceId = requireUuid(payload.device_id, "Dispositivo");
+  const device = await getDeviceRow(deviceId);
+  await requireMember(user, device.house_id);
+  if (device.role === "acionador") {
+    throw new HttpError(
+      400,
+      "Este dispositivo é só acionador. Mude o papel para exibidor ou ambos antes do polling.",
+    );
+  }
+  const validation = validateWebhookUrl(payload.url);
+  if (!validation.ok) throw new HttpError(400, validation.error);
+  const readingType = typeof payload.reading_type === "string" &&
+      SENSOR_METRICS.includes(payload.reading_type)
+    ? payload.reading_type
+    : "temperatura";
+  const path = typeof payload.path === "string"
+    ? payload.path.trim().slice(0, 200)
+    : "";
+  if (path && !/^[a-zA-Z0-9_.-]+$/.test(path)) {
+    throw new HttpError(400, "Caminho JSON inválido.");
+  }
+  await setPhase4Secret(
+    device.house_id,
+    "sensor_poll",
+    device.id,
+    JSON.stringify({ url: validation.url.href, reading_type: readingType, path }),
+  );
+  return jsonResponse(req, 200, { ok: true });
+}
+
+async function actionDeleteSensorPoll(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  const deviceId = requireUuid(payload.device_id, "Dispositivo");
+  const device = await getDeviceRow(deviceId);
+  await requireMember(user, device.house_id);
+  await deletePhase4Secret(device.house_id, "sensor_poll", device.id);
+  return jsonResponse(req, 200, { ok: true });
+}
+
+async function actionDeletePhase4Secrets(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const user = await requireUser(req);
+  const houseId = requireUuid(payload.house_id, "Casa");
+  await requireMember(user, houseId);
+  const scope = payload.scope;
+  const del = async (filter: string) => {
+    try {
+      await db(
+        `automation_phase4_secrets?house_id=eq.${encodeURIComponent(houseId)}&${filter}`,
+        { method: "DELETE", prefer: "return=minimal" },
+      );
+    } catch (err) {
+      if (!isMissingTableError(err)) throw err;
+    }
+  };
+  if (scope === "weather") {
+    await del("kind=in.(weather_api_key,weather_custom_url)");
+  } else if (scope === "sensor") {
+    const ids = Array.isArray(payload.device_ids)
+      ? payload.device_ids.filter((x: unknown) =>
+        typeof x === "string" && UUID_RE.test(x)
+      ).slice(0, 200)
+      : [];
+    if (ids.length) {
+      await del(
+        `kind=in.(sensor_token_hash,sensor_poll)&ref_id=in.(${ids.join(",")})`,
+      );
+    } else {
+      await del("kind=in.(sensor_token_hash,sensor_poll)");
+    }
+  } else if (scope === "all") {
+    await del("kind=neq.__none__");
+  } else {
+    throw new HttpError(400, "Escopo inválido.");
+  }
+  return jsonResponse(req, 200, { ok: true });
+}
+
+// --- Ingestão do sensor (sem login; chave própria do dispositivo) ---
+
+async function actionSensorIngest(
+  req: Request,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const deviceId = requireUuid(payload.device_id, "Dispositivo");
+  if (!checkSensorRateLimit(deviceId)) {
+    throw new HttpError(429, "Muitas leituras seguidas. Aguarde um minuto.");
+  }
+  const token = req.headers.get("x-emohouse-sensor-token") ??
+    (typeof payload.token === "string" ? payload.token : "") ??
+    "";
+  if (!token || token.length > 200) {
+    throw new HttpError(401, "Chave do sensor ausente ou inválida.");
+  }
+  const device = await getDeviceRow(deviceId).catch(() => {
+    throw new HttpError(401, "Chave do sensor ausente ou inválida.");
+  });
+  let storedHash: string | null = null;
+  try {
+    storedHash = await getPhase4Secret(
+      device.house_id,
+      "sensor_token_hash",
+      device.id,
+    );
+  } catch (err) {
+    if (isMissingTableError(err)) {
+      throw new HttpError(
+        503,
+        "Falta rodar o SQL da fase 4 (schema-supabase-automacoes-fase4.sql).",
+      );
+    }
+    throw err;
+  }
+  if (!storedHash || !(await safeEqual(await sha256Hex(token), storedHash))) {
+    throw new HttpError(401, "Chave do sensor ausente ou inválida.");
+  }
+  if (device.role === "acionador") {
+    throw new HttpError(400, "Dispositivo não é exibidor de informações.");
+  }
+  const incoming: Record<string, unknown> = {};
+  const readingsObj = payload.readings && typeof payload.readings === "object" &&
+      !Array.isArray(payload.readings)
+    ? payload.readings as Record<string, unknown>
+    : {};
+  for (const type of [...SENSOR_METRICS, "estado"]) {
+    if (readingsObj[type] !== undefined) incoming[type] = readingsObj[type];
+    else if (payload[type] !== undefined) incoming[type] = payload[type];
+  }
+  // Sensor que reporta em décimos (ex.: 245 = 24,5 ºC): escala opcional.
+  const escala = parseReadingNumber(payload.escala_temperatura);
+  if (escala && escala > 1 && incoming.temperatura !== undefined) {
+    const raw = parseReadingNumber(incoming.temperatura);
+    if (raw !== null) incoming.temperatura = raw / escala;
+  }
+  if (!Object.keys(incoming).length) {
+    throw new HttpError(
+      400,
+      "Nenhuma leitura no pedido. Envie temperatura, umidade, luminosidade ou estado.",
+    );
+  }
+  const result = await applySensorReadings(
+    device,
+    incoming,
+    "sensor (SEQUEmatic)",
+    Date.now() + 60000,
+  );
+  if (!result.updated.length) {
+    throw new HttpError(400, "Leitura fora da faixa aceita ou inválida.");
+  }
+  return jsonResponse(req, 200, {
+    ok: true,
+    updated: result.updated,
+    fired: result.fired,
+  });
+}
+
+/**
+ * Polling de variável/endereço do sensor (ex.: variável do SEQUEmatic
+ * que devolve o número em texto, ou JSON com caminho). Roda no
+ * run_due, no máximo a cada 5 minutos por dispositivo.
+ */
+async function pollSensorDevices(deadlineMs: number): Promise<number> {
+  let secrets: any[] = [];
+  try {
+    secrets = await db(
+      "automation_phase4_secrets?select=house_id,ref_id,secret" +
+        "&kind=eq.sensor_poll&limit=20",
+    );
+  } catch {
+    return 0; // sem a tabela da fase 4, nada a fazer
+  }
+  let polled = 0;
+  for (const row of Array.isArray(secrets) ? secrets : []) {
+    if (Date.now() > deadlineMs) break;
+    let cfg: { url?: string; reading_type?: string; path?: string };
+    try {
+      cfg = JSON.parse(String(row.secret));
+    } catch {
+      continue;
+    }
+    if (!cfg.url) continue;
+    let device: any;
+    try {
+      device = await getDeviceRow(String(row.ref_id));
+    } catch {
+      continue;
+    }
+    if (device.house_id !== row.house_id || device.role === "acionador") {
+      continue;
+    }
+    const readingType = cfg.reading_type && SENSOR_METRICS.includes(cfg.reading_type)
+      ? cfg.reading_type
+      : "temperatura";
+    const existing = (Array.isArray(device.readings) ? device.readings : [])
+      .find((r: any) => r.type === readingType);
+    const lastAt = existing?.updated_at
+      ? Date.parse(existing.updated_at)
+      : NaN;
+    if (
+      existing?.source === "sensor" && Number.isFinite(lastAt) &&
+      Date.now() - lastAt < SENSOR_POLL_MS
+    ) {
+      continue;
+    }
+    const res = await fetchJsonSafe(cfg.url);
+    if (!res.ok) continue;
+    const rawValue = cfg.path
+      ? parseJsonPath(res.data, cfg.path)
+      : (typeof res.data === "string" ? res.data.trim() : res.data);
+    const value = parseReadingNumber(rawValue);
+    if (value === null) continue;
+    await applySensorReadings(
+      device,
+      { [readingType]: value },
+      "polling do sensor",
+      deadlineMs,
+    );
+    polled++;
+  }
+  return polled;
+}
+
+// ---------------------------------------------------------------------
 // Ação do cron: executa as rotinas vencidas
 // ---------------------------------------------------------------------
 
@@ -1355,9 +3401,189 @@ async function actionRunDue(req: Request): Promise<Response> {
     return jsonResponse(req, 200, { ok: true, processed: 0, results });
   }
 
+  // Fase 4: polling de sensor (máx. a cada 5 min por dispositivo) e
+  // leitura do clima uma vez por casa (cache de 12 min no servidor).
+  await pollSensorDevices(deadlineMs).catch(() => 0);
+  const weatherByHouse = new Map<
+    string,
+    { reading?: WeatherReading; config?: WeatherConfig; error?: string }
+  >();
+  for (const routine of routines) {
+    const sch = (routine.schedule ?? {}) as Schedule;
+    if (sch.type !== "trigger") continue;
+    const trigger = sanitizeTrigger(sch.trigger);
+    if (!trigger || trigger.kind !== "weather") continue;
+    if (weatherByHouse.has(routine.house_id)) continue;
+    try {
+      const row = await getWeatherConfigRow(routine.house_id);
+      if (row.tableMissing) {
+        weatherByHouse.set(routine.house_id, {
+          error: "falta o SQL da fase 4 (schema-supabase-automacoes-fase4.sql)",
+        });
+        continue;
+      }
+      const reading = await fetchWeatherReading(routine.house_id, row.config, {
+        cached: row.last_reading,
+      });
+      if (reading.fetched_at !== row.last_reading?.fetched_at) {
+        await saveWeatherCache(routine.house_id, row.config, reading);
+      }
+      weatherByHouse.set(routine.house_id, { reading, config: row.config });
+    } catch (err) {
+      weatherByHouse.set(routine.house_id, {
+        error: err instanceof Error ? err.message : "clima indisponível",
+      });
+    }
+  }
+
   for (const routine of routines) {
     if (Date.now() > deadlineMs) break;
     const schedule = (routine.schedule ?? {}) as Schedule;
+    if (schedule.type === "trigger") {
+      const trigger = sanitizeTrigger(schedule.trigger);
+      const runsDoneT = Number(routine.runs_done) || 0;
+      const hasMaxT = routine.max_runs !== null &&
+        routine.max_runs !== undefined &&
+        Number.isFinite(Number(routine.max_runs));
+      const exhaustedT = hasMaxT && runsDoneT >= Number(routine.max_runs);
+      const periodEnded = schedule.to
+        ? (() => {
+          const p = zonedParts(now, DEFAULT_TIMEZONE);
+          const key = `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
+          return key > String(schedule.to);
+        })()
+        : false;
+      const nextEval = new Date(now.getTime() + 60000);
+      // Reivindica a avaliação (mesma trava das rotinas por horário):
+      // só avança quem trocar o next_run_at que estava lá.
+      const claimedT = await db(
+        `automation_routines?id=eq.${encodeURIComponent(routine.id)}` +
+          `&enabled=eq.true&next_run_at=eq.${encodeURIComponent(routine.next_run_at)}`,
+        {
+          method: "PATCH",
+          prefer: "return=representation",
+          body: {
+            next_run_at: !trigger || exhaustedT || periodEnded
+              ? null
+              : nextEval.toISOString(),
+            enabled: !!trigger && !exhaustedT && !periodEnded,
+          },
+        },
+      );
+      if (!Array.isArray(claimedT) || claimedT.length === 0) continue;
+      if (!trigger) {
+        results.push({
+          routine_id: routine.id,
+          success: false,
+          message: "Gatilho inválido; rotina desligada.",
+        });
+        continue;
+      }
+      if (exhaustedT || periodEnded) {
+        results.push({
+          routine_id: routine.id,
+          success: false,
+          message: exhaustedT
+            ? "Limite de execuções já atingido; rotina desligada."
+            : "Período da rotina acabou; rotina desligada.",
+        });
+        continue;
+      }
+      try {
+        if (trigger.kind === "weather") {
+          const weather = weatherByHouse.get(routine.house_id);
+          if (!weather?.reading) {
+            // Provedor fora do ar: tenta de novo em 5 minutos, sem
+            // disparar e sem contar execução.
+            await db(
+              `automation_routines?id=eq.${encodeURIComponent(routine.id)}`,
+              {
+                method: "PATCH",
+                prefer: "return=minimal",
+                body: {
+                  next_run_at: new Date(now.getTime() + 5 * 60000).toISOString(),
+                },
+              },
+            ).catch(() => null);
+            results.push({
+              routine_id: routine.id,
+              success: false,
+              message: weather?.error ?? "Clima indisponível agora.",
+            });
+            continue;
+          }
+          const reading = weather.reading;
+          const outcome = await evaluateTriggerRoutine(
+            routine,
+            trigger,
+            weatherMetricValue(reading, trigger.metric),
+            `clima:${reading.provider}:${reading.fetched_at}`,
+            reading.fetched_at,
+            `${reading.city_name} via ${reading.provider_label}`,
+            deadlineMs,
+          );
+          results.push({
+            routine_id: routine.id,
+            success: outcome.fired ? !!outcome.success : true,
+            fired: outcome.fired,
+            message: outcome.fired
+              ? outcome.reason
+              : `Gatilho de clima avaliado: ${outcome.reason}.`,
+          });
+        } else {
+          const device = await getDeviceRow(String(trigger.device_id))
+            .catch(() => null);
+          if (!device || device.house_id !== routine.house_id) {
+            results.push({
+              routine_id: routine.id,
+              success: false,
+              message: "Sensor do gatilho não encontrado.",
+            });
+            continue;
+          }
+          const reading = (Array.isArray(device.readings)
+            ? device.readings
+            : []).find((r: any) => r.type === trigger.metric);
+          const value = parseReadingNumber(reading?.value);
+          const updatedAt = reading?.updated_at
+            ? Date.parse(reading.updated_at)
+            : NaN;
+          const stale = value === null || !Number.isFinite(updatedAt) ||
+            now.getTime() - updatedAt > trigger.stale_minutes * 60000;
+          const outcome = await evaluateTriggerRoutine(
+            routine,
+            trigger,
+            value,
+            `${device.id}:${trigger.metric}:${reading?.updated_at ?? "sem"}`,
+            reading?.updated_at ?? null,
+            `${device.name} (${reading?.source === "sensor" ? "sensor" : "manual"})`,
+            deadlineMs,
+            stale
+              ? {
+                staleReason: value === null
+                  ? "sensor sem leitura ainda"
+                  : "leitura do sensor velha/offline",
+              }
+              : {},
+          );
+          results.push({
+            routine_id: routine.id,
+            success: outcome.fired ? !!outcome.success : true,
+            fired: outcome.fired,
+            message: outcome.fired
+              ? outcome.reason
+              : `Gatilho de sensor avaliado: ${outcome.reason}.`,
+          });
+        }
+      } catch {
+        results.push({
+          routine_id: routine.id,
+          success: false,
+          message: "Falha ao avaliar o gatilho; tenta de novo no próximo minuto.",
+        });
+      }
+      continue;
+    }
     const scheduleError = validateSchedule(schedule);
     const runsDone = Number(routine.runs_done) || 0;
     const runsAfter = runsDone + 1;
@@ -1595,10 +3821,27 @@ async function actionExportProtected(
       body: row.body === null || row.body === undefined ? "" : String(row.body),
       method: methodById.get(String(row.command_id)) ?? "GET",
     }));
+  // Fase 4: chaves do clima, endereços de sites personalizados, hash
+  // da chave do sensor e polling também só saem cifrados aqui dentro.
+  let phase4List: Array<Record<string, string>> = [];
+  try {
+    const rows = await db(
+      `automation_phase4_secrets?select=kind,ref_id,secret` +
+        `&house_id=eq.${encodeURIComponent(houseId)}&limit=200`,
+    );
+    phase4List = (Array.isArray(rows) ? rows : []).map((row: any) => ({
+      kind: String(row.kind),
+      ref_id: String(row.ref_id),
+      secret: String(row.secret),
+    }));
+  } catch (err) {
+    if (!isMissingTableError(err)) throw err;
+  }
   const plain = JSON.stringify({
-    version: 1,
+    version: 2,
     exported_at: new Date().toISOString(),
     secrets: list,
+    phase4_secrets: phase4List,
   });
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -1619,7 +3862,9 @@ async function actionExportProtected(
       salt: bytesToBase64(salt),
       iv: bytesToBase64(iv),
       ciphertext: bytesToBase64(new Uint8Array(cipher)),
-      count: list.length,
+      count: list.length + phase4List.length,
+      command_count: list.length,
+      phase4_count: phase4List.length,
     },
   });
 }
@@ -1715,11 +3960,86 @@ async function actionImportProtected(
     imported++;
     commandIds.push(command.id);
   }
+  // Fase 4: segredos do clima/sensor voltam direto ao cofre. Sensor
+  // usa o mapa de dispositivos; clima só entra se a tela disser que a
+  // configuração do clima do arquivo foi importada (weather_import).
+  const phase4List = Array.isArray(parsed.phase4_secrets)
+    ? parsed.phase4_secrets
+    : [];
+  const rawDeviceMap = payload.device_id_map as
+    | Record<string, unknown>
+    | null;
+  const deviceMap = new Map<string, string>();
+  if (rawDeviceMap && typeof rawDeviceMap === "object") {
+    for (const [oldId, newId] of Object.entries(rawDeviceMap)) {
+      if (UUID_RE.test(oldId) && typeof newId === "string" && UUID_RE.test(newId)) {
+        deviceMap.set(oldId, newId);
+      }
+    }
+  }
+  const weatherImport = payload.weather_import === true;
+  let phase4Imported = 0;
+  const sensorDeviceIds: string[] = [];
+  for (const item of phase4List as Array<Record<string, unknown>>) {
+    const kind = typeof item?.kind === "string" ? item.kind : "";
+    const refId = typeof item?.ref_id === "string" ? item.ref_id : "";
+    const secret = typeof item?.secret === "string" ? item.secret : "";
+    if (!secret || secret.length > 4096) { skipped++; continue; }
+    try {
+      if (kind === "weather_api_key" &&
+          (refId === "openweather" || refId === "weatherapi")) {
+        if (!weatherImport) { skipped++; continue; }
+        await setPhase4Secret(houseId, kind, refId, secret);
+        phase4Imported++;
+      } else if (kind === "weather_custom_url" &&
+          /^[a-zA-Z0-9-]{1,64}$/.test(refId)) {
+        if (!weatherImport) { skipped++; continue; }
+        const validation = validateWebhookUrl(secret);
+        if (!validation.ok) { skipped++; continue; }
+        await setPhase4Secret(houseId, kind, refId, validation.url.href);
+        phase4Imported++;
+      } else if (kind === "sensor_token_hash" || kind === "sensor_poll") {
+        const newDeviceId = deviceMap.get(refId);
+        if (!newDeviceId) { skipped++; continue; }
+        const device = await getDeviceRow(newDeviceId).catch(() => null);
+        if (!device || device.house_id !== houseId) { skipped++; continue; }
+        if (kind === "sensor_poll") {
+          let cfg: { url?: string };
+          try { cfg = JSON.parse(secret); } catch { skipped++; continue; }
+          if (!cfg.url || !validateWebhookUrl(cfg.url).ok) {
+            skipped++;
+            continue;
+          }
+        }
+        await setPhase4Secret(houseId, kind, newDeviceId, secret);
+        phase4Imported++;
+        if (kind === "sensor_token_hash") {
+          sensorDeviceIds.push(newDeviceId);
+          try {
+            await db(
+              `automation_devices?id=eq.${encodeURIComponent(newDeviceId)}`,
+              {
+                method: "PATCH",
+                prefer: "return=minimal",
+                body: { ingest_enabled: true },
+              },
+            );
+          } catch { /* coluna da fase 4 ainda não existe */ }
+        }
+      } else {
+        skipped++;
+      }
+    } catch {
+      skipped++;
+    }
+  }
   return jsonResponse(req, 200, {
     ok: true,
     imported,
     skipped,
     command_ids: commandIds,
+    phase4_imported: phase4Imported,
+    sensor_device_ids: sensorDeviceIds,
   });
 }
 
@@ -1765,6 +4085,28 @@ async function handler(req: Request): Promise<Response> {
         return await actionExportProtected(req, payload);
       case "import_protected_secrets":
         return await actionImportProtected(req, payload);
+      case "weather_search":
+        return await actionWeatherSearch(req, payload);
+      case "weather_now":
+        return await actionWeatherNow(req, payload);
+      case "set_weather_secret":
+        return await actionSetWeatherSecret(req, payload);
+      case "delete_weather_secret":
+        return await actionDeleteWeatherSecret(req, payload);
+      case "phase4_status":
+        return await actionPhase4Status(req, payload);
+      case "create_sensor_token":
+        return await actionCreateSensorToken(req, payload);
+      case "delete_sensor_token":
+        return await actionDeleteSensorToken(req, payload);
+      case "set_sensor_poll":
+        return await actionSetSensorPoll(req, payload);
+      case "delete_sensor_poll":
+        return await actionDeleteSensorPoll(req, payload);
+      case "delete_phase4_secrets":
+        return await actionDeletePhase4Secrets(req, payload);
+      case "sensor_ingest":
+        return await actionSensorIngest(req, payload);
       default:
         throw new HttpError(400, "Ação desconhecida.");
     }

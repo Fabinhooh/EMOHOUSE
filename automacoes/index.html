@@ -154,6 +154,19 @@ html[data-theme="dark"] .reading-meta.warn{color:#fbbf24}
 .export-card h4{margin:0 0 6px;font-size:16px}
 .export-card .hint{flex:1}
 .export-card .btn{width:100%;min-height:52px;padding:10px 8px;font-size:15px}
+.weather-card{background:linear-gradient(135deg,#4f46e5,#6d5df6 55%,#0ea5a4 140%);color:#fff;border-radius:1.5rem;padding:16px;margin:12px 0;box-shadow:0 16px 34px rgba(79,70,229,.28)}
+.weather-card b.big{font-size:34px;line-height:1.05}
+.weather-card .w-sub{opacity:.92;font-size:13.5px;line-height:1.5}
+.weather-hours{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none}
+.weather-hours::-webkit-scrollbar{display:none}
+.weather-hour{flex:none;text-align:center;background:rgba(255,255,255,.16);border-radius:1rem;padding:8px 10px;min-width:62px;font-size:12.5px;line-height:1.45}
+.weather-hour b{display:block;font-size:15px}
+.fc-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.fc-table th,.fc-table td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.fc-table th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.sensor-row{border:1px solid var(--line);border-radius:1.25rem;padding:12px 14px;margin:10px 0;background:var(--card)}
+.sensor-row .data-actions{margin:8px 0 0}
+.copy-box{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
 html{color-scheme:light}
 html[data-theme="dark"]{color-scheme:dark}
 </style>
@@ -244,8 +257,9 @@ function autoSanitizeReadings(raw) {
   });
   return out.slice(0, 8);
 }
-// Leitura velha: sem valor, ou valor com mais de 1 hora. Sensor de
-// verdade contando ao servidor é a fase 4; até lá o valor é manual.
+// Leitura velha: sem valor, ou valor com mais de 1 hora. Na fase 4 o
+// sensor conta sozinho ao servidor (SEQUEmatic); o valor manual
+// continua valendo para exibição e teste.
 function autoReadingStale(reading, nowMs) {
   if (!reading || reading.value == null) return true;
   const t = Date.parse(reading.updated_at || '');
@@ -274,9 +288,154 @@ function autoUid() {
   });
 }
 function autoEmptyState() {
-  return { version: 3, rooms: [], devices: [], deviceRooms: [], commands: [],
+  return { version: 4, rooms: [], devices: [], deviceRooms: [], commands: [],
     scenes: [], sceneSteps: [], routines: [], history: [], changeHistory: [],
+    weatherConfig: autoDefaultWeatherConfig(), weatherReading: null,
     settings: { theme: null, view: null } };
+}
+// --- Clima da casa (fase 4): cidade/provedor/sites personalizados ---
+// A configuração visível mora aqui; chave de provedor e endereço de
+// site personalizado são segredos do cofre no servidor, nunca da tela.
+const AUTO_WEATHER_PROVIDERS = {
+  'open-meteo': 'Open-Meteo (sem chave)',
+  'wttr': 'wttr.in (sem chave)',
+  'openweather': 'OpenWeather (com a sua chave)',
+  'weatherapi': 'WeatherAPI (com a sua chave)'
+};
+const AUTO_WEATHER_FIELDS = ['temperatura', 'umidade', 'chuva_mm',
+  'chuva_probabilidade', 'sensacao', 'vento_kmh', 'pressao', 'uv',
+  'condicao', 'previsao_horas', 'previsao_dias'];
+const AUTO_WEATHER_FIELD_LABELS = {
+  temperatura: 'Temperatura (ºC)', umidade: 'Umidade (%)',
+  chuva_mm: 'Chuva (mm)', chuva_probabilidade: 'Probabilidade de chuva (%)',
+  sensacao: 'Sensação térmica (ºC)', vento_kmh: 'Vento (km/h)',
+  pressao: 'Pressão (hPa)', uv: 'Índice UV', condicao: 'Condição (texto)',
+  previsao_horas: 'Previsão por hora (lista)', previsao_dias: 'Previsão por dia (lista)'
+};
+function autoDefaultWeatherConfig() {
+  return { provider: 'open-meteo', city_name: 'Palhoça/SC',
+    latitude: -27.645, longitude: -48.6678, custom_sites: [],
+    configured: false };
+}
+function autoSanitizeWeatherConfig(raw) {
+  const base = autoDefaultWeatherConfig();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  const num = (v, fb) => {
+    if (v == null || v === '') return fb;
+    const n = typeof v === 'string' ? Number(v.replace(',', '.')) : Number(v);
+    return Number.isFinite(n) ? n : fb;
+  };
+  const sites = [];
+  (Array.isArray(raw.custom_sites) ? raw.custom_sites.slice(0, 10) : [])
+    .forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const id = typeof item.id === 'string' &&
+        /^[a-zA-Z0-9-]{1,64}$/.test(item.id) ? item.id : null;
+      if (!id || sites.some(x => x.id === id)) return;
+      const rawPaths = (item.paths && typeof item.paths === 'object' &&
+        !Array.isArray(item.paths)) ? item.paths : {};
+      const paths = {};
+      AUTO_WEATHER_FIELDS.forEach(f => {
+        const path = typeof rawPaths[f] === 'string'
+          ? rawPaths[f].trim().slice(0, 200) : '';
+        if (/^[a-zA-Z0-9_.-]+$/.test(path)) paths[f] = path;
+      });
+      sites.push({ id, name: autoStr(item.name, 80).trim() ||
+        'Site personalizado', paths });
+    });
+  let provider = typeof raw.provider === 'string' ? raw.provider : base.provider;
+  if (!AUTO_WEATHER_PROVIDERS[provider] &&
+      !sites.some(x => provider === 'custom:' + x.id))
+    provider = 'open-meteo';
+  return { provider,
+    city_name: autoStr(raw.city_name, 120).trim() || base.city_name,
+    latitude: Math.max(-90, Math.min(90, num(raw.latitude, base.latitude))),
+    longitude: Math.max(-180, Math.min(180, num(raw.longitude, base.longitude))),
+    custom_sites: sites, configured: raw.configured === true };
+}
+function autoWeatherProviderLabel(cfg) {
+  const c = autoSanitizeWeatherConfig(cfg);
+  if (AUTO_WEATHER_PROVIDERS[c.provider])
+    return AUTO_WEATHER_PROVIDERS[c.provider].replace(/ \(.*\)$/, '');
+  const site = c.custom_sites.find(x => c.provider === 'custom:' + x.id);
+  return site ? site.name : 'Site personalizado';
+}
+// --- Gatilhos de rotina (fase 4): clima ou sensor cruzando um valor ---
+const AUTO_TRIGGER_WEATHER_METRICS = {
+  temperatura: { label: 'Temperatura', unit: 'ºC' },
+  umidade: { label: 'Umidade', unit: '%' },
+  chuva_mm: { label: 'Chuva', unit: 'mm' },
+  chuva_probabilidade: { label: 'Probabilidade de chuva', unit: '%' }
+};
+const AUTO_TRIGGER_SENSOR_METRICS = {
+  temperatura: { label: 'Temperatura', unit: 'ºC' },
+  umidade: { label: 'Umidade', unit: '%' },
+  luminosidade: { label: 'Luminosidade', unit: 'lux' }
+};
+function autoSanitizeTrigger(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const kind = raw.kind === 'weather' || raw.kind === 'sensor' ? raw.kind : null;
+  if (!kind) return null;
+  const metrics = kind === 'weather'
+    ? AUTO_TRIGGER_WEATHER_METRICS : AUTO_TRIGGER_SENSOR_METRICS;
+  if (!Object.prototype.hasOwnProperty.call(metrics, raw.metric)) return null;
+  const deviceId = typeof raw.device_id === 'string' && raw.device_id
+    ? raw.device_id.slice(0, 80) : null;
+  if (kind === 'sensor' && !deviceId) return null;
+  if (raw.op !== 'above' && raw.op !== 'below') return null;
+  const num = (v, fb) => {
+    if (v == null || v === '') return fb;
+    const n = typeof v === 'string' ? Number(v.replace(',', '.')) : Number(v);
+    return Number.isFinite(n) ? n : fb;
+  };
+  const value = num(raw.value, NaN);
+  if (!Number.isFinite(value) || value < -100 || value > 200000) return null;
+  let window = null;
+  if (raw.window && typeof raw.window === 'object' && !Array.isArray(raw.window)) {
+    const w = raw.window;
+    const days = [...new Set((Array.isArray(w.days) ? w.days : [])
+      .map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))];
+    const timeOk = t => typeof t === 'string' && /^\d{1,2}:\d{2}$/.test(t)
+      ? t.padStart(5, '0') : null;
+    const from = timeOk(w.from), to = timeOk(w.to);
+    if (!days.length || !from || !to || from === to) return null;
+    window = { days, from, to };
+  } else if (raw.window !== null && raw.window !== undefined) return null;
+  const clampInt = (v, min, max, fb) =>
+    Math.max(min, Math.min(max, Math.round(num(v, fb))));
+  return { kind, metric: raw.metric,
+    device_id: kind === 'sensor' ? deviceId : null,
+    op: raw.op, value,
+    hysteresis: Math.max(0, Math.min(1000, num(raw.hysteresis, 0))),
+    min_interval_minutes: clampInt(raw.min_interval_minutes, 0, 10080, 15),
+    confirmations: clampInt(raw.confirmations, 1, 20, 1),
+    stale_minutes: clampInt(raw.stale_minutes, 5, 1440, 60),
+    window };
+}
+function autoTriggerSummary(trigger, deviceName, cityName) {
+  const t = autoSanitizeTrigger(trigger);
+  if (!t) return 'gatilho inválido';
+  const metrics = t.kind === 'weather'
+    ? AUTO_TRIGGER_WEATHER_METRICS : AUTO_TRIGGER_SENSOR_METRICS;
+  const meta = metrics[t.metric];
+  const fmt = v => String(Math.round(v * 10) / 10).replace('.', ',');
+  let base = (t.kind === 'weather'
+    ? 'Clima' + (cityName ? ' em ' + cityName : '')
+    : 'Sensor' + (deviceName ? ' ' + deviceName : '')) + ': ' +
+    meta.label.toLowerCase() + ' ' +
+    (t.op === 'above' ? 'acima de ' : 'abaixo de ') +
+    fmt(t.value) + (meta.unit ? ' ' + meta.unit : '');
+  const extras = [];
+  if (t.hysteresis) extras.push('folga ' + fmt(t.hysteresis));
+  if (t.confirmations > 1) extras.push(t.confirmations + ' leituras seguidas');
+  if (t.min_interval_minutes)
+    extras.push('intervalo mínimo ' + t.min_interval_minutes + ' min');
+  if (t.window) {
+    const dias = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    extras.push('janela ' + t.window.from + '–' + t.window.to + ' (' +
+      t.window.days.slice().sort().map(d => dias[d]).join(', ') + ')');
+  }
+  return base + (extras.length ? ' · ' + extras.join(' · ') : '');
 }
 function autoIcon(v, fallback) {
   return Object.prototype.hasOwnProperty.call(AUTO_ICONS, v) ? v : (fallback || 'cpu');
@@ -299,7 +458,12 @@ function autoSanitizeCommand(c, i) {
 }
 function autoSanitizeSchedule(sch) {
   if (!sch || typeof sch !== 'object' || Array.isArray(sch)) return { type: 'once', at: null };
-  const out = { type: ['once', 'weekly', 'interval'].includes(sch.type) ? sch.type : 'once' };
+  const out = { type: ['once', 'weekly', 'interval', 'trigger'].includes(sch.type) ? sch.type : 'once' };
+  if (out.type === 'trigger') {
+    const trigger = autoSanitizeTrigger(sch.trigger);
+    if (!trigger) return { type: 'once', at: null };
+    out.trigger = trigger;
+  }
   if (out.type === 'once') out.at = sch.at || null;
   if (out.type === 'weekly') {
     out.days = (Array.isArray(sch.days) ? sch.days : []).map(Number).filter(n => n >= 0 && n <= 6);
@@ -358,6 +522,7 @@ function autoSanitizeState(raw) {
       category: AUTO_CATEGORIES.includes(d.category) ? d.category : 'Outro',
       favorite: !!d.favorite, sort: autoSortNum(d.sort, i),
       role: autoDeviceRole(d.role), readings: autoSanitizeReadings(d.readings),
+      ingest_enabled: d.ingest_enabled === true,
       last_command_name: autoStr(d.last_command_name, 120) || null,
       last_status: autoStr(d.last_status, 300) || null,
       last_at: d.last_at || null, last_by: autoStr(d.last_by, 120) || null,
@@ -391,17 +556,31 @@ function autoSanitizeState(raw) {
       runs_done: Math.max(0, parseInt(r.runs_done, 10) || 0),
       max_runs: (r.max_runs == null || r.max_runs === '') ? null : Math.max(1, parseInt(r.max_runs, 10) || 1),
       sort: autoSortNum(r.sort, i),
+      trigger_state: (r.trigger_state && typeof r.trigger_state === 'object' &&
+        !Array.isArray(r.trigger_state)) ? {
+          reason: autoStr(r.trigger_state.reason, 160),
+          last_value: Number.isFinite(Number(r.trigger_state.last_value))
+            ? Number(r.trigger_state.last_value) : null,
+          last_at: r.trigger_state.last_at
+            ? String(r.trigger_state.last_at) : null,
+          last_fired_at: r.trigger_state.last_fired_at
+            ? String(r.trigger_state.last_fired_at) : null
+        } : null,
       created_at: r.created_at ? String(r.created_at) : null }));
   out.history = list('history').filter(h => h && typeof h === 'object')
     .map(h => ({ id: h.id == null ? autoUid() : String(h.id),
       command_id: h.command_id == null ? null : String(h.command_id),
       device_name: autoStr(h.device_name, 120), command_name: autoStr(h.command_name, 120),
       actor_name: autoStr(h.actor_name, 120),
-      origin: ['manual', 'cena', 'rotina', 'teste', 'voz'].includes(h.origin) ? h.origin : 'manual',
+      origin: ['manual', 'cena', 'rotina', 'teste', 'voz', 'clima', 'sensor'].includes(h.origin) ? h.origin : 'manual',
       success: !!h.success, message: autoStr(h.message, 500),
       created_at: h.created_at || null }));
   out.changeHistory = list('changeHistory')
     .map(autoSanitizeChange).filter(Boolean);
+  out.weatherConfig = autoSanitizeWeatherConfig(raw.weatherConfig);
+  out.weatherReading = (raw.weatherReading &&
+    typeof raw.weatherReading === 'object' && !Array.isArray(raw.weatherReading))
+    ? raw.weatherReading : null;
   const rawSettings = (raw.settings && typeof raw.settings === 'object' &&
     !Array.isArray(raw.settings)) ? raw.settings : {};
   out.settings = {
@@ -443,7 +622,7 @@ function autoMigrateOld(old, idGen) {
     }
     const dev = { id: gen(), name: autoStr(d.name, 120).trim(), icon: 'cpu',
       category: AUTO_CATEGORIES.includes(d.category) ? d.category : 'Outro',
-      favorite: !!d.favorite, sort: i * 10, role: 'acionador', readings: [],
+      favorite: !!d.favorite, sort: i * 10, role: 'acionador', readings: [], ingest_enabled: false,
       last_command_name: null, last_status: null, last_at: null, last_by: null };
     out.devices.push(dev);
     if (room) out.deviceRooms.push({ device_id: dev.id, room_id: room.id });
@@ -467,17 +646,22 @@ function autoExportData(state, nowIso, settings) {
   const s = autoSanitizeState(state);
   const cfg = autoSanitizeState({ settings: settings || s.settings }).settings;
   return {
-    format: 'emohouse-automacoes', version: 3,
+    format: 'emohouse-automacoes', version: 4,
     exported_at: nowIso || new Date().toISOString(),
     settings: cfg,
     rooms: s.rooms, deviceRooms: s.deviceRooms,
-    devices: s.devices,
+    // Sem segredo: ingest_enabled desligado (a chave do sensor não
+    // viaja no backup comum) e clima só com o que é visível.
+    devices: s.devices.map(d => ({ ...d, ingest_enabled: false })),
+    weatherConfig: s.weatherConfig,
     commands: s.commands.map(c => ({ id: c.id, device_id: c.device_id,
       name: c.name, description: c.description, icon: c.icon, method: c.method,
       favorite: c.favorite, sort: c.sort, has_secret: false,
       created_at: c.created_at })),
     scenes: s.scenes, sceneSteps: s.sceneSteps,
-    routines: s.routines,
+    routines: s.routines.map(r => {
+      const copy = { ...r }; delete copy.trigger_state; return copy;
+    }),
     history: s.history,
     changeHistory: s.changeHistory
   };
@@ -518,7 +702,10 @@ function autoImportPreview(current, data) {
     counts: { rooms: inc.rooms.length, devices: inc.devices.length,
       commands: inc.commands.length, scenes: inc.scenes.length,
       routines: inc.routines.length, history: inc.history.length,
-      changeHistory: inc.changeHistory.length },
+      changeHistory: inc.changeHistory.length,
+      triggerRoutines: inc.routines.filter(r =>
+        r.schedule && r.schedule.type === 'trigger').length,
+      weatherConfigured: inc.weatherConfig.configured === true },
     duplicates: dup,
     protectedSecrets: protectedCount,
     hasSettings: !!(inc.settings.theme || inc.settings.view)
@@ -563,6 +750,7 @@ function autoImportData(current, data, idGen, mode) {
     const copy = { ...d, id: replace ? d.id : gen(),
       name: uniqName('devices', d.name),
       sort: replace ? d.sort : (cur.devices.length + add.devices.length) * 10,
+      ingest_enabled: false,
       readings: replace ? d.readings
         : (d.readings || []).map(r => ({ ...r, value: null, updated_at: null })),
       last_command_name: replace ? d.last_command_name : null,
@@ -596,7 +784,16 @@ function autoImportData(current, data, idGen, mode) {
   inc.routines.forEach(r => {
     const target = r.target_type === 'scene' ? sceneMap.get(r.target_id) : cmdMap.get(r.target_id);
     if (!target) return;
-    add.routines.push({ ...r, id: replace ? r.id : gen(),
+    let schedule = r.schedule;
+    if (schedule && schedule.type === 'trigger' && schedule.trigger &&
+        schedule.trigger.kind === 'sensor') {
+      const mapped = devMap.get(schedule.trigger.device_id);
+      if (!mapped) return; // sensor do gatilho não veio no arquivo
+      schedule = { ...schedule,
+        trigger: { ...schedule.trigger, device_id: mapped } };
+    }
+    const routineCopy = { ...r }; delete routineCopy.trigger_state;
+    add.routines.push({ ...routineCopy, schedule, id: replace ? r.id : gen(),
       name: uniqName('routines', r.name),
       enabled: replace ? r.enabled : false, target_id: target,
       next_run_at: null,
@@ -614,11 +811,21 @@ function autoImportData(current, data, idGen, mode) {
   add.changeHistory = inc.changeHistory
     .filter(h => replace || !curChangeIds.has(h.id));
   add.settings = replace ? inc.settings : cur.settings;
+  // Clima: substituir traz o do arquivo; juntar só traz se o atual
+  // ainda não foi configurado (não sobrescreve escolha da casa).
+  const weatherImported = replace
+    ? inc.weatherConfig.configured === true
+    : (!cur.weatherConfig.configured && inc.weatherConfig.configured === true);
+  add.weatherConfig = weatherImported ? inc.weatherConfig : cur.weatherConfig;
+  add.weatherReading = weatherImported ? null : cur.weatherReading;
   const commandIdMap = {};
   cmdMap.forEach((v, k) => { commandIdMap[k] = v; });
+  const deviceIdMap = {};
+  devMap.forEach((v, k) => { deviceIdMap[k] = v; });
   return { additions: add, duplicates: preview.duplicates,
     counts: preview.counts, protectedSecrets: preview.protectedSecrets,
-    commandIdMap, mode: replace ? 'replace' : 'merge' };
+    commandIdMap, deviceIdMap, weatherImported,
+    mode: replace ? 'replace' : 'merge' };
 }
 // --- Fuso America/Sao_Paulo sem biblioteca ---
 function autoSpParts(date) {
@@ -674,6 +881,18 @@ function autoComputeNextRun(routine, fromDate, opts) {
     const ds = autoSpDateStr(dt);
     return (!periodFrom || ds >= periodFrom) && (!periodTo || ds <= periodTo);
   };
+  if (sch.type === 'trigger') {
+    // Gatilho: próxima avaliação no servidor (cron de 1 em 1 minuto).
+    if (!autoSanitizeTrigger(sch.trigger)) return null;
+    const today = autoSpDateStr(from);
+    if (periodTo && today > periodTo) return null;
+    let cand = new Date(from.getTime() + 60000);
+    if (periodFrom && today < periodFrom) {
+      const [fy, fm, fd] = periodFrom.split('-').map(Number);
+      cand = autoSpToUtc(fy, fm, fd, 0, 1, 0);
+    }
+    return inPeriod(cand) ? cand.toISOString() : null;
+  }
   if (sch.type === 'once') {
     if (!sch.at) return null;
     const at = new Date(sch.at);
@@ -861,7 +1080,9 @@ const AUTO_ZERO_CATEGORIES = [
   { key: 'routines', label: 'Rotinas' },
   { key: 'history', label: 'Histórico de acionamentos' },
   { key: 'changeHistory', label: 'Histórico de alterações' },
-  { key: 'readings', label: 'Valores das leituras (mantém tipo e nome)' }
+  { key: 'readings', label: 'Valores das leituras (mantém tipo e nome)' },
+  { key: 'weather', label: 'Configuração do clima e última leitura' },
+  { key: 'sensorAccess', label: 'Chaves e acessos de sensor (ingestão e polling)' }
 ];
 function autoParseBRDate(text) {
   const t = String(text == null ? '' : text).trim();
@@ -911,7 +1132,9 @@ function autoZeroPlan(state, selected, from, to) {
     routines: byCreated(s.routines).length,
     history: s.history.filter(h => inP(h.created_at)).length,
     changeHistory: s.changeHistory.filter(h => inP(h.created_at)).length,
-    readings: readingHits.length
+    readings: readingHits.length,
+    weather: (s.weatherConfig.configured || s.weatherReading) ? 1 : 0,
+    sensorAccess: s.devices.filter(d => d.ingest_enabled).length
   };
   const ids = { rooms: new Set(), devices: new Set(), commands: new Set(),
     scenes: new Set(), routines: new Set(), history: new Set(),
@@ -926,8 +1149,13 @@ function autoZeroPlan(state, selected, from, to) {
   if (wanted.has('changeHistory'))
     s.changeHistory.filter(h => inP(h.created_at)).forEach(x => ids.changeHistory.add(x.id));
   const readings = wanted.has('readings') ? readingHits : [];
+  const zeroWeather = wanted.has('weather') && counts.weather > 0;
+  const sensorAccessIds = new Set();
+  if (wanted.has('sensorAccess'))
+    s.devices.forEach(d => { if (d.ingest_enabled) sensorAccessIds.add(d.id); });
   // Dependências (fora da seleção/período, mas precisam sair junto).
-  const dep = { commands: 0, sceneSteps: 0, routines: 0, deviceRooms: 0 };
+  const dep = { commands: 0, sceneSteps: 0, routines: 0, deviceRooms: 0,
+    sensorAccess: 0 };
   s.commands.forEach(c => {
     if (ids.devices.has(c.device_id) && !ids.commands.has(c.id)) {
       ids.commands.add(c.id); dep.commands++;
@@ -940,9 +1168,19 @@ function autoZeroPlan(state, selected, from, to) {
   });
   dep.sceneSteps = stepIds.size;
   s.routines.forEach(r => {
+    const trig = r.schedule && r.schedule.type === 'trigger'
+      ? r.schedule.trigger : null;
     const hit = (r.target_type === 'scene' && ids.scenes.has(r.target_id)) ||
-      (r.target_type === 'command' && ids.commands.has(r.target_id));
+      (r.target_type === 'command' && ids.commands.has(r.target_id)) ||
+      (trig && trig.kind === 'sensor' && ids.devices.has(trig.device_id));
     if (hit && !ids.routines.has(r.id)) { ids.routines.add(r.id); dep.routines++; }
+  });
+  // Apagar o dispositivo leva a chave/polling do sensor dele junto.
+  ids.devices.forEach(id => {
+    const dev = s.devices.find(d => d.id === id);
+    if (dev && dev.ingest_enabled && !sensorAccessIds.has(id)) {
+      sensorAccessIds.add(id); dep.sensorAccess++;
+    }
   });
   const linkKeys = new Set();
   s.deviceRooms.forEach(l => {
@@ -958,13 +1196,15 @@ function autoZeroPlan(state, selected, from, to) {
   if (dep.sceneSteps) dependencies.push({ label: 'Passos de cena que usam o que sai', count: dep.sceneSteps });
   if (dep.routines) dependencies.push({ label: 'Rotinas que dependem do que sai', count: dep.routines });
   if (dep.deviceRooms) dependencies.push({ label: 'Vínculos dispositivo↔cômodo', count: dep.deviceRooms });
+  if (dep.sensorAccess) dependencies.push({ label: 'Chaves/acessos de sensor dos dispositivos apagados', count: dep.sensorAccess });
   const total = selectedList.reduce((t, x) => t + x.count, 0) +
     dependencies.reduce((t, x) => t + x.count, 0);
   const plainIds = {};
   Object.keys(ids).forEach(k => { plainIds[k] = [...ids[k]]; });
   return { counts, selected: selectedList, dependencies, total,
     ids: plainIds, stepIds: [...stepIds], linkKeys: [...linkKeys],
-    readings, from: from || '', to: to || '',
+    readings, zeroWeather, sensorAccessIds: [...sensorAccessIds],
+    from: from || '', to: to || '',
     periodText: autoZeroPeriodText(from || '', to || ''),
     nothingSelected: wanted.size === 0 };
 }
@@ -990,6 +1230,13 @@ function autoApplyZero(state, plan) {
     !linkSet.has(l.device_id + '|' + l.room_id) &&
     s.devices.some(d => d.id === l.device_id) &&
     s.rooms.some(r => r.id === l.room_id));
+  if (plan.zeroWeather) {
+    s.weatherConfig = autoDefaultWeatherConfig();
+    s.weatherReading = null;
+  }
+  const accessSet = new Set(plan.sensorAccessIds || []);
+  if (accessSet.size)
+    s.devices.forEach(d => { if (accessSet.has(d.id)) d.ingest_enabled = false; });
   const clearSet = new Set((plan.readings || []).map(r => r.device_id + '|' + r.type));
   s.devices.forEach(d => {
     d.readings = (d.readings || []).map(r =>
@@ -1060,6 +1307,9 @@ let serverEmpty = false;            // servidor respondeu vazio
 let localReason = 'carregando';
 let phase2Columns = null;
 let phase3Table = null; // null=desconhecido, true=SQL fase 3 rodado, false=falta
+let phase4Table = null; // null=desconhecido, true=SQL fase 4 rodado, false=falta
+let phase4Status = null; // só presença de segredos (nunca valores)
+let weatherLoading = false;
 let actorName = '';     // quem está usando (para o histórico de alterações)
 let histView = 'acionamentos'; // 'acionamentos' | 'alteracoes'
 let phase2UploadIds = []; // papel/leituras locais esperando as colunas // null=desconhecido, true=SQL fase 2 rodado, false=falta rodar
@@ -1131,9 +1381,26 @@ function mergePhase2Overlay(rawDevices) {
     return o ? { ...d, role: o.role, readings: o.readings } : d;
   });
 }
+// Clima (fase 4) antes do SQL/servidor: a configuração visível fica
+// neste aparelho e sobe quando a tabela existir. Segredo nunca aqui.
+const PHASE4_KEY = 'emohouse_automacoes_fase4_clima_local';
+function loadWeatherOverlay() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PHASE4_KEY) || 'null');
+    return raw ? autoSanitizeWeatherConfig(raw) : null;
+  } catch (e) { return null; }
+}
+function saveWeatherOverlay() {
+  try {
+    if (phase4Table === true) { localStorage.removeItem(PHASE4_KEY); return; }
+    if (state.weatherConfig && state.weatherConfig.configured)
+      localStorage.setItem(PHASE4_KEY, JSON.stringify(state.weatherConfig));
+  } catch (e) {}
+}
 function afterChange() {
   if (mode === 'local') { localState = autoSanitizeState(state); saveLocal(); }
   savePhase2Overlay();
+  saveWeatherOverlay();
   renderAll();
 }
 // Histórico de alterações (fase 3). Antes do SQL da fase 3, as
@@ -1282,9 +1549,45 @@ async function fetchServerState() {
     const known = new Set((changeHistory || []).map(h => String(h.id)));
     changeHistory = pending.filter(h => !known.has(h.id)).concat(changeHistory || []);
   }
+  // Fase 4: configuração/última leitura do clima e estado dos
+  // gatilhos. Sem o SQL, degrada: clima fica neste aparelho e o
+  // gatilho não avalia no servidor (banner avisa).
+  let weatherConfig = loadWeatherOverlay() || autoDefaultWeatherConfig();
+  let weatherReading = null;
+  let routinesWithState = routines;
+  try {
+    const [wRows, tRows] = await Promise.all([
+      rest('/rest/v1/automation_weather_config?select=config,last_reading' +
+        '&house_id=eq.' + encodeURIComponent(houseId)),
+      rest('/rest/v1/automation_trigger_state?select=routine_id,state' +
+        '&house_id=eq.' + encodeURIComponent(houseId))
+    ]);
+    phase4Table = true;
+    if (Array.isArray(wRows) && wRows.length) {
+      weatherConfig = autoSanitizeWeatherConfig(wRows[0].config);
+      weatherReading = wRows[0].last_reading || null;
+    } else if (weatherConfig.configured) {
+      // Configuração feita neste aparelho antes do SQL: sobe agora.
+      try {
+        await rest('/rest/v1/automation_weather_config?on_conflict=house_id', {
+          method: 'POST',
+          headers: authHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+          body: JSON.stringify({ house_id: houseId, config: weatherConfig,
+            updated_at: new Date().toISOString() }) });
+        try { localStorage.removeItem(PHASE4_KEY); } catch (e) {}
+      } catch (e) { /* continua neste aparelho */ }
+    }
+    const stateByRoutine = new Map((Array.isArray(tRows) ? tRows : [])
+      .map(r => [String(r.routine_id), r.state]));
+    routinesWithState = (routines || []).map(r =>
+      stateByRoutine.has(String(r.id))
+        ? { ...r, trigger_state: stateByRoutine.get(String(r.id)) } : r);
+  } catch (e) {
+    if (tableMissing(e)) phase4Table = false;
+  }
   return autoSanitizeState({ rooms, devices: mergePhase2Overlay(devices),
-    deviceRooms, commands, scenes, sceneSteps, routines, history,
-    changeHistory });
+    deviceRooms, commands, scenes, sceneSteps, routines: routinesWithState,
+    history, changeHistory, weatherConfig, weatherReading });
 }
 // Históricos completos (para backup/zerar sem teto de tela): pagina o
 // servidor de 1000 em 1000. No modo local devolve o que já está aqui.
@@ -1326,6 +1629,28 @@ async function refreshHistoryAndDevices() {
     const clean = autoSanitizeState({ devices: mergePhase2Overlay(devices), history });
     state.devices = clean.devices;
     state.history = clean.history;
+    if (phase4Table !== false) {
+      try {
+        const [wRows, tRows, rRows] = await Promise.all([
+          rest('/rest/v1/automation_weather_config?select=config,last_reading' +
+            '&house_id=eq.' + encodeURIComponent(houseId)),
+          rest('/rest/v1/automation_trigger_state?select=routine_id,state' +
+            '&house_id=eq.' + encodeURIComponent(houseId)),
+          rest(q(TABLES.routines) + '&order=created_at.asc')
+        ]);
+        phase4Table = true;
+        if (Array.isArray(wRows) && wRows.length) {
+          state.weatherConfig = autoSanitizeWeatherConfig(wRows[0].config);
+          state.weatherReading = wRows[0].last_reading || state.weatherReading;
+        }
+        const stateByRoutine = new Map((Array.isArray(tRows) ? tRows : [])
+          .map(r => [String(r.routine_id), r.state]));
+        state.routines = autoSanitizeState({ routines:
+          (rRows || []).map(r => stateByRoutine.has(String(r.id))
+            ? { ...r, trigger_state: stateByRoutine.get(String(r.id)) } : r)
+        }).routines;
+      } catch (e) { if (tableMissing(e)) phase4Table = false; }
+    }
     if (phase3Table !== false) {
       try {
         const changes = await rest(q(TABLES.changeHistory) +
@@ -1348,7 +1673,7 @@ async function refreshHistoryAndDevices() {
 const SERVER_COLUMNS = {
   rooms: ['id', 'house_id', 'name', 'icon', 'sort', 'created_at'],
   devices: ['id', 'house_id', 'name', 'icon', 'category', 'favorite', 'sort',
-    'role', 'readings',
+    'role', 'readings', 'ingest_enabled',
     'last_command_name', 'last_status', 'last_at', 'last_by', 'created_at'],
   deviceRooms: ['device_id', 'room_id', 'house_id'],
   commands: ['id', 'house_id', 'device_id', 'name', 'description', 'icon',
@@ -1374,11 +1699,18 @@ function phase2ColumnError(e) {
   return e && (e.code === '42703' || e.code === 'PGRST204') &&
     /role|readings/.test(e.message || '');
 }
+function phase4ColumnError(e) {
+  return e && (e.code === '42703' || e.code === 'PGRST204') &&
+    /ingest_enabled/.test(e.message || '');
+}
 async function persistRow(kind, row, isNew) {
   if (mode === 'server') {
     let payload = serverPayload(kind, row);
     if (kind === 'devices' && phase2Columns === false) {
       payload = { ...payload }; delete payload.role; delete payload.readings;
+    }
+    if (kind === 'devices' && phase4Table === false) {
+      payload = { ...payload }; delete payload.ingest_enabled;
     }
     const insert = () => rest('/rest/v1/' + TABLES[kind], { method: 'POST',
       headers: authHeaders({ Prefer: 'return=minimal' }),
@@ -1406,10 +1738,16 @@ async function persistRow(kind, row, isNew) {
     catch (e) {
       // SQL da fase 2 ainda não rodado: grava sem papel/leituras (eles
       // ficam neste aparelho) em vez de travar o cadastro inteiro.
-      if (kind === 'devices' && phase2ColumnError(e) &&
+      if (kind === 'devices' && phase4ColumnError(e) &&
+          'ingest_enabled' in payload) {
+        phase4Table = false;
+        payload = { ...payload }; delete payload.ingest_enabled;
+        await run();
+      } else if (kind === 'devices' && phase2ColumnError(e) &&
           ('role' in payload || 'readings' in payload)) {
         phase2Columns = false;
         payload = { ...payload }; delete payload.role; delete payload.readings;
+        delete payload.ingest_enabled;
         await run();
       } else throw e;
     }
@@ -1504,6 +1842,13 @@ function renderBanner() {
         '<b>schema-supabase-automacoes-fase3.sql</b> do repositório EMOHOUSE e toque em verificar de novo. ' +
         'Nada trava enquanto isso.' +
         '<br><button class="btn" type="button" data-act="retry-server">Verificar de novo</button></div>';
+    if (phase4Table === false)
+      banners += '<div class="auto-banner"><b>Falta um SQL curtinho da fase 4.</b>' +
+        'Clima e sensor estão cadastrados, mas gatilho de clima/sensor só avalia ' +
+        'no servidor depois do SQL. Rode no SQL Editor do Supabase o arquivo ' +
+        '<b>schema-supabase-automacoes-fase4.sql</b> do repositório EMOHOUSE e toque em verificar de novo. ' +
+        'As fases 1–3 continuam funcionando.' +
+        '<br><button class="btn" type="button" data-act="retry-server">Verificar de novo</button></div>';
     box.innerHTML = banners;
     status.textContent = 'Sincronizado — comandos acionam pelo cofre no servidor, sem o endereço sair de lá.';
     return;
@@ -1584,7 +1929,7 @@ function readingsHtml(dev) {
         esc(r.value) + (r.unit ? ' ' + esc(r.unit) : '')) + '</span></div>';
     h += '<span class="reading-meta' + (stale ? ' warn' : '') + '">' +
       (r.value == null
-        ? 'Sem leitura ainda — sensor contando sozinho entra na fase 4; valor manual em Editar.'
+        ? 'Sem leitura ainda — gere a chave do sensor na engrenagem (Sensores) para ele contar sozinho via SEQUEmatic, ou informe um valor manual em Editar.'
         : (stale ? 'Leitura velha/offline · ' : '') +
           esc(autoFmtBR(r.updated_at)) + ' · ' +
           (r.source === 'sensor' ? 'sensor' : 'manual')) + '</span>';
@@ -1600,6 +1945,10 @@ function deviceCard(dev) {
   h += '<b class="title">' + esc(dev.name) + '</b>';
   h += '<span class="sub">' + esc([rooms, dev.category].filter(Boolean).join(' · ') || dev.category) + '</span>';
   h += '<span class="pill">' + esc(AUTO_DEVICE_ROLES[dev.role] || AUTO_DEVICE_ROLES.acionador) + '</span>';
+  if (dev.role !== 'acionador')
+    h += dev.ingest_enabled
+      ? '<span class="pill">sensor ligado (chave ativa)</span>'
+      : '<span class="pill off">sensor sem chave — engrenagem › Sensores</span>';
   h += readingsHtml(dev);
   if (cmds.length) {
     h += '<div class="cmd-row">' + cmds.map(c => commandButton(c, dev.name)).join('') + '</div>';
@@ -1731,8 +2080,82 @@ function renderScenes() {
   h += '<p class="drag-hint-auto">Segure e arraste um cartão para mudar a ordem (ou use ‹ › no cartão).</p>';
   return h;
 }
+function fmtWeatherNum(v, unit) {
+  if (v == null || !Number.isFinite(Number(v))) return '—';
+  return String(Math.round(Number(v) * 10) / 10).replace('.', ',') +
+    (unit ? ' ' + unit : '');
+}
+function weatherCardHtml() {
+  const cfg = state.weatherConfig || autoDefaultWeatherConfig();
+  const rd = state.weatherReading;
+  let h = '<div class="weather-card" role="status">';
+  h += '<div class="w-sub">Clima em ' + esc(cfg.city_name) + ' · ' +
+    esc(autoWeatherProviderLabel(cfg)) + '</div>';
+  if (rd && rd.temperatura != null) {
+    h += '<b class="big">' + esc(fmtWeatherNum(rd.temperatura, 'ºC')) + '</b>';
+    const parts = [];
+    if (rd.condicao) parts.push(rd.condicao);
+    if (rd.sensacao != null) parts.push('sensação ' + fmtWeatherNum(rd.sensacao, 'ºC'));
+    if (rd.umidade != null) parts.push('umidade ' + fmtWeatherNum(rd.umidade, '%'));
+    if (rd.chuva_probabilidade != null)
+      parts.push('chuva ' + fmtWeatherNum(rd.chuva_probabilidade, '%'));
+    if (rd.vento_kmh != null)
+      parts.push('vento ' + fmtWeatherNum(rd.vento_kmh, 'km/h') +
+        (rd.vento_direcao ? ' ' + rd.vento_direcao : ''));
+    h += '<div class="w-sub">' + esc(parts.join(' · ')) + '</div>';
+    const hours = rd.forecast && Array.isArray(rd.forecast.hourly)
+      ? rd.forecast.hourly.slice(0, 8) : [];
+    if (hours.length) {
+      h += '<div class="weather-hours" aria-label="Próximas horas">' +
+        hours.map(x => '<span class="weather-hour">' +
+          esc(String(x.time || '').slice(11, 16) || '—') +
+          '<b>' + esc(fmtWeatherNum(x.temperatura, 'º')) + '</b>' +
+          (x.chuva_probabilidade != null
+            ? esc(fmtWeatherNum(x.chuva_probabilidade, '%')) + ' chuva' : '') +
+          '</span>').join('') + '</div>';
+    }
+    h += '<div class="w-sub">Fonte: ' + esc(rd.provider_label || autoWeatherProviderLabel(cfg)) +
+      (rd.fetched_at ? ' · lido em ' + esc(autoFmtBR(rd.fetched_at)) : '') + '</div>';
+  } else {
+    h += '<div class="w-sub">' + (weatherLoading
+      ? 'Lendo o clima…'
+      : 'Sem leitura ainda. Configure cidade e provedor na engrenagem › Clima, ou toque em Atualizar.') + '</div>';
+  }
+  h += '<div class="cmd-row"><button type="button" class="cmd-btn" data-act="weather-refresh"' +
+    (mode !== 'server' || weatherLoading ? ' disabled' : '') +
+    '><span>Atualizar clima</span></button>' +
+    '<button type="button" class="cmd-btn" data-act="open-settings"><span>Configurar clima</span></button></div>';
+  return h + '</div>';
+}
+async function refreshWeather(force) {
+  if (mode !== 'server' || weatherLoading) return;
+  weatherLoading = true; renderAll();
+  try {
+    const res = await callFunction({ action: 'weather_now', house_id: houseId,
+      force: !!force });
+    if (res.reading) state.weatherReading = res.reading;
+    if (res.config) state.weatherConfig = autoSanitizeWeatherConfig(res.config);
+    if (res.table_missing) phase4Table = false;
+  } catch (e) {
+    toast('Não consegui ler o clima: ' + (e.message || 'erro inesperado'));
+  } finally {
+    weatherLoading = false; renderAll();
+  }
+}
 function scheduleSummary(r) {
   const sch = r.schedule || {};
+  if (sch.type === 'trigger' && sch.trigger) {
+    const dev = sch.trigger.device_id
+      ? byId(state.devices, sch.trigger.device_id) : null;
+    const base = autoTriggerSummary(sch.trigger, dev && dev.name,
+      state.weatherConfig && state.weatherConfig.city_name);
+    const period = (sch.from || sch.to)
+      ? ' · período ' + (sch.from ? sch.from.split('-').reverse().join('/') : '…') +
+        ' até ' + (sch.to ? sch.to.split('-').reverse().join('/') : '…') : '';
+    const vezes = r.max_runs
+      ? ' · ' + (r.runs_done || 0) + ' de ' + r.max_runs + ' disparos' : '';
+    return base + period + vezes;
+  }
   const dias = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   let base = '';
   if (sch.type === 'once') base = sch.at ? 'Uma vez em ' + autoFmtBR(sch.at) : 'Uma vez (sem data)';
@@ -1753,8 +2176,9 @@ function renderRoutines() {
   h += '<p class="hint">Rotina executa no servidor após a ativação do cofre/cron — ela não depende deste aparelho aberto. ' +
     (mode === 'server' ? 'Com o cofre ativo, o agendamento vale no servidor.'
       : 'Neste modo local ela fica só cadastrada, sem executar.') + '</p>';
+  h += weatherCardHtml();
   if (!state.routines.length)
-    return h + emptyBox('Nenhuma rotina ainda. Agende um comando ou uma cena: uma vez, em dias da semana, ou a cada X horas/dias.');
+    return h + emptyBox('Nenhuma rotina ainda. Agende um comando ou uma cena: uma vez, em dias da semana, a cada X horas/dias, ou por gatilho de clima/sensor.');
   h += state.routines.map(r => {
     const target = r.target_type === 'scene'
       ? byId(state.scenes, r.target_id) : byId(state.commands, r.target_id);
@@ -1764,12 +2188,25 @@ function renderRoutines() {
     row += '<div class="row-body"><b class="title">' + esc(r.name) + '</b>';
     row += '<span class="sub muted">' + esc((r.target_type === 'scene' ? 'Cena: ' : 'Comando: ') +
       (target ? target.name : '(removido)')) + '<br>' + esc(scheduleSummary(r)) + '</span><br>';
+    const isTrigger = r.schedule && r.schedule.type === 'trigger';
     row += r.enabled
       ? '<span class="pill">ativada</span>' + (next
-          ? '<span class="pill">próxima: ' + esc(autoFmtBR(next)) + '</span>'
-          : '<span class="pill warn">sem próxima execução</span>')
+          ? '<span class="pill">' + (isTrigger ? 'próxima avaliação: ' : 'próxima: ') +
+            esc(autoFmtBR(next)) + '</span>'
+          : '<span class="pill warn">sem próxima ' +
+            (isTrigger ? 'avaliação' : 'execução') + '</span>')
       : '<span class="pill off">desativada</span>';
-    if (r.last_run_at) row += '<span class="pill off">última: ' + esc(autoFmtBR(r.last_run_at)) + '</span>';
+    if (r.last_run_at) row += '<span class="pill off">' +
+      (isTrigger ? 'último disparo: ' : 'última: ') +
+      esc(autoFmtBR(r.last_run_at)) + '</span>';
+    if (isTrigger && r.trigger_state && r.trigger_state.reason)
+      row += '<br><span class="muted">Gatilho: ' +
+        esc(r.trigger_state.reason) +
+        (r.trigger_state.last_value != null
+          ? ' · última leitura ' + esc(fmtWeatherNum(r.trigger_state.last_value))
+          : '') +
+        (r.trigger_state.last_at
+          ? ' em ' + esc(autoFmtBR(r.trigger_state.last_at)) : '') + '</span>';
     row += '</div></div>';
     row += '<div class="card-tools">' +
       '<button type="button" class="tool-btn" data-act="toggle-routine" data-id="' + esc(r.id) + '">' +
@@ -1809,7 +2246,7 @@ function renderHistory() {
   }
   if (!state.history.length)
     return h + emptyBox('Nada acionado ainda por aqui. Quando um comando, cena ou rotina rodar, fica registrado quem acionou, o quê e se deu certo.');
-  const origens = { manual: 'manual', cena: 'cena', rotina: 'rotina', teste: 'teste', voz: 'voz' };
+  const origens = { manual: 'manual', cena: 'cena', rotina: 'rotina', teste: 'teste', voz: 'voz', clima: 'clima', sensor: 'sensor' };
   h += state.history.slice(0, 100).map(item => {
     let r = '<div class="list-row"><div class="row-body">';
     r += '<b class="title">' + esc(item.command_name || 'Comando') +
@@ -2098,7 +2535,7 @@ function openDeviceForm(dev, focusNewCommand) {
     Object.keys(AUTO_DEVICE_ROLES).map(k =>
       '<option value="' + k + '"' + (role === k ? ' selected' : '') + '>' +
       esc(AUTO_DEVICE_ROLES[k]) + '</option>').join('') + '</select>';
-  body += '<p class="hint">Acionador executa comandos. Exibidor mostra informações (temperatura, umidade, luz, estado). Sensor contando sozinho ao servidor entra na fase 4 — por enquanto o valor da leitura é manual, como último valor conhecido.</p>';
+  body += '<p class="hint">Acionador executa comandos. Exibidor mostra informações (temperatura, umidade, luz, estado). Sensor conta sozinho ao servidor pela chave gerada na engrenagem › Sensores (SEQUEmatic); o valor manual continua valendo para exibição e teste.</p>';
   body += '<div data-readings-box><h3>Leituras exibidas</h3>' +
     Object.keys(AUTO_READING_TYPES).map(type => {
       const def = AUTO_READING_TYPES[type];
@@ -2181,6 +2618,7 @@ function openDeviceForm(dev, focusNewCommand) {
       icon: fieldVal(card, 'icon') || 'cpu', category: fieldVal(card, 'category'),
       favorite: fieldChecked(card, 'favorite'),
       role, readings: role === 'acionador' ? [] : autoSanitizeReadings(readings),
+      ingest_enabled: dev ? !!dev.ingest_enabled : false,
       sort: dev ? dev.sort : state.devices.length * 10,
       last_command_name: dev ? dev.last_command_name : null,
       last_status: dev ? dev.last_status : null,
@@ -2340,10 +2778,16 @@ function openRoutineForm(routine) {
     '<option value="command"' + (r.target_type === 'command' ? ' selected' : '') + '>Um comando</option>' +
     '<option value="scene"' + (r.target_type === 'scene' ? ' selected' : '') + '>Uma cena</option></select></div>';
   body += '<div><label>Qual</label><select data-field="target-id"></select></div></div>';
+  const trig = (sch.type === 'trigger' && sch.trigger) ? sch.trigger : null;
+  const schType = trig
+    ? (trig.kind === 'sensor' ? 'trigger-sensor' : 'trigger-weather')
+    : sch.type;
   body += '<label>Agendamento</label><select data-field="sch-type">' +
-    '<option value="once"' + (sch.type === 'once' ? ' selected' : '') + '>Uma vez, em data e hora</option>' +
-    '<option value="weekly"' + (sch.type === 'weekly' ? ' selected' : '') + '>Dias da semana, num horário</option>' +
-    '<option value="interval"' + (sch.type === 'interval' ? ' selected' : '') + '>A cada X horas ou dias</option></select>';
+    '<option value="once"' + (schType === 'once' ? ' selected' : '') + '>Uma vez, em data e hora</option>' +
+    '<option value="weekly"' + (schType === 'weekly' ? ' selected' : '') + '>Dias da semana, num horário</option>' +
+    '<option value="interval"' + (schType === 'interval' ? ' selected' : '') + '>A cada X horas ou dias</option>' +
+    '<option value="trigger-weather"' + (schType === 'trigger-weather' ? ' selected' : '') + '>Gatilho de clima</option>' +
+    '<option value="trigger-sensor"' + (schType === 'trigger-sensor' ? ' selected' : '') + '>Gatilho de sensor</option></select>';
   body += '<div data-sch="once"><label>Data e hora (horário de São Paulo)</label>' +
     '<input type="datetime-local" step="1" data-field="sch-at" value="' + esc(isoToSpInput(sch.at)) + '"></div>';
   body += '<div data-sch="weekly" class="hidden"><label>Dias da semana</label><div class="day-grid">' +
@@ -2359,6 +2803,93 @@ function openRoutineForm(routine) {
     '<option value="days"' + (sch.unit === 'days' ? ' selected' : '') + '>dias</option></select></div></div>' +
     '<label>Começando em</label><input type="datetime-local" step="1" data-field="sch-start" value="' +
     esc(isoToSpInput(sch.start)) + '"></div>';
+  // Gatilho (fase 4): clima usa cidade/provedor da engrenagem; sensor
+  // usa um dispositivo exibidor. Padrão do sensor pensado para o sono:
+  // acima de 25 ºC, folga 2, confirmação 2, janela 20:00–08:00.
+  const tWeather = trig && trig.kind === 'weather' ? trig : null;
+  const tSensor = trig && trig.kind === 'sensor' ? trig : null;
+  const metricOptions = (metrics, current) => Object.keys(metrics).map(k =>
+    '<option value="' + k + '"' + (k === current ? ' selected' : '') + '>' +
+    esc(metrics[k].label) + (metrics[k].unit ? ' (' + metrics[k].unit + ')' : '') +
+    '</option>').join('');
+  const opOptions = current =>
+    '<option value="above"' + (current !== 'below' ? ' selected' : '') + '>acima de (≥)</option>' +
+    '<option value="below"' + (current === 'below' ? ' selected' : '') + '>abaixo de (≤)</option>';
+  const triggerFields = (prefix, t, defaults) => {
+    const cur = t || defaults;
+    const win = cur.window || null;
+    return '<div class="f-row"><div><label>Condição</label>' +
+      '<select data-field="' + prefix + '-op">' + opOptions(cur.op) + '</select></div>' +
+      '<div><label>Valor</label><input type="number" step="any" data-field="' +
+      prefix + '-value" value="' + esc(cur.value) + '"></div></div>' +
+      '<div class="f-row"><div><label>Folga para rearmar</label>' +
+      '<input type="number" step="any" min="0" data-field="' + prefix +
+      '-hysteresis" value="' + esc(cur.hysteresis) + '"></div>' +
+      '<div><label>Intervalo mínimo entre disparos (min)</label>' +
+      '<input type="number" min="0" max="10080" data-field="' + prefix +
+      '-interval" value="' + esc(cur.min_interval_minutes) + '"></div></div>' +
+      '<div class="f-row"><div><label>Confirmação (leituras seguidas)</label>' +
+      '<input type="number" min="1" max="20" data-field="' + prefix +
+      '-confirmations" value="' + esc(cur.confirmations) + '"></div>' +
+      '<div><label class="checkline"><input type="checkbox" data-field="' +
+      prefix + '-window-on"' + (win ? ' checked' : '') +
+      '> Só numa janela de horário/dias</label></div></div>' +
+      '<div data-window-box="' + prefix + '"' + (win ? '' : ' class="hidden"') + '>' +
+      '<label>Dias da janela</label><div class="day-grid">' +
+      dias.map((d, i) => '<label><input type="checkbox" data-' + prefix +
+        '-day value="' + i + '"' +
+        ((win ? win.days : [0, 1, 2, 3, 4, 5, 6]).includes(i) ? ' checked' : '') +
+        '>' + d + '</label>').join('') + '</div>' +
+      '<div class="f-row"><div><label>De</label><input type="time" data-field="' +
+      prefix + '-window-from" value="' + esc(win ? win.from : defaults.window.from) + '"></div>' +
+      '<div><label>Até</label><input type="time" data-field="' + prefix +
+      '-window-to" value="' + esc(win ? win.to : defaults.window.to) + '"></div></div>' +
+      '<p class="hint">Janela que cruza a meia-noite (ex.: 20:00–08:00) vale ' +
+      'para a madrugada do dia em que começou.</p></div>';
+  };
+  const wCfg = state.weatherConfig || autoDefaultWeatherConfig();
+  body += '<div data-sch="trigger-weather" class="hidden">' +
+    '<p class="hint">Clima de <b>' + esc(wCfg.city_name) + '</b> via <b>' +
+    esc(autoWeatherProviderLabel(wCfg)) + '</b>' +
+    (state.weatherReading && state.weatherReading.temperatura != null
+      ? ' — agora ' + esc(fmtWeatherNum(state.weatherReading.temperatura, 'ºC'))
+      : '') +
+    '. Cidade e provedor ficam na engrenagem › Clima. O servidor lê com ' +
+    'cache de 12 minutos e avalia a cada minuto.</p>' +
+    '<label>Medida do clima</label><select data-field="tw-metric">' +
+    metricOptions(AUTO_TRIGGER_WEATHER_METRICS,
+      tWeather ? tWeather.metric : 'temperatura') + '</select>' +
+    triggerFields('tw', tWeather, { op: 'above', value: 28, hysteresis: 1,
+      min_interval_minutes: 60, confirmations: 2,
+      window: { days: [0, 1, 2, 3, 4, 5, 6], from: '08:00', to: '20:00' } }) +
+    '</div>';
+  const sensorDevices = state.devices.filter(d => d.role !== 'acionador');
+  body += '<div data-sch="trigger-sensor" class="hidden">' +
+    (sensorDevices.length
+      ? '<label>Sensor (dispositivo exibidor)</label>' +
+        '<select data-field="ts-device">' + sensorDevices.map(d =>
+          '<option value="' + esc(d.id) + '"' +
+          (tSensor && tSensor.device_id === d.id ? ' selected' : '') + '>' +
+          esc(d.name) + (d.ingest_enabled ? ' · chave ativa' : ' · sem chave') +
+          '</option>').join('') + '</select>' +
+        '<p class="hint">A leitura chega pelo SEQUEmatic com a chave gerada ' +
+        'na engrenagem › Sensores. Leitura manual também serve para testar: ' +
+        'cada valor novo conta como uma leitura.</p>'
+      : '<p class="hint"><b>Nenhum dispositivo exibidor ainda.</b> Cadastre um ' +
+        'dispositivo com papel Exibidor (temperatura/umidade) e gere a chave ' +
+        'dele na engrenagem › Sensores.</p>') +
+    '<label>Medida do sensor</label><select data-field="ts-metric">' +
+    metricOptions(AUTO_TRIGGER_SENSOR_METRICS,
+      tSensor ? tSensor.metric : 'temperatura') + '</select>' +
+    triggerFields('ts', tSensor, { op: 'above', value: 25, hysteresis: 2,
+      min_interval_minutes: 15, confirmations: 2,
+      window: { days: [0, 1, 2, 3, 4, 5, 6], from: '20:00', to: '08:00' } }) +
+    '<div class="f-row"><div><label>Leitura velha/offline após (min)</label>' +
+    '<input type="number" min="5" max="1440" data-field="ts-stale" value="' +
+    esc(tSensor ? tSensor.stale_minutes : 60) + '"></div></div>' +
+    '<p class="hint">Exemplo do sono (editável): acima de 25 ºC liga o ar; ' +
+    'crie outra rotina abaixo de 23 ºC para desligar. Folga 2 evita ' +
+    'liga-desliga; confirmação 2 evita disparo por leitura isolada.</p></div>';
   body += '<div class="f-row"><div><label>Período: de (opcional)</label>' +
     '<input type="date" data-field="sch-from" value="' + esc(sch.from || '') + '"></div>' +
     '<div><label>até (opcional)</label>' +
@@ -2381,9 +2912,35 @@ function openRoutineForm(routine) {
           esc(type === 'scene' ? it.name : commandLabel(it)) + '</option>').join('')
       : '<option value="">Nenhum cadastrado</option>';
   }
+  function collectTrigger(prefix, kind) {
+    const windowOn = fieldChecked(card, prefix + '-window-on');
+    const trigger = { kind,
+      metric: fieldVal(card, prefix + '-metric'),
+      device_id: kind === 'sensor' ? fieldVal(card, 'ts-device') || null : null,
+      op: fieldVal(card, prefix + '-op'),
+      value: Number(String(fieldVal(card, prefix + '-value')).replace(',', '.')),
+      hysteresis: Number(String(fieldVal(card, prefix + '-hysteresis')).replace(',', '.')) || 0,
+      min_interval_minutes: parseInt(fieldVal(card, prefix + '-interval'), 10) || 0,
+      confirmations: parseInt(fieldVal(card, prefix + '-confirmations'), 10) || 1,
+      stale_minutes: kind === 'sensor'
+        ? (parseInt(fieldVal(card, 'ts-stale'), 10) || 60) : 60,
+      window: windowOn ? {
+        days: Array.from(card.querySelectorAll('[data-' + prefix + '-day]:checked'))
+          .map(el => Number(el.value)),
+        from: fieldVal(card, prefix + '-window-from'),
+        to: fieldVal(card, prefix + '-window-to')
+      } : null };
+    return autoSanitizeTrigger(trigger);
+  }
   function collectSchedule() {
-    const type = fieldVal(card, 'sch-type');
+    const rawType = fieldVal(card, 'sch-type');
+    const type = rawType.startsWith('trigger') ? 'trigger' : rawType;
     const out = { type };
+    if (type === 'trigger') {
+      out.trigger = collectTrigger(
+        rawType === 'trigger-sensor' ? 'ts' : 'tw',
+        rawType === 'trigger-sensor' ? 'sensor' : 'weather');
+    }
     if (type === 'once') out.at = spInputToIso(fieldVal(card, 'sch-at'));
     if (type === 'weekly') {
       out.days = Array.from(card.querySelectorAll('[data-day]:checked')).map(el => Number(el.value));
@@ -2404,15 +2961,25 @@ function openRoutineForm(routine) {
     const type = fieldVal(card, 'sch-type');
     card.querySelectorAll('[data-sch]').forEach(el =>
       el.classList.toggle('hidden', el.getAttribute('data-sch') !== type));
+    ['tw', 'ts'].forEach(prefix => {
+      const box = card.querySelector('[data-window-box="' + prefix + '"]');
+      if (box) box.classList.toggle('hidden',
+        !fieldChecked(card, prefix + '-window-on'));
+    });
     const maxRunsRaw = fieldVal(card, 'max-runs');
     const preview = autoComputeNextRun({
       enabled: true, schedule: collectSchedule(),
       runs_done: r.runs_done || 0,
       max_runs: maxRunsRaw === '' ? null : Math.max(1, parseInt(maxRunsRaw, 10) || 1)
     });
+    const isTrigger = type.startsWith('trigger');
     card.querySelector('[data-next-preview]').textContent = preview
-      ? 'Próxima execução: ' + autoFmtBR(preview) + ' (horário de São Paulo).'
-      : 'Sem próxima execução com esse agendamento (confira data, dias, período e limite de vezes).';
+      ? (isTrigger
+        ? 'Gatilho avaliado no servidor a cada minuto; próxima avaliação: ' +
+          autoFmtBR(preview) + '.'
+        : 'Próxima execução: ' + autoFmtBR(preview) + ' (horário de São Paulo).')
+      : 'Sem próxima ' + (isTrigger ? 'avaliação' : 'execução') +
+        ' com esse agendamento (confira condição, janela, período e limite).';
   }
   fillTargets();
   refresh();
@@ -2430,6 +2997,12 @@ function openRoutineForm(routine) {
     if (schedule.type === 'once' && !schedule.at) { toast('Informe a data e a hora.'); return; }
     if (schedule.type === 'weekly' && !schedule.days.length) { toast('Marque ao menos um dia da semana.'); return; }
     if (schedule.type === 'interval' && !schedule.start) { toast('Informe quando a repetição começa.'); return; }
+    if (schedule.type === 'trigger' && !schedule.trigger) {
+      toast(fieldVal(card, 'sch-type') === 'trigger-sensor'
+        ? 'Confira o gatilho de sensor: escolha o exibidor, o valor e a janela.'
+        : 'Confira o gatilho de clima: valor e janela precisam estar válidos.');
+      return;
+    }
     if (schedule.from && schedule.to && schedule.from > schedule.to) {
       toast('O período está invertido: “de” precisa vir antes de “até”.'); return;
     }
@@ -2712,7 +3285,7 @@ async function toggleFavorite(kind, item) {
 async function deleteEntity(kind, item) {
   const extra = {
     rooms: ' Os dispositivos continuam existindo, só saem deste cômodo.',
-    devices: ' Os comandos dele também serão excluídos, inclusive os webhooks do cofre.',
+    devices: ' Os comandos dele também serão excluídos, inclusive os webhooks do cofre; a chave/polling do sensor e as rotinas de gatilho que usam ele saem junto.',
     commands: ' O webhook dele sai do cofre e ele sai das cenas que o usam.',
     scenes: ' Os comandos continuam existindo.',
     routines: ''
@@ -2728,6 +3301,20 @@ async function deleteEntity(kind, item) {
       autoRemoveById(state.rooms, item.id);
     } else if (kind === 'devices') {
       for (const cmd of commandsOf(item.id).slice()) await deleteCommandEverywhere(cmd);
+      const trigRoutines = state.routines.filter(r =>
+        r.schedule && r.schedule.type === 'trigger' && r.schedule.trigger &&
+        r.schedule.trigger.kind === 'sensor' &&
+        r.schedule.trigger.device_id === item.id);
+      for (const r of trigRoutines) {
+        await deleteRow('routines', r.id);
+        autoRemoveById(state.routines, r.id);
+      }
+      if (mode === 'server') {
+        try {
+          await callFunction({ action: 'delete_phase4_secrets',
+            house_id: houseId, scope: 'sensor', device_ids: [item.id] });
+        } catch (e) { /* sem tabela da fase 4, nada a apagar */ }
+      }
       await deleteWhere('deviceRooms', 'device_id=eq.' + encodeURIComponent(item.id));
       state.deviceRooms = state.deviceRooms.filter(l => l.device_id !== item.id);
       await deleteRow('devices', item.id);
@@ -2757,6 +3344,7 @@ async function duplicateEntity(kind, item) {
   try {
     if (kind === 'devices') {
       const copy = { ...item, id: autoUid(), name: item.name + ' (cópia)',
+        ingest_enabled: false,
         readings: (item.readings || []).map(r => ({ ...r, value: null, updated_at: null })),
         sort: state.devices.length * 10, last_command_name: null,
         last_status: null, last_at: null, last_by: null,
@@ -2774,7 +3362,7 @@ async function duplicateEntity(kind, item) {
       await recordChange('devices', 'duplicou', item.name,
         'cópia sem webhooks — configurar cada comando', copy.id);
       afterChange();
-      toast('Dispositivo duplicado. Os comandos da cópia ficam sem webhook — configure cada um.');
+      toast('Dispositivo duplicado. Comandos da cópia ficam sem webhook e o sensor sem chave — configure cada um.');
     } else if (kind === 'scenes') {
       const copy = { ...item, id: autoUid(), name: item.name + ' (cópia)',
         sort: state.scenes.length * 10, created_at: new Date().toISOString() };
@@ -2787,6 +3375,7 @@ async function duplicateEntity(kind, item) {
     } else if (kind === 'routines') {
       const copy = { ...item, id: autoUid(), name: item.name + ' (cópia)',
         enabled: false, runs_done: 0, last_run_at: null, next_run_at: null,
+        trigger_state: null,
         sort: state.routines.length * 10, created_at: new Date().toISOString() };
       await persistRow('routines', copy, true);
       autoUpsert(state.routines, copy);
@@ -2818,7 +3407,10 @@ async function insertRows(kind, rows) {
   let payloadRows = rows.map(r => serverPayload(kind, r));
   if (kind === 'devices' && phase2Columns === false)
     payloadRows = payloadRows.map(r => { const c = { ...r };
-      delete c.role; delete c.readings; return c; });
+      delete c.role; delete c.readings; delete c.ingest_enabled; return c; });
+  if (kind === 'devices' && phase4Table === false)
+    payloadRows = payloadRows.map(r => { const c = { ...r };
+      delete c.ingest_enabled; return c; });
   try {
     for (let i = 0; i < payloadRows.length; i += 200)
       await post(payloadRows.slice(i, i + 200));
@@ -2827,6 +3419,12 @@ async function insertRows(kind, rows) {
       phase2Columns = false;
       const stripped = payloadRows.map(r => { const c = { ...r };
         delete c.role; delete c.readings; return c; });
+      for (let i = 0; i < stripped.length; i += 200)
+        await post(stripped.slice(i, i + 200));
+    } else if (kind === 'devices' && phase4ColumnError(e)) {
+      phase4Table = false;
+      const stripped = payloadRows.map(r => { const c = { ...r };
+        delete c.ingest_enabled; return c; });
       for (let i = 0; i < stripped.length; i += 200)
         await post(stripped.slice(i, i + 200));
     } else if (kind === 'changeHistory' && tableMissing(e)) {
@@ -2883,7 +3481,7 @@ async function exportJson() {
   try {
     await fetchAllHistories();
     downloadJson(autoExportData(state, null, currentSettings()), backupFilename(false));
-    toast('Backup completo exportado, sem nenhum webhook.');
+    toast('Backup completo exportado, sem nenhum segredo.');
   } catch (e) {
     toast('Não consegui exportar: ' + (e.message || 'erro inesperado'));
   }
@@ -2911,11 +3509,11 @@ async function exportProtectedJson() {
     data.protected_secrets = res.protected_secrets;
     downloadJson(data, backupFilename(true));
     await recordChange('backup', 'exportou', 'backup protegido',
-      (res.protected_secrets.count || 0) + ' webhook(s) cifrados com senha');
+      (res.protected_secrets.count || 0) + ' segredo(s) cifrados com senha');
     afterChange();
     toast('Backup protegido exportado com ' +
       (res.protected_secrets.count || 0) +
-      ' webhook(s) cifrados. Guarde a senha: sem ela o bloco não abre.');
+      ' segredo(s) cifrados. Guarde a senha: sem ela o bloco não abre.');
   } catch (e) {
     toast('Não consegui exportar protegido: ' + (e.message || 'erro inesperado'));
   } finally {
@@ -2927,6 +3525,15 @@ async function exportProtectedJson() {
 // cofre primeiro, depois as linhas em ordem de dependência. Sem
 // ressurreição: apaga no servidor, não só na tela.
 async function deleteAllServerData() {
+  try {
+    await callFunction({ action: 'delete_phase4_secrets',
+      house_id: houseId, scope: 'all' });
+  } catch (e) { /* sem tabela da fase 4 */ }
+  try {
+    await rest('/rest/v1/automation_weather_config?house_id=eq.' +
+      encodeURIComponent(houseId),
+      { method: 'DELETE', headers: authHeaders({ Prefer: 'return=minimal' }) });
+  } catch (e) { if (tableMissing(e)) phase4Table = false; }
   for (const cmd of state.commands.filter(c => c.has_secret)) {
     try { await callFunction({ action: 'delete_secret', command_id: cmd.id }); }
     catch (e) { /* a linha do comando apaga o segredo junto (cascade) */ }
@@ -2963,8 +3570,11 @@ async function importJsonFile(file) {
     data.protected_secrets.ciphertext);
   let body = '<p>No arquivo: ' + c.rooms + ' cômodo(s), ' + c.devices +
     ' dispositivo(s), ' + c.commands + ' comando(s), ' + c.scenes +
-    ' cena(s), ' + c.routines + ' rotina(s), ' + c.history +
-    ' acionamento(s) e ' + c.changeHistory + ' alteração(ões) de histórico.</p>';
+    ' cena(s), ' + c.routines + ' rotina(s)' +
+    (c.triggerRoutines ? ' (' + c.triggerRoutines + ' de gatilho clima/sensor)' : '') +
+    (c.weatherConfigured ? ', configuração do clima' : '') +
+    ', ' + c.history + ' acionamento(s) e ' + c.changeHistory +
+    ' alteração(ões) de histórico.</p>';
   if (preview.duplicates.length)
     body += '<p><b>Aviso de duplicados:</b> já existe com o mesmo nome: ' +
       esc(preview.duplicates.slice(0, 12).join('; ')) +
@@ -2973,20 +3583,20 @@ async function importJsonFile(file) {
       '. Juntando, as cópias ganham “(cópia)” no nome.</p>';
   body += '<label>Como importar</label>' +
     '<label class="checkline"><input type="radio" name="import-mode" value="merge" checked> ' +
-    'Juntar com o que já existe (cópias; comandos sem webhook; rotinas desativadas)</label>' +
+    'Juntar com o que já existe (cópias; comandos sem webhook; sensores sem chave; rotinas desativadas; clima só entra se ainda não configurado)</label>' +
     '<label class="checkline"><input type="radio" name="import-mode" value="replace"> ' +
-    'Substituir tudo pelo arquivo (apaga o cadastro atual, inclusive webhooks do cofre)</label>';
+    'Substituir tudo pelo arquivo (apaga o cadastro atual, inclusive segredos do cofre)</label>';
   if (isProtected) {
     body += '<p class="hint">Arquivo protegido: ' + preview.protectedSecrets +
-      ' webhook(s) cifrados. A senha vai só ao cofre, que abre e guarda ' +
-      'direto lá — o endereço nunca aparece nesta tela.</p>' +
+      ' segredo(s) cifrados (webhooks, clima e sensores). A senha vai só ao ' +
+      'cofre, que abre e guarda direto lá — nada aparece nesta tela.</p>' +
       '<label>Senha do backup</label>' +
       '<input type="password" data-field="import-password" autocomplete="off" ' +
       'placeholder="Senha usada na exportação protegida">';
     if (mode !== 'server')
-      body += '<p class="hint"><b>Cofre não ativo nesta tela:</b> dá para importar o cadastro, mas os webhooks cifrados só entram com o cofre ativo. Importe de novo depois, ou configure cada webhook.</p>';
+      body += '<p class="hint"><b>Cofre não ativo nesta tela:</b> dá para importar o cadastro, mas os segredos cifrados só entram com o cofre ativo. Importe de novo depois, ou configure cada um.</p>';
   } else {
-    body += '<p class="hint">Arquivo comum, sem webhooks: os comandos importados ficam “sem webhook — configure”.</p>';
+    body += '<p class="hint">Arquivo comum, sem segredos: comandos ficam “sem webhook — configure” e sensores sem chave.</p>';
   }
   const card = openModal('Importar backup — prévia', body,
     '<button type="button" class="btn ghost" data-act="close-modal">Cancelar</button>' +
@@ -3011,7 +3621,8 @@ async function importJsonFile(file) {
         // vazio abre o bloco sem gravar nada; senha errada para aqui.
         await callFunction({ action: 'import_protected_secrets',
           house_id: houseId, password,
-          protected_secrets: data.protected_secrets, command_id_map: {} });
+          protected_secrets: data.protected_secrets, command_id_map: {},
+          device_id_map: {}, weather_import: false });
       }
       const result = autoImportData(state, data, null, importMode);
       if (result.error) { toast(result.error); return; }
@@ -3030,30 +3641,44 @@ async function importJsonFile(file) {
           if (mode === 'server') await uploadEntities(add);
           appendAdditions(add);
         }
+        if (result.weatherImported) {
+          state.weatherConfig = add.weatherConfig;
+          state.weatherReading = null;
+          if (mode === 'server') await saveWeatherConfig(add.weatherConfig,
+            'configuração do clima importada do backup');
+          else saveWeatherOverlay();
+        }
         let secretNote = '';
         if (isProtected && mode === 'server') {
           const res = await callFunction({ action: 'import_protected_secrets',
             house_id: houseId, password,
             protected_secrets: data.protected_secrets,
-            command_id_map: result.commandIdMap });
+            command_id_map: result.commandIdMap,
+            device_id_map: result.deviceIdMap || {},
+            weather_import: !!result.weatherImported });
           (res.command_ids || []).forEach(id => {
             const cmd = byId(state.commands, id);
             if (cmd) cmd.has_secret = true;
           });
+          (res.sensor_device_ids || []).forEach(id => {
+            const dev = byId(state.devices, id);
+            if (dev) dev.ingest_enabled = true;
+          });
+          phase4Status = null;
           secretNote = ' ' + (res.imported || 0) +
-            ' webhook(s) guardados direto no cofre.';
+            ' segredo(s) guardados direto no cofre.';
           if (res.skipped)
             secretNote += ' ' + res.skipped + ' sem comando correspondente ficaram de fora.';
         } else if (isProtected) {
-          secretNote = ' Webhooks cifrados não entraram (cofre não ativo nesta tela).';
+          secretNote = ' Segredos cifrados não entraram (cofre não ativo nesta tela).';
         }
         await recordChange('backup', 'importou',
           importMode === 'replace' ? 'backup (substituindo tudo)' : 'backup (juntando)',
           c.devices + ' dispositivo(s), ' + c.commands + ' comando(s)' +
-          (isProtected ? ', com webhooks protegidos' : ', sem webhooks'));
+          (isProtected ? ', com segredos protegidos' : ', sem segredos'));
         closeModal(true); afterChange();
         toast('Importado.' + secretNote +
-          (isProtected && mode === 'server' ? '' : ' Configure os webhooks dos comandos novos.'));
+          (isProtected && mode === 'server' ? '' : ' Configure webhooks e chaves de sensor.'));
       } catch (e) {
         toast('Não consegui importar: ' + (e.message || 'erro inesperado') +
           (importMode === 'replace'
@@ -3092,8 +3717,9 @@ async function openZeroModal() {
     'Deixe as datas vazias para valer para <b>todo o tempo</b>; com período, ' +
     'só sai o que tem data no intervalo (cadastro antigo sem data de criação ' +
     'só sai sem período). Dependências saem junto e aparecem na prévia: ' +
-    'apagar dispositivo leva comandos e webhooks do cofre, passos e rotinas ' +
-    'que dependem. <b>Faça um backup antes</b> — depois de zerar, não há desfazer.</p>' +
+    'apagar dispositivo leva comandos e webhooks do cofre, chave/polling do ' +
+    'sensor, passos e rotinas que dependem (inclusive gatilho de sensor). ' +
+    '<b>Faça um backup antes</b> — depois de zerar, não há desfazer.</p>' +
     '<div class="zero-actions">' +
     '<button type="button" class="btn ghost" data-zero-export>Exportar backup antes de zerar</button></div>' +
     '<div class="f-row"><div><label>Período: de (dd/mm/aaaa, opcional)</label>' +
@@ -3210,7 +3836,7 @@ async function openZeroModal() {
         'Última confirmação — será apagado das Automações:\n\n' + lines +
         '\n\nTotal: ' + plan.total + ' registro(s).' +
         '\nPeríodo: ' + plan.periodText + '.' +
-        '\n\nO que não está marcado fica. Apagar comando apaga o webhook no cofre. Sem desfazer.',
+        '\n\nO que não está marcado fica. Apagar comando apaga o webhook no cofre; zerar clima/sensor apaga as chaves deles. Sem desfazer.',
         'Apagar selecionados');
       if (!ok) return; // voltou: nada apagado, seleção continua na tela
       await applyZero(plan);
@@ -3226,6 +3852,24 @@ async function openZeroModal() {
 // histórico de alterações mesmo se ele foi zerado.
 async function applyZero(plan) {
   if (mode === 'server') {
+    if (plan.zeroWeather) {
+      try {
+        await callFunction({ action: 'delete_phase4_secrets',
+          house_id: houseId, scope: 'weather' });
+      } catch (e) { /* sem tabela da fase 4 */ }
+      try {
+        await rest('/rest/v1/automation_weather_config?house_id=eq.' +
+          encodeURIComponent(houseId),
+          { method: 'DELETE', headers: authHeaders({ Prefer: 'return=minimal' }) });
+      } catch (e) { if (tableMissing(e)) phase4Table = false; }
+    }
+    if (plan.sensorAccessIds && plan.sensorAccessIds.length) {
+      try {
+        await callFunction({ action: 'delete_phase4_secrets',
+          house_id: houseId, scope: 'sensor',
+          device_ids: plan.sensorAccessIds });
+      } catch (e) { /* sem tabela da fase 4 */ }
+    }
     const cmdsToWipe = state.commands.filter(c =>
       plan.ids.commands.includes(c.id) && c.has_secret);
     for (const cmd of cmdsToWipe) {
@@ -3276,6 +3920,11 @@ async function applyZero(plan) {
     }
   }
   state = autoApplyZero(state, plan);
+  if (plan.zeroWeather) {
+    try { localStorage.removeItem(PHASE4_KEY); } catch (e) {}
+    phase4Status = null;
+  }
+  if (plan.sensorAccessIds && plan.sensorAccessIds.length) phase4Status = null;
   if (mode === 'server' && plan.readings.length) {
     const devIds = [...new Set(plan.readings.map(r => r.device_id))];
     for (const id of devIds) {
@@ -3376,6 +4025,501 @@ document.addEventListener('contextmenu', ev => {
 
 // ---------- Cliques (delegação) ----------
 
+
+// ---------- Configurações: Clima e Sensores (fase 4) ----------
+// Cidade/provedor/sites ficam na configuração visível; chave de
+// provedor, endereço de site e chave/polling de sensor são segredos
+// do cofre: digitados aqui, enviados à função e apagados do campo.
+async function loadPhase4Status() {
+  if (mode !== 'server') { phase4Status = null; return null; }
+  try {
+    phase4Status = await callFunction({ action: 'phase4_status', house_id: houseId });
+    if (phase4Status.table_missing) phase4Table = false;
+    else if (phase4Table === null) phase4Table = true;
+  } catch (e) { phase4Status = null; }
+  return phase4Status;
+}
+async function saveWeatherConfig(cfg, detail) {
+  state.weatherConfig = autoSanitizeWeatherConfig(cfg);
+  if (mode === 'server' && phase4Table !== false) {
+    try {
+      await rest('/rest/v1/automation_weather_config?on_conflict=house_id', {
+        method: 'POST',
+        headers: authHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify({ house_id: houseId,
+          config: state.weatherConfig,
+          updated_at: new Date().toISOString() }) });
+      phase4Table = true;
+      try { localStorage.removeItem(PHASE4_KEY); } catch (e) {}
+    } catch (e) {
+      if (tableMissing(e)) phase4Table = false;
+      saveWeatherOverlay();
+    }
+  } else saveWeatherOverlay();
+  await recordChange('dados', 'editou', 'clima da casa',
+    detail || (state.weatherConfig.city_name + ' via ' +
+      autoWeatherProviderLabel(state.weatherConfig)));
+}
+function forecastHtml(rd) {
+  if (!rd || !rd.forecast) return '';
+  const hours = Array.isArray(rd.forecast.hourly) ? rd.forecast.hourly : [];
+  const days = Array.isArray(rd.forecast.daily) ? rd.forecast.daily : [];
+  let h = '';
+  if (hours.length) {
+    h += '<h4 style="margin:14px 0 6px;font-size:16px">Próximas horas</h4>' +
+      '<div style="overflow-x:auto"><table class="fc-table"><thead><tr>' +
+      '<th>Hora</th><th>Temp.</th><th>Sensação</th><th>Umidade</th>' +
+      '<th>Chuva</th><th>Vento</th><th>Condição</th></tr></thead><tbody>' +
+      hours.slice(0, 24).map(x => '<tr><td>' +
+        esc(String(x.time || '').slice(11, 16) || '—') + '</td><td>' +
+        esc(fmtWeatherNum(x.temperatura, 'ºC')) + '</td><td>' +
+        esc(fmtWeatherNum(x.sensacao, 'ºC')) + '</td><td>' +
+        esc(fmtWeatherNum(x.umidade, '%')) + '</td><td>' +
+        esc(x.chuva_probabilidade != null
+          ? fmtWeatherNum(x.chuva_probabilidade, '%') +
+            (x.chuva_mm != null ? ' · ' + fmtWeatherNum(x.chuva_mm, 'mm') : '')
+          : fmtWeatherNum(x.chuva_mm, 'mm')) + '</td><td>' +
+        esc(fmtWeatherNum(x.vento_kmh, 'km/h')) + '</td><td>' +
+        esc(x.condicao || '—') + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  }
+  if (days.length) {
+    h += '<h4 style="margin:14px 0 6px;font-size:16px">Próximos dias</h4>' +
+      '<div style="overflow-x:auto"><table class="fc-table"><thead><tr>' +
+      '<th>Dia</th><th>Mín–máx</th><th>Chuva</th><th>Vento</th><th>UV</th>' +
+      '<th>Condição</th></tr></thead><tbody>' +
+      days.map(d => '<tr><td>' +
+        esc(d.date ? d.date.split('-').reverse().join('/') : '—') +
+        '</td><td>' + esc(fmtWeatherNum(d.min, 'º')) + ' – ' +
+        esc(fmtWeatherNum(d.max, 'ºC')) + '</td><td>' +
+        esc(d.chuva_probabilidade != null
+          ? fmtWeatherNum(d.chuva_probabilidade, '%') +
+            (d.chuva_mm != null ? ' · ' + fmtWeatherNum(d.chuva_mm, 'mm') : '')
+          : fmtWeatherNum(d.chuva_mm, 'mm')) + '</td><td>' +
+        esc(fmtWeatherNum(d.vento_kmh, 'km/h')) + '</td><td>' +
+        esc(fmtWeatherNum(d.uv)) + '</td><td>' +
+        esc(d.condicao || '—') + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  }
+  return h;
+}
+function weatherSettingsHtml() {
+  const cfg = state.weatherConfig || autoDefaultWeatherConfig();
+  const rd = state.weatherReading;
+  const st = phase4Status || {};
+  const keys = st.api_key_providers || [];
+  const siteUrls = st.custom_url_site_ids || [];
+  let h = '<section class="settings-section"><h3>Clima</h3>';
+  h += '<p class="hint">Cidade e provedor do gatilho de clima e da leitura ' +
+    'na aba Rotinas. Open-Meteo e wttr.in não pedem chave; OpenWeather e ' +
+    'WeatherAPI usam a <b>sua</b> chave, guardada só no cofre do servidor. ' +
+    'O WeatherKit (Clima da Apple) é o preferido, mas sem conta paga de ' +
+    'desenvolvedor Apple não há acesso direto — fica como possibilidade futura.</p>';
+  if (rd && rd.temperatura != null) {
+    h += '<p class="hint"><b>Última leitura:</b> ' +
+      esc(fmtWeatherNum(rd.temperatura, 'ºC')) + ' em ' +
+      esc(rd.city_name || cfg.city_name) +
+      (rd.condicao ? ' · ' + esc(rd.condicao) : '') +
+      (rd.umidade != null ? ' · umidade ' + esc(fmtWeatherNum(rd.umidade, '%')) : '') +
+      (rd.chuva_probabilidade != null
+        ? ' · chuva ' + esc(fmtWeatherNum(rd.chuva_probabilidade, '%')) : '') +
+      '<br>Fonte: ' + esc(rd.provider_label || autoWeatherProviderLabel(cfg)) +
+      (rd.fetched_at ? ' · lido em ' + esc(autoFmtBR(rd.fetched_at)) : '') + '</p>';
+    h += forecastHtml(rd);
+  }
+  h += '<label>Provedor</label><select data-field="w-provider">' +
+    Object.keys(AUTO_WEATHER_PROVIDERS).map(k =>
+      '<option value="' + k + '"' + (cfg.provider === k ? ' selected' : '') +
+      '>' + esc(AUTO_WEATHER_PROVIDERS[k]) + '</option>').join('') +
+    cfg.custom_sites.map(site =>
+      '<option value="custom:' + esc(site.id) + '"' +
+      (cfg.provider === 'custom:' + site.id ? ' selected' : '') + '>' +
+      esc(site.name) + ' (site personalizado)</option>').join('') + '</select>';
+  h += '<label>Buscar cidade</label><div class="f-row">' +
+    '<input type="text" data-field="w-search" placeholder="Ex.: Palhoça" autocomplete="off">' +
+    '<button type="button" class="btn ghost" data-weather-search>Buscar</button></div>' +
+    '<div data-weather-results></div>';
+  h += '<div class="f-row"><div><label>Cidade</label>' +
+    '<input type="text" data-field="w-city" maxlength="120" value="' +
+    esc(cfg.city_name) + '"></div>' +
+    '<div><label>Latitude</label><input type="number" step="any" data-field="w-lat" value="' +
+    esc(cfg.latitude) + '"></div></div>';
+  h += '<div class="f-row"><div><label>Longitude</label>' +
+    '<input type="number" step="any" data-field="w-lon" value="' +
+    esc(cfg.longitude) + '"></div>' +
+    '<div><button type="button" class="btn" data-weather-save>Salvar clima</button></div></div>';
+  h += '<div class="data-actions"><button type="button" class="btn ghost" ' +
+    'data-weather-now>Atualizar leitura agora</button></div>';
+  ['openweather', 'weatherapi'].forEach(provider => {
+    const label = provider === 'openweather' ? 'OpenWeather' : 'WeatherAPI';
+    const has = keys.includes(provider);
+    h += '<label>Chave da ' + label + ' (segredo — fica só no cofre)</label>' +
+      '<input type="password" data-field="w-key-' + provider + '" autocomplete="off" ' +
+      'placeholder="' + (has ? 'chave salva no cofre — cole para trocar'
+        : 'Cole a sua chave da ' + label) + '">' +
+      '<div class="data-actions"><button type="button" class="btn ghost" ' +
+      'data-weather-key-save="' + provider + '">Salvar chave ' + label + '</button>' +
+      (has ? '<button type="button" class="btn ghost" data-weather-key-del="' +
+        provider + '">Remover chave</button>' : '') + '</div>';
+  });
+  h += '<h4 style="margin:16px 0 6px;font-size:16px">Sites personalizados</h4>' +
+    '<p class="hint">Um endereço HTTPS que devolve JSON. O endereço pode conter ' +
+    'chave, então ele também fica só no cofre; aqui ficam o nome e os caminhos ' +
+    'JSON de cada medida (ex.: <b>current.temp</b>, <b>hourly.0.prob</b>). ' +
+    'Previsão é opcional: aponte para uma lista de objetos com chaves como ' +
+    'time/temperatura/umidade/chuva_probabilidade.</p>';
+  cfg.custom_sites.forEach(site => {
+    h += '<div class="sensor-row" data-custom-site="' + esc(site.id) + '">' +
+      '<b>' + esc(site.name) + '</b> ' +
+      (siteUrls.includes(site.id)
+        ? '<span class="pill">endereço no cofre</span>'
+        : '<span class="pill warn">sem endereço — cole abaixo</span>') +
+      '<label>Nome do site</label><input type="text" data-site-name maxlength="80" value="' +
+      esc(site.name) + '">' +
+      '<label>Endereço HTTPS (segredo — fica só no cofre)</label>' +
+      '<input type="password" data-site-url autocomplete="off" placeholder="' +
+      (siteUrls.includes(site.id) ? 'endereço salvo — cole para trocar'
+        : 'https://…') + '">' +
+      AUTO_WEATHER_FIELDS.map(f =>
+        '<label>Caminho JSON: ' + esc(AUTO_WEATHER_FIELD_LABELS[f]) + '</label>' +
+        '<input type="text" data-site-path="' + f + '" autocomplete="off" ' +
+        'placeholder="Ex.: current.' + f + '" value="' +
+        esc(site.paths[f] || '') + '">').join('') +
+      '<div class="data-actions">' +
+      '<button type="button" class="btn ghost" data-site-save>Salvar site</button>' +
+      '<button type="button" class="btn ghost" data-site-use>Usar este provedor</button>' +
+      '<button type="button" class="btn ghost" data-site-del>Remover site</button>' +
+      '</div></div>';
+  });
+  h += '<div class="data-actions"><button type="button" class="btn ghost" ' +
+    'data-site-add>+ Adicionar site personalizado</button></div>';
+  return h + '</section>';
+}
+function sensorsSettingsHtml() {
+  const st = phase4Status || {};
+  const tokens = st.sensor_token_device_ids || [];
+  const polls = st.sensor_poll_device_ids || [];
+  const devices = state.devices.filter(d => d.role !== 'acionador');
+  let h = '<section class="settings-section"><h3>Sensores</h3>';
+  h += '<p class="hint">Sensor de temperatura/umidade (ex.: Tuya) contando ' +
+    'sozinho: gere a chave do sensor aqui, cole no <b>SEQUEmatic</b> (Custom ' +
+    'webhook call POST) e a leitura chega ao servidor, atualiza o cartão do ' +
+    'exibidor e avalia os gatilhos de sensor. A chave aparece <b>uma única ' +
+    'vez</b>; o servidor guarda só a impressão digital dela. Leitura manual ' +
+    'continua valendo. Guia passo a passo no arquivo AUTOMACOES-ATIVACAO.md.</p>';
+  if (!devices.length)
+    h += '<p class="hint"><b>Nenhum dispositivo exibidor ainda.</b> Cadastre um ' +
+      'dispositivo com papel Exibidor e as leituras dele, depois volte aqui.</p>';
+  devices.forEach(dev => {
+    const hasToken = tokens.includes(dev.id) || dev.ingest_enabled;
+    const hasPoll = polls.includes(dev.id);
+    const last = (dev.readings || []).filter(r => r.value != null)
+      .map(r => r.label + ' ' + r.value + (r.unit ? ' ' + r.unit : '') +
+        (r.updated_at ? ' em ' + autoFmtBR(r.updated_at) : '') +
+        ' (' + (r.source === 'sensor' ? 'sensor' : 'manual') + ')')
+      .join(' · ');
+    h += '<div class="sensor-row" data-sensor-device="' + esc(dev.id) + '">' +
+      '<b>' + esc(dev.name) + '</b> ' +
+      (hasToken ? '<span class="pill">chave ativa</span>'
+        : '<span class="pill off">sem chave</span>') +
+      (hasPoll ? '<span class="pill">polling ativo</span>' : '') +
+      '<p class="hint">' + esc(last || 'Sem leitura ainda.') + '</p>' +
+      '<div class="data-actions">' +
+      '<button type="button" class="btn ghost" data-sensor-token>' +
+      (hasToken ? 'Gerar nova chave (revoga a atual)' : 'Gerar chave do sensor') +
+      '</button>' +
+      (hasToken ? '<button type="button" class="btn ghost" data-sensor-token-del>Revogar chave</button>' : '') +
+      '</div>' +
+      '<details><summary style="cursor:pointer;font-weight:700;min-height:44px">Polling de variável/endereço (alternativa)</summary>' +
+      '<p class="hint">Se o SEQUEmatic expuser a leitura num endereço HTTPS ' +
+      '(número em texto puro ou JSON), o servidor consulta no máximo a cada ' +
+      '5 minutos. O endereço fica só no cofre.</p>' +
+      '<label>Endereço HTTPS (segredo)</label>' +
+      '<input type="password" data-poll-url autocomplete="off" placeholder="' +
+      (hasPoll ? 'endereço salvo — cole para trocar' : 'https://…') + '">' +
+      '<div class="f-row"><div><label>Leitura</label><select data-poll-type>' +
+      Object.keys(AUTO_READING_TYPES).filter(t => t !== 'estado').map(t =>
+        '<option value="' + t + '">' + esc(AUTO_READING_TYPES[t].label) +
+        '</option>').join('') + '</select></div>' +
+      '<div><label>Caminho JSON (vazio = texto puro)</label>' +
+      '<input type="text" data-poll-path autocomplete="off" placeholder="Ex.: valor"></div></div>' +
+      '<div class="data-actions"><button type="button" class="btn ghost" data-poll-save>Salvar polling</button>' +
+      (hasPoll ? '<button type="button" class="btn ghost" data-poll-del>Remover polling</button>' : '') +
+      '</div></details></div>';
+  });
+  return h + '</section>';
+}
+function wireWeatherSensorsSettings(card) {
+  const reopen = async () => {
+    await loadPhase4Status();
+    closeModal(true);
+    openSettings();
+  };
+  const collectCfg = () => {
+    const cfg = { ...(state.weatherConfig || autoDefaultWeatherConfig()) };
+    cfg.provider = fieldVal(card, 'w-provider') || 'open-meteo';
+    cfg.city_name = fieldVal(card, 'w-city').trim() || cfg.city_name;
+    cfg.latitude = Number(String(fieldVal(card, 'w-lat')).replace(',', '.'));
+    cfg.longitude = Number(String(fieldVal(card, 'w-lon')).replace(',', '.'));
+    cfg.configured = true;
+    return autoSanitizeWeatherConfig(cfg);
+  };
+  const searchBtn = card.querySelector('[data-weather-search]');
+  if (searchBtn) searchBtn.addEventListener('click', async () => {
+    const q = fieldVal(card, 'w-search').trim();
+    const box = card.querySelector('[data-weather-results]');
+    if (!q) { toast('Digite o nome da cidade para buscar.'); return; }
+    if (mode !== 'server') { toast('Busca de cidade precisa do cofre ativo.'); return; }
+    box.innerHTML = '<p class="hint">Buscando…</p>';
+    try {
+      const res = await callFunction({ action: 'weather_search',
+        house_id: houseId, query: q });
+      const results = res.results || [];
+      box.innerHTML = results.length
+        ? results.map((r, i) => '<button type="button" class="tool-btn" ' +
+            'data-weather-pick="' + i + '">' + esc(r.name) + '</button>').join(' ')
+        : '<p class="hint">Nenhuma cidade encontrada. Confira o nome ou informe latitude/longitude.</p>';
+      box.querySelectorAll('[data-weather-pick]').forEach(btn =>
+        btn.addEventListener('click', () => {
+          const r = results[Number(btn.getAttribute('data-weather-pick'))];
+          if (!r) return;
+          card.querySelector('[data-field="w-city"]').value = r.name;
+          card.querySelector('[data-field="w-lat"]').value = r.latitude;
+          card.querySelector('[data-field="w-lon"]').value = r.longitude;
+          box.innerHTML = '<p class="hint">Cidade escolhida: ' + esc(r.name) +
+            '. Toque em Salvar clima.</p>';
+        }));
+    } catch (e) {
+      box.innerHTML = '<p class="hint">Não consegui buscar: ' +
+        esc(e.message || 'erro inesperado') + '</p>';
+    }
+  });
+  const saveBtn = card.querySelector('[data-weather-save]');
+  if (saveBtn) saveBtn.addEventListener('click', async () => {
+    await saveWeatherConfig(collectCfg());
+    toast('Clima salvo: ' + state.weatherConfig.city_name + ' via ' +
+      autoWeatherProviderLabel(state.weatherConfig) + '.');
+    await refreshWeather(true);
+    reopen();
+  });
+  const nowBtn = card.querySelector('[data-weather-now]');
+  if (nowBtn) nowBtn.addEventListener('click', async () => {
+    await saveWeatherConfig(collectCfg());
+    await refreshWeather(true);
+    reopen();
+  });
+  card.querySelectorAll('[data-weather-key-save]').forEach(btn =>
+    btn.addEventListener('click', async () => {
+      const provider = btn.getAttribute('data-weather-key-save');
+      const input = card.querySelector('[data-field="w-key-' + provider + '"]');
+      const key = input.value.trim();
+      if (!key) { toast('Cole a chave primeiro.'); return; }
+      if (mode !== 'server') { toast('Chave precisa do cofre ativo.'); return; }
+      try {
+        await callFunction({ action: 'set_weather_secret', house_id: houseId,
+          kind: 'weather_api_key', provider, secret: key });
+        input.value = '';
+        await recordChange('dados', 'editou', 'clima da casa',
+          'chave de provedor salva no cofre');
+        toast('Chave salva no cofre. Ela não aparece mais nesta tela.');
+        reopen();
+      } catch (e) { toast('Não consegui salvar a chave: ' + e.message); }
+    }));
+  card.querySelectorAll('[data-weather-key-del]').forEach(btn =>
+    btn.addEventListener('click', async () => {
+      const provider = btn.getAttribute('data-weather-key-del');
+      const ok = await confirmModal('Remover chave?',
+        'A chave deste provedor sai do cofre. Gatilhos que usam esse provedor param de ler o clima até uma nova chave ser salva.',
+        'Remover chave');
+      if (!ok) return;
+      try {
+        await callFunction({ action: 'delete_weather_secret', house_id: houseId,
+          kind: 'weather_api_key', provider });
+        await recordChange('dados', 'editou', 'clima da casa',
+          'chave de provedor removida do cofre');
+        toast('Chave removida do cofre.');
+        reopen();
+      } catch (e) { toast('Não consegui remover: ' + e.message); }
+    }));
+  const siteAdd = card.querySelector('[data-site-add]');
+  if (siteAdd) siteAdd.addEventListener('click', async () => {
+    const cfg = collectCfg();
+    cfg.custom_sites = cfg.custom_sites.concat([{ id: autoUid(),
+      name: 'Site personalizado ' + (cfg.custom_sites.length + 1),
+      paths: { temperatura: 'current.temp', umidade: 'current.humidity',
+        chuva_mm: 'current.rain', chuva_probabilidade: 'current.rain_chance' } }]);
+    await saveWeatherConfig(cfg, 'site personalizado adicionado');
+    reopen();
+  });
+  card.querySelectorAll('[data-custom-site]').forEach(row => {
+    const siteId = row.getAttribute('data-custom-site');
+    const collectSite = () => {
+      const paths = {};
+      row.querySelectorAll('[data-site-path]').forEach(input => {
+        const v = input.value.trim();
+        if (v) paths[input.getAttribute('data-site-path')] = v;
+      });
+      return { id: siteId,
+        name: row.querySelector('[data-site-name]').value.trim() ||
+          'Site personalizado', paths };
+    };
+    const saveSite = async useIt => {
+      const cfg = collectCfg();
+      cfg.custom_sites = cfg.custom_sites.map(x =>
+        x.id === siteId ? collectSite() : x);
+      if (useIt) cfg.provider = 'custom:' + siteId;
+      await saveWeatherConfig(cfg, 'site personalizado ' +
+        collectSite().name + ' salvo');
+      const urlInput = row.querySelector('[data-site-url]');
+      const url = urlInput.value.trim();
+      if (url) {
+        if (mode !== 'server') {
+          toast('Endereço do site precisa do cofre ativo para ficar guardado.');
+          return;
+        }
+        await callFunction({ action: 'set_weather_secret', house_id: houseId,
+          kind: 'weather_custom_url', site_id: siteId, url });
+        urlInput.value = '';
+      }
+      toast(useIt ? 'Provedor personalizado em uso.' : 'Site personalizado salvo.');
+      await refreshWeather(true);
+      reopen();
+    };
+    row.querySelector('[data-site-save]').addEventListener('click', () =>
+      saveSite(false).catch(e => toast('Não consegui salvar: ' + e.message)));
+    row.querySelector('[data-site-use]').addEventListener('click', () =>
+      saveSite(true).catch(e => toast('Não consegui salvar: ' + e.message)));
+    row.querySelector('[data-site-del]').addEventListener('click', async () => {
+      const ok = await confirmModal('Remover site personalizado?',
+        'O site e o endereço dele no cofre serão removidos. Se ele era o provedor em uso, volta para o Open-Meteo.',
+        'Remover site');
+      if (!ok) return;
+      const cfg = collectCfg();
+      cfg.custom_sites = cfg.custom_sites.filter(x => x.id !== siteId);
+      if (cfg.provider === 'custom:' + siteId) cfg.provider = 'open-meteo';
+      await saveWeatherConfig(cfg, 'site personalizado removido');
+      if (mode === 'server') {
+        try {
+          await callFunction({ action: 'delete_weather_secret',
+            house_id: houseId, kind: 'weather_custom_url', site_id: siteId });
+        } catch (e) {}
+      }
+      reopen();
+    });
+  });
+  card.querySelectorAll('[data-sensor-device]').forEach(row => {
+    const deviceId = row.getAttribute('data-sensor-device');
+    const dev = byId(state.devices, deviceId);
+    const tokenBtn = row.querySelector('[data-sensor-token]');
+    if (tokenBtn) tokenBtn.addEventListener('click', async () => {
+      if (mode !== 'server') { toast('Chave do sensor precisa do cofre ativo.'); return; }
+      const ok = await confirmModal('Gerar chave do sensor?',
+        'Uma chave nova será gerada para “' + (dev ? dev.name : 'sensor') +
+        '” e mostrada uma única vez. Se já havia uma, ela para de funcionar na hora.',
+        'Gerar chave');
+      if (!ok) return;
+      try {
+        const res = await callFunction({ action: 'create_sensor_token',
+          house_id: houseId, device_id: deviceId });
+        if (dev) dev.ingest_enabled = true;
+        await recordChange('devices', 'editou', dev ? dev.name : 'sensor',
+          'chave de ingestão gerada (valor não registrado)', deviceId);
+        const endpoint = res.endpoint ||
+          (AUTO_CFG.url + '/functions/v1/emohouse-automacoes');
+        const bodyExample = JSON.stringify({ action: 'sensor_ingest',
+          device_id: deviceId, readings: { temperatura: 24.5, umidade: 60 } },
+          null, 2);
+        const tokenCard = openModal('Chave do sensor — copie agora',
+          '<p class="hint"><b>Ela aparece só desta vez.</b> Cole no SEQUEmatic ' +
+          '(Custom webhook call) e não tire print com ela visível. O servidor ' +
+          'guarda só a impressão digital; se perder, gere outra.</p>' +
+          '<label>Chave do sensor</label>' +
+          '<textarea class="copy-box" readonly rows="3" data-copy-token>' +
+          esc(res.token) + '</textarea>' +
+          '<p><button type="button" class="btn ghost" data-copy-btn="token">Copiar chave</button></p>' +
+          '<label>Endereço (POST)</label>' +
+          '<textarea class="copy-box" readonly rows="2" data-copy-endpoint>' +
+          esc(endpoint) + '</textarea>' +
+          '<label>Cabeçalho (header)</label>' +
+          '<textarea class="copy-box" readonly rows="2" data-copy-header>' +
+          esc((res.header_name || 'x-emohouse-sensor-token') + ': ' + res.token) +
+          '</textarea>' +
+          '<label>Corpo JSON de exemplo</label>' +
+          '<textarea class="copy-box" readonly rows="7" data-copy-body>' +
+          esc(bodyExample) + '</textarea>' +
+          '<p class="hint">No SEQUEmatic: sequência periódica (ex.: a cada ' +
+          '5 minutos) → condição do dispositivo Tuya → Custom webhook call ' +
+          'POST, JSON, com o cabeçalho e o corpo acima trocando os valores ' +
+          'pela leitura real (variável/parâmetro da sua tela). Guia completo ' +
+          'em AUTOMACOES-ATIVACAO.md.</p>',
+          '<button type="button" class="btn" data-act="close-modal">Já copiei, fechar</button>',
+          true);
+        tokenCard.querySelector('[data-copy-btn]').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(res.token);
+            toast('Chave copiada.');
+          } catch (e) {
+            const ta = tokenCard.querySelector('[data-copy-token]');
+            ta.focus(); ta.select();
+            toast('Selecione e copie a chave manualmente.');
+          }
+        });
+        tokenCard.closest('[data-modal-backdrop]')._onClose = () => {
+          tokenCard.querySelectorAll('textarea').forEach(t => { t.value = ''; });
+          reopen();
+        };
+      } catch (e) {
+        toast('Não consegui gerar a chave: ' + (e.message || 'erro inesperado'));
+      }
+    });
+    const tokenDel = row.querySelector('[data-sensor-token-del]');
+    if (tokenDel) tokenDel.addEventListener('click', async () => {
+      const ok = await confirmModal('Revogar chave do sensor?',
+        'O SEQUEmatic para de conseguir enviar leituras deste sensor até uma nova chave ser gerada e colada lá.',
+        'Revogar chave');
+      if (!ok) return;
+      try {
+        await callFunction({ action: 'delete_sensor_token',
+          house_id: houseId, device_id: deviceId });
+        if (dev) dev.ingest_enabled = false;
+        await recordChange('devices', 'editou', dev ? dev.name : 'sensor',
+          'chave de ingestão revogada', deviceId);
+        toast('Chave revogada.');
+        reopen();
+      } catch (e) { toast('Não consegui revogar: ' + e.message); }
+    });
+    const pollSave = row.querySelector('[data-poll-save]');
+    if (pollSave) pollSave.addEventListener('click', async () => {
+      const urlInput = row.querySelector('[data-poll-url]');
+      const url = urlInput.value.trim();
+      if (!url) { toast('Cole o endereço HTTPS do polling.'); return; }
+      if (mode !== 'server') { toast('Polling precisa do cofre ativo.'); return; }
+      try {
+        await callFunction({ action: 'set_sensor_poll', house_id: houseId,
+          device_id: deviceId, url,
+          reading_type: row.querySelector('[data-poll-type]').value,
+          path: row.querySelector('[data-poll-path]').value.trim() });
+        urlInput.value = '';
+        await recordChange('devices', 'editou', dev ? dev.name : 'sensor',
+          'polling do sensor configurado (endereço só no cofre)', deviceId);
+        toast('Polling salvo no cofre. O servidor consulta a cada 5 minutos.');
+        reopen();
+      } catch (e) { toast('Não consegui salvar o polling: ' + e.message); }
+    });
+    const pollDel = row.querySelector('[data-poll-del]');
+    if (pollDel) pollDel.addEventListener('click', async () => {
+      try {
+        await callFunction({ action: 'delete_sensor_poll',
+          house_id: houseId, device_id: deviceId });
+        await recordChange('devices', 'editou', dev ? dev.name : 'sensor',
+          'polling do sensor removido', deviceId);
+        toast('Polling removido.');
+        reopen();
+      } catch (e) { toast('Não consegui remover o polling: ' + e.message); }
+    });
+  });
+}
+
 // ---------- Configurações (engrenagem no topo) ----------
 // Tudo que é gestão mora aqui, como nas outras áreas: cofre, histórico
 // (acionamentos e alterações), backup exportar sem/com senha lado a
@@ -3394,18 +4538,24 @@ function openSettings() {
     '<section class="settings-section"><div id="settingsHistory">' +
     renderHistory() + '</div></section>' +
 
+    weatherSettingsHtml() + sensorsSettingsHtml() +
+
     '<section class="settings-section"><h3>Backup</h3>' +
     '<p class="hint">O backup leva cômodos, dispositivos (papel e leituras), ' +
-    'comandos, cenas, rotinas, históricos e configurações. Escolha como exportar:</p>' +
+    'comandos, cenas, rotinas (inclusive gatilhos de clima/sensor), ' +
+    'configuração do clima, históricos e configurações. Escolha como exportar:</p>' +
     '<div class="export-grid">' +
     '<div class="export-card"><h4>Exportar sem senha</h4>' +
-    '<p class="hint">Arquivo comum, <b>sem nenhum webhook</b> — segredo nunca sai ' +
-    'do cofre em texto. Ao importar, os comandos ficam “sem webhook — configure”.</p>' +
+    '<p class="hint">Arquivo comum, <b>sem nenhum segredo</b> (webhook, chave ' +
+    'do clima, endereço de site personalizado, chave/polling de sensor) — ' +
+    'segredo nunca sai do cofre em texto. Ao importar, comandos ficam “sem ' +
+    'webhook — configure” e sensores sem chave.</p>' +
     '<button class="btn ghost" type="button" id="exportBtn">Exportar sem senha</button></div>' +
     '<div class="export-card"><h4>Exportar com senha</h4>' +
-    '<p class="hint">Controle total: os webhooks vão <b>criptografados</b> no arquivo ' +
-    'e só abrem com a senha abaixo. O endereço nunca aparece nesta tela, nem em ' +
-    'texto no arquivo.</p>' +
+    '<p class="hint">Controle total: os segredos (webhooks, chaves do clima, ' +
+    'endereços de sites personalizados, chave/polling de sensor) vão ' +
+    '<b>criptografados</b> no arquivo e só abrem com a senha abaixo. Nenhum ' +
+    'deles aparece nesta tela, nem em texto no arquivo.</p>' +
     '<button class="btn" type="button" id="exportProtectedBtn">Exportar com senha</button></div>' +
     '</div>' +
     '<label for="exportPassword">Senha do backup com senha</label>' +
@@ -3419,7 +4569,7 @@ function openSettings() {
     '<h4 style="margin:16px 0 6px;font-size:16px">Importar backup</h4>' +
     '<p class="hint">Você vê a prévia e escolhe <b>juntar</b> (cópias, rotinas ' +
     'desativadas) ou <b>substituir tudo</b>. Arquivo com senha pede a senha só na ' +
-    'importação, e os webhooks vão direto ao cofre pelo servidor, sem aparecer na tela.</p>' +
+    'importação, e os segredos vão direto ao cofre pelo servidor, sem aparecer na tela.</p>' +
     '<div class="file-field">' +
     '<label class="file-btn" for="importFile"><svg viewBox="0 0 24 24" fill="none" ' +
     'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
@@ -3435,6 +4585,22 @@ function openSettings() {
     '<div class="data-actions"><button class="btn danger" type="button" ' +
     'id="zeroBtn">Zerar dados das Automações…</button></div></section>';
   const card = openModal('Configurações', body);
+  wireWeatherSensorsSettings(card);
+  if (mode === 'server' && !phase4Status) {
+    loadPhase4Status().then(() => {
+      if (card.isConnected) {
+        const sections = card.querySelectorAll('.settings-section');
+        // Atualiza só os selos de segredo reabrindo sem perder o lugar:
+        // troca o conteúdo das seções de Clima/Sensores no lugar.
+        const tmp = document.createElement('div');
+        tmp.innerHTML = weatherSettingsHtml() + sensorsSettingsHtml();
+        const fresh = tmp.querySelectorAll('.settings-section');
+        if (sections[2] && fresh[0]) sections[2].replaceWith(fresh[0]);
+        if (sections[3] && fresh[1]) sections[3].replaceWith(fresh[1]);
+        wireWeatherSensorsSettings(card);
+      }
+    });
+  }
   card.querySelector('#exportBtn').addEventListener('click', exportJson);
   card.querySelector('#exportProtectedBtn')
     .addEventListener('click', exportProtectedJson);
@@ -3484,6 +4650,8 @@ document.addEventListener('click', ev => {
   }
   if (act === 'add-scene') { openSceneForm(null); return; }
   if (act === 'add-routine') { openRoutineForm(null); return; }
+  if (act === 'weather-refresh') { refreshWeather(true); return; }
+  if (act === 'open-settings') { openSettings(); return; }
   if (act === 'exec') {
     const cmd = byId(state.commands, id);
     if (cmd) executeCommand(cmd);
@@ -3508,7 +4676,9 @@ document.addEventListener('click', ev => {
         await recordChange('routines', 'editou', r.name,
           r.enabled ? 'ativada' : 'desativada', r.id);
         afterChange(); toast(r.enabled
-        ? 'Rotina ativada. Próxima: ' + (r.next_run_at ? autoFmtBR(r.next_run_at) : 'sem próxima execução')
+        ? 'Rotina ativada. ' + (r.schedule && r.schedule.type === 'trigger'
+            ? 'Gatilho avaliado no servidor a cada minuto.'
+            : 'Próxima: ' + (r.next_run_at ? autoFmtBR(r.next_run_at) : 'sem próxima execução'))
         : 'Rotina desativada.'); })
       .catch(e => { r.enabled = !r.enabled; r.next_run_at = autoComputeNextRun(r);
         toast('Não consegui salvar: ' + e.message); renderAll(); });
@@ -3592,6 +4762,10 @@ async function connectServer() {
       try { localStorage.removeItem(PHASE2_KEY); } catch (e) {}
       setTimeout(() => toast('Papel e leituras sincronizados com o servidor.'), 300);
     }
+    if (mode === 'server') {
+      loadPhase4Status();
+      if (!state.weatherReading) refreshWeather(false);
+    }
     if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
   } catch (e) {
     mode = 'local';
@@ -3608,6 +4782,10 @@ document.addEventListener('visibilitychange', () => {
 });
 loadLocal();
 state = autoSanitizeState(localState);
+if (!state.weatherConfig.configured) {
+  const overlay = loadWeatherOverlay();
+  if (overlay) state.weatherConfig = overlay;
+}
 renderAll();
 connectServer();
 if ('serviceWorker' in navigator)

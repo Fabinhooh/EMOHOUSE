@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T11:33-03:00",
+  "atualizadoEm": "2026-12-19T12:00-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.27",
+  "versaoHub": "3.28",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -53,7 +53,7 @@
       "shared/theme.js",
       "shared/session-bridge.js",
       "shared/guest-gate.js",
-      "sw.js (VERSION 3.14)",
+      "sw.js (VERSION 3.28)",
       "manifest.webmanifest",
       "emohouse-nfce.user.js",
       "schema-supabase-cabelo.sql",
@@ -61,7 +61,10 @@
       "schema-supabase-solicitacoes-acesso.sql",
       "PLANO.md",
       "DOSSIE.md",
-      "PROJETO.json"
+      "PROJETO.json",
+      "schema-supabase-automacoes-fase4.sql",
+      "AUTOMACOES-ATIVACAO.md",
+      "supabase/functions/emohouse-automacoes/index.ts"
     ],
     "pwaOffline": true,
     "supabaseCacheado": false,
@@ -72,10 +75,10 @@
       "id": "casa",
       "nome": "Casa (hub)",
       "caminho": "index.html",
-      "versao": "Hub 3.16",
+      "versao": "Hub 3.28",
       "estado": "publicado",
       "sincronizacao": "sessão/PIN espelhados entre áreas na mesma origem",
-      "resumo": "Inicial minimalista, escolha de área sempre, grade arrastável/redimensionável tipo widget Android, favoritos e pin separados, Editar Áreas em grade, Informações importantes desligado por padrão e configurável, modais empilhados, instalar app."
+      "resumo": "Inicial minimalista, escolha de área sempre, grade arrastável/redimensionável tipo widget Android, favoritos e pin separados, Editar Áreas em grade, Informações importantes desligado por padrão e configurável, modais empilhados, instalar app. Clima por pessoa: junto do widget de data (resumo curto) + até 3 widgets de clima arrastáveis/redimensionáveis (cidade ou localização atual com permissão e sem histórico, provedor e métricas escolhidos, previsão 24h/dias ao tocar, fonte citada, cache 15 min)."
     },
     {
       "id": "financas",
@@ -100,11 +103,11 @@
       "id": "automacoes",
       "nome": "Automações",
       "caminho": "automacoes/index.html",
-      "versao": "3.27",
-      "estado": "Hub 3.27, fase 3 feita e SQL da fase 3 rodado por Fábio; configurações pela engrenagem (histórico, backup, importar, zerar); pendente teste do backup no aparelho",
+      "versao": "3.28",
+      "estado": "Hub 3.28, fase 4 implementada; pendente rodar schema-supabase-automacoes-fase4.sql e teste real no aparelho/sensor",
       "sincronizacao": "tabelas automation_* com RLS de membros; segredos só service_role via Edge Function emohouse-automacoes (publicada via GitHub Actions); Cron de 1 em 1 minuto ativo",
-      "resumo": "Cômodos, dispositivos acionador/exibidor/ambos com leituras, comandos GET/POST com ícones, grade, favoritos, Cenas, Rotinas no servidor, microfone pt-BR. Gestão na engrenagem de Configurações: cofre, histórico de acionamentos e de alterações, backup exportar sem senha e com senha lado a lado, importar e zerar por categoria/período. Webhook no cofre, nunca em texto no frontend.",
-      "detalhe": "Cofre ativado; Ligar/Desligar ar pela tela, rotina e voz apitaram; SQLs fase 2 e 3 rodados. Hub 3.27: engrenagem no topo antes da foto, histórico fora dos bubbles e só nas Configurações, bloco solto de backup removido da página."
+      "resumo": "Cômodos, dispositivos acionador/exibidor/ambos com leituras, comandos GET/POST com ícones, grade, favoritos, Cenas, Rotinas no servidor, microfone pt-BR. Gestão na engrenagem de Configurações: cofre, histórico de acionamentos e de alterações, backup exportar sem senha e com senha lado a lado, importar e zerar por categoria/período. Webhook no cofre, nunca em texto no frontend. Fase 4: gatilhos de clima e de sensor nas Rotinas (folga, intervalo mínimo, confirmação, janela, histórico clima/sensor), clima da casa na engrenagem (Open-Meteo/wttr.in sem chave; OpenWeather/WeatherAPI/site personalizado com segredo só no cofre; cache 12 min; previsão 24h/dias), sensor Tuya só via SEQUEmatic (chave própria mostrada uma vez, hash no servidor, polling alternativo, leitura manual continua). Backup/zerar incluindo clima e acessos de sensor.",
+      "detalhe": "Decisão Fábio 2026-12-19 11:42: só SEQUEmatic por enquanto; API Tuya/Smart Life, Alexa e Home Assistant não implementados, cada um só com pedido explícito dele. WeatherKit preferido, sem conta paga Apple não há acesso direto prometido. Limitação: SEQUEmatic pode não entregar o número exato da temperatura ao webhook; guia com caminho por limiar/faixa em AUTOMACOES-ATIVACAO.md."
     },
     {
       "id": "mais",
@@ -219,6 +222,21 @@
         "area": "automações",
         "tabela": "automation_* (rooms/devices/device_rooms/commands/command_secrets/scenes/scene_steps/routines/history)",
         "visibilidade": "membros; command_secrets sem leitura do cliente, só Edge Function"
+      },
+      {
+        "tabela": "automation_weather_config",
+        "area": "automacoes",
+        "visibilidade": "membros (config visível + última leitura)"
+      },
+      {
+        "tabela": "automation_trigger_state",
+        "area": "automacoes",
+        "visibilidade": "membros leem; servidor escreve"
+      },
+      {
+        "tabela": "automation_phase4_secrets",
+        "area": "automacoes",
+        "visibilidade": "só service_role (chaves clima, URLs personalizadas, hash token sensor, polling)"
       }
     ],
     "rls": true,
@@ -280,11 +298,12 @@
     "Foto de cupom opcional/temporária; chave de acesso de 44 dígitos é o registro.",
     "Supabase agora (código aberto, migrável); mini servidor caseiro depois; exportação JSON/CSV como rede de segurança.",
     "Validade opcional: padrão ignorar, pergunta única ao lançar, preferência da casa.",
-    "Alexa para versão futura; controle termostático por sensor só com decisão expressa.",
     "Automações e próximos webhooks para outro momento.",
     "Primeiro resolver pendências, depois hierarquia/permissões; na anotação era só conversa.",
     "Relatório mensal no dia 13 (trocado do dia 1 pelo Fábio).",
-    "Plano unido das Automações aprovado por Fábio em 2026-12-19 às 10:36, em 4 fases nesta ordem: provar o que existe; dispositivo acionador/exibidor; controle total dos dados; gatilhos."
+    "Plano unido das Automações aprovado por Fábio em 2026-12-19 às 10:36, em 4 fases nesta ordem: provar o que existe; dispositivo acionador/exibidor; controle total dos dados; gatilhos.",
+    "Sensor Tuya só via SEQUEmatic por enquanto (decisão Fábio 2026-12-19 11:42); API Tuya/Smart Life, Alexa e Home Assistant só quando ele pedir explicitamente, cada um — nenhum implementado na fase 4.",
+    "Clima: cidade/provedor escolhíveis com sites personalizados; WeatherKit preferido, mas sem conta paga de desenvolvedor Apple não se promete acesso direto."
   ],
   "pendencias": [
     {
@@ -318,13 +337,12 @@
       "estado": "aguardando Fábio — SQL da fase 3 rodado em 2026-12-19; Hub 3.27 publicada"
     },
     {
-      "item": "Plano unido das Automações, fase 4",
-      "estado": "aprovado em 2026-12-19, não implementado",
-      "detalhe": "Gatilhos de clima e por leitura de sensor"
+      "item": "Rodar schema-supabase-automacoes-fase4.sql e testar fase 4 no aparelho",
+      "detalhe": "Configurar sensor Tuya no SEQUEmatic com a chave da engrenagem; testar gatilho de clima/sensor (apito do ar) e widgets de clima do Hub",
+      "estado": "aguardando Fábio — Hub 3.28 publicada"
     }
   ],
   "futuro": [
-    "Automações, Fase 4: gatilho de clima da cidade (Palhoça); gatilho por leitura de dispositivo exibidor cruzando valor, com faixa de folga, intervalo mínimo, confirmação em leituras seguidas e disparo no histórico; sensor/termostato quando a Alexa chegar, ponte SEQUEmatic/Tuya, ESP32 ou Home Assistant futuro.",
     "Aprimorar o Cronograma com as sugestões do Fábio.",
     "Áreas futuras: Lembretes, Listas, rastreio de pedidos, Investimentos, sites/favoritos, pesquisa de preço em supermercados, cofre de documentos, saúde/manutenção da casa, Jogos, Homepage, Projetos e Sobre.",
     "Mini servidor caseiro com Home Assistant; ESP32, ZigBee, Wi-Fi e rede cabeada.",
@@ -334,7 +352,9 @@
       "origem": "pedido de Fábio em 2026-12-19 às 10:46",
       "etapa": "plano unido, fase 2, após provar o básico",
       "estado": "feito na Hub 3.25, aguardando teste no aparelho"
-    }
+    },
+    "API Tuya/Smart Life, Alexa e Home Assistant: futuro condicionado ao pedido explícito do Fábio, cada um separadamente; nada implementado na fase 4.",
+    "WeatherKit (Clima da Apple): possibilidade futura se houver caminho/conta; sem promessa."
   ],
   "regras": [
     "Uma coisa de cada vez, por partes, com teste e aprovação.",
@@ -447,6 +467,11 @@
       "versao": "3.27",
       "data": "2026-12-19",
       "resumo": "Automações reorganizadas a pedido de Fábio: engrenagem de Configurações no topo (antes da foto, foto por último) reunindo cofre/verificar, histórico de acionamentos e alterações (sub-abas), backup com Exportar sem senha e Exportar com senha lado a lado em português simples, importar e zerar; histórico removido dos bubbles e bloco solto de backup removido da página. Nenhuma função perdida; microfone, grade, cenas, rotinas e favoritos intactos."
+    },
+    {
+      "versao": "3.28",
+      "data": "2026-12-19",
+      "resumo": "Fase 4 das Automações + clima no Hub: gatilhos de clima/sensor com folga/intervalo/confirmação/janela e histórico próprio; provedores Open-Meteo/wttr.in sem chave e OpenWeather/WeatherAPI/site personalizado com segredo só no cofre; sensor Tuya só via SEQUEmatic (chave mostrada uma vez, hash no servidor, polling alternativo); clima no Hub por pessoa (data + até 3 widgets, cidade ou localização atual, métricas escolhidas, previsão 24h/dias ao tocar, cache 15 min); backup/zerar incluindo clima e acessos de sensor. SQL fase 4 idempotente para rodar; teste real pendente. API Tuya/Smart Life, Alexa e Home Assistant não implementados — só com pedido explícito do Fábio, cada um."
     }
   ]
 }

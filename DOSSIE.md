@@ -1,6 +1,6 @@
 # EMOHOUSE — Dossiê consolidado do projeto
 
-> Atualizado em **19/12/2026, às 02:42 (America/Sao_Paulo)** · **Hub 3.14**
+> Atualizado em **19/12/2026 (America/Sao_Paulo)** · **Hub 3.28**
 > Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
 > Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
 > entram neste documento nem no JSON.
@@ -58,7 +58,7 @@ shared/hub.css              tema/estilo comum das telas do hub
 shared/theme.js             tema Claro/Escuro único
 shared/session-bridge.js    ponte de sessão e PINs entre hub e áreas
 shared/guest-gate.js        portão de acesso direto e modo convidado
-sw.js                       service worker único (VERSION 3.14), casca offline
+sw.js                       service worker único (VERSION 3.28), casca offline
 manifest.webmanifest        PWA do hub (standalone, pt-BR)
 icon-*.svg                  ícones any/maskable
 emohouse-nfce.user.js       script Tampermonkey de cupom NFC-e
@@ -329,14 +329,33 @@ papel/leituras no aparelho, avisa na tela e sobe sozinho depois.
   autenticada de membro, nunca guardada/logada) e devolve só o bloco
   cifrado, e na importação abre lá dentro e grava direto no cofre: o
   endereço nunca volta em texto ao navegador.
-- **Fase 4 — gatilhos:** 8) clima da cidade (Palhoça) acionando comando
-  pelo servidor; 9) leitura de dispositivo exibidor cruzando um valor
-  (temperatura acima de X liga, abaixo de Y desliga, luz abaixo de Z
-  acende), com faixa de folga entre ligar e desligar, intervalo mínimo
-  entre acionamentos, confirmação em leituras seguidas e cada disparo
-  registrado no histórico com o gatilho que foi; 10) sensor/termostato de
-  verdade quando a Alexa chegar, vendo a ponte — SEQUEmatic/Tuya, ESP32 ou
-  Home Assistant no futuro.
+- **Fase 4 — gatilhos + clima no Hub: implementada na Hub 3.28**
+  (2026-12-19; pendente rodar `schema-supabase-automacoes-fase4.sql` e o
+  teste real no aparelho/sensor): gatilho de clima nas Rotinas (cidade
+  por busca ou nome+coordenadas, padrão Palhoça/SC; Open-Meteo e wttr.in
+  sem chave, OpenWeather/WeatherAPI com chave do Fábio só no cofre,
+  site personalizado HTTPS + caminhos JSON com SSRF igual aos webhooks;
+  temperatura/umidade/chuva mm/probabilidade acima/abaixo, folga,
+  intervalo mínimo, confirmação em leituras seguidas, janela opcional;
+  avaliação no servidor com cache de clima de 12 min; histórico com
+  gatilho/cidade/provedor/valor; última leitura com fonte/hora e
+  previsão 24h/dias na engrenagem); sensor Tuya como exibidor+gatilho
+  **só via SEQUEmatic por enquanto** (ingestão segura na Edge Function
+  com chave própria por sensor mostrada uma vez, servidor guarda só o
+  hash; polling de variável/endereço HTTPS como alternativa; leitura
+  manual continua; exemplo do sono 20:00–08:00 editável); clima no Hub
+  por pessoa (junto do widget de data sem poluir + até 3 widgets de
+  clima arrastáveis/redimensionáveis, cidade ou localização atual com
+  permissão e sem histórico, provedor e métricas escolhidos, tocar abre
+  próximas 24h e próximos dias, fonte citada, cache de 15 min).
+  **API Tuya/Smart Life, Alexa e Home Assistant não foram
+  implementados: cada um só entra quando o Fábio pedir explicitamente.**
+  WeatherKit é o preferido, mas sem conta paga de desenvolvedor Apple
+  não há acesso direto prometido; fica como possibilidade futura.
+  Limitação registrada: não foi confirmado que o SEQUEmatic entregue o
+  número exato da temperatura ao webhook em todas as contas; sem
+  variável/parâmetro com o valor, o caminho é sequência periódica +
+  condição por limiar/faixa (guia em AUTOMACOES-ATIVACAO.md).
 
 ### Mais (+)
 
@@ -461,9 +480,10 @@ registrado no nome dele nos logs.
 - Supabase agora (código aberto, migrável), mini servidor caseiro depois;
   exportação JSON/CSV sempre como rede de segurança, sem aprisionamento.
 - Validade opcional: padrão ignorar, pergunta única, preferência da casa.
-- Alexa e controle termostático por sensor: entraram no plano unido das
-  Automações aprovado em 2026-12-19 (fase 4, item 10), na ordem dele —
-  provar o que existe antes de expandir.
+- Sensor/termostato: decisão do Fábio em 2026-12-19 (11:42) — **só
+  SEQUEmatic por enquanto**. API Tuya/Smart Life, Alexa e Home Assistant
+  só quando ele pedir explicitamente, cada um; nenhum dos três foi
+  implementado na fase 4 (Hub 3.28).
 - Ordem combinada cumprida: Cabelo da Bruna → Cronograma do Fábio → organizar
   a Casa; Automações e próximos webhooks para outro momento.
 - Primeiro resolver o que estava pendente, depois hierarquia/permissões —
@@ -471,9 +491,10 @@ registrado no nome dele nos logs.
 
 ### Pendências sem confirmação ou anotadas
 
-- Teste real do ar pela tela das Automações e rotina por horário de teste
-  (fase 1 do plano unido aprovado em 2026-12-19); depois as fases 2–4 na
-  ordem: papel duplo do dispositivo, controle total dos dados e gatilhos.
+- Fase 4 (Hub 3.28): rodar `schema-supabase-automacoes-fase4.sql` no
+  Supabase, configurar o sensor Tuya no SEQUEmatic com a chave gerada na
+  engrenagem e testar clima/gatilhos/widgets no aparelho (apito do ar é
+  a prova).
 
 - Rodar os SQLs de ativação, se ainda não rodados: `schema-supabase-cabelo.sql`,
   `schema-supabase-cronograma.sql`, `schema-supabase-solicitacoes-acesso.sql`.
@@ -682,3 +703,4 @@ acréscimos a partir da reescrita.
 - **2026-12-19 — Hub 3.25 (fase 2 do plano unido):** fase 1 provada no aparelho (Ligar/Desligar ar pela tela e rotina por horário apitaram). Dispositivo acionador/exibidor/ambos com leituras temperatura ºC, umidade %, luminosidade lux e estado, último valor manual com data/hora e aviso de leitura velha/offline no cartão; migração mantém Ar acionador. Microfone pt-BR (Web Speech API): casa nome falado com comando/cena/dispositivo+comando, mostra o que entendeu, executa pelo cofre, ambíguo/desconhecido não executa e mostra opções, histórico origem “voz” (Edge Function aceita `voz`), sem gravar/enviar áudio. SQL idempotente `schema-supabase-automacoes-fase2.sql` (colunas `role`/`readings` + origem `voz`) para Fábio rodar uma vez; antes dele papel/leituras ficam no aparelho com aviso e sobem sozinhos depois. Fases 3/4 não adiantadas.
 - **2026-12-19 — Hub 3.26 (fase 3 do plano unido):** histórico de alterações de cadastro em aba própria (quem criou/editou/apagou/duplicou/importou/zerou, data/hora com segundos, segredo nunca aparece; SQL idempotente `schema-supabase-automacoes-fase3.sql`, antes dele fica no aparelho com aviso e sobe depois); zerar padrão Finanças/Estoque (checkbox desmarcado, Selecionar tudo/Desmarcar tudo, dd/mm/aaaa de–até, digitar ZERAR, confirmação final, dependências na prévia, segredo apagado pelo cofre, sem ressurreição); backup JSON completo com prévia, juntar/substituir e duplicados, comum sem segredo e protegido por senha com webhooks cifrados no servidor (PBKDF2-SHA256 + AES-GCM) sem o endereço voltar em texto ao navegador. Fase 4 não adiantada.
 - **2026-12-19 — Hub 3.27:** reorganização das Automações a pedido de Fábio: engrenagem de Configurações no topo, no padrão das outras áreas (antes da foto, foto por último no canto superior direito, Hub roxo com casinha à esquerda), reunindo cofre/verificar, histórico de acionamentos e de alterações (sub-abas), backup com **Exportar sem senha** e **Exportar com senha** lado a lado em português simples, importar e zerar dados. Histórico saiu dos bubbles (ficam Dispositivos/Cômodos/Comandos/Cenas/Rotinas) e o bloco solto de backup saiu da página; nenhuma função perdida, microfone/grade/cenas/rotinas/favoritos/último estado intactos.
+- **2026-12-19 — Hub 3.28 (fase 4 do plano unido + clima no Hub):** gatilhos de clima e de sensor nas Rotinas (folga, intervalo mínimo, confirmação, janela, histórico com origem clima/sensor), provedores Open-Meteo/wttr.in sem chave e OpenWeather/WeatherAPI/site personalizado com segredo só no cofre, cache de clima de 12 min no servidor, previsão 24h/dias; sensor Tuya só via SEQUEmatic (chave própria mostrada uma vez, hash no servidor, polling alternativo, leitura manual continua); clima no Hub por pessoa (data + até 3 widgets, cidade ou localização atual, métricas escolhidas, previsão ao tocar, cache 15 min); backup/zerar incluindo clima e acessos de sensor, segredos fora do backup comum e cifrados no protegido. SQL idempotente `schema-supabase-automacoes-fase4.sql` para o Fábio rodar; teste real pendente. API Tuya/Smart Life, Alexa e Home Assistant não implementados — só com pedido explícito dele, cada um.

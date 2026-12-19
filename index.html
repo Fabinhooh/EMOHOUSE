@@ -50,6 +50,18 @@
 .info-widget-wrap.dragging .info-widget{transform:scale(1.03) rotate(-.6deg);box-shadow:0 22px 44px rgba(49,46,129,.34)}
 .info-widget{transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s ease}
 .group-select{margin:2px 0 12px}
+/* Hub 3.28: clima na inicial (widget de data + widgets de clima) */
+button.casa-tile{appearance:none;-webkit-appearance:none;font:inherit;text-align:left;cursor:pointer;width:100%}
+.clima-hours{display:flex;gap:6px;overflow-x:auto;padding:8px 1px 2px;scrollbar-width:none;text-transform:none}
+.clima-hours::-webkit-scrollbar{display:none}
+.clima-hour{flex:none;text-align:center;background:rgba(255,255,255,.18);border-radius:.8rem;padding:6px 8px;min-width:52px;font-size:11.5px;line-height:1.4}
+.clima-hour b{display:block;font-size:14px;margin:0}
+.clima-slot{border:1px solid var(--line);border-radius:1.25rem;padding:12px 14px;margin:10px 0;background:var(--card)}
+.clima-metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 12px;margin:6px 0 12px}
+.fc-scroll{overflow-x:auto}
+.fc-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.fc-table th,.fc-table td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
+.fc-table th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 /* Hub 3.14: olhinho de mostrar/ocultar senha */
 .pass-wrap{position:relative;margin:6px 0 12px}
 .pass-wrap input{margin:0;padding-right:54px}
@@ -182,6 +194,9 @@
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-estoque" data-info-widget="estoque"><section class="info-widget" tabindex="0" aria-label="Informação: Estoque"><div class="info-widget-body" id="infoWidget-estoque"></div></section></div>
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-cabelo" data-info-widget="cabelo"><section class="info-widget" tabindex="0" aria-label="Informação: Cabelo da Bruna"><div class="info-widget-body" id="infoWidget-cabelo"></div></section></div>
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-automacoes" data-info-widget="automacoes"><section class="info-widget" tabindex="0" aria-label="Informação: Automações"><div class="info-widget-body" id="infoWidget-automacoes"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-clima" data-info-widget="clima"><section class="info-widget" tabindex="0" aria-label="Informação: Clima"><div class="info-widget-body" id="infoWidget-clima"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-clima2" data-info-widget="clima2"><section class="info-widget" tabindex="0" aria-label="Informação: Clima 2"><div class="info-widget-body" id="infoWidget-clima2"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-clima3" data-info-widget="clima3"><section class="info-widget" tabindex="0" aria-label="Informação: Clima 3"><div class="info-widget-body" id="infoWidget-clima3"></div></section></div>
     </nav>
     <p class="muted hidden" id="noAreaFound" style="text-align:center">Nenhuma área com esse nome.</p>
     <p class="muted drag-hint" id="dragHint">Segure e arraste um cartão — inclusive Informações importantes — para mudar a ordem. A estrela marca favorito; o alfinete fixa no topo; ao soltar, a moldura redimensiona como widget do Android.</p>
@@ -245,6 +260,12 @@
       <select class="group-select" id="editWidgetGroupCabelo" aria-label="Como mostrar Cabelo da Bruna"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
       <label class="checkline"><input type="checkbox" id="editWidgetItemAutomacoes"> Automações</label>
       <select class="group-select" id="editWidgetGroupAutomacoes" aria-label="Como mostrar Automações"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
+      <label class="checkline"><input type="checkbox" id="editWidgetItemClima"> Clima</label>
+      <select class="group-select" id="editWidgetGroupClima" aria-label="Como mostrar Clima"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
+      <label class="checkline"><input type="checkbox" id="editWidgetItemClima2"> Clima 2 (outra cidade)</label>
+      <select class="group-select" id="editWidgetGroupClima2" aria-label="Como mostrar Clima 2"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
+      <label class="checkline"><input type="checkbox" id="editWidgetItemClima3"> Clima 3 (outra cidade)</label>
+      <select class="group-select" id="editWidgetGroupClima3" aria-label="Como mostrar Clima 3"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
       <p class="muted">Cada informação separada vira um widget próprio, arrastável e redimensionável na inicial. Rótulos ficam em Ajustes → Informações importantes.</p>
     </div>
     <div class="modal-foot">
@@ -331,7 +352,18 @@
       <label class="checkline"><input type="checkbox" id="casaItemAutomacoes"> Automações: favoritos</label>
       <input id="casaLabelAutomacoes" type="text" maxlength="40" placeholder="Rótulo (ex.: Automações)" aria-label="Rótulo de Automações">
       <select class="group-select" id="casaGroupAutomacoes" aria-label="Como mostrar Automações"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
+      <label class="checkline"><input type="checkbox" id="casaItemClima"> Clima (cidade 1)</label>
+      <input id="casaLabelClima" type="text" maxlength="40" placeholder="Rótulo (ex.: Clima)" aria-label="Rótulo do Clima">
+      <select class="group-select" id="casaGroupClima" aria-label="Como mostrar Clima"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
+      <label class="checkline"><input type="checkbox" id="casaItemClima2"> Clima 2 (outra cidade)</label>
+      <input id="casaLabelClima2" type="text" maxlength="40" placeholder="Rótulo (ex.: Clima 2)" aria-label="Rótulo do Clima 2">
+      <select class="group-select" id="casaGroupClima2" aria-label="Como mostrar Clima 2"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
+      <label class="checkline"><input type="checkbox" id="casaItemClima3"> Clima 3 (outra cidade)</label>
+      <input id="casaLabelClima3" type="text" maxlength="40" placeholder="Rótulo (ex.: Clima 3)" aria-label="Rótulo do Clima 3">
+      <select class="group-select" id="casaGroupClima3" aria-label="Como mostrar Clima 3"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
     </div>
+    <h3>Clima</h3>
+    <div id="climaSettings"></div>
     <h3>Editar áreas</h3>
     <p class="muted">Escolha quais áreas aparecem na inicial, renomeie cada uma e mude a descrição. Vale só para você neste aparelho; área oculta continua existindo com todos os dados.</p>
     <p><button class="btn ghost" id="editAreasBtn2" type="button">Editar áreas</button></p>
@@ -357,6 +389,14 @@
   </section>
   </div>
 </main>
+<div id="climaForecastModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="climaForecastTitle">
+  <section class="modal-card" aria-label="Previsão do tempo">
+    <div class="modal-head"><h2 id="climaForecastTitle">Previsão</h2>
+      <button class="icon-btn" id="climaForecastCloseBtn" type="button" aria-label="Fechar previsão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="climaForecastBody"></div>
+    <div class="modal-foot"><button class="btn ghost" id="climaForecastBackBtn" type="button">Fechar</button></div>
+  </section>
+</div>
 <div id="createModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="createTitle">
   <div class="modal-card card">
     <div class="topbar"><h2 id="createTitle" style="margin:0;flex:1">Criar conta</h2>
@@ -900,6 +940,7 @@ $('gearBtn').addEventListener('click', () => {
   const r = rememberedPin();
   $('rememberPinSet').checked = !!(r && r.name === myName);
   syncCasaHojeSettings();
+  syncClimaSettings();
   openModal('settingsModal');
   loadAccessRequests();
 });
@@ -1074,10 +1115,11 @@ function pinnedKey(name) { return 'emohouse_hub_pinned_' + personSuffix(name); }
 function favFilterKey(name) { return 'emohouse_hub_fav_filter_' + personSuffix(name); }
 function orderKey(name) { return 'emohouse_hub_order_' + personSuffix(name); }
 function casaHojeKey(name) { return 'emohouse_hub_casa_hoje_' + personSuffix(name); }
+function climaKey(name) { return 'emohouse_hub_clima_' + personSuffix(name); }
 function areaPrefsKey(name) { return 'emohouse_hub_area_prefs_' + personSuffix(name); }
 function sizesKey(name) { return 'emohouse_hub_sizes_' + personSuffix(name); }
 const WIDGET_ID = 'informacoes';
-const INFO_ITEMS = ['saudacao','financas','estoque','cabelo','automacoes'];
+const INFO_ITEMS = ['saudacao','financas','estoque','cabelo','automacoes','clima','clima2','clima3'];
 const INFO_WIDGET_IDS = INFO_ITEMS.map(k => 'info-' + k);
 const ORDER_IDS = AREA_IDS.concat(WIDGET_ID, INFO_WIDGET_IDS);
 const SIZE_VALUES = ['1x1','2x1','1x2','2x2','fullx1','fullx2'];
@@ -1323,6 +1365,9 @@ function openEditOneArea(id) {
     $('editWidgetItemEstoque').checked = cfg.items.estoque !== false;
     $('editWidgetItemCabelo').checked = cfg.items.cabelo !== false;
     $('editWidgetItemAutomacoes').checked = cfg.items.automacoes !== false;
+    $('editWidgetItemClima').checked = cfg.items.clima === true;
+    $('editWidgetItemClima2').checked = cfg.items.clima2 === true;
+    $('editWidgetItemClima3').checked = cfg.items.clima3 === true;
     INFO_ITEMS.forEach(k => {
       const sel = $('editWidgetGroup' + k[0].toUpperCase() + k.slice(1));
       if (sel) sel.value = cfg.grouping[k];
@@ -1364,6 +1409,9 @@ $('editOneSaveBtn').addEventListener('click', () => {
     cfg.items.estoque = $('editWidgetItemEstoque').checked;
     cfg.items.cabelo = $('editWidgetItemCabelo').checked;
     cfg.items.automacoes = $('editWidgetItemAutomacoes').checked;
+    cfg.items.clima = $('editWidgetItemClima').checked;
+    cfg.items.clima2 = $('editWidgetItemClima2').checked;
+    cfg.items.clima3 = $('editWidgetItemClima3').checked;
     INFO_ITEMS.forEach(k => {
       const sel = $('editWidgetGroup' + k[0].toUpperCase() + k.slice(1));
       if (sel) cfg.grouping[k] = sel.value;
@@ -1411,7 +1459,7 @@ $('resetAreaPrefsBtn').addEventListener('click', () => {
 
 function migratePersonHubPrefs(oldName, newName) {
   if (!oldName || !newName || oldName === newName) return;
-  [favKey, pinnedKey, favFilterKey, orderKey, casaHojeKey, areaPrefsKey, sizesKey].forEach(fn => {
+  [favKey, pinnedKey, favFilterKey, orderKey, casaHojeKey, areaPrefsKey, sizesKey, climaKey].forEach(fn => {
     try {
       const v = localStorage.getItem(fn(oldName));
       if (v != null && localStorage.getItem(fn(newName)) == null) localStorage.setItem(fn(newName), v);
@@ -1739,11 +1787,12 @@ async function afterLogin() {
 // ---------- Informações importantes: card opcional montado nos Ajustes ----------
 // (chave interna histórica casa_hoje mantida para não perder a escolha antiga)
 const CASA_LABEL_DEFAULTS = {saudacao:'', financas:'Finanças', estoque:'Estoque',
-  cabelo:'Cabelo da Bruna', automacoes:'Automações'};
+  cabelo:'Cabelo da Bruna', automacoes:'Automações', clima:'Clima',
+  clima2:'Clima 2', clima3:'Clima 3'};
 const CASA_HOJE_DEFAULT = {enabled:false, title:'Informações importantes',
   subtitle:'Resumo escolhido por você', position:'fim', size:'2x1', fontSize:'normal', separate:true,
-  grouping:{saudacao:'separado', financas:'separado', estoque:'separado', cabelo:'separado', automacoes:'separado'},
-  items:{saudacao:true, financas:true, estoque:true, cabelo:true, automacoes:true},
+  grouping:{saudacao:'separado', financas:'separado', estoque:'separado', cabelo:'separado', automacoes:'separado', clima:'separado', clima2:'separado', clima3:'separado'},
+  items:{saudacao:true, financas:true, estoque:true, cabelo:true, automacoes:true, clima:false, clima2:false, clima3:false},
   labels:Object.assign({}, CASA_LABEL_DEFAULTS)};
 function sanitizeCasaHojeCfg(raw) {
   const cfg = JSON.parse(JSON.stringify(CASA_HOJE_DEFAULT));
@@ -1769,7 +1818,9 @@ function loadCasaHojeCfg() {
 function saveCasaHojeCfg(cfg) { try { localStorage.setItem(casaHojeKey(), JSON.stringify(sanitizeCasaHojeCfg(cfg))); } catch(e) {} }
 const CASA_CONTROLS = [['saudacao','casaItemSaudacao','casaLabelSaudacao','casaGroupSaudacao'],
   ['financas','casaItemFinancas','casaLabelFinancas','casaGroupFinancas'],['estoque','casaItemEstoque','casaLabelEstoque','casaGroupEstoque'],
-  ['cabelo','casaItemCabelo','casaLabelCabelo','casaGroupCabelo'],['automacoes','casaItemAutomacoes','casaLabelAutomacoes','casaGroupAutomacoes']];
+  ['cabelo','casaItemCabelo','casaLabelCabelo','casaGroupCabelo'],['automacoes','casaItemAutomacoes','casaLabelAutomacoes','casaGroupAutomacoes'],
+  ['clima','casaItemClima','casaLabelClima','casaGroupClima'],['clima2','casaItemClima2','casaLabelClima2','casaGroupClima2'],
+  ['clima3','casaItemClima3','casaLabelClima3','casaGroupClima3']];
 function syncCasaHojeSettings() {
   const cfg = loadCasaHojeCfg();
   $('casaHojeEnabled').checked = cfg.enabled;
@@ -1780,7 +1831,8 @@ function syncCasaHojeSettings() {
   $('casaFontInput').value = cfg.fontSize;
   $('casaSeparateInput').checked = cfg.separate;
   CASA_CONTROLS.forEach(([item, id, labelId, groupId]) => {
-    $(id).checked = cfg.items[item] !== false;
+    $(id).checked = item.startsWith('clima')
+      ? cfg.items[item] === true : cfg.items[item] !== false;
     $(labelId).value = cfg.labels[item] || '';
     $(groupId).value = cfg.grouping[item];
   });
@@ -1874,7 +1926,10 @@ const CASA_ICONS = {
   financas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg>',
   estoque:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
   cabelo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg>',
-  automacoes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg>'
+  automacoes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg>',
+  clima:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M8 2.5v1.6M2.5 8h1.6M4.1 4.1l1.1 1.1M11.9 4.1l-1.1 1.1"/><path d="M10 20h8.5a3.8 3.8 0 0 0 .6-7.5A5.5 5.5 0 0 0 8.6 14 3.4 3.4 0 0 0 10 20z"/></svg>',
+  clima2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18h11.5a4 4 0 0 0 .7-7.9A6 6 0 0 0 6.6 11 3.6 3.6 0 0 0 6 18z"/><path d="M8 21h.01M12 21h.01M16 21h.01"/></svg>',
+  clima3:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 18h-11a4.2 4.2 0 0 1-.8-8.3A6 6 0 0 1 17 8.2 4.4 4.4 0 0 1 17.5 18z"/><path d="m13 15-1.6 3h2.4L12.2 21"/></svg>'
 };
 function casaTile(item, title, value, detail, href) {
   const cfg = loadCasaHojeCfg();
@@ -1973,6 +2028,604 @@ function casaAutomacoesTile() {
     names || ((a.rooms || []).length + ' cômodos · ' + devices.length + ' dispositivos'),
     'automacoes/');
 }
+// ---------- Clima na inicial (Hub 3.28) ----------
+// Por pessoa neste aparelho: até 3 widgets de clima (cidade ou
+// localização atual, provedor e métricas próprias) + clima junto do
+// widget de data. Open-Meteo/wttr.in leem direto do navegador (sem
+// chave); OpenWeather/WeatherAPI/site personalizado leem pelo cofre
+// das Automações (chave/endereço nunca vêm para cá). Cache de 15 min
+// por widget. Localização: só com permissão do navegador, guarda só
+// a coordenada atual (sem histórico de lugares).
+// === HUB WEATHER PURE START ===
+const CLIMA_METRICS = {
+  temperatura: {label:'Temperatura', unit:'ºC'},
+  sensacao: {label:'Sensação térmica', unit:'ºC'},
+  umidade: {label:'Umidade', unit:'%'},
+  chuva_probabilidade: {label:'Probabilidade de precipitação', unit:'%'},
+  chuva_mm: {label:'Chuva', unit:'mm'},
+  vento_kmh: {label:'Vento', unit:'km/h'},
+  pressao: {label:'Pressão', unit:'hPa'},
+  uv: {label:'Índice UV', unit:''},
+  condicao: {label:'Condição', unit:''}
+};
+const CLIMA_PROVIDERS = {
+  'open-meteo':'Open-Meteo (sem chave)',
+  'wttr':'wttr.in (sem chave)',
+  'openweather':'OpenWeather (chave no cofre das Automações)',
+  'weatherapi':'WeatherAPI (chave no cofre das Automações)'
+};
+const CLIMA_DEFAULT_METRICS = ['temperatura','sensacao','umidade','chuva_probabilidade','vento_kmh'];
+function climaDefaultSlot(i) {
+  return {enabled:false, locationMode:'city',
+    city_name: i === 0 ? 'Palhoça/SC' : '', latitude:-27.645,
+    longitude:-48.6678, provider:'open-meteo',
+    metrics:CLIMA_DEFAULT_METRICS.slice(), geo_at:null};
+}
+function sanitizeClimaSlot(raw, i) {
+  const base = climaDefaultSlot(i);
+  if (!raw || typeof raw !== 'object') return base;
+  const num = (v, fb) => { if (v == null || v === '') return fb;
+    const n = Number(String(v).replace(',', '.'));
+    return Number.isFinite(n) ? n : fb; };
+  const metrics = (Array.isArray(raw.metrics) ? raw.metrics : [])
+    .filter(m => Object.prototype.hasOwnProperty.call(CLIMA_METRICS, m));
+  return {
+    enabled: raw.enabled === true,
+    locationMode: raw.locationMode === 'geo' ? 'geo' : 'city',
+    city_name: String(raw.city_name || base.city_name).slice(0, 120),
+    latitude: Math.max(-90, Math.min(90, num(raw.latitude, base.latitude))),
+    longitude: Math.max(-180, Math.min(180, num(raw.longitude, base.longitude))),
+    provider: (CLIMA_PROVIDERS[raw.provider] ||
+      /^custom:[a-zA-Z0-9-]{1,64}$/.test(raw.provider || ''))
+      ? raw.provider : 'open-meteo',
+    metrics: metrics.length ? [...new Set(metrics)] : base.metrics,
+    geo_at: typeof raw.geo_at === 'string' ? raw.geo_at : null
+  };
+}
+function sanitizeClimaCfg(raw) {
+  const cfg = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+  const widgets = [0,1,2].map(i =>
+    sanitizeClimaSlot(Array.isArray(cfg.widgets) ? cfg.widgets[i] : null, i));
+  return {dateWidget: cfg.dateWidget !== false, widgets};
+}
+function climaSlotSignature(slot) {
+  return [slot.provider, slot.locationMode,
+    Math.round(slot.latitude * 1000) / 1000,
+    Math.round(slot.longitude * 1000) / 1000, slot.city_name].join('|');
+}
+function climaCacheFresh(entry, slot, nowMs) {
+  return !!(entry && entry.sig === climaSlotSignature(slot) &&
+    entry.reading && Number.isFinite(entry.fetched_at) &&
+    (nowMs || Date.now()) - entry.fetched_at < 15 * 60 * 1000);
+}
+function climaFmt(v, unit) {
+  if (v == null || !Number.isFinite(Number(v))) return '—';
+  return String(Math.round(Number(v) * 10) / 10).replace('.', ',') +
+    (unit ? ' ' + unit : '');
+}
+function climaMetricText(reading, metric) {
+  if (!reading) return null;
+  if (metric === 'condicao') return reading.condicao || null;
+  const v = reading[metric];
+  if (v == null || !Number.isFinite(Number(v))) return null;
+  let text = climaFmt(v, CLIMA_METRICS[metric].unit);
+  if (metric === 'vento_kmh' && reading.vento_direcao)
+    text += ' ' + reading.vento_direcao;
+  return text;
+}
+function climaMetricLines(reading, metrics, skipTemperatura) {
+  return (metrics || []).filter(m => !(skipTemperatura && m === 'temperatura'))
+    .map(m => {
+      const text = climaMetricText(reading, m);
+      return text ? CLIMA_METRICS[m].label + ' ' + text : null;
+    }).filter(Boolean);
+}
+const CLIMA_WMO = {0:'céu limpo',1:'quase limpo',2:'parcialmente nublado',
+  3:'nublado',45:'neblina',48:'neblina',51:'garoa fraca',53:'garoa',
+  55:'garoa forte',61:'chuva fraca',63:'chuva',65:'chuva forte',
+  71:'neve fraca',73:'neve',75:'neve forte',80:'pancadas fracas',
+  81:'pancadas de chuva',82:'pancadas fortes',95:'trovoada',
+  96:'trovoada com granizo',99:'trovoada com granizo'};
+function climaNum(v) {
+  if (v == null || v === '') return null;
+  const n = Number(String(v).replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+}
+function climaVentoDirecao(deg) {
+  if (deg == null || !Number.isFinite(deg)) return null;
+  return ['N','NE','L','SE','S','SO','O','NO']
+    [Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+function parseClimaOpenMeteo(data, slot, now) {
+  const cur = (data && data.current) || {};
+  const h = (data && data.hourly) || {};
+  const times = Array.isArray(h.time) ? h.time : [];
+  const at = (arr, i) => climaNum(Array.isArray(arr) ? arr[i] : null);
+  const hourly = [];
+  // Horários vêm no relógio de São Paulo, sem fuso: comparar como
+  // texto com o agora de São Paulo, não com o fuso do aparelho.
+  const spThreshold = (() => {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone:'America/Sao_Paulo', year:'numeric', month:'2-digit',
+      day:'2-digit', hour:'2-digit', hourCycle:'h23'
+    }).formatToParts(new Date(now.getTime() - 3600000));
+    const get = type => parts.find(x => x.type === type).value;
+    return get('year') + '-' + get('month') + '-' + get('day') + 'T' +
+      get('hour') + ':00';
+  })();
+  times.forEach((t, i) => {
+    if (hourly.length >= 24 || typeof t !== 'string') return;
+    if (t < spThreshold) return;
+    const code = at(h.weather_code, i);
+    hourly.push({time:t, temperatura:at(h.temperature_2m, i),
+      sensacao:at(h.apparent_temperature, i),
+      umidade:at(h.relative_humidity_2m, i), chuva_mm:at(h.precipitation, i),
+      chuva_probabilidade:at(h.precipitation_probability, i),
+      vento_kmh:at(h.wind_speed_10m, i),
+      condicao: code != null ? (CLIMA_WMO[code] || null) : null});
+  });
+  const d = (data && data.daily) || {};
+  const daily = (Array.isArray(d.time) ? d.time : []).slice(0, 7)
+    .map((date, i) => {
+      const code = at(d.weather_code, i);
+      return {date:String(date), min:at(d.temperature_2m_min, i),
+        max:at(d.temperature_2m_max, i), chuva_mm:at(d.precipitation_sum, i),
+        chuva_probabilidade:at(d.precipitation_probability_max, i),
+        vento_kmh:at(d.wind_speed_10m_max, i), uv:at(d.uv_index_max, i),
+        condicao: code != null ? (CLIMA_WMO[code] || null) : null};
+    });
+  const code = climaNum(cur.weather_code);
+  return {temperatura:climaNum(cur.temperature_2m),
+    umidade:climaNum(cur.relative_humidity_2m),
+    chuva_mm:climaNum(cur.precipitation),
+    chuva_probabilidade: hourly.length ? hourly[0].chuva_probabilidade : null,
+    sensacao:climaNum(cur.apparent_temperature),
+    vento_kmh:climaNum(cur.wind_speed_10m),
+    vento_direcao:climaVentoDirecao(climaNum(cur.wind_direction_10m)),
+    pressao:climaNum(cur.surface_pressure),
+    uv: daily.length ? daily[0].uv : null,
+    condicao: code != null ? (CLIMA_WMO[code] || null) : null,
+    forecast:{hourly, daily}, provider:'open-meteo',
+    provider_label:'Open-Meteo', city_name:slot.city_name,
+    fetched_at:now.toISOString()};
+}
+function parseClimaWttr(data, slot, now) {
+  const cur = (data && Array.isArray(data.current_condition) &&
+    data.current_condition[0]) || {};
+  const days = (data && Array.isArray(data.weather)) ? data.weather : [];
+  const hourly = [];
+  days.slice(0, 2).forEach((day, dayIdx) => {
+    (Array.isArray(day.hourly) ? day.hourly : []).forEach(slotH => {
+      const t = Number(slotH && slotH.time);
+      if (!Number.isFinite(t) || hourly.length >= 24) return;
+      const hh = Math.floor(t / 100);
+      if (dayIdx === 0 && hh * 60 < now.getHours() * 60 + now.getMinutes() - 180)
+        return;
+      hourly.push({time:String(day.date || '') + 'T' +
+          String(hh).padStart(2, '0') + ':00',
+        temperatura:climaNum(slotH.tempC), sensacao:climaNum(slotH.FeelsLikeC),
+        umidade:climaNum(slotH.humidity), chuva_mm:climaNum(slotH.precipMM),
+        chuva_probabilidade:climaNum(slotH.chanceofrain),
+        vento_kmh:climaNum(slotH.windspeedKmph),
+        condicao:(slotH.weatherDesc && slotH.weatherDesc[0] &&
+          slotH.weatherDesc[0].value) || null});
+    });
+  });
+  const daily = days.slice(0, 7).map(day => {
+    const slots = Array.isArray(day.hourly) ? day.hourly : [];
+    const maxOf = key => {
+      const vals = slots.map(x => climaNum(x && x[key])).filter(v => v != null);
+      return vals.length ? Math.max(...vals) : null;
+    };
+    return {date:String(day.date || ''), min:climaNum(day.mintempC),
+      max:climaNum(day.maxtempC),
+      chuva_mm:slots.reduce((a, x) => a + (climaNum(x && x.precipMM) || 0), 0),
+      chuva_probabilidade:maxOf('chanceofrain'),
+      vento_kmh:maxOf('windspeedKmph'), uv:maxOf('uvIndex'),
+      condicao:(slots[4] && slots[4].weatherDesc && slots[4].weatherDesc[0] &&
+        slots[4].weatherDesc[0].value) || null};
+  });
+  return {temperatura:climaNum(cur.temp_C), umidade:climaNum(cur.humidity),
+    chuva_mm:climaNum(cur.precipMM),
+    chuva_probabilidade: hourly.length ? hourly[0].chuva_probabilidade : null,
+    sensacao:climaNum(cur.FeelsLikeC), vento_kmh:climaNum(cur.windspeedKmph),
+    vento_direcao:cur.winddir16Point || null, pressao:climaNum(cur.pressure),
+    uv:climaNum(cur.uvIndex),
+    condicao:(cur.weatherDesc && cur.weatherDesc[0] &&
+      cur.weatherDesc[0].value) || null,
+    forecast:{hourly, daily}, provider:'wttr', provider_label:'wttr.in',
+    city_name:slot.city_name, fetched_at:now.toISOString()};
+}
+// === HUB WEATHER PURE END ===
+function loadClimaCfg() {
+  try { return sanitizeClimaCfg(JSON.parse(localStorage.getItem(climaKey()) || 'null')); }
+  catch(e) { return sanitizeClimaCfg(null); }
+}
+function saveClimaCfg(cfg) {
+  try { localStorage.setItem(climaKey(), JSON.stringify(sanitizeClimaCfg(cfg))); }
+  catch(e) {}
+}
+const hubWeatherReadings = [null, null, null];
+let houseCustomSites = null;
+async function loadHouseCustomSites() {
+  if (houseCustomSites) return houseCustomSites;
+  houseCustomSites = [];
+  if (!houseId || !session) return houseCustomSites;
+  try {
+    const rows = await api('/rest/v1/automation_weather_config?select=config' +
+      '&house_id=eq.' + encodeURIComponent(houseId));
+    const cfg = rows && rows[0] && rows[0].config;
+    if (cfg && Array.isArray(cfg.custom_sites))
+      houseCustomSites = cfg.custom_sites;
+  } catch(e) { /* sem SQL da fase 4: sem sites personalizados aqui */ }
+  return houseCustomSites;
+}
+function climaCacheKey(slotIdx) {
+  return 'emohouse_hub_clima_cache_' + personSuffix() + '_' + slotIdx;
+}
+async function fetchClimaReading(slotIdx, slot, force) {
+  if (!force) {
+    try {
+      const entry = JSON.parse(localStorage.getItem(climaCacheKey(slotIdx)) || 'null');
+      if (climaCacheFresh(entry, slot)) return entry.reading;
+    } catch(e) {}
+  }
+  const now = new Date();
+  let reading = null;
+  if (slot.provider === 'open-meteo' || slot.provider === 'wttr') {
+    const url = slot.provider === 'wttr'
+      ? 'https://wttr.in/' + slot.latitude + ',' + slot.longitude + '?format=j1'
+      : 'https://api.open-meteo.com/v1/forecast?latitude=' + slot.latitude +
+        '&longitude=' + slot.longitude +
+        '&current=temperature_2m,relative_humidity_2m,apparent_temperature,' +
+        'precipitation,weather_code,surface_pressure,wind_speed_10m,' +
+        'wind_direction_10m&hourly=temperature_2m,relative_humidity_2m,' +
+        'apparent_temperature,precipitation_probability,precipitation,' +
+        'weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,' +
+        'temperature_2m_min,precipitation_sum,precipitation_probability_max,' +
+        'wind_speed_10m_max,uv_index_max&forecast_days=7' +
+        '&timezone=America%2FSao_Paulo';
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    reading = slot.provider === 'wttr'
+      ? parseClimaWttr(data, slot, now) : parseClimaOpenMeteo(data, slot, now);
+  } else {
+    if (!houseId || !session)
+      throw new Error('Entre na casa para usar este provedor pelo cofre.');
+    const sites = await loadHouseCustomSites();
+    const r = await fetch(CFG.url + '/functions/v1/emohouse-automacoes', {
+      method:'POST', headers:headers(true),
+      body:JSON.stringify({action:'weather_now', house_id:houseId,
+        config:{provider:slot.provider, city_name:slot.city_name,
+          latitude:slot.latitude, longitude:slot.longitude,
+          custom_sites:sites, configured:true}})});
+    const data = await r.json().catch(() => null);
+    if (!r.ok || !data || data.ok === false)
+      throw new Error((data && data.error) || ('HTTP ' + r.status));
+    reading = data.reading;
+  }
+  if (!reading || reading.temperatura == null)
+    throw new Error('Provedor respondeu sem temperatura.');
+  reading.city_name = slot.locationMode === 'geo'
+    ? 'Localização atual' : slot.city_name;
+  try {
+    localStorage.setItem(climaCacheKey(slotIdx), JSON.stringify({
+      sig:climaSlotSignature(slot), fetched_at:Date.now(), reading}));
+  } catch(e) {}
+  return reading;
+}
+async function maybeRefreshGeo(slotIdx, slot) {
+  if (slot.locationMode !== 'geo') return slot;
+  const age = slot.geo_at ? Date.now() - Date.parse(slot.geo_at) : Infinity;
+  if (age < 60 * 60 * 1000 || !navigator.geolocation) return slot;
+  try {
+    if (navigator.permissions) {
+      const perm = await navigator.permissions.query({name:'geolocation'});
+      if (perm.state !== 'granted') return slot;
+    } else return slot;
+    const pos = await new Promise((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(resolve, reject,
+        {timeout:8000, maximumAge:600000}));
+    const cfg = loadClimaCfg();
+    cfg.widgets[slotIdx].latitude =
+      Math.round(pos.coords.latitude * 10000) / 10000;
+    cfg.widgets[slotIdx].longitude =
+      Math.round(pos.coords.longitude * 10000) / 10000;
+    cfg.widgets[slotIdx].geo_at = new Date().toISOString();
+    saveClimaCfg(cfg);
+    return cfg.widgets[slotIdx];
+  } catch(e) { return slot; }
+}
+function climaTileHtml(item, slotIdx, slot, reading, errorText) {
+  const cfg = loadCasaHojeCfg();
+  const label = (cfg.labels[item] || '').trim() || CASA_LABEL_DEFAULTS[item];
+  const city = slot.locationMode === 'geo'
+    ? 'Localização atual' : (slot.city_name || label);
+  let inner = '<span class="casa-tile-ico">' + CASA_ICONS[item] + '</span>' +
+    '<span class="casa-tile-body"><small>' + esc(label) + ' · ' +
+    esc(city) + '</small>';
+  if (errorText) {
+    inner += '<b>Não consegui ler o clima</b><span>' + esc(errorText) +
+      ' Toque para tentar de novo.</span>';
+  } else if (!reading) {
+    inner += '<b>Carregando…</b><span>Buscando o clima de ' +
+      esc(city) + '</span>';
+  } else {
+    const mainMetric = slot.metrics.includes('temperatura')
+      ? 'temperatura' : slot.metrics[0];
+    inner += '<b>' + esc(climaMetricText(reading, mainMetric) || '—') +
+      '</b>';
+    const lines = climaMetricLines(reading, slot.metrics,
+      mainMetric === 'temperatura');
+    if (lines.length) inner += '<span>' + esc(lines.join(' · ')) + '</span>';
+    const hours = reading.forecast && Array.isArray(reading.forecast.hourly)
+      ? reading.forecast.hourly.slice(0, 6) : [];
+    if (hours.length)
+      inner += '<span class="clima-hours" aria-label="Próximas horas">' +
+        hours.map(x => '<span class="clima-hour">' +
+          esc(String(x.time || '').slice(11, 16) || '—') +
+          '<b>' + esc(climaFmt(x.temperatura, 'º')) + '</b>' +
+          (x.chuva_probabilidade != null
+            ? esc(climaFmt(x.chuva_probabilidade, '%')) + ' chuva' : '') +
+          '</span>').join('') + '</span>';
+    inner += '<span>Fonte: ' + esc(reading.provider_label || slot.provider) +
+      (reading.fetched_at
+        ? ' · ' + esc(new Date(reading.fetched_at)
+            .toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}))
+        : '') + ' · toque p/ previsão</span>';
+  }
+  inner += '</span>';
+  return '<button type="button" class="casa-tile" data-casa-item="' + item +
+    '" data-clima-slot="' + slotIdx + '" aria-label="Clima de ' + esc(city) +
+    ' — ver previsão">' + inner + '</button>';
+}
+function openClimaForecast(slotIdx) {
+  const cfg = loadClimaCfg();
+  const slot = cfg.widgets[slotIdx];
+  const reading = hubWeatherReadings[slotIdx];
+  const city = slot.locationMode === 'geo'
+    ? 'Localização atual' : slot.city_name;
+  $('climaForecastTitle').textContent = 'Previsão — ' + city;
+  if (!reading) {
+    $('climaForecastBody').innerHTML =
+      '<p class="muted">Ainda sem leitura. Feche e toque no widget de novo ' +
+      'para buscar; confira cidade/provedor em Ajustes → Clima.</p>';
+    openModal('climaForecastModal');
+    return;
+  }
+  const metrics = slot.metrics;
+  const head = metrics.map(m => '<th>' + esc(CLIMA_METRICS[m].label) +
+    '</th>').join('');
+  const cell = (obj, m) => {
+    if (m === 'condicao') return esc(obj.condicao || '—');
+    const v = obj[m];
+    return esc(v == null ? '—' : climaFmt(v, CLIMA_METRICS[m].unit));
+  };
+  const hours = reading.forecast && Array.isArray(reading.forecast.hourly)
+    ? reading.forecast.hourly.slice(0, 24) : [];
+  const days = reading.forecast && Array.isArray(reading.forecast.daily)
+    ? reading.forecast.daily : [];
+  let h = '<p class="muted">Fonte: ' +
+    esc(reading.provider_label || slot.provider) +
+    (reading.fetched_at ? ' · lido em ' +
+      esc(new Date(reading.fetched_at).toLocaleString('pt-BR')) : '') +
+    '. Cache de 15 minutos neste aparelho.</p>';
+  if (hours.length)
+    h += '<h3>Próximas 24 horas</h3><div class="fc-scroll">' +
+      '<table class="fc-table"><thead><tr><th>Hora</th>' + head +
+      '</tr></thead><tbody>' + hours.map(x => '<tr><td>' +
+        esc(String(x.time || '').slice(11, 16) || '—') + '</td>' +
+        metrics.map(m => '<td>' + cell(x, m) + '</td>').join('') +
+        '</tr>').join('') + '</tbody></table></div>';
+  if (days.length)
+    h += '<h3>Próximos dias</h3><div class="fc-scroll">' +
+      '<table class="fc-table"><thead><tr><th>Dia</th><th>Mín–máx</th>' +
+      '<th>Chuva</th><th>Vento</th><th>UV</th><th>Condição</th></tr></thead>' +
+      '<tbody>' + days.map(d => '<tr><td>' +
+        esc(d.date ? d.date.split('-').reverse().join('/') : '—') +
+        '</td><td>' + esc(climaFmt(d.min, 'º')) + ' – ' +
+        esc(climaFmt(d.max, 'ºC')) + '</td><td>' +
+        esc(d.chuva_probabilidade != null
+          ? climaFmt(d.chuva_probabilidade, '%') +
+            (d.chuva_mm != null ? ' · ' + climaFmt(d.chuva_mm, 'mm') : '')
+          : climaFmt(d.chuva_mm, 'mm')) + '</td><td>' +
+        esc(climaFmt(d.vento_kmh, 'km/h')) + '</td><td>' +
+        esc(climaFmt(d.uv)) + '</td><td>' + esc(d.condicao || '—') +
+        '</td></tr>').join('') + '</tbody></table></div>';
+  if (!hours.length && !days.length)
+    h += '<p class="muted">Este provedor não devolveu previsão nesta ' +
+      'leitura. Open-Meteo e wttr.in trazem próximas horas e dias sem chave.</p>';
+  $('climaForecastBody').innerHTML = h;
+  openModal('climaForecastModal');
+}
+$('climaForecastCloseBtn').addEventListener('click', () =>
+  closeModal('climaForecastModal'));
+$('climaForecastBackBtn').addEventListener('click', () =>
+  closeModal('climaForecastModal'));
+$('climaForecastModal').addEventListener('click', e => {
+  if (e.target === $('climaForecastModal')) closeModal('climaForecastModal');
+});
+document.addEventListener('click', e => {
+  const btn = e.target.closest ? e.target.closest('[data-clima-slot]') : null;
+  if (!btn) return;
+  const slotIdx = Number(btn.getAttribute('data-clima-slot'));
+  if (hubWeatherReadings[slotIdx]) openClimaForecast(slotIdx);
+  else renderCasaHoje();
+});
+async function syncClimaSettings() {
+  const box = $('climaSettings');
+  if (!box) return;
+  const cfg = loadClimaCfg();
+  const sites = await loadHouseCustomSites();
+  let h = '<p class="muted">Clima por pessoa, neste aparelho. O widget de ' +
+    'data (Saudação) pode mostrar o clima junto, sem poluir; cada widget ' +
+    'de clima tem cidade/localização, provedor e métricas próprios, ' +
+    'arrasta e redimensiona como os outros. Tocar no widget abre as ' +
+    'próximas 24 horas e os próximos dias. Fonte sempre citada; cache de ' +
+    '15 minutos. O WeatherKit (Clima da Apple) é o preferido, mas sem ' +
+    'conta paga de desenvolvedor Apple não há acesso direto — fica como ' +
+    'possibilidade futura.</p>';
+  h += '<label class="checkline"><input type="checkbox" id="climaDateWidget"' +
+    (cfg.dateWidget ? ' checked' : '') +
+    '> Mostrar clima junto do widget de data (Saudação)</label>';
+  cfg.widgets.forEach((slot, i) => {
+    h += '<div class="clima-slot" data-clima-settings="' + i + '">' +
+      '<label class="checkline"><input type="checkbox" data-clima-field="enabled"' +
+      (slot.enabled ? ' checked' : '') + '> <b>Widget de clima ' +
+      (i + 1) + '</b> na inicial</label>' +
+      '<label>Onde</label><select data-clima-field="locationMode">' +
+      '<option value="city"' + (slot.locationMode === 'city' ? ' selected' : '') +
+      '>Cidade escolhida</option>' +
+      '<option value="geo"' + (slot.locationMode === 'geo' ? ' selected' : '') +
+      '>Localização atual deste aparelho</option></select>' +
+      '<p class="muted">Localização só com a permissão do navegador; fica ' +
+      'guardada só a coordenada atual, sem histórico de lugares.</p>' +
+      '<button class="btn ghost" type="button" data-clima-geo>Usar minha localização agora</button>' +
+      '<label>Buscar cidade</label><div class="f-row">' +
+      '<input type="text" data-clima-search placeholder="Ex.: Palhoça" autocomplete="off">' +
+      '<button class="btn ghost" type="button" data-clima-search-btn>Buscar</button></div>' +
+      '<div data-clima-results></div>' +
+      '<label>Cidade</label><input type="text" data-clima-field="city_name" maxlength="120" value="' +
+      esc(slot.city_name) + '">' +
+      '<div class="f-row"><div><label>Latitude</label>' +
+      '<input type="number" step="any" data-clima-field="latitude" value="' +
+      esc(slot.latitude) + '"></div>' +
+      '<div><label>Longitude</label>' +
+      '<input type="number" step="any" data-clima-field="longitude" value="' +
+      esc(slot.longitude) + '"></div></div>' +
+      '<label>Provedor</label><select data-clima-field="provider">' +
+      Object.keys(CLIMA_PROVIDERS).map(k => '<option value="' + k + '"' +
+        (slot.provider === k ? ' selected' : '') + '>' +
+        esc(CLIMA_PROVIDERS[k]) + '</option>').join('') +
+      sites.map(site => '<option value="custom:' + esc(site.id) + '"' +
+        (slot.provider === 'custom:' + site.id ? ' selected' : '') + '>' +
+        esc(site.name) + ' (site personalizado das Automações)</option>').join('') +
+      '</select>' +
+      '<label>Informações que aparecem</label><div class="clima-metrics">' +
+      Object.keys(CLIMA_METRICS).map(m =>
+        '<label class="checkline"><input type="checkbox" data-clima-metric="' +
+        m + '"' + (slot.metrics.includes(m) ? ' checked' : '') + '> ' +
+        esc(CLIMA_METRICS[m].label) + '</label>').join('') + '</div></div>';
+  });
+  h += '<p><button class="btn" type="button" id="climaSaveBtn">Salvar clima</button> ' +
+    '<button class="btn ghost" type="button" id="climaTestBtn">Salvar e testar leitura</button></p>' +
+    '<p class="muted" id="climaTestResult" role="status"></p>';
+  box.innerHTML = h;
+  box.querySelectorAll('[data-clima-settings]').forEach(row => {
+    const i = Number(row.getAttribute('data-clima-settings'));
+    row.querySelector('[data-clima-geo]').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        toast('Este aparelho/navegador não oferece localização.'); return;
+      }
+      toast('Pedindo permissão de localização…');
+      navigator.geolocation.getCurrentPosition(pos => {
+        row.querySelector('[data-clima-field="locationMode"]').value = 'geo';
+        row.querySelector('[data-clima-field="latitude"]').value =
+          Math.round(pos.coords.latitude * 10000) / 10000;
+        row.querySelector('[data-clima-field="longitude"]').value =
+          Math.round(pos.coords.longitude * 10000) / 10000;
+        toast('Localização atual preenchida. Toque em Salvar clima.');
+      }, () => toast('Localização negada ou indisponível. A cidade escolhida continua valendo.'),
+      {timeout:10000, maximumAge:600000});
+    });
+    row.querySelector('[data-clima-search-btn]').addEventListener('click', async () => {
+      const q = row.querySelector('[data-clima-search]').value.trim();
+      const resultsBox = row.querySelector('[data-clima-results]');
+      if (q.length < 2) { toast('Digite pelo menos 2 letras da cidade.'); return; }
+      resultsBox.innerHTML = '<p class="muted">Buscando…</p>';
+      try {
+        const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' +
+          encodeURIComponent(q) + '&count=6&language=pt&format=json');
+        const data = await r.json();
+        const results = (data && Array.isArray(data.results) ? data.results : [])
+          .map(x => ({name:[x.name, x.admin1, x.country].filter(Boolean).join(', '),
+            latitude:x.latitude, longitude:x.longitude}));
+        resultsBox.innerHTML = results.length
+          ? results.map((x, j) => '<button class="btn ghost" type="button" ' +
+              'data-clima-pick="' + j + '">' + esc(x.name) + '</button>').join(' ')
+          : '<p class="muted">Nenhuma cidade encontrada. Confira o nome ou informe latitude/longitude.</p>';
+        resultsBox.querySelectorAll('[data-clima-pick]').forEach(btn =>
+          btn.addEventListener('click', () => {
+            const x = results[Number(btn.getAttribute('data-clima-pick'))];
+            row.querySelector('[data-clima-field="locationMode"]').value = 'city';
+            row.querySelector('[data-clima-field="city_name"]').value = x.name;
+            row.querySelector('[data-clima-field="latitude"]').value = x.latitude;
+            row.querySelector('[data-clima-field="longitude"]').value = x.longitude;
+            resultsBox.innerHTML = '<p class="muted">Cidade escolhida: ' +
+              esc(x.name) + '. Toque em Salvar clima.</p>';
+          }));
+      } catch(e) {
+        resultsBox.innerHTML = '<p class="muted">Não consegui buscar agora. ' +
+          'Informe cidade e coordenadas manualmente.</p>';
+      }
+    });
+  });
+  const collect = () => {
+    const out = {dateWidget:$('climaDateWidget').checked, widgets:[]};
+    box.querySelectorAll('[data-clima-settings]').forEach(row => {
+      const get = f => row.querySelector('[data-clima-field="' + f + '"]');
+      out.widgets.push({
+        enabled:get('enabled').checked,
+        locationMode:get('locationMode').value,
+        city_name:get('city_name').value.trim(),
+        latitude:Number(get('latitude').value),
+        longitude:Number(get('longitude').value),
+        provider:get('provider').value,
+        metrics:Array.from(row.querySelectorAll('[data-clima-metric]:checked'))
+          .map(el => el.getAttribute('data-clima-metric')),
+        geo_at:get('locationMode').value === 'geo'
+          ? new Date().toISOString() : null
+      });
+    });
+    return sanitizeClimaCfg(out);
+  };
+  const save = async test => {
+    const cfg2 = collect();
+    saveClimaCfg(cfg2);
+    // Ligar widget de clima/data acende o card de informações com os
+    // itens certos (a pessoa pediu explicitamente aqui).
+    const casa = loadCasaHojeCfg();
+    let changed = false;
+    cfg2.widgets.forEach((slot, i) => {
+      const item = ['clima','clima2','clima3'][i];
+      if (casa.items[item] !== slot.enabled) {
+        casa.items[item] = slot.enabled; changed = true;
+      }
+      if (slot.enabled && !casa.enabled) { casa.enabled = true; changed = true; }
+    });
+    if (cfg2.dateWidget && casa.items.saudacao === false) {
+      casa.items.saudacao = true; changed = true;
+    }
+    if (changed) { saveCasaHojeCfg(casa); syncCasaHojeSettings(); }
+    [0,1,2].forEach(i => { hubWeatherReadings[i] = null; });
+    renderCasaHoje();
+    toast('Clima salvo para você neste aparelho.');
+    if (test) {
+      const out = $('climaTestResult');
+      out.textContent = 'Testando leitura…';
+      try {
+        const slot = cfg2.widgets.find(w => w.enabled) || cfg2.widgets[0];
+        const idx = cfg2.widgets.indexOf(slot);
+        const reading = await fetchClimaReading(idx, slot, true);
+        hubWeatherReadings[idx] = reading;
+        out.textContent = 'Leitura ok: ' +
+          climaMetricLines(reading, slot.metrics, false).join(' · ') +
+          ' — fonte ' + (reading.provider_label || slot.provider) +
+          ', ' + (reading.forecast && reading.forecast.hourly
+            ? reading.forecast.hourly.length : 0) + ' horas e ' +
+          (reading.forecast && reading.forecast.daily
+            ? reading.forecast.daily.length : 0) + ' dias de previsão.';
+        renderCasaHoje();
+      } catch(e) {
+        out.textContent = 'Não consegui ler agora: ' + e.message;
+      }
+    }
+  };
+  $('climaSaveBtn').addEventListener('click', () => save(false));
+  $('climaTestBtn').addEventListener('click', () => save(true));
+}
+
 let casaRenderSeq = 0;
 async function renderCasaHoje() {
   const cfg = loadCasaHojeCfg();
@@ -1990,16 +2643,25 @@ async function renderCasaHoje() {
   refreshAreaVisibility(); // widget só aparece fora de busca/filtro
   $('casaHojeDate').textContent = new Date().toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'short'});
   const tiles = {};
-  if (chosen.includes('saudacao')) {
+  const climaCfg = loadClimaCfg();
+  const climaItems = ['clima','clima2','clima3'];
+  const paintSaudacao = weatherText => {
     const hour = new Date().getHours();
     const greet = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
     tiles.saudacao = casaTile('saudacao', greet + (myName ? ', ' + myName : ''),
       new Date().toLocaleDateString('pt-BR', {day:'2-digit', month:'long'}),
-      new Date().toLocaleDateString('pt-BR', {weekday:'long'}), null);
-  }
-  chosen.filter(k => k !== 'saudacao').forEach(k => {
+      new Date().toLocaleDateString('pt-BR', {weekday:'long'}) +
+        (weatherText ? ' · ' + weatherText : ''), null);
+  };
+  if (chosen.includes('saudacao')) paintSaudacao('');
+  chosen.filter(k => k !== 'saudacao' && !climaItems.includes(k)).forEach(k => {
     tiles[k] = casaTile(k, {financas:'Finanças',estoque:'Estoque',cabelo:'Cabelo da Bruna',automacoes:'Automações'}[k],
       'Carregando…', '', {financas:'financas/',estoque:'estoque/',cabelo:'cabelo/',automacoes:'automacoes/'}[k]);
+  });
+  climaItems.forEach((item, i) => {
+    if (chosen.includes(item))
+      tiles[item] = climaTileHtml(item, i, climaCfg.widgets[i],
+        hubWeatherReadings[i], '');
   });
   const paint = () => {
     if (seq !== casaRenderSeq) return;
@@ -2016,7 +2678,44 @@ async function renderCasaHoje() {
   if (chosen.includes('cabelo')) jobs.push(casaCabeloTile().then(t => tiles.cabelo = t)
     .catch(() => tiles.cabelo = casaTile('cabelo','Cabelo da Bruna','Não consegui ler agora','A área continua disponível','cabelo/')).then(paint));
   if (chosen.includes('automacoes')) { tiles.automacoes = casaAutomacoesTile(); paint(); }
-  await Promise.allSettled(jobs); // falha de uma área não quebra o card
+  // Clima: widget(s) escolhidos e/ou junto do widget de data (slot 1,
+  // resumo curto para não poluir a data).
+  const climaJobs = [];
+  climaItems.forEach((item, i) => {
+    if (!chosen.includes(item)) return;
+    climaJobs.push((async () => {
+      const slot = await maybeRefreshGeo(i, climaCfg.widgets[i]);
+      try {
+        const reading = await fetchClimaReading(i, slot, false);
+        hubWeatherReadings[i] = reading;
+        tiles[item] = climaTileHtml(item, i, slot, reading, '');
+      } catch(e) {
+        tiles[item] = climaTileHtml(item, i, slot, null,
+          'Confira cidade/provedor em Ajustes → Clima.');
+      }
+      paint();
+    })());
+  });
+  if (chosen.includes('saudacao') && climaCfg.dateWidget) {
+    climaJobs.push((async () => {
+      const slot = await maybeRefreshGeo(0, climaCfg.widgets[0]);
+      try {
+        const reading = await fetchClimaReading(0, slot, false);
+        hubWeatherReadings[0] = reading;
+        const city = slot.locationMode === 'geo'
+          ? 'localização atual' : slot.city_name;
+        const parts = [climaFmt(reading.temperatura, 'ºC') + ' em ' + city];
+        if (reading.condicao) parts.push(reading.condicao);
+        if (slot.metrics.includes('chuva_probabilidade') &&
+            reading.chuva_probabilidade != null)
+          parts.push('chuva ' + climaFmt(reading.chuva_probabilidade, '%'));
+        paintSaudacao(parts.join(' · ') + ' (' +
+          (reading.provider_label || slot.provider) + ')');
+      } catch(e) { /* data continua limpa sem clima */ }
+      paint();
+    })());
+  }
+  await Promise.allSettled(jobs.concat(climaJobs)); // falha de uma área não quebra o card
 }
 async function enterHome() {
   show('homeBox'); // escolha de área sempre aparece ao entrar
@@ -2041,7 +2740,7 @@ function localBackupData() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && (k.indexOf('emohouse_hub_favorites_') === 0 || k.indexOf('emohouse_hub_pinned_') === 0 || k.indexOf('emohouse_hub_fav_filter_') === 0 || k.indexOf('emohouse_hub_order_') === 0 || k.indexOf('emohouse_hub_casa_hoje_') === 0 || k.indexOf('emohouse_hub_area_prefs_') === 0 || k.indexOf('emohouse_hub_sizes_') === 0)) keys.add(k);
+      if (k && (k.indexOf('emohouse_hub_favorites_') === 0 || k.indexOf('emohouse_hub_pinned_') === 0 || k.indexOf('emohouse_hub_fav_filter_') === 0 || k.indexOf('emohouse_hub_order_') === 0 || k.indexOf('emohouse_hub_casa_hoje_') === 0 || k.indexOf('emohouse_hub_area_prefs_') === 0 || k.indexOf('emohouse_hub_sizes_') === 0 || (k.indexOf('emohouse_hub_clima_') === 0 && k.indexOf('emohouse_hub_clima_cache_') !== 0))) keys.add(k);
     }
   } catch(e) {}
   keys.forEach(k => {
@@ -2221,7 +2920,7 @@ async function writeDrawer(area, data) {
 }
 function applyLocalBackup(local) {
   Object.keys(local || {}).forEach(k => {
-    if (LOCAL_BACKUP_KEYS.indexOf(k) === -1 && k.indexOf('emohouse_hub_favorites_') !== 0 && k.indexOf('emohouse_hub_pinned_') !== 0 && k.indexOf('emohouse_hub_fav_filter_') !== 0 && k.indexOf('emohouse_hub_order_') !== 0 && k.indexOf('emohouse_hub_casa_hoje_') !== 0 && k.indexOf('emohouse_hub_area_prefs_') !== 0 && k.indexOf('emohouse_hub_sizes_') !== 0) return;
+    if (LOCAL_BACKUP_KEYS.indexOf(k) === -1 && k.indexOf('emohouse_hub_favorites_') !== 0 && k.indexOf('emohouse_hub_pinned_') !== 0 && k.indexOf('emohouse_hub_fav_filter_') !== 0 && k.indexOf('emohouse_hub_order_') !== 0 && k.indexOf('emohouse_hub_casa_hoje_') !== 0 && k.indexOf('emohouse_hub_area_prefs_') !== 0 && k.indexOf('emohouse_hub_sizes_') !== 0 && !(k.indexOf('emohouse_hub_clima_') === 0 && k.indexOf('emohouse_hub_clima_cache_') !== 0)) return;
     const v = local[k];
     try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch(e) {}
   });

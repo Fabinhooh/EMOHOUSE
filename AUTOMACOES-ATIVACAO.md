@@ -286,6 +286,147 @@ protege para não executar a mesma rotina duas vezes, mas não precisa.)
 Se o teste do passo 4 falhar, veja "Problemas comuns" abaixo antes de mexer
 em qualquer segredo.
 
+## Fase 4 — Clima, sensor Tuya via SEQUEmatic e clima no Hub (Hub 3.28)
+
+### 1. Rodar o SQL da fase 4 (uma vez)
+
+1. No Supabase, abra **SQL Editor → New query**.
+2. Cole o conteúdo de `schema-supabase-automacoes-fase4.sql` (repositório
+   EMOHOUSE) e toque em **Run**. Ele é idempotente: rodar de novo não
+   apaga nada.
+3. No EMOHOUSE, abra **Automações** e toque em **Verificar de novo** no
+   aviso, se ele estiver na tela.
+
+Sem esse SQL, as fases 1–3 continuam; o clima pode ficar configurado
+neste aparelho, mas gatilho de clima/sensor não avalia no servidor e o
+sensor não consegue enviar leitura.
+
+### 2. Configurar o clima da casa
+
+Em **Automações → engrenagem → Clima**:
+
+- Padrão: **Palhoça/SC** com **Open-Meteo**, sem chave.
+- **wttr.in** também não pede chave.
+- **OpenWeather** e **WeatherAPI** usam a sua chave: cole no campo e
+  salve; ela fica só no cofre do servidor e nunca volta para a tela.
+- **Site personalizado**: nome + endereço HTTPS (segredo, só no cofre)
+  + caminhos JSON de cada medida (ex.: `current.temp`,
+  `hourly.0.prob`). Previsão por hora/dia é opcional: aponte para uma
+  lista de objetos com chaves conhecidas (`time`, `temperatura`,
+  `umidade`, `chuva_probabilidade`, `date`, `min`, `max`...).
+- Cidade por busca ou nome + latitude/longitude manuais.
+- **Atualizar leitura agora** mostra última leitura, fonte, hora e a
+  previsão das próximas horas/dias. O servidor guarda cache de
+  12 minutos para não estourar o plano gratuito.
+- O **WeatherKit** (Clima da Apple) é o preferido, mas sem conta paga
+  de desenvolvedor Apple não há acesso direto; fica como possibilidade
+  futura, sem promessa.
+
+### 3. Gatilho de clima
+
+Em **Automações → Rotinas → + Rotina → Gatilho de clima**: escolha a
+medida (temperatura, umidade, chuva em mm ou probabilidade), acima/
+abaixo de um valor, folga para rearmar, intervalo mínimo entre
+disparos, confirmação em leituras seguidas e janela opcional de
+horário/dias. O servidor avalia a cada minuto (com o cache de clima)
+e registra no histórico o gatilho, a cidade, o provedor e o valor.
+
+### 4. Sensor Tuya via SEQUEmatic (caminho de hoje)
+
+> Nesta fase o sensor entra **só pelo SEQUEmatic**. API Tuya/Smart
+> Life, Alexa e Home Assistant **não** foram implementados; cada um só
+> entra se o Fábio pedir explicitamente.
+
+1. Em **Automações → Dispositivos**, cadastre (ou edite) o sensor com
+   papel **Exibidor** (ou **Ambos**) e marque **Temperatura** e/ou
+   **Umidade**.
+2. Em **engrenagem → Sensores**, toque em **Gerar chave do sensor**.
+   A chave aparece **uma única vez**: copie e não tire print com ela
+   visível. O servidor guarda só a impressão digital; se perder ou
+   vazar, gere outra (a anterior para de funcionar na hora).
+3. No **SEQUEmatic**, confirme que a conta **Smart Life/Tuya** está
+   vinculada (Linked Services) e o sensor aparece.
+4. Crie uma **sequência periódica** (por exemplo, a cada 5 minutos).
+5. Adicione a condição **Tuya Smart Life device status** do sensor
+   (propriedade de temperatura/umidade), do jeito que a sua tela
+   permitir.
+6. Adicione a ação **Custom webhook call**:
+   - Método **POST**, conteúdo **JSON**;
+   - Endereço: o mostrado na tela da chave
+     (`.../functions/v1/emohouse-automacoes`);
+   - Cabeçalho (header): `x-emohouse-sensor-token` com a chave gerada;
+   - Corpo JSON (troque os valores pela leitura real):
+
+   ```json
+   {
+     "action": "sensor_ingest",
+     "device_id": "ID_DO_DISPOSITIVO_MOSTRADO_NA_TELA",
+     "readings": { "temperatura": 24.5, "umidade": 60 }
+   }
+   ```
+
+   Se a sua tela do SEQUEmatic expuser a temperatura numa variável ou
+   parâmetro, use-a no lugar do número (variáveis entre colchetes,
+   ex.: `[minha_temperatura]`; parâmetros de sequência entre chaves,
+   ex.: `{current_temp}` — confirme a sintaxe na sua conta).
+   Sensor que reporta em décimos (245 = 24,5 °C): acrescente
+   `"escala_temperatura": 10` ao corpo.
+7. **Limitação honesta:** não foi confirmado que o SEQUEmatic entregue
+   o número exato da temperatura ao webhook em todas as contas; a
+   condição de status nem sempre expõe o valor. Se a sua tela só
+   permitir condição por limiar/faixa, crie sequências por faixa
+   (ex.: acima de 25, abaixo de 23) chamando a ingestão com o valor do
+   limiar — o exibidor mostra o último limiar reportado, não
+   necessariamente a temperatura exata. Valor exato e contínuo via
+   API Smart Life/Tuya fica para o futuro, só se o Fábio pedir.
+8. Teste: rode a sequência, confira o cartão do exibidor (valor,
+   data/hora, origem "sensor") e o log do SEQUEmatic. Leitura velha/
+   offline aparece avisada no cartão.
+9. Alternativa **polling**: se o SEQUEmatic expuser a leitura num
+   endereço HTTPS (número em texto puro ou JSON), configure em
+   **engrenagem → Sensores → Polling**; o servidor consulta no máximo
+   a cada 5 minutos. O endereço fica só no cofre.
+10. Leitura **manual** continua funcionando para exibição e teste.
+
+### 5. Gatilho de sensor (exemplo do sono, editável)
+
+Em **Rotinas → + Rotina → Gatilho de sensor**: sensor, temperatura
+**acima de 25 °C**, folga **2**, intervalo mínimo **15 min**,
+confirmação **2 leituras seguidas**, janela **20:00–08:00** todos os
+dias, acionando **Ligar ar**. Para o par termostático, crie outra
+rotina **abaixo de 23 °C** acionando **Desligar ar**. A folga evita
+liga-desliga; a confirmação evita disparo por leitura isolada; leitura
+velha além do limite (padrão 60 min) não dispara.
+
+### 6. Clima no Hub (página inicial)
+
+Em **Ajustes (engrenagem do Hub) → Clima**, por pessoa neste aparelho:
+
+- **Clima junto do widget de data**: resumo curto (temperatura,
+  cidade, condição, chuva) na Saudação, sem poluir.
+- Até **3 widgets de clima**, cada um com cidade escolhida **ou**
+  localização atual do aparelho (só com permissão do navegador; fica
+  guardada só a coordenada atual, sem histórico), provedor
+  (Open-Meteo/wttr.in sem chave; OpenWeather/WeatherAPI/site
+  personalizado pelo cofre das Automações) e métricas marcadas
+  (temperatura, sensação, umidade, probabilidade de precipitação,
+  chuva mm, vento, pressão, UV, condição).
+- Widget arrasta e redimensiona como os outros; tocar nele abre as
+  **próximas 24 horas** e os **próximos dias** com as métricas
+  escolhidas. Fonte e hora sempre citadas; cache de 15 minutos.
+- **Salvar e testar leitura** confere na hora quantas horas/dias de
+  previsão o provedor devolveu.
+
+### 7. Backup e zerar na fase 4
+
+- Backup **comum** leva configuração do clima (sem chave/endereço),
+  gatilhos e sensores **sem chave**. Backup **com senha** cifra também
+  chaves do clima, endereços de sites personalizados, chave/hash e
+  polling de sensor; ao importar, tudo volta direto ao cofre.
+- **Zerar** ganhou as categorias **Configuração do clima** e
+  **Chaves e acessos de sensor**; apagar um dispositivo leva a
+  chave/polling dele e as rotinas de gatilho que usam ele.
+
 ## Custos e limites no plano gratuito
 
 - **Edge Functions:** o plano gratuito inclui 500 mil invocações por mês.
