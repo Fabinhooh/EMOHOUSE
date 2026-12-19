@@ -656,3 +656,4 @@ acréscimos a partir da reescrita.
   O JSON espelha o dossiê em estrutura extensível. Nenhum arquivo do app foi
   alterado nesta entrega. Pendências registradas na seção 10 seguem valendo.
 - **2026-12-19 — Hub 3.22:** correção do modo local indevido nas Automações. Com o cofre ativo e vazio e cadastro neste aparelho, a tela prendia em modo local esperando envio manual e o campo Webhook ficava desabilitado. Agora o cadastro sobe sozinho ao detectar o cofre, há botão “Verificar cofre de novo”, detalhe do erro no aviso, reverificação ao voltar para a tela e ação `health` na Edge Function.
+- **2026-12-19 — pedido do Fábio (10:46), a fazer:** microfone nas Automações — ícone de microfone que, ao falar o nome do comando, executa o comando. Etapa do plano unido após provar o básico (fase 2), ainda não implementado.

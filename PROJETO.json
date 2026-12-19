@@ -330,7 +330,13 @@
     "Aprimorar o Cronograma com as sugestões do Fábio.",
     "Áreas futuras: Lembretes, Listas, rastreio de pedidos, Investimentos, sites/favoritos, pesquisa de preço em supermercados, cofre de documentos, saúde/manutenção da casa, Jogos, Homepage, Projetos e Sobre.",
     "Mini servidor caseiro com Home Assistant; ESP32, ZigBee, Wi-Fi e rede cabeada.",
-    "Migrar o Supabase para dentro de casa no mesmo desenho; IA local mais adiante."
+    "Migrar o Supabase para dentro de casa no mesmo desenho; IA local mais adiante.",
+    {
+      "item": "Microfone nas Automações: ícone de microfone que executa o comando ao falar o nome dele",
+      "origem": "pedido de Fábio em 2026-12-19 às 10:46",
+      "etapa": "plano unido, fase 2, após provar o básico",
+      "estado": "a fazer"
+    }
   ],
   "regras": [
     "Uma coisa de cada vez, por partes, com teste e aprovação.",
