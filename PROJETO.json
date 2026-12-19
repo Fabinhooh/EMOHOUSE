@@ -3,7 +3,7 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T12:00-03:00",
+  "atualizadoEm": "2026-12-19T13:37-03:00",
   "fusoHorario": "America/Sao_Paulo",
   "versaoHub": "3.28",
   "formato": {
@@ -303,7 +303,8 @@
     "Relatório mensal no dia 13 (trocado do dia 1 pelo Fábio).",
     "Plano unido das Automações aprovado por Fábio em 2026-12-19 às 10:36, em 4 fases nesta ordem: provar o que existe; dispositivo acionador/exibidor; controle total dos dados; gatilhos.",
     "Sensor Tuya só via SEQUEmatic por enquanto (decisão Fábio 2026-12-19 11:42) e configuração adiada como pendência futura para quando der vontade (decisão 13:32, código publicado mantido); API Tuya/Smart Life, Alexa e Home Assistant só quando ele pedir explicitamente, cada um — nenhum implementado na fase 4.",
-    "Clima: cidade/provedor escolhíveis com sites personalizados; WeatherKit preferido, mas sem conta paga de desenvolvedor Apple não se promete acesso direto."
+    "Clima: cidade/provedor escolhíveis com sites personalizados; WeatherKit preferido, mas sem conta paga de desenvolvedor Apple não se promete acesso direto.",
+    "Observação de Fábio em 2026-12-19 às 13:37, só para lembrar: mais áreas serão adicionadas mais para frente, mas as principais prioridades eram as já realizadas; no máximo, antes de novas áreas, ele pedirá melhorias na interface geral do Hub e nos widgets, menu de configurações separado por categorias podendo selecionar já a categoria que quer e abrir ela (também nas Configurações das Automações) e reposicionar certos itens na área inicial das Automações. Futuro condicionado ao pedido dele; nada implementado."
   ],
   "pendencias": [
     {
@@ -354,7 +355,12 @@
       "estado": "feito na Hub 3.25, aguardando teste no aparelho"
     },
     "API Tuya/Smart Life, Alexa e Home Assistant: futuro condicionado ao pedido explícito do Fábio, cada um separadamente; nada implementado na fase 4.",
-    "WeatherKit (Clima da Apple): possibilidade futura se houver caminho/conta; sem promessa."
+    "WeatherKit (Clima da Apple): possibilidade futura se houver caminho/conta; sem promessa.",
+    {
+      "item": "Novas áreas mais para frente; antes delas, no máximo, melhorias na interface geral do Hub, widgets, menu de configurações por categorias com abertura direta na categoria escolhida (Hub e Automações) e reposicionamento de itens na área inicial das Automações",
+      "origem": "observação de Fábio em 2026-12-19 às 13:37",
+      "estado": "lembrança/futuro condicionado ao pedido dele; principais prioridades já realizadas; nada implementado"
+    }
   ],
   "regras": [
     "Uma coisa de cada vez, por partes, com teste e aprovação.",
@@ -472,6 +478,11 @@
       "versao": "3.28",
       "data": "2026-12-19",
       "resumo": "Fase 4 das Automações + clima no Hub: gatilhos de clima/sensor com folga/intervalo/confirmação/janela e histórico próprio; provedores Open-Meteo/wttr.in sem chave e OpenWeather/WeatherAPI/site personalizado com segredo só no cofre; sensor Tuya só via SEQUEmatic (chave mostrada uma vez, hash no servidor, polling alternativo); clima no Hub por pessoa (data + até 3 widgets, cidade ou localização atual, métricas escolhidas, previsão 24h/dias ao tocar, cache 15 min); backup/zerar incluindo clima e acessos de sensor. SQL fase 4 rodado por Fábio e clima no Hub testado por ele; sensor Tuya adiado como pendência futura (13:32). API Tuya/Smart Life, Alexa e Home Assistant não implementados — só com pedido explícito do Fábio, cada um."
+    },
+    {
+      "versao": "3.28",
+      "data": "2026-12-19",
+      "resumo": "Observação de Fábio às 13:37 registrada só como lembrança, sem implementar: mais áreas mais para frente, principais prioridades já realizadas; no máximo, antes de novas áreas, melhorias na interface geral do Hub, widgets, configurações por categorias com abertura direta (Hub e Automações) e reposicionamento de itens na área inicial das Automações, quando ele pedir."
     }
   ]
 }

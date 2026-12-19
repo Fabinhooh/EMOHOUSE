@@ -494,6 +494,14 @@ registrado no nome dele nos logs.
   a Casa; Automações e próximos webhooks para outro momento.
 - Primeiro resolver o que estava pendente, depois hierarquia/permissões —
   naquele momento era só conversa, nada para implementar ainda.
+- Observação do Fábio em 2026-12-19 (13:37), só para lembrar: mais áreas
+  serão adicionadas mais para frente, mas as principais prioridades eram
+  as já realizadas. No máximo, antes de partir para novas áreas, ele
+  pedirá melhorias na interface geral do Hub e nos widgets, menu de
+  configurações separado por categorias podendo selecionar já a categoria
+  que quer e abrir ela — também nas Configurações das Automações — e
+  reposicionar certos itens na área inicial das Automações. Futuro
+  condicionado ao pedido dele; nada implementado por esta observação.
 
 ### Pendências sem confirmação ou anotadas
 
@@ -528,6 +536,12 @@ registrado no nome dele nos logs.
   sensor, com Alexa/SEQUEmatic/Tuya/ESP32/Home Assistant como pontes.
 - Aprimorar o Cronograma com as sugestões dele; organizar a página inicial com
   todas as áreas futuras (seção 6, Mais).
+- Lembrança do Fábio (2026-12-19, 13:37): novas áreas mais para frente, com
+  as principais prioridades já realizadas; antes delas, no máximo, ele pode
+  pedir melhorias na interface geral do Hub, nos widgets, menu de
+  configurações por categorias com abertura direta na categoria escolhida
+  (Hub e Automações) e reposicionamento de itens na área inicial das
+  Automações — só quando ele pedir.
 - Mini servidor caseiro com Home Assistant como cérebro local; ESP32, ZigBee,
   Wi-Fi onde precisa de banda, rede cabeada na infraestrutura fixa.
 - Migrar o Supabase para dentro de casa no mesmo desenho, backups locais e,
@@ -712,3 +726,4 @@ acréscimos a partir da reescrita.
 - **2026-12-19 — Hub 3.27:** reorganização das Automações a pedido de Fábio: engrenagem de Configurações no topo, no padrão das outras áreas (antes da foto, foto por último no canto superior direito, Hub roxo com casinha à esquerda), reunindo cofre/verificar, histórico de acionamentos e de alterações (sub-abas), backup com **Exportar sem senha** e **Exportar com senha** lado a lado em português simples, importar e zerar dados. Histórico saiu dos bubbles (ficam Dispositivos/Cômodos/Comandos/Cenas/Rotinas) e o bloco solto de backup saiu da página; nenhuma função perdida, microfone/grade/cenas/rotinas/favoritos/último estado intactos.
 - **2026-12-19 — Hub 3.28 (fase 4 do plano unido + clima no Hub):** gatilhos de clima e de sensor nas Rotinas (folga, intervalo mínimo, confirmação, janela, histórico com origem clima/sensor), provedores Open-Meteo/wttr.in sem chave e OpenWeather/WeatherAPI/site personalizado com segredo só no cofre, cache de clima de 12 min no servidor, previsão 24h/dias; sensor Tuya só via SEQUEmatic (chave própria mostrada uma vez, hash no servidor, polling alternativo, leitura manual continua); clima no Hub por pessoa (data + até 3 widgets, cidade ou localização atual, métricas escolhidas, previsão ao tocar, cache 15 min); backup/zerar incluindo clima e acessos de sensor, segredos fora do backup comum e cifrados no protegido. SQL idempotente `schema-supabase-automacoes-fase4.sql` para o Fábio rodar; teste real pendente. API Tuya/Smart Life, Alexa e Home Assistant não implementados — só com pedido explícito dele, cada um.
 - **2026-12-19 — fase 4, decisão das 13:32:** SQL da fase 4 rodado pelo Fábio e clima no Hub configurado/testado por ele; sensor Tuya/termostato via SEQUEmatic adiado como pendência futura para quando der vontade, sem remover o código publicado. API Tuya/Smart Life, Alexa e Home Assistant seguem só com pedido explícito dele.
+- **2026-12-19 — observação do Fábio (13:37), só lembrança:** mais áreas serão adicionadas mais para frente, mas as principais prioridades eram as já realizadas. No máximo, antes de novas áreas, ele pedirá melhorias na interface geral do Hub, nos widgets, menu de configurações separado por categorias podendo selecionar já a categoria que quer e abrir ela — também nas Configurações das Automações — e reposicionar certos itens na área inicial das Automações. Nada implementado; futuro condicionado ao pedido dele.
