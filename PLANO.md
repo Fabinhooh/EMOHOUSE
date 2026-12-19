@@ -53,10 +53,10 @@
 - Busca global da casa (item, cupom, voucher, dispositivo, documento).
 - Ações rápidas: lançar cupom, registrar gasto, lista de compras, ar ligado/desligado.
 
-## Fase 2 — Áreas pessoais e da Bruna
+## Fase 2 — Áreas pessoais e da Bruna (em andamento; ordem combinada: Cabelo da Bruna → Cronograma do Fábio com Supabase/JSON → Automações → organizar a Casa)
 
 - **Cronograma do Fábio** — tarefas distribuídas pelos dias do mês.
-- **Calendário Banho de Cabelo da Bruna**.
+- [x] **Calendário do Cabelo da Bruna** em `cabelo/` (de `Fabinhooh/Calendario-do-Cabelo`): lavagem a cada 4 dias, sem registro nem gaveta de dados — só cálculo.
 - **Lembretes** da casa e pessoais, com alertas no chat sem repetição.
 - **Listas** (Shopee e outras), compartilháveis.
 

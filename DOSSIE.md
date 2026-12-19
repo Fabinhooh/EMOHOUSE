@@ -13,7 +13,8 @@ index.html            hub/Casa (login, PIN, escolha de área, resumos)
 financas/index.html   Finanças 1.1 (antigo Soberania Financeira) — Cupons só aqui
 estoque/index.html    Estoque 1.0 (antigo Estoque_EMOHOUSE)
 automacoes/index.html cômodos/dispositivos/favoritos (comandos em etapa protegida)
-mais/index.html       Mais — por enquanto só Vouchers (dados nas Finanças)
+mais/index.html       Mais — Vouchers (dados nas Finanças) e Cabelo da Bruna
+cabelo/index.html     Calendário do Cabelo da Bruna (lavagem a cada 4 dias, sem registro)
 shared/hub.css        tema das telas novas do hub
 shared/session-bridge.js  espelha sessão/PINs entre hub e áreas (mesma origem)
 sw.js                 casca offline de todas as áreas; Supabase nunca cacheado
@@ -71,6 +72,7 @@ para todas as áreas.
 - Finanças: Soberania Financeira v1.1–v1.4 (pré-lançamento) → Finanças 1.0 → 1.1 (tela inicial enxuta, foco em registrar, histórico de alterações 🕘; temas em Ajustes; blocos recolhidos lembram estado no aparelho).
 - Estoque: v3.0–v5.3 (pré-lançamento) → Estoque 1.0.
 - Hub EMOHOUSE 1.0: unificação das áreas neste repositório.
+- Calendário do Cabelo da Bruna integrado de `Fabinhooh/Calendario-do-Cabelo` (repositório original intacto): mesma lógica (âncora 04/10/2025, a cada 4 dias), estética EMOHOUSE, próxima lavagem em destaque, ano atual por padrão, sem login próprio nem dados guardados.
 
 ## Estética única EMOHOUSE (Finanças 1.2)
 

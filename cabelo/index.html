@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calendário do Cabelo da Bruna — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/session-bridge.js"></script>
+<style>
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-day,.cal-head{aspect-ratio:1/1;display:flex;justify-content:center;align-items:center;font-size:.78rem}
+  .cal-head{color:var(--muted);font-weight:600}
+  .wash-day{background:var(--brand);color:#fff;border-radius:50%;font-weight:800}
+  .today{outline:2px solid var(--brand);outline-offset:-2px;border-radius:50%;font-weight:800}
+  .months{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .month{border:1px solid var(--line);border-radius:1.25rem;padding:12px;background:var(--brand-soft)}
+  .month h3{text-align:center;margin:4px 0 10px;color:var(--brand)}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .tab{min-height:48px;padding:10px 16px;border-radius:1rem;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
+  .tab[aria-selected="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .rowline{padding:12px 14px;border:1px solid var(--line);border-radius:1rem;margin:8px 0;background:var(--card)}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .next{font-size:20px;font-weight:800;color:var(--brand)}
+  @media (prefers-color-scheme:dark){.wash-day{background:#4f46e5}.month h3{color:#a5b4fc}.next{color:#a5b4fc}}
+</style>
+</head>
+<body>
+<main class="wrap" style="max-width:980px">
+  <p><a class="btn ghost" href="../">🏠 Hub</a></p>
+  <h1>🪮 Calendário do Cabelo da Bruna</h1>
+  <p class="muted">Programação de lavagem a cada 4 dias. Sem registro: é só abrir e olhar.</p>
+
+  <section class="card" aria-label="Próxima lavagem">
+    <div id="nextWash" class="next">Calculando…</div>
+    <p class="muted" id="nextWashDetail" style="margin-bottom:0"></p>
+  </section>
+
+  <section class="card" aria-label="Gerar calendário do ano">
+    <label for="year-input">Ano</label>
+    <input type="number" id="year-input" inputmode="numeric" placeholder="Digite o ano">
+    <button id="calculate-btn" class="btn" type="button" style="width:100%;justify-content:center">Gerar calendário anual</button>
+    <p id="yearError" class="muted hidden" role="alert" style="margin-bottom:0">Por favor, insira um ano válido com 4 dígitos.</p>
+  </section>
+
+  <section id="results" class="card hidden" aria-label="Resultado">
+    <div class="tabs" role="tablist" aria-label="Visões do calendário">
+      <button class="tab" role="tab" data-tab="calendar" aria-selected="true" type="button">Calendários</button>
+      <button class="tab" role="tab" data-tab="list" aria-selected="false" type="button">Lista anual</button>
+      <button class="tab" role="tab" data-tab="table" aria-selected="false" type="button">Tabelas</button>
+    </div>
+    <div id="calendar-view"><div id="calendar-wrapper" class="months"></div></div>
+    <div id="list-view" class="hidden"><div id="list-wrapper"></div></div>
+    <div id="table-view" class="hidden"><div id="table-wrapper"></div></div>
+  </section>
+</main>
+<script>
+'use strict';
+// Lógica original de Fabinhooh/Calendario-do-Cabelo, preservada:
+// lavagem a cada 4 dias a partir da âncora 04/10/2025. Sem dados
+// guardados e sem registro — o calendário é só cálculo.
+const ANCHOR = Date.UTC(2025, 9, 4); // 4 de outubro de 2025
+const INTERVAL_DAYS = 4;
+const DAY_MS = 86400000;
+const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const weekdays = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+const weekdaysShort = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const $ = id => document.getElementById(id);
+
+function getWashDaysForYear(year) {
+  const all = {};
+  for (let i = 0; i < 12; i++) all[i] = [];
+  let t = ANCHOR;
+  const yearStart = Date.UTC(year, 0, 1);
+  while (new Date(t).getUTCFullYear() > year) t -= INTERVAL_DAYS * DAY_MS;
+  while (new Date(t).getUTCFullYear() < year) t += INTERVAL_DAYS * DAY_MS;
+  while (t >= yearStart) t -= INTERVAL_DAYS * DAY_MS;
+  t += INTERVAL_DAYS * DAY_MS;
+  while (new Date(t).getUTCFullYear() === year) {
+    all[new Date(t).getUTCMonth()].push(new Date(t));
+    t += INTERVAL_DAYS * DAY_MS;
+  }
+  return all;
+}
+
+function nextWash(from) {
+  const todayUtc = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
+  const diffDays = Math.round((todayUtc - ANCHOR) / DAY_MS);
+  const mod = ((diffDays % INTERVAL_DAYS) + INTERVAL_DAYS) % INTERVAL_DAYS;
+  const add = mod === 0 ? 0 : INTERVAL_DAYS - mod;
+  return { date: new Date(todayUtc + add * DAY_MS), inDays: add };
+}
+
+function fmt(date) {
+  return weekdays[date.getUTCDay()] + ', ' + String(date.getUTCDate()).padStart(2, '0') + '/' +
+    String(date.getUTCMonth() + 1).padStart(2, '0') + '/' + date.getUTCFullYear();
+}
+
+function renderNext() {
+  const { date, inDays } = nextWash(new Date());
+  $('nextWash').textContent = inDays === 0 ? '🧴 Hoje é dia de lavar o cabelo!' :
+    inDays === 1 ? '🧴 Amanhã é dia de lavar o cabelo' :
+    '🧴 Próxima lavagem em ' + inDays + ' dias';
+  $('nextWashDetail').textContent = fmt(date) + ' · a cada ' + INTERVAL_DAYS + ' dias';
+}
+
+function renderCalendars(byMonth, year) {
+  const now = new Date();
+  $('calendar-wrapper').innerHTML = months.map((name, m) => {
+    const wash = byMonth[m].map(d => d.getUTCDate());
+    const first = new Date(year, m, 1).getDay();
+    const days = new Date(year, m + 1, 0).getDate();
+    let html = '<div class="month"><h3>' + name + '</h3><div class="cal-grid">' +
+      weekdaysShort.map(d => '<div class="cal-head">' + d + '</div>').join('') + '</div><div class="cal-grid">';
+    for (let i = 0; i < first; i++) html += '<div></div>';
+    for (let day = 1; day <= days; day++) {
+      const isWash = wash.includes(day);
+      const isToday = year === now.getFullYear() && m === now.getMonth() && day === now.getDate();
+      html += '<div class="cal-day' + (isWash ? ' wash-day' : '') + (isToday ? ' today' : '') + '"' +
+        (isWash ? ' aria-label="Dia ' + day + ', lavagem"' : '') + '>' + day + '</div>';
+    }
+    return html + '</div></div>';
+  }).join('');
+}
+
+function renderList(byMonth, year) {
+  $('list-wrapper').innerHTML = months.map((name, m) => byMonth[m].length ?
+    '<h3>' + name + ' ' + year + '</h3>' +
+    byMonth[m].map(d => '<p class="rowline">Dia ' + d.getUTCDate() + ' — ' + weekdays[d.getUTCDay()] + '</p>').join('') : ''
+  ).join('');
+}
+
+function renderTables(byMonth, year) {
+  $('table-wrapper').innerHTML = months.map((name, m) => byMonth[m].length ?
+    '<h3>' + name + ' ' + year + '</h3><div style="overflow-x:auto"><table><thead><tr>' +
+    '<th>Dia do mês</th><th>Dia da semana</th></tr></thead><tbody>' +
+    byMonth[m].map(d => '<tr><td>' + d.getUTCDate() + '</td><td>' + weekdays[d.getUTCDay()] + '</td></tr>').join('') +
+    '</tbody></table></div>' : ''
+  ).join('');
+}
+
+function renderAll(year) {
+  const byMonth = getWashDaysForYear(year);
+  renderCalendars(byMonth, year);
+  renderList(byMonth, year);
+  renderTables(byMonth, year);
+  $('results').classList.remove('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const yearInput = $('year-input');
+  yearInput.value = new Date().getFullYear();
+  renderNext();
+  $('calculate-btn').addEventListener('click', () => {
+    const year = parseInt(yearInput.value, 10);
+    const ok = !isNaN(year) && String(yearInput.value).length === 4;
+    $('yearError').classList.toggle('hidden', ok);
+    if (ok) renderAll(year);
+  });
+  document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+    ['calendar', 'list', 'table'].forEach(id =>
+      $(id + '-view').classList.toggle('hidden', id !== btn.dataset.tab));
+  }));
+  renderAll(parseInt(yearInput.value, 10));
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
+</script>
+</body>
+</html>
