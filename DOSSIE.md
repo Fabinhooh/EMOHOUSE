@@ -120,3 +120,124 @@ Na tela inicial, **Detalhes** e **Ferramentas** são dois cards minimizados sepa
   seleções e configuração ficam neste aparelho, com exportar/importar
   JSON. **Relatório por período:** de/até, total de lavagens,
   observações e seleções; CSV com BOM e PDF via impressão formatada.
+
+## Dossiê vivo — tudo configurado até 19/12/2026
+
+> Documento vivo: atualizar a cada entrega e periodicamente, junto do
+> backup JSON completo (Ajustes ⚙️ → Backup completo). Sem segredos:
+> senha, PIN, token e webhook nunca entram aqui nem no backup.
+
+### Repositórios e endereços
+
+| O quê | Repositório | Endereço |
+|---|---|---|
+| Hub unificado | `Fabinhooh/EMOHOUSE` | https://fabinhooh.github.io/EMOHOUSE/ |
+| Finanças (reserva) | `Fabinhooh/Soberania-Financeira` | https://fabinhooh.github.io/Soberania-Financeira/ |
+| Estoque (reserva) | `Fabinhooh/Estoque_EMOHOUSE` | https://fabinhooh.github.io/Estoque_EMOHOUSE/ |
+| Cabelo (origem) | `Fabinhooh/Calendario-do-Cabelo` | intacto, só origem |
+
+Arquitetura multi-arquivo por área (hub na raiz, `financas/`, `estoque/`,
+`automacoes/`, `cabelo/`, `mais/`, `shared/`), PWA offline com `sw.js`
+único; Supabase nunca cacheado. Tampermonkey `emohouse-nfce.user.js`
+continua válido para colar cupom em Finanças/Estoque.
+
+### Supabase (sem segredos)
+
+- Mesmo projeto, casa `EMOHOUSE`, mesmos usuários para todas as áreas:
+  Fábio, Bruna e Dollinho (`dollinho@emohouse.local`, senha só no cofre).
+- Tabelas/gavetas: `house_state` (Estoque), `finance_state` (Finanças),
+  `house_members` (nome/foto `avatar_data`), `house_invites` (convites de
+  7 dias; RPCs `create_house_invite`/`redeem_house_invite`).
+- RLS: só membros da casa leem/escrevem as gavetas. Chave publishable é
+  pública por desenho; senha do banco e `service_role` nunca foram
+  compartilhadas.
+- Redirect URLs configuradas para Estoque e Finanças; adicionar as do hub
+  sem apagar as antigas (seção acima).
+
+### Acesso e perfil
+
+- Login único e-mail/senha sempre disponível; PIN por pessoa neste
+  aparelho (hash com salt, nunca texto puro, não sincroniza); “Quem está
+  acessando?” com “Outro usuário”; memorizar PIN é interruptor explícito
+  que guarda só o nome. Sair limpa sessão e PINs do aparelho.
+- Foto única da casa (256×256 reduzida, original não guardada) ou inicial
+  do nome; nome/foto/senha/PIN/tema nos Ajustes ⚙️ do hub.
+- Convites para novos usuários nas áreas; remover membro ainda não tem
+  caminho seguro implementado.
+
+### Áreas
+
+- **Casa/hub:** inicial minimalista só com botões, busca, favoritos 📌,
+  saudação discreta, resumo “Casa hoje” recolhido, instalar app, tema
+  claro padrão com lua/sol. Sempre mostra a escolha de área.
+- **Finanças 1.3:** ciclo configurável, entradas, compromissos sem dupla
+  contagem (fixas + parcelas cartão/carnê + pagamentos futuros),
+  caixinhas, categorias nome+cor, âmbito casa/pessoal, lançamento
+  rápido texto/voz, cupons só aqui com destino Finanças/Estoque/Ambos e
+  chave de 44 dígitos barrando duplicidade, fechamento de ciclo,
+  simulador, detector de assinaturas, relatórios com filtros, CSV de
+  fatura com modelo, histórico 🕘, Detalhes e Ferramentas separados,
+  temas Claro/Azul/Escuro.
+- **Estoque 1.0:** despensa, código de barras, cupons, validade, preço
+  sob vigilância, lista de compras/modo mercado, visualização rápida,
+  notas do produto, voz, desfazer; `dados.json` do repositório antigo
+  intacto e não publicado no hub.
+- **Cabelo da Bruna:** lavagem a cada 4 dias (âncora 04/10/2025,
+  configurável), ano atual automático, checkbox mês/data, observação
+  com balão, meses passados com sombra, seta ao mês atual, relatório
+  PDF/CSV por período, JSON local de observações/seleções/config.
+- **Automações:** cômodos/dispositivos/categorias/favoritos neste
+  aparelho; comando real só em etapa protegida/Home Assistant (webhook
+  é segredo, fora do frontend). Pelo chat, Dollinho comanda o ar
+  cozinha/sala via SEQUEmatic (liga/desliga explícitos, testado).
+- **Mais (+):** entrada para áreas secundárias/futuras; Vouchers moram
+  só nas Finanças.
+
+### Estética
+
+Tokens do Estoque em tudo: gradiente índigo/creme, cartões brancos
+arredondados, índigo `#4f46e5`, fonte arredondada, modais bottom-sheet,
+escuro legível. Regra: foco na ação principal, detalhes recolhidos.
+
+### Alertas e rotinas agendadas conhecidas
+
+- Alertas do Estoque: diário de manhã, validade ≤7 dias/estoque crítico,
+  silêncio se estiver tudo bem, sem repetir o mesmo alerta.
+- Pulso anti-pausa + backup JSON semanal do Estoque (segundas de manhã,
+  mantém 8, silêncio se der certo).
+- Relatório mensal da casa: dia 13 de manhã.
+- Alertas das Finanças: diário de manhã, vencimentos/vouchers/orçamento,
+  sem repetição. Silêncio significa que está tudo em ordem.
+- Backup completo do EMOHOUSE e este dossiê: atualizar periodicamente
+  (agendamento do agente principal) e a cada entrega grande.
+
+### Backup completo (JSON)
+
+Ajustes ⚙️ → **Backup completo**: baixa
+`emohouse-backup-AAAA-MM-DD.json` com formato/versão, data, casa,
+gavetas `house_state`/`finance_state` e configurações do aparelho
+(tema, favoritos, pessoa memorizada, Cabelo, Automações). Nunca senha,
+PIN, token ou segredo. Restaurar mostra prévia, escolha por área,
+confirmação do que substitui e baixa cópia de segurança do estado atual
+antes; arquivo inválido não altera nada. O arquivo contém dados da
+casa: guardar com cuidado.
+
+### Decisões de Fábio registradas
+
+- Mantra: qualidade de vida = tempo livre + conforto = liberdade.
+- Uma coisa de cada vez, por partes, com teste e aprovação.
+- Hub sempre escolha de área; nome Estoque pendendo confirmação final.
+- Cupons só nas Finanças; Mais só com + por enquanto.
+- Prioridade: Cabelo da Bruna → Cronograma do Fábio (JSON local +
+  sincronização na nuvem, importar/exportar JSON) → Automações →
+  organizar a Casa. Restante anotado no PLANO.md para outro momento.
+- Foto de cupom opcional/temporária; chave de 44 dígitos é o registro.
+- Alexa e termostato por sensor: só quando ele decidir.
+
+### Limitações honestas
+
+- Testes automatizados com stubs; prova final nos aparelhos reais.
+- Cabelo e Automações ainda guardam dados neste aparelho (JSON é a ponte).
+- Resumos da Casa são somente leitura e aproximados.
+- PDF do Cabelo é a impressão do navegador (“Salvar como PDF”).
+- Memorizar PIN: quem pegar o aparelho desbloqueado entra como a pessoa.
