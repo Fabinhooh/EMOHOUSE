@@ -59,9 +59,9 @@ details.minimal>summary::-webkit-details-marker{display:none}
 .request-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--line);border-radius:1rem;padding:12px;margin:10px 0}
 .request-row .who{flex:1;min-width:180px}.request-row .btn{min-height:44px;padding:10px 14px}
 /* Modal / bottom-sheet: tudo que é painel secundário abre assim */
-.modal-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);display:flex;align-items:flex-end;justify-content:center;z-index:70;padding:10px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);display:flex;align-items:center;justify-content:center;z-index:70;padding:14px}
 .modal-card,.modal-sheet{width:100%;max-width:560px;max-height:90dvh;overflow:auto;border-radius:1.5rem;margin:0;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.35);padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
-@media(min-width:640px){.modal-backdrop{align-items:center;padding:20px}}
+@media(min-width:640px){.modal-backdrop{padding:20px}}
 .modal-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .modal-head h2{flex:1;margin:0;font-size:21px}
 .modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
@@ -74,8 +74,9 @@ details.minimal>summary::-webkit-details-marker{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Arrastar áreas: segurar e arrastar para reordenar */
 .drag-hint{font-size:13px;text-align:center;margin:10px 0 0}
-.area-wrap{transition:transform .16s ease}
-.area-wrap.dragging{z-index:30;transform:scale(1.04) rotate(-1deg);opacity:.96}
+.area-wrap{transition:transform .16s ease;touch-action:pan-y}
+.area-wrap.dragging{transition:none;will-change:transform}
+.area-wrap.dragging{z-index:30;opacity:.97;pointer-events:none}
 .area-wrap.dragging .area{box-shadow:0 22px 44px rgba(49,46,129,.30);border-color:var(--brand);cursor:grabbing}
 body.dragging-area{cursor:grabbing;user-select:none;-webkit-user-select:none}
 body.dragging-area .areas{touch-action:none}
@@ -97,3 +98,8 @@ a.casa-tile:active{transform:scale(.98)}
 .casa-tile-body b{display:block;font-size:17px;line-height:1.2;margin:3px 0}
 .casa-tile-body span{display:block;font-size:13px;line-height:1.35;opacity:.88;text-transform:capitalize}
 .options-off{opacity:.45}
+
+/* Quem está logado: discreto no topo das áreas */
+.user-chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:3px 11px 3px 4px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:13px;font-weight:700;max-width:46vw}
+.user-chip .avatar{width:28px;height:28px;font-size:13px}
+.user-chip .user-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

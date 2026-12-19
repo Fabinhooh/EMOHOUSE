@@ -31,7 +31,10 @@
     return t;
   }
   function toggle() { return apply(current() === 'dark' ? 'light' : 'dark'); }
-  paint(current());
+  // Padrão do hub: claro. Sem escolha guardada, nasce claro e alinha
+  // as chaves históricas das áreas; escuro só se a pessoa alternar.
+  try { if (!localStorage.getItem(KEY)) apply('light'); else paint(current()); }
+  catch (e) { paint(current()); }
   document.addEventListener('DOMContentLoaded', function () { paint(current()); });
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest ? ev.target.closest('[data-theme-toggle]') : null;

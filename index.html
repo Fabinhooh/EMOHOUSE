@@ -18,7 +18,7 @@
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>
       <div style="flex:1"><h1 style="margin:0;font-size:28px">EMOHOUSE</h1></div>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
-      <button class="icon-btn hidden" id="gearBtn" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg></button>
+      <button class="icon-btn hidden" id="gearBtn" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
   </header>
 
@@ -841,16 +841,53 @@ document.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click',
 }));
 
 // Segurar e arrastar (toque longo no celular, segurar com o mouse no computador).
+// Pointer Events + touchmove não-passivo: depois que o arrasto começa, o
+// preventDefault no touchmove impede a página de rolar e o navegador de
+// cancelar o gesto; o cartão segue o dedo e os outros trocam ao vivo.
+// === DRAG PURE START ===
+// Índice onde o cartão arrastado deve entrar, pela posição do dedo e os
+// retângulos (de layout) dos outros cartões, em ordem de leitura.
+function dragInsertIndex(rects, x, y) {
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    const cy = r.top + r.height / 2, cx = r.left + r.width / 2;
+    if (y < r.top) return i;                       // acima desta linha
+    if (y <= r.top + r.height && x < cx) return i; // mesma linha, antes do centro
+    if (y < cy && x < r.left) return i;
+  }
+  return rects.length;
+}
+// === DRAG PURE END ===
 let dragPending = null, dragActive = null, suppressAreaClickUntil = 0;
 function endDrag(save) {
   if (dragPending) { clearTimeout(dragPending.timer); dragPending = null; }
   if (!dragActive) return;
   const wrap = dragActive.wrap;
   wrap.classList.remove('dragging');
+  wrap.style.transform = '';
+  wrap.style.zIndex = '';
   document.body.classList.remove('dragging-area');
   if (save) saveOrder(domOrder());
-  suppressAreaClickUntil = Date.now() + 400;
+  suppressAreaClickUntil = Date.now() + 500;
   dragActive = null;
+}
+function moveDrag(e) {
+  const nav = $('areasNav'), wrap = dragActive.wrap;
+  let dx = e.clientX - dragActive.startX, dy = e.clientY - dragActive.startY;
+  wrap.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.04) rotate(-1deg)';
+  const others = [...nav.querySelectorAll('.area-wrap')].filter(w => w !== wrap && !w.classList.contains('hidden'));
+  const rects = others.map(w => w.getBoundingClientRect());
+  const idx = dragInsertIndex(rects, e.clientX, e.clientY);
+  const before = others[idx] || null;
+  if (before === wrap.nextElementSibling || (!before && !wrap.nextElementSibling)) return;
+  const oldLeft = wrap.offsetLeft, oldTop = wrap.offsetTop;
+  nav.insertBefore(wrap, before);
+  // Compensa a mudança de posição no layout para o cartão não pular:
+  // ele continua exatamente embaixo do dedo.
+  dragActive.startX += wrap.offsetLeft - oldLeft;
+  dragActive.startY += wrap.offsetTop - oldTop;
+  dx = e.clientX - dragActive.startX; dy = e.clientY - dragActive.startY;
+  wrap.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.04) rotate(-1deg)';
 }
 $('areasNav').addEventListener('pointerdown', e => {
   if (e.button != null && e.button > 0) return;
@@ -861,12 +898,14 @@ $('areasNav').addEventListener('pointerdown', e => {
   const startX = e.clientX, startY = e.clientY, pointerId = e.pointerId;
   const timer = setTimeout(() => {
     dragPending = null;
-    dragActive = {wrap, pointerId};
+    dragActive = {wrap, pointerId, startX, startY};
     wrap.classList.add('dragging');
+    wrap.style.zIndex = '30';
+    wrap.style.transform = 'scale(1.04) rotate(-1deg)';
     document.body.classList.add('dragging-area');
     try { wrap.setPointerCapture(pointerId); } catch(err) {}
     if (navigator.vibrate) navigator.vibrate(18);
-  }, 340);
+  }, 320);
   dragPending = {wrap, timer, startX, startY, pointerId};
 });
 $('areasNav').addEventListener('pointermove', e => {
@@ -878,16 +917,12 @@ $('areasNav').addEventListener('pointermove', e => {
   }
   if (!dragActive || e.pointerId !== dragActive.pointerId) return;
   e.preventDefault();
-  const under = document.elementsFromPoint(e.clientX, e.clientY)
-    .map(el => el.closest && el.closest('.area-wrap'))
-    .find(w => w && w !== dragActive.wrap);
-  if (!under) return;
-  const nav = $('areasNav'), rect = under.getBoundingClientRect();
-  const sameRow = Math.abs(e.clientY - (rect.top + rect.height / 2)) < rect.height / 2;
-  const before = sameRow ? e.clientX < rect.left + rect.width / 2
-                         : e.clientY < rect.top + rect.height / 2;
-  nav.insertBefore(dragActive.wrap, before ? under : under.nextSibling);
+  moveDrag(e);
 });
+// Sem isto o celular rola a página e cancela o gesto no meio do arrasto.
+$('areasNav').addEventListener('touchmove', e => {
+  if (dragActive) e.preventDefault();
+}, {passive: false});
 ['pointerup','pointercancel'].forEach(type =>
   $('areasNav').addEventListener(type, e => {
     if (dragPending && e.pointerId === dragPending.pointerId) { clearTimeout(dragPending.timer); dragPending = null; }

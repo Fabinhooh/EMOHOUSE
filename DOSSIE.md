@@ -304,3 +304,19 @@ casa: guardar com cuidado.
   ler agora” sem quebrar o card; sem cupons em Casa. Escolha lembrada
   por pessoa neste aparelho (`emohouse_hub_casa_hoje_<nome>`) e
   incluída no backup completo, junto da ordem das áreas.
+
+## Hub 2.2 — observação sob demanda e ícones certos (19/12/2026)
+
+- **Cabelo:** tocar numa data só seleciona; com data selecionada aparece
+  **Adicionar observação** (ou **Editar observação**) na barra de ações.
+  Modal de observação **centrado e responsivo**, sem “Aplicar a um
+  período” e sem “Ver outro ano” — sempre o ano atual.
+- **Ícones:** engrenagem é engrenagem (não sol); lua/sol é só tema.
+  Tema **claro por padrão**, seguindo o padrão do hub em todas as
+  áreas; alternar continua lembrado no aparelho.
+- **Importar/exportar JSON nos dois lugares:** observações sozinhas e
+  Cabelo completo, ambos com importar e exportar, prévia,
+  mesclar/substituir e desfazer.
+- **Quem está logado:** foto/inicial + nome discretos no topo do
+  Cabelo, Mais e Automações (hub já saúda; Finanças/Estoque já
+  mostram a pessoa).
