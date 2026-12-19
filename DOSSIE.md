@@ -283,3 +283,24 @@ casa: guardar com cuidado.
 ## Correção visual 2.0 (19/12/2026)
 
 Ícones de interface em SVG consistente (sem emoji), lua/sol e engrenagem circulares no topo direito, estrela de favorito dentro do cartão de área, cartões com hierarquia nos temas claro/escuro e **tudo em modal/bottom-sheet** com X e Fechar: ajustes do hub, configurações/observação/relatório do Cabelo, criar conta/pedir acesso e backup/restaurar. Campo de arquivo estilizado em português (“Escolher arquivo”).
+
+## Hub 2.1 — arrastar áreas e Casa hoje configurável
+
+- **Segurar e arrastar:** na inicial, segurar um cartão de área (toque
+  longo no celular, segurar com o mouse no computador) e arrastar
+  reordena a grade, com cartão elevado/sombra durante o arrasto e
+  vibração curta no celular. A ordem fica lembrada por pessoa neste
+  aparelho (`emohouse_hub_order_<nome>`); favoritos com estrela
+  continuam no topo sem apagar a ordem manual; buscar uma área não
+  muda a ordem guardada (arrastar fica desligado durante a busca).
+  Teclado: Alt + setas move o cartão focado. Ajustes → Ordem das
+  áreas restaura o padrão.
+- **Casa hoje:** card moderno de resumo na inicial, **desativado por
+  padrão** para a inicial seguir minimalista. Liga e escolhe os itens
+  em Ajustes ⚙️ → Casa hoje: saudação/data, Finanças (disponível e
+  compromissos do ciclo), Estoque (críticos e vencendo), Cabelo da
+  Bruna (próxima lavagem) e Automações (favoritos). Só busca/mostra o
+  que estiver ligado; falha de uma área vira um bloco “não consegui
+  ler agora” sem quebrar o card; sem cupons em Casa. Escolha lembrada
+  por pessoa neste aparelho (`emohouse_hub_casa_hoje_<nome>`) e
+  incluída no backup completo, junto da ordem das áreas.

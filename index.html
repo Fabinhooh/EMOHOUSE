@@ -106,14 +106,19 @@
       <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b></a></div>
     </nav>
     <p class="muted hidden" id="noAreaFound" style="text-align:center">Nenhuma área com esse nome.</p>
+    <p class="muted drag-hint" id="dragHint">Segure e arraste um cartão para mudar a ordem. A estrela fixa favoritos no topo.</p>
     <p style="text-align:center"><button class="btn ghost" id="installBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg> Instalar app</button></p>
     <p class="muted hidden" id="installHelp" style="text-align:center">No navegador, abra o menu ⋮ e toque em “Instalar app” ou “Adicionar à tela inicial”. No iPhone: Compartilhar → “Adicionar à Tela de Início”.</p>
-    <details class="minimal" id="casaResumo">
-      <summary>Casa hoje</summary>
-      <p id="finSummary">Finanças: carregando…</p>
-      <p id="estSummary">Estoque: carregando…</p>
-      <p id="autSummary">Automações: carregando…</p>
-    </details>
+    <section class="casa-hoje hidden" id="casaHoje" aria-label="Casa hoje">
+      <div class="casa-hoje-head">
+        <div>
+          <span class="casa-hoje-eyebrow">Resumo escolhido por você</span>
+          <h2>Casa hoje</h2>
+        </div>
+        <span class="casa-hoje-date" id="casaHojeDate"></span>
+      </div>
+      <div class="casa-hoje-grid" id="casaHojeGrid"></div>
+    </section>
   </section>
 
   <!-- Ajustes (modal) -->
@@ -142,6 +147,18 @@
     <label class="checkline"><input type="checkbox" id="rememberPinSet"> Memorizar PIN neste aparelho</label>
     <h3>Tema</h3>
     <p class="muted">Claro é o padrão. Toque no lua/sol no topo para alternar claro e escuro; a escolha fica lembrada.</p>
+    <h3>Casa hoje</h3>
+    <p class="muted">Card de resumo na página inicial. Vem <b>desativado</b> para a inicial continuar minimalista; ligue e escolha só o que quer ver. A escolha fica lembrada para você neste aparelho.</p>
+    <label class="checkline switch-row"><input type="checkbox" id="casaHojeEnabled"> Mostrar o card “Casa hoje”</label>
+    <div id="casaHojeOptions">
+      <label class="checkline"><input type="checkbox" id="casaItemSaudacao"> Saudação e data</label>
+      <label class="checkline"><input type="checkbox" id="casaItemFinancas"> Finanças: disponível e compromissos</label>
+      <label class="checkline"><input type="checkbox" id="casaItemEstoque"> Estoque: críticos e vencendo</label>
+      <label class="checkline"><input type="checkbox" id="casaItemCabelo"> Cabelo da Bruna: próxima lavagem</label>
+      <label class="checkline"><input type="checkbox" id="casaItemAutomacoes"> Automações: favoritos</label>
+    </div>
+    <h3>Ordem das áreas</h3>
+    <p class="muted">Segure e arraste os cartões na página inicial para reordenar. Favoritos com estrela continuam no topo. <button class="btn ghost" id="resetAreaOrderBtn" type="button">Restaurar ordem padrão</button></p>
     <h3>Backup completo</h3>
     <p class="muted">Um arquivo JSON com Estoque, Finanças e as configurações deste aparelho. <b>Contém dados da casa: guarde com cuidado</b>, como guardaria uma chave. Nunca inclui senha, PIN, token ou segredo.</p>
     <button class="btn" id="exportBackupBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Baixar backup completo (JSON)</button>
@@ -611,6 +628,7 @@ $('gearBtn').addEventListener('click', () => {
   $('setName').value = myName || '';
   const r = rememberedPin();
   $('rememberPinSet').checked = !!(r && r.name === myName);
+  syncCasaHojeSettings();
   $('settingsModal').classList.remove('hidden');
   loadAccessRequests();
 });
@@ -640,6 +658,7 @@ $('saveNameBtn').addEventListener('click', async () => {
     const old = myName;
     savePeople(loadPeople().map(p => p.name === old ? Object.assign({}, p, {name}) : p));
     const r = rememberedPin(); if (r && r.name === old) setRememberedPin(name);
+    migratePersonHubPrefs(old, name);
     myName = name;
     members = members.map(m => m.user_id === session.user.id ? Object.assign({}, m, {display_name: name}) : m);
     $('helloName').textContent = 'Olá, ' + name + '!';
@@ -775,32 +794,129 @@ async function decideAccessRequest(id, approve) {
   }
 }
 
-// ---------- Favoritos, busca e instalar ----------
-function favKey() { return 'emohouse_hub_favorites_' + (myName || 'casa').trim().toLowerCase(); }
-function loadFavs() { try { const v = JSON.parse(localStorage.getItem(favKey()) || '[]'); return Array.isArray(v) ? v : []; } catch(e) { return []; } }
-function applyFavs() {
-  const favs = loadFavs();
-  const nav = $('areasNav');
+// ---------- Ordem das áreas, arrastar, favoritos e busca ----------
+const AREA_IDS = ['financas','estoque','automacoes','cabelo','mais'];
+function personSuffix(name) { return String(name || myName || 'casa').trim().toLowerCase(); }
+function favKey(name) { return 'emohouse_hub_favorites_' + personSuffix(name); }
+function orderKey(name) { return 'emohouse_hub_order_' + personSuffix(name); }
+function casaHojeKey(name) { return 'emohouse_hub_casa_hoje_' + personSuffix(name); }
+function loadFavs() { try { const v = JSON.parse(localStorage.getItem(favKey()) || '[]'); return Array.isArray(v) ? v.filter(x => AREA_IDS.includes(x)) : []; } catch(e) { return []; } }
+function sanitizeOrder(v) {
+  const out = [];
+  (Array.isArray(v) ? v : []).forEach(x => { if (AREA_IDS.includes(x) && !out.includes(x)) out.push(x); });
+  AREA_IDS.forEach(x => { if (!out.includes(x)) out.push(x); });
+  return out;
+}
+function loadOrder() { try { return sanitizeOrder(JSON.parse(localStorage.getItem(orderKey()) || 'null')); } catch(e) { return sanitizeOrder(null); } }
+function saveOrder(order) { try { localStorage.setItem(orderKey(), JSON.stringify(sanitizeOrder(order))); } catch(e) {} }
+function domOrder() { return [...$('areasNav').querySelectorAll('.area-wrap')].map(w => w.dataset.area); }
+function applyAreaLayout() {
+  const favs = loadFavs(), order = loadOrder(), nav = $('areasNav');
   const wraps = [...nav.querySelectorAll('.area-wrap')];
   wraps.sort((a, b) => {
-    const fa = favs.indexOf(a.dataset.area), fb = favs.indexOf(b.dataset.area);
-    if (fa === -1 && fb === -1) return 0;
-    if (fa === -1) return 1;
-    if (fb === -1) return -1;
-    return fa - fb;
+    const fa = favs.includes(a.dataset.area) ? 0 : 1;
+    const fb = favs.includes(b.dataset.area) ? 0 : 1;
+    if (fa !== fb) return fa - fb; // favoritos no topo, sem apagar a ordem manual
+    return order.indexOf(a.dataset.area) - order.indexOf(b.dataset.area);
   }).forEach(w => nav.appendChild(w));
   document.querySelectorAll('[data-pin]').forEach(b => {
-    const on = favs.includes(b.dataset.pin);
-    b.setAttribute('aria-pressed', String(on));
-    /* estrela SVG; estado vem de aria-pressed */
+    b.setAttribute('aria-pressed', String(favs.includes(b.dataset.pin)));
+  });
+}
+function applyFavs() { applyAreaLayout(); }
+function migratePersonHubPrefs(oldName, newName) {
+  if (!oldName || !newName || oldName === newName) return;
+  [favKey, orderKey, casaHojeKey].forEach(fn => {
+    try {
+      const v = localStorage.getItem(fn(oldName));
+      if (v != null && localStorage.getItem(fn(newName)) == null) localStorage.setItem(fn(newName), v);
+    } catch(e) {}
   });
 }
 document.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click', () => {
   let favs = loadFavs();
   favs = favs.includes(b.dataset.pin) ? favs.filter(x => x !== b.dataset.pin) : favs.concat(b.dataset.pin);
   try { localStorage.setItem(favKey(), JSON.stringify(favs)); } catch(e) {}
-  applyFavs();
+  applyAreaLayout();
 }));
+
+// Segurar e arrastar (toque longo no celular, segurar com o mouse no computador).
+let dragPending = null, dragActive = null, suppressAreaClickUntil = 0;
+function endDrag(save) {
+  if (dragPending) { clearTimeout(dragPending.timer); dragPending = null; }
+  if (!dragActive) return;
+  const wrap = dragActive.wrap;
+  wrap.classList.remove('dragging');
+  document.body.classList.remove('dragging-area');
+  if (save) saveOrder(domOrder());
+  suppressAreaClickUntil = Date.now() + 400;
+  dragActive = null;
+}
+$('areasNav').addEventListener('pointerdown', e => {
+  if (e.button != null && e.button > 0) return;
+  if ($('areaSearch').value.trim()) return; // buscando: ordem guardada não muda
+  if (e.target.closest('.pin-btn')) return;
+  const wrap = e.target.closest('.area-wrap');
+  if (!wrap) return;
+  const startX = e.clientX, startY = e.clientY, pointerId = e.pointerId;
+  const timer = setTimeout(() => {
+    dragPending = null;
+    dragActive = {wrap, pointerId};
+    wrap.classList.add('dragging');
+    document.body.classList.add('dragging-area');
+    try { wrap.setPointerCapture(pointerId); } catch(err) {}
+    if (navigator.vibrate) navigator.vibrate(18);
+  }, 340);
+  dragPending = {wrap, timer, startX, startY, pointerId};
+});
+$('areasNav').addEventListener('pointermove', e => {
+  if (dragPending && e.pointerId === dragPending.pointerId) {
+    if (Math.hypot(e.clientX - dragPending.startX, e.clientY - dragPending.startY) > 12) {
+      clearTimeout(dragPending.timer); dragPending = null; // era rolagem/toque, não arrasto
+    }
+    return;
+  }
+  if (!dragActive || e.pointerId !== dragActive.pointerId) return;
+  e.preventDefault();
+  const under = document.elementsFromPoint(e.clientX, e.clientY)
+    .map(el => el.closest && el.closest('.area-wrap'))
+    .find(w => w && w !== dragActive.wrap);
+  if (!under) return;
+  const nav = $('areasNav'), rect = under.getBoundingClientRect();
+  const sameRow = Math.abs(e.clientY - (rect.top + rect.height / 2)) < rect.height / 2;
+  const before = sameRow ? e.clientX < rect.left + rect.width / 2
+                         : e.clientY < rect.top + rect.height / 2;
+  nav.insertBefore(dragActive.wrap, before ? under : under.nextSibling);
+});
+['pointerup','pointercancel'].forEach(type =>
+  $('areasNav').addEventListener(type, e => {
+    if (dragPending && e.pointerId === dragPending.pointerId) { clearTimeout(dragPending.timer); dragPending = null; }
+    if (dragActive && e.pointerId === dragActive.pointerId) endDrag(true);
+  }));
+$('areasNav').addEventListener('click', e => {
+  if (Date.now() < suppressAreaClickUntil) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+$('areasNav').addEventListener('contextmenu', e => { if (dragActive || dragPending) e.preventDefault(); });
+// Teclado: Alt + setas move o cartão focado.
+$('areasNav').addEventListener('keydown', e => {
+  if (!e.altKey || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
+  const wrap = e.target.closest('.area-wrap');
+  if (!wrap) return;
+  e.preventDefault();
+  const back = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
+  const sibling = back ? wrap.previousElementSibling : wrap.nextElementSibling;
+  if (!sibling) return;
+  if (back) $('areasNav').insertBefore(wrap, sibling);
+  else $('areasNav').insertBefore(sibling, wrap);
+  saveOrder(domOrder());
+  applyAreaLayout();
+  const link = wrap.querySelector('.area'); if (link) link.focus();
+});
+$('resetAreaOrderBtn').addEventListener('click', () => {
+  saveOrder(AREA_IDS);
+  applyAreaLayout();
+  toast('Ordem das áreas restaurada. Favoritos continuam no topo.');
+});
 $('areaSearch').addEventListener('input', () => {
   const q = $('areaSearch').value.trim().toLowerCase();
   let visible = 0;
@@ -810,6 +926,7 @@ $('areaSearch').addEventListener('input', () => {
     if (showIt) visible++;
   });
   $('noAreaFound').classList.toggle('hidden', visible > 0);
+  $('dragHint').classList.toggle('hidden', !!q);
 });
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
@@ -862,36 +979,106 @@ async function afterLogin() {
   renderPin(); // usuário existente volta para a seleção de pessoa/área
 }
 
-// ---------- Casa: resumos somente leitura ----------
+// ---------- Casa hoje: card opcional, itens escolhidos nos Ajustes ----------
+const CASA_HOJE_DEFAULT = {enabled:false, items:{saudacao:true, financas:true, estoque:true, cabelo:true, automacoes:true}};
+function loadCasaHojeCfg() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(casaHojeKey()) || 'null');
+    if (!raw || typeof raw !== 'object') return JSON.parse(JSON.stringify(CASA_HOJE_DEFAULT));
+    return {enabled: raw.enabled === true,
+      items: Object.assign({}, CASA_HOJE_DEFAULT.items, raw.items || {})};
+  } catch(e) { return JSON.parse(JSON.stringify(CASA_HOJE_DEFAULT)); }
+}
+function saveCasaHojeCfg(cfg) { try { localStorage.setItem(casaHojeKey(), JSON.stringify(cfg)); } catch(e) {} }
+const CASA_CONTROLS = [['saudacao','casaItemSaudacao'],['financas','casaItemFinancas'],
+  ['estoque','casaItemEstoque'],['cabelo','casaItemCabelo'],['automacoes','casaItemAutomacoes']];
+function syncCasaHojeSettings() {
+  const cfg = loadCasaHojeCfg();
+  $('casaHojeEnabled').checked = cfg.enabled;
+  CASA_CONTROLS.forEach(([item, id]) => { $(id).checked = cfg.items[item] !== false; $(id).disabled = !cfg.enabled; });
+  $('casaHojeOptions').classList.toggle('options-off', !cfg.enabled);
+}
+function casaSettingsChanged() {
+  const cfg = loadCasaHojeCfg();
+  cfg.enabled = $('casaHojeEnabled').checked;
+  CASA_CONTROLS.forEach(([item, id]) => { cfg.items[item] = $(id).checked; });
+  saveCasaHojeCfg(cfg);
+  syncCasaHojeSettings();
+  renderCasaHoje();
+}
+$('casaHojeEnabled').addEventListener('change', casaSettingsChanged);
+CASA_CONTROLS.forEach(([, id]) => $(id).addEventListener('change', casaSettingsChanged));
+
 function cycleRange(startDay) {
   const now = new Date(); let y = now.getFullYear(), m = now.getMonth();
   if (now.getDate() < startDay) { m--; if (m < 0) { m = 11; y--; } }
-  const start = new Date(y, m, startDay);
-  const end = new Date(y, m + 1, startDay);
+  const start = new Date(y, m, startDay, 12);
+  const end = new Date(y, m + 1, startDay, 12); end.setDate(end.getDate() - 1);
   return {start, end};
 }
-async function finSummary() {
+function isoLocal(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function addMonthsClamped(iso, months) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return '';
+  const day = Number(m[3]);
+  const target = new Date(Number(m[1]), Number(m[2]) - 1 + months, 1, 12);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(day, last));
+  return isoLocal(target);
+}
+const CASA_ICONS = {
+  saudacao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  financas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg>',
+  estoque:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+  cabelo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg>',
+  automacoes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg>'
+};
+function casaTile(item, title, value, detail, href) {
+  const inner = '<span class="casa-tile-ico">' + CASA_ICONS[item] + '</span>' +
+    '<span class="casa-tile-body"><small>' + esc(title) + '</small><b>' + esc(value) + '</b>' +
+    (detail ? '<span>' + esc(detail) + '</span>' : '') + '</span>';
+  return href ? '<a class="casa-tile" href="' + href + '">' + inner + '</a>'
+              : '<div class="casa-tile">' + inner + '</div>';
+}
+async function casaFinancasTile() {
   const rows = await api('/rest/v1/finance_state?select=data&house_id=eq.' + encodeURIComponent(houseId));
   const db = rows && rows[0] && rows[0].data;
-  if (!db) return 'Finanças: ainda sem dados sincronizados.';
+  if (!db) return casaTile('financas','Finanças','Sem dados ainda','Abra a área para sincronizar','financas/');
   const cfg = db.cfg || {};
-  const startDay = Math.min(28, Math.max(1, Number(cfg.cycleStartDay || cfg.cycleDay || 13)));
+  const startDay = Math.min(28, Math.max(1, Number(cfg.cycleStartDay || 13)));
   const {start, end} = cycleRange(startDay);
-  const inCycle = d => { const t = new Date(d); return t >= start && t < end; };
-  let spent = 0;
+  const cycleKey = isoLocal(start);
+  const inCycle = iso => { const t = new Date(String(iso || '') + 'T12:00:00'); return !isNaN(t) && t >= start && t <= end; };
+  let cash = 0, instTotal = 0, instPending = 0;
   (db.notes || []).forEach(n => {
-    if (n.installments && n.installments.schedule) {
-      n.installments.schedule.forEach(p => { if (!p.paid && inCycle(p.due || p.date)) spent += Number(p.value || 0); });
-    } else if (inCycle(n.date)) spent += Number(n.value || n.amount || 0);
+    const inst = n.installments;
+    if (inst && Number(inst.count) >= 1 && Array.isArray(inst.amounts)) {
+      inst.amounts.forEach((amount, i) => {
+        const due = addMonthsClamped(inst.firstDue, i);
+        const paid = Array.isArray(inst.paid) && inst.paid.includes(i);
+        const cancelled = inst.cancelledFrom != null && i >= inst.cancelledFrom && !paid;
+        if (!cancelled && inCycle(due)) { instTotal += Number(amount || 0); if (!paid) instPending += Number(amount || 0); }
+      });
+    } else if (inCycle(n.date)) cash += Number(n.val ?? n.value ?? n.amount ?? 0);
   });
+  const fixedTotal = (db.fixedExpenses || []).reduce((a, f) => a + Number(f.val || 0), 0);
+  const fixedPaid = (db.fixedExpenses || [])
+    .filter(f => (db.fixedPayments || []).some(p => String(p.fixedId) === String(f.id) && p.cycleKey === cycleKey))
+    .reduce((a, f) => a + Number(f.val || 0), 0);
+  const commitments = fixedTotal + instTotal;
+  const pending = Math.max(0, commitments - fixedPaid - (instTotal - instPending));
   const budget = Number(cfg.budget || 0);
-  const left = budget - spent;
-  return 'Finanças: ' + money(spent) + ' no ciclo' + (budget ? ' · disponível ' + money(left) + ' de ' + money(budget) : '') + '.';
+  const counted = cash + instTotal + (cfg.countFixedInAvailable ? fixedTotal : 0);
+  const available = budget ? budget - counted : null;
+  return casaTile('financas','Finanças',
+    available == null ? money(cash + instTotal) + ' no ciclo' : money(available) + ' disponível',
+    'Compromissos ' + money(commitments) + (pending ? ' · pendente ' + money(pending) : ' · tudo pago'),
+    'financas/');
 }
-async function estSummary() {
+async function casaEstoqueTile() {
   const rows = await api('/rest/v1/house_state?select=data&id=eq.' + encodeURIComponent(houseId));
   const data = rows && rows[0] && rows[0].data;
-  if (!data || !Array.isArray(data.items)) return 'Estoque: ainda sem dados sincronizados.';
+  if (!data || !Array.isArray(data.items)) return casaTile('estoque','Estoque','Sem dados ainda','Abra a área para sincronizar','estoque/');
   let critical = 0, expiring = 0;
   const soon = Date.now() + 7 * 86400000;
   data.items.forEach(it => {
@@ -899,32 +1086,87 @@ async function estSummary() {
     if (!isNaN(q) && it.alertRed !== '' && it.alertRed != null && q <= Number(it.alertRed)) critical++;
     if (it.expiry) { const t = new Date(it.expiry).getTime(); if (t && t <= soon) expiring++; }
   });
-  return 'Estoque: ' + data.items.length + ' itens · ' + critical + ' críticos · ' + expiring + ' vencendo em até 7 dias.';
+  const value = critical ? critical + (critical === 1 ? ' item crítico' : ' itens críticos')
+                         : 'Despensa em ordem';
+  return casaTile('estoque','Estoque', value,
+    expiring + (expiring === 1 ? ' vencendo' : ' vencendo') + ' em até 7 dias · ' + data.items.length + ' itens',
+    'estoque/');
 }
-function autSummary() {
+async function casaCabeloTile() {
+  let cfg = null;
   try {
-    const a = JSON.parse(localStorage.getItem('emohouse_automacoes') || '{}');
-    const favs = (a.devices || []).filter(d => d.favorite).length;
-    return 'Automações: ' + (a.rooms || []).length + ' cômodos · ' + (a.devices || []).length + ' dispositivos · ' + favs + ' favoritos.';
-  } catch(e) { return 'Automações: cadastre cômodos e dispositivos na área.'; }
+    const rows = await api('/rest/v1/hair_state?select=data&house_id=eq.' + encodeURIComponent(houseId));
+    cfg = rows && rows[0] && rows[0].data && rows[0].data.config;
+  } catch(e) { /* tabela ainda não ativada: usa o aparelho */ }
+  if (!cfg) { try { cfg = JSON.parse(localStorage.getItem('emohouse_cabelo_config') || 'null'); } catch(e) {} }
+  const interval = Math.min(30, Math.max(1, parseInt(cfg && cfg.interval, 10) || 4));
+  const anchor = cfg && /^\d{4}-\d{2}-\d{2}$/.test(cfg.anchor || '') ? cfg.anchor : '2025-10-04';
+  const [ay, am, ad] = anchor.split('-').map(Number);
+  const anchorUtc = Date.UTC(ay, am - 1, ad);
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((todayUtc - anchorUtc) / 86400000);
+  const mod = ((diff % interval) + interval) % interval;
+  const add = mod === 0 ? 0 : interval - mod;
+  const next = new Date(todayUtc + add * 86400000);
+  const label = add === 0 ? 'Hoje é dia de lavar'
+    : add === 1 ? 'Amanhã é dia de lavar'
+    : 'Próxima em ' + add + ' dias';
+  const dateLabel = next.toLocaleDateString('pt-BR', {weekday:'long', day:'2-digit', month:'2-digit', timeZone:'UTC'});
+  return casaTile('cabelo','Cabelo da Bruna', label, dateLabel + ' · a cada ' + interval + ' dias', 'cabelo/');
+}
+function casaAutomacoesTile() {
+  let a = {};
+  try { a = JSON.parse(localStorage.getItem('emohouse_automacoes') || '{}'); } catch(e) {}
+  const devices = Array.isArray(a.devices) ? a.devices : [];
+  const favs = devices.filter(d => d.favorite);
+  const names = favs.slice(0, 3).map(d => d.name).filter(Boolean).join(', ');
+  return casaTile('automacoes','Automações',
+    favs.length ? favs.length + (favs.length === 1 ? ' favorito' : ' favoritos') : 'Sem favoritos ainda',
+    names || ((a.rooms || []).length + ' cômodos · ' + devices.length + ' dispositivos'),
+    'automacoes/');
+}
+let casaRenderSeq = 0;
+async function renderCasaHoje() {
+  const cfg = loadCasaHojeCfg();
+  const card = $('casaHoje'), grid = $('casaHojeGrid');
+  const chosen = Object.keys(CASA_HOJE_DEFAULT.items).filter(k => cfg.items[k] !== false);
+  if (!cfg.enabled || !chosen.length) { card.classList.add('hidden'); grid.innerHTML = ''; return; }
+  const seq = ++casaRenderSeq;
+  card.classList.remove('hidden');
+  $('casaHojeDate').textContent = new Date().toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'short'});
+  const tiles = {};
+  if (chosen.includes('saudacao')) {
+    const hour = new Date().getHours();
+    const greet = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+    tiles.saudacao = casaTile('saudacao', greet + (myName ? ', ' + myName : ''),
+      new Date().toLocaleDateString('pt-BR', {day:'2-digit', month:'long'}),
+      new Date().toLocaleDateString('pt-BR', {weekday:'long'}), null);
+  }
+  chosen.filter(k => k !== 'saudacao').forEach(k => {
+    tiles[k] = casaTile(k, {financas:'Finanças',estoque:'Estoque',cabelo:'Cabelo da Bruna',automacoes:'Automações'}[k],
+      'Carregando…', '', {financas:'financas/',estoque:'estoque/',cabelo:'cabelo/',automacoes:'automacoes/'}[k]);
+  });
+  const paint = () => { if (seq === casaRenderSeq) grid.innerHTML = chosen.map(k => tiles[k]).join(''); };
+  paint();
+  const jobs = [];
+  if (chosen.includes('financas')) jobs.push(casaFinancasTile().then(t => tiles.financas = t)
+    .catch(() => tiles.financas = casaTile('financas','Finanças','Não consegui ler agora','A área continua disponível','financas/')).then(paint));
+  if (chosen.includes('estoque')) jobs.push(casaEstoqueTile().then(t => tiles.estoque = t)
+    .catch(() => tiles.estoque = casaTile('estoque','Estoque','Não consegui ler agora','A área continua disponível','estoque/')).then(paint));
+  if (chosen.includes('cabelo')) jobs.push(casaCabeloTile().then(t => tiles.cabelo = t)
+    .catch(() => tiles.cabelo = casaTile('cabelo','Cabelo da Bruna','Não consegui ler agora','A área continua disponível','cabelo/')).then(paint));
+  if (chosen.includes('automacoes')) { tiles.automacoes = casaAutomacoesTile(); paint(); }
+  await Promise.allSettled(jobs); // falha de uma área não quebra o card
 }
 async function enterHome() {
   show('homeBox'); // escolha de área sempre aparece ao entrar
   $('helloName').textContent = 'Olá, ' + (myName || 'casa') + '!';
-  applyFavs();
+  applyAreaLayout();
   $('myAvatar').innerHTML = avatarHtml(myName);
   $('syncState').textContent = navigator.onLine ? 'Casa EMOHOUSE · conectado' : 'Casa EMOHOUSE · offline, sincroniza ao voltar';
-  $('autSummary').textContent = autSummary();
   if (!houseId) { try { await loadHouse(); } catch(e) {} }
-  if (houseId) {
-    finSummary().then(t => $('finSummary').textContent = t)
-      .catch(() => $('finSummary').textContent = 'Finanças: não consegui ler agora; a área continua disponível.');
-    estSummary().then(t => $('estSummary').textContent = t)
-      .catch(() => $('estSummary').textContent = 'Estoque: não consegui ler agora; a área continua disponível.');
-  } else {
-    $('finSummary').textContent = 'Finanças: abra a área para sincronizar.';
-    $('estSummary').textContent = 'Estoque: abra a área para sincronizar.';
-  }
+  renderCasaHoje(); // desligado por padrão: inicial minimalista, sem buscar nada
 }
 
 // ---------- Backup completo (JSON) ----------
@@ -938,7 +1180,7 @@ function localBackupData() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.indexOf('emohouse_hub_favorites_') === 0) keys.add(k);
+      if (k && (k.indexOf('emohouse_hub_favorites_') === 0 || k.indexOf('emohouse_hub_order_') === 0 || k.indexOf('emohouse_hub_casa_hoje_') === 0)) keys.add(k);
     }
   } catch(e) {}
   keys.forEach(k => {
@@ -1090,7 +1332,7 @@ async function writeDrawer(area, data) {
 }
 function applyLocalBackup(local) {
   Object.keys(local || {}).forEach(k => {
-    if (LOCAL_BACKUP_KEYS.indexOf(k) === -1 && k.indexOf('emohouse_hub_favorites_') !== 0) return;
+    if (LOCAL_BACKUP_KEYS.indexOf(k) === -1 && k.indexOf('emohouse_hub_favorites_') !== 0 && k.indexOf('emohouse_hub_order_') !== 0 && k.indexOf('emohouse_hub_casa_hoje_') !== 0) return;
     const v = local[k];
     try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch(e) {}
   });

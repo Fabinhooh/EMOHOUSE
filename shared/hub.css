@@ -72,3 +72,28 @@ details.minimal>summary::-webkit-details-marker{display:none}
 .file-btn svg{width:20px;height:20px}
 .file-name{color:var(--muted);font-size:14px;word-break:break-all}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Arrastar áreas: segurar e arrastar para reordenar */
+.drag-hint{font-size:13px;text-align:center;margin:10px 0 0}
+.area-wrap{transition:transform .16s ease}
+.area-wrap.dragging{z-index:30;transform:scale(1.04) rotate(-1deg);opacity:.96}
+.area-wrap.dragging .area{box-shadow:0 22px 44px rgba(49,46,129,.30);border-color:var(--brand);cursor:grabbing}
+body.dragging-area{cursor:grabbing;user-select:none;-webkit-user-select:none}
+body.dragging-area .areas{touch-action:none}
+.area{-webkit-touch-callout:none}
+/* Casa hoje: card moderno opcional (desligado por padrão) */
+.casa-hoje{position:relative;overflow:hidden;margin:18px 0 4px;padding:20px;border-radius:1.75rem;color:#fff;background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 48%,#0ea5a4 130%);box-shadow:0 24px 48px rgba(79,70,229,.32)}
+.casa-hoje::after{content:"";position:absolute;right:-70px;top:-90px;width:230px;height:230px;border-radius:50%;background:rgba(255,255,255,.16);pointer-events:none}
+.casa-hoje-head{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}
+.casa-hoje-eyebrow{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.82}
+.casa-hoje h2{margin:2px 0 0;font-size:27px;letter-spacing:-.02em}
+.casa-hoje-date{flex:none;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.18);font-size:13px;font-weight:800;text-transform:capitalize}
+.casa-hoje-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.casa-tile{display:flex;gap:11px;align-items:flex-start;min-height:92px;padding:14px;border-radius:1.2rem;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);color:#fff;text-decoration:none;backdrop-filter:blur(8px)}
+a.casa-tile:active{transform:scale(.98)}
+.casa-tile-ico{width:38px;height:38px;flex:none;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.20)}
+.casa-tile-ico svg{width:21px;height:21px}
+.casa-tile-body{min-width:0}
+.casa-tile-body small{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.84}
+.casa-tile-body b{display:block;font-size:17px;line-height:1.2;margin:3px 0}
+.casa-tile-body span{display:block;font-size:13px;line-height:1.35;opacity:.88;text-transform:capitalize}
+.options-off{opacity:.45}
