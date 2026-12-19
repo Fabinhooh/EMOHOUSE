@@ -248,3 +248,5 @@ casa: guardar com cuidado.
 - Resumos da Casa são somente leitura e aproximados.
 - PDF do Cabelo é a impressão do navegador (“Salvar como PDF”).
 - Memorizar PIN: quem pegar o aparelho desbloqueado entra como a pessoa.
+
+- 19/12/2026: Cabelo enxugado a pedido de Fábio — sem emojis laranja/rosa/verde, paleta índigo/creme, seleção de data individual e por mês, observação e ajustes em modal, relatório como ícone discreto; tema claro/escuro corrigido com delegação de clique e service worker network-first para arquivos do hub.

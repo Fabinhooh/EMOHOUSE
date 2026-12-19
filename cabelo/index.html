@@ -13,12 +13,13 @@
 <style>
   .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
   .cal-head{aspect-ratio:1/1;display:flex;justify-content:center;align-items:center;font-size:.78rem;color:var(--muted);font-weight:600}
-  .cal-day{position:relative;aspect-ratio:1/1;display:flex;justify-content:center;align-items:center;font-size:.85rem;border:0;background:transparent;color:var(--ink);border-radius:50%;cursor:pointer;padding:0;font-family:inherit}
+  .cal-day{position:relative;aspect-ratio:1/1;min-height:44px;display:flex;justify-content:center;align-items:center;font-size:.85rem;border:0;background:transparent;color:var(--ink);border-radius:50%;cursor:pointer;padding:0;font-family:inherit}
   .wash-day{background:var(--brand);color:#fff;font-weight:800}
   html[data-theme="dark"] .wash-day{background:#4f46e5}
-  .today{outline:3px solid #f59e0b;outline-offset:-3px;font-weight:800}
-  .next-wash{box-shadow:0 0 0 3px var(--card),0 0 0 6px #ec4899;font-weight:900}
-  .selected-day{box-shadow:inset 0 0 0 3px #10b981}
+  .today{outline:3px solid var(--brand);outline-offset:-3px;font-weight:800}
+  .next-wash{box-shadow:0 0 0 3px var(--card),0 0 0 6px #818cf8;font-weight:900}
+  .selected-day{background:var(--brand-soft);box-shadow:inset 0 0 0 3px var(--brand);font-weight:800}
+  .wash-day.selected-day{background:var(--brand);color:#fff;box-shadow:inset 0 0 0 3px #c7d2fe}
   .months{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
   .month{border:1px solid var(--line);border-radius:1.25rem;padding:12px;background:var(--brand-soft);scroll-margin-top:16px}
   .month.past{opacity:.45;filter:grayscale(.35)}
@@ -42,7 +43,13 @@
   .balloon::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:4px solid transparent;border-top-color:#374151}
   .note-chip{display:inline-block;background:#374151;color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
   .fab-month{position:fixed;right:16px;bottom:16px;z-index:40;width:56px;height:56px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:24px;cursor:pointer;box-shadow:0 10px 26px rgba(79,70,229,.4)}
-  .sel-check{width:22px;height:22px;min-height:auto;margin:0;accent-color:#10b981;flex:none}
+  .sel-check{width:22px;height:22px;min-height:auto;margin:0;accent-color:var(--brand);flex:none}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(30,27,75,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:0}
+  .modal-sheet{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:1.5rem 1.5rem 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+  @media(min-width:640px){.modal-backdrop{align-items:center;padding:20px}.modal-sheet{border-radius:1.5rem}}
+  .modal-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.modal-head h2{flex:1;margin:0}
+  .icon-btn svg{width:22px;height:22px;flex:none}
+  .topbar .btn{min-height:48px}
   @media print{
     body{background:#fff!important}
     .no-print{display:none!important}
@@ -54,23 +61,23 @@
 <body>
 <main class="wrap no-print" style="max-width:980px">
   <div class="topbar">
-    <a class="btn ghost" href="../">🏠 Hub</a>
+    <a class="btn ghost" href="../" aria-label="Voltar ao hub">Hub</a>
     <div class="spacer"></div>
-    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro">🌙</button>
-    <button class="icon-btn" id="gearBtn" type="button" aria-label="Configurações do calendário">⚙️</button>
+    <button class="icon-btn" id="reportBtn" type="button" aria-label="Relatório por período" title="Relatório"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 13h6M9 17h6"/></svg></button>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <button class="icon-btn" id="gearBtn" type="button" aria-label="Ajustes do calendário" title="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></button>
   </div>
-  <h1>🪮 Calendário do Cabelo da Bruna</h1>
-  <p class="muted" id="logicText">Programação de lavagem. Toque numa data para deixar uma observação.</p>
+  <h1>Calendário do Cabelo da Bruna</h1>
+  <p class="muted" id="logicText">Toque numa data para selecionar e anotar.</p>
 
   <section class="card" aria-label="Próxima lavagem">
     <div id="nextWash" class="next">Calculando…</div>
     <p class="muted" id="nextWashDetail" style="margin-bottom:0"></p>
-    <p class="muted" id="syncStatus" style="margin-bottom:0" role="status">📱 Neste aparelho</p>
-    <p class="muted" style="margin-bottom:0"><span aria-hidden="true">🟠</span> hoje · <span aria-hidden="true">🩷</span> próxima lavagem · <span aria-hidden="true">🟢</span> selecionado</p>
+    <p class="muted" id="syncStatus" style="margin-bottom:0;font-size:13px" role="status">Neste aparelho</p>
   </section>
 
-  <section id="configBox" class="card hidden" aria-label="Configurações">
-    <h2 style="margin-top:0">⚙️ Configurações</h2>
+  <div id="configBox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Ajustes"><div class="modal-sheet">
+    <div class="modal-head"><h2>Ajustes</h2><button class="icon-btn" type="button" data-close-modal="configBox" aria-label="Fechar ajustes">×</button></div>
     <label for="cfgInterval">Lavar de quantos em quantos dias</label>
     <input id="cfgInterval" type="number" min="1" max="30" inputmode="numeric">
     <label for="cfgAnchor">Data de referência (um dia de lavagem conhecido)</label>
@@ -85,17 +92,16 @@
       <p id="yearError" class="muted hidden" role="alert">Por favor, insira um ano válido com 4 dígitos.</p>
     </details>
     <h3>Observações e seleções da casa</h3>
-    <p class="muted">Este calendário é geral: vale para todos os usuários da casa. Observações, seleções e a configuração sincronizam entre os aparelhos quando a sincronização está ativada. Você também pode exportar e importar o JSON para guardar cópia ou levar a outro lugar.</p>
-    <button class="btn ghost" id="exportBtn" type="button">⬇️ Exportar JSON do Cabelo</button>
-    <button class="btn ghost hidden" id="undoImportBtn" type="button">↩️ Desfazer importação</button>
+    <p class="muted">Vale para todos os usuários da casa e sincroniza entre aparelhos.</p>
+    <button class="btn ghost" id="exportBtn" type="button">Exportar JSON</button>
+    <button class="btn ghost hidden" id="undoImportBtn" type="button">Desfazer importação</button>
     <p><label for="importFile">Importar JSON do Cabelo</label>
     <input id="importFile" type="file" accept="application/json,.json"></p>
     <div id="importPreview" class="hidden" aria-live="polite"></div>
-  </section>
+  </div></div>
 
-  <section class="card" aria-label="Relatório">
-    <details class="minimal" style="margin:0">
-      <summary>📄 Relatório por período (PDF/CSV)</summary>
+  <div id="reportBox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Relatório por período"><div class="modal-sheet">
+      <div class="modal-head"><h2>Relatório</h2><button class="icon-btn" type="button" data-close-modal="reportBox" aria-label="Fechar relatório">×</button></div>
       <label for="repStart">De</label>
       <input id="repStart" type="date">
       <label for="repEnd">Até</label>
@@ -103,17 +109,21 @@
       <p class="muted" id="repSummary"></p>
       <button class="btn" id="repCsvBtn" type="button">Baixar CSV</button>
       <button class="btn ghost" id="repPdfBtn" type="button">Baixar PDF (imprimir)</button>
-    </details>
-  </section>
+  </div></div>
 
-  <section id="noteBox" class="card hidden" aria-label="Observação da data">
-    <h2 style="margin-top:0" id="noteTitle">Observação</h2>
+  <div id="noteBox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Observação"><div class="modal-sheet">
+    <div class="modal-head"><h2 id="noteTitle">Observação</h2><button class="icon-btn" type="button" data-close-modal="noteBox" aria-label="Fechar observação">×</button></div>
+    <label class="checkline"><input id="noteSelected" type="checkbox"> Data selecionada</label>
     <label for="noteText">Observação</label>
     <textarea id="noteText" rows="3" placeholder="Ex.: ela raspou"></textarea>
-    <button class="btn" id="noteSaveBtn" type="button">Salvar observação</button>
-    <button class="btn ghost" id="noteDeleteBtn" type="button">Apagar</button>
-    <button class="btn ghost" id="noteCloseBtn" type="button">Fechar</button>
-  </section>
+    <details class="minimal"><summary>Aplicar a um período</summary>
+      <label for="noteStart">De</label><input id="noteStart" type="date">
+      <label for="noteEnd">Até</label><input id="noteEnd" type="date">
+      <p class="muted">A observação vale para todos os dias desse período.</p>
+    </details>
+    <button class="btn" id="noteSaveBtn" type="button">Salvar</button>
+    <button class="btn ghost" id="noteDeleteBtn" type="button">Apagar observação</button>
+  </div></div>
 
   <section id="results" class="card" aria-label="Resultado">
     <div class="topbar">
@@ -132,7 +142,7 @@
     <div id="table-view" class="hidden"><div id="table-wrapper"></div></div>
   </section>
 </main>
-<button class="fab-month no-print" id="goCurrentBtn" type="button" aria-label="Ir para o mês atual" title="Mês atual">➜</button>
+<button class="fab-month no-print" id="goCurrentBtn" type="button" aria-label="Ir para o mês atual" title="Mês atual" aria-hidden="false">→</button>
 <div id="reportPrint" aria-hidden="true"></div>
 <div id="toast" class="toast hidden" role="status"></div>
 
@@ -323,17 +333,17 @@ async function loadHairHouse() {
   return hairHouseId;
 }
 async function syncHairNow() {
-  if (!navigator.onLine) { setSyncStatus('📴 Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+  if (!navigator.onLine) { setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
   if (!(await ensureHairSession())) {
-    setSyncStatus('📱 Neste aparelho — entre pelo hub para sincronizar com a casa');
+    setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa');
     return;
   }
   try {
     if (!(await loadHairHouse())) {
-      setSyncStatus('📱 Neste aparelho — conta ainda não ligada à casa');
+      setSyncStatus('Neste aparelho — conta ainda não ligada à casa');
       return;
     }
-    setSyncStatus('🔄 Sincronizando com a casa…');
+    setSyncStatus('Sincronizando com a casa…');
     const rows = await hairApi('/rest/v1/hair_state?select=data,updated_at&house_id=eq.' +
       encodeURIComponent(hairHouseId));
     hairTableMissing = false;
@@ -363,21 +373,21 @@ async function syncHairNow() {
       }
       renderAll(viewYear, true);
     }
-    setSyncStatus('☁️ Sincronizado com a casa — vale para todos os usuários');
+    setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
   } catch (e) {
     if (e.status === 404 || e.status === 400) {
       hairTableMissing = true;
-      setSyncStatus('📱 Neste aparelho — sincronização ainda não ativada (falta rodar o SQL do Cabelo uma vez)');
+      setSyncStatus('Neste aparelho — sincronização ainda não ativada (falta rodar o SQL do Cabelo uma vez)');
     } else if (!navigator.onLine) {
-      setSyncStatus('📴 Offline — vale neste aparelho e sincroniza quando a internet voltar');
+      setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
     } else {
-      setSyncStatus('📱 Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+      setSyncStatus('Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
     }
   }
 }
 function scheduleHairSync() {
-  setSyncStatus(navigator.onLine ? '🔄 Sincronizando com a casa…' :
-    '📴 Offline — vale neste aparelho e sincroniza quando a internet voltar');
+  setSyncStatus(navigator.onLine ? 'Sincronizando com a casa…' :
+    'Offline — vale neste aparelho e sincroniza quando a internet voltar');
   clearTimeout(hairSyncTimer);
   hairSyncTimer = setTimeout(syncHairNow, 1200);
 }
@@ -442,12 +452,11 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.rem
 
 function renderNext() {
   const { date, inDays } = nextWash(new Date());
-  $('nextWash').textContent = inDays === 0 ? '🧴 Hoje é dia de lavar o cabelo!' :
-    inDays === 1 ? '🧴 Amanhã é dia de lavar o cabelo' :
-    '🧴 Próxima lavagem em ' + inDays + ' dias';
+  $('nextWash').textContent = inDays === 0 ? 'Hoje é dia de lavar o cabelo!' :
+    inDays === 1 ? 'Amanhã é dia de lavar o cabelo' :
+    'Próxima lavagem em ' + inDays + ' dias';
   $('nextWashDetail').textContent = fmt(date) + ' · a cada ' + config().interval + ' dias';
-  $('logicText').textContent = 'Lavagem a cada ' + config().interval + ' dias, a partir de ' +
-    fmtIso(config().anchor) + '. Toque numa data para deixar uma observação.';
+  $('logicText').textContent = 'Lavagem a cada ' + config().interval + ' dias · toque numa data para selecionar e anotar.';
   return isoOf(date);
 }
 
@@ -489,13 +498,13 @@ function renderCalendars(byMonth, year, nextIso) {
 function rowHtml(d, nextIso) {
   const iso = isoOf(d), sel = selected(), note = notes()[iso];
   const past = iso < todayIso();
-  return '<label class="rowline' + (past ? ' past' : '') + '">' +
+  return '<div class="rowline' + (past ? ' past' : '') + '">' +
     '<input class="sel-check" type="checkbox" data-sel-date="' + iso + '"' + (sel.has(iso) ? ' checked' : '') +
     ' aria-label="Selecionar ' + fmtIso(iso) + '">' +
     '<span style="flex:1"><b>Dia ' + d.getUTCDate() + '</b> — ' + weekdays[d.getUTCDay()] +
     (iso === todayIso() ? ' · <b>hoje</b>' : '') + (iso === nextIso ? ' · <b>próxima lavagem</b>' : '') +
-    (note ? '<br><span class="note-chip">💬 ' + esc(note) + '</span>' : '') + '</span>' +
-    '<button type="button" class="btn ghost" data-note-date="' + iso + '">Observação</button></label>';
+    (note ? '<br><span class="note-chip">' + esc(note) + '</span>' : '') + '</span>' +
+    '<button type="button" class="btn ghost" data-note-date="' + iso + '">Anotar</button></div>';
 }
 function renderList(byMonth, year, nextIso) {
   $('list-wrapper').innerHTML = months.map((name, m) => byMonth[m].length ?
@@ -514,13 +523,21 @@ function renderTables(byMonth, year, nextIso) {
         ' aria-label="Selecionar ' + fmtIso(iso) + '"></td>' +
         '<td>' + d.getUTCDate() + (iso === todayIso() ? ' · hoje' : '') + (iso === nextIso ? ' · próxima' : '') + '</td>' +
         '<td>' + weekdays[d.getUTCDay()] + '</td>' +
-        '<td>' + (nts[iso] ? '<span class="note-chip">💬 ' + esc(nts[iso]) + '</span>' : '') + '</td>' +
-        '<td><button type="button" class="btn ghost" data-note-date="' + iso + '">Observação</button></td></tr>';
+        '<td>' + (nts[iso] ? '<span class="note-chip">' + esc(nts[iso]) + '</span>' : '') + '</td>' +
+        '<td><button type="button" class="btn ghost" data-note-date="' + iso + '">Anotar</button></td></tr>';
     }).join('') + '</tbody></table></div>' : '').join('');
 }
 
 function bindDynamic() {
-  document.querySelectorAll('[data-date]').forEach(b => b.addEventListener('click', () => openNote(b.dataset.date)));
+  document.querySelectorAll('[data-date]').forEach(b => b.addEventListener('click', () => {
+    const iso = b.dataset.date, sel = selected();
+    if (sel.has(iso)) sel.delete(iso); else sel.add(iso);
+    touchHair('selecao', iso, sel.has(iso));
+    saveJson('emohouse_cabelo_selecao', [...sel]);
+    scheduleHairSync();
+    renderAll(viewYear, true);
+    openNote(iso);
+  }));
   document.querySelectorAll('[data-note-date]').forEach(b => b.addEventListener('click', ev => {
     ev.preventDefault(); openNote(b.dataset.noteDate);
   }));
@@ -558,26 +575,50 @@ function renderAll(year, keepScroll) {
 }
 
 // ---------- Observações ----------
+function openModal(id) { $(id).classList.remove('hidden'); }
+function closeModal(id) { $(id).classList.add('hidden'); }
+document.querySelectorAll('[data-close-modal]').forEach(b =>
+  b.addEventListener('click', () => closeModal(b.dataset.closeModal)));
+document.querySelectorAll('.modal-backdrop').forEach(m =>
+  m.addEventListener('click', ev => { if (ev.target === m) m.classList.add('hidden'); }));
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') document.querySelectorAll('.modal-backdrop')
+    .forEach(m => m.classList.add('hidden'));
+});
 function openNote(iso) {
   noteDate = iso;
-  $('noteTitle').textContent = '💬 ' + fmtIso(iso);
+  $('noteTitle').textContent = fmtIso(iso);
   $('noteText').value = notes()[iso] || '';
-  $('noteBox').classList.remove('hidden');
-  $('noteBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('noteStart').value = iso;
+  $('noteEnd').value = iso;
+  $('noteSelected').checked = selected().has(iso);
+  openModal('noteBox');
   $('noteText').focus();
 }
 $('noteSaveBtn').addEventListener('click', () => {
   const nts = notes(), text = $('noteText').value.trim();
-  if (text) nts[noteDate] = text; else delete nts[noteDate];
+  let start = $('noteStart').value || noteDate, end = $('noteEnd').value || noteDate;
+  if (end < start) [start, end] = [end, start];
+  const sel = selected(), wantSel = $('noteSelected').checked;
+  let t = Date.parse(start + 'T00:00:00Z'), count = 0;
+  while (t <= Date.parse(end + 'T00:00:00Z') && count < 366) {
+    const iso = isoOf(new Date(t));
+    if (text) nts[iso] = text; else delete nts[iso];
+    touchHair('nota', iso);
+    if (iso === noteDate) {
+      if (wantSel) sel.add(iso); else sel.delete(iso);
+      touchHair('selecao', iso, wantSel);
+    }
+    t += DAY_MS; count++;
+  }
   saveJson('emohouse_cabelo_notas', nts);
-  touchHair('nota', noteDate);
+  saveJson('emohouse_cabelo_selecao', [...sel]);
   scheduleHairSync();
-  $('noteBox').classList.add('hidden');
+  closeModal('noteBox');
   renderAll(viewYear, true);
   toast(text ? 'Observação guardada para a casa toda.' : 'Observação apagada.');
 });
 $('noteDeleteBtn').addEventListener('click', () => { $('noteText').value = ''; $('noteSaveBtn').click(); });
-$('noteCloseBtn').addEventListener('click', () => $('noteBox').classList.add('hidden'));
 $('selClearBtn').addEventListener('click', () => {
   selected().forEach(iso => touchHair('selecao', iso, false));
   saveJson('emohouse_cabelo_selecao', []);
@@ -586,11 +627,12 @@ $('selClearBtn').addEventListener('click', () => {
 });
 
 // ---------- Configuração ----------
+$('reportBtn').addEventListener('click', () => { updateReportSummary(); openModal('reportBox'); });
 $('gearBtn').addEventListener('click', () => {
   const c = config();
   $('cfgInterval').value = c.interval;
   $('cfgAnchor').value = c.anchor;
-  $('configBox').classList.toggle('hidden');
+  openModal('configBox');
 });
 $('cfgSaveBtn').addEventListener('click', () => {
   const interval = Math.min(30, Math.max(1, parseInt($('cfgInterval').value, 10) || DEFAULTS.interval));
@@ -776,7 +818,7 @@ $('repPdfBtn').addEventListener('click', () => {
   const extraNotes = Object.keys(r.nts).filter(iso => iso >= r.start && iso <= r.end &&
     !r.days.some(d => isoOf(d) === iso)).sort();
   $('reportPrint').innerHTML =
-    '<h1>🪮 Calendário do Cabelo da Bruna</h1>' +
+    '<h1>Calendário do Cabelo da Bruna</h1>' +
     '<p>Relatório de ' + fmtIso(r.start) + ' a ' + fmtIso(r.end) + ' · lavagem a cada ' +
     config().interval + ' dias (referência ' + fmtIso(config().anchor) + ')</p>' +
     '<p><b>Total de lavagens no período: ' + r.days.length + '</b></p>' +
