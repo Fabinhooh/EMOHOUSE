@@ -387,3 +387,31 @@ padrão e escolhas lembradas por pessoa neste aparelho, como antes.
   publicar. Se um controle depende de CSS novo, o HTML e o CSS sobem
   juntos e com quebra de cache.
 - `sw.js` 3.4.
+
+## Hub 3.5 — widget arrastável e redimensionável (19/12/2026)
+
+- **Grade unificada:** “Informações importantes” entrou na mesma grade
+  das áreas. Segurar e arrastar move o widget entre os cartões com a
+  mesma transição suave das áreas; a posição fica lembrada por pessoa
+  neste aparelho na ordem unificada (`emohouse_hub_order_<nome>`, com
+  o item interno `informacoes`) e entra no backup completo. A escolha
+  antiga topo/meio/fim migra para a posição correspondente e continua
+  nos Ajustes como atalho para mover o widget.
+- **Redimensionar:** widget e áreas têm alça discreta no canto
+  (arrastar muda o tamanho com encaixe; tocar gira o tamanho) e opção
+  simples de tamanho — **pequeno** (1 coluna), **médio** (2 colunas)
+  ou **grande** (largura toda). Áreas nascem pequenas, o widget nasce
+  grande; tamanhos lembrados por pessoa neste aparelho
+  (`emohouse_hub_sizes_<nome>` para áreas e `size` na configuração do
+  card), incluídos no backup. Editar uma área também permite escolher
+  o tamanho dela em modal.
+- O widget também aparece como cartão no **Editar Áreas**, editável
+  por lá: mostrar/ocultar, título, descrição, tamanho, posição, fonte,
+  blocos e quais informações aparecem (rótulos seguem nos Ajustes).
+- Widget desligado continua fora da inicial; ligar mostra no lugar e
+  tamanho guardados. Durante busca ou filtro Favoritos, o widget fica
+  oculto e o arrastar desligado, como já valia para as áreas. Conteúdo
+  do card se adapta à largura sem estourar no celular.
+- Controle novo (alça) nasceu no padrão visual EMOHOUSE, com estilo
+  crítico embutido no `index.html` e `hub.css?v=3.5`, nos dois temas.
+- `sw.js` 3.5.

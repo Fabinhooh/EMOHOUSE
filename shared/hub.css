@@ -147,3 +147,25 @@ a.casa-tile:active{transform:scale(.98)}
 .casa-hoje.casa-junto .casa-hoje-grid{grid-template-columns:1fr;gap:0}
 .casa-hoje.casa-junto .casa-tile{min-height:0;padding:13px 4px;border:0;border-radius:0;background:transparent;backdrop-filter:none;border-bottom:1px solid rgba(255,255,255,.25)}
 .casa-hoje.casa-junto .casa-tile:last-child{border-bottom:0}
+
+/* Hub 3.5: grade unificada — áreas e Informações importantes arrastam e
+   redimensionam juntos (pequeno 1 coluna, médio 2, grande largura toda) */
+.areas{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.areas{grid-template-columns:repeat(4,minmax(0,1fr))}.edit-areas-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+.area-wrap.size-pequeno{grid-column:span 1}
+.area-wrap.size-medio{grid-column:span 2}
+.area-wrap.size-grande{grid-column:1/-1}
+.area-wrap{transition:transform .38s cubic-bezier(.22,1,.36,1)}
+.resize-handle{appearance:none;-webkit-appearance:none;position:absolute;right:8px;bottom:8px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:nwse-resize;display:inline-flex;align-items:center;justify-content:center;padding:0;box-shadow:var(--shadow);touch-action:none;opacity:.82;font-family:inherit;transition:transform .15s ease,opacity .15s ease,color .15s ease}
+.resize-handle:hover,.resize-handle:focus-visible{opacity:1;color:var(--brand)}
+.resize-handle:active{transform:scale(.94)}
+.resize-handle svg{width:16px;height:16px;display:block}
+.widget-wrap .resize-handle{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff;box-shadow:none}
+.widget-wrap .resize-handle:hover,.widget-wrap .resize-handle:focus-visible{color:#fff;background:rgba(255,255,255,.30)}
+.widget-wrap .casa-hoje{height:100%;margin:0}
+.widget-wrap.dragging .casa-hoje{transform:scale(1.02) rotate(-.6deg);box-shadow:0 26px 52px rgba(49,46,129,.38)}
+.widget-wrap .casa-hoje{transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s ease}
+.casa-hoje-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.area-wrap.size-pequeno .casa-hoje-grid{grid-template-columns:1fr}
+.casa-tile{min-width:0}
+.casa-tile-body b,.casa-tile-body span{overflow-wrap:anywhere}
