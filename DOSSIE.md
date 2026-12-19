@@ -250,3 +250,31 @@ casa: guardar com cuidado.
 - Memorizar PIN: quem pegar o aparelho desbloqueado entra como a pessoa.
 
 - 19/12/2026: Cabelo enxugado a pedido de Fábio — sem emojis laranja/rosa/verde, paleta índigo/creme, seleção de data individual e por mês, observação e ajustes em modal, relatório como ícone discreto; tema claro/escuro corrigido com delegação de clique e service worker network-first para arquivos do hub.
+
+
+## Entrada: usuário existente, convite e solicitação de acesso (19/12/2026)
+
+- **Entrar com usuário já existente**: e-mail/senha no hub. Erro é genérico
+  (“usuário não encontrado ou senha incorreta”), sem revelar se o e-mail
+  existe. Entrando, volta para a seleção de pessoa/área (“Quem está
+  acessando?” → escolha de área), como sempre.
+- **Criar conta** (modal, duas vias):
+  - **Com convite**: nome/e-mail/senha/código; cria a conta e resgata o
+    convite (`redeem_house_invite`), entrando na casa. Com confirmação de
+    e-mail ligada, o convite fica guardado neste aparelho e é resgatado
+    logo após o login. Conta logada ainda fora da casa vê o painel
+    “Quase lá: entrar na casa” para usar o código.
+  - **Pedir acesso**: nome/e-mail geram uma solicitação e um código de
+    acompanhamento mostrado uma vez (salvo neste aparelho; no banco fica
+    só o resumo). Quem já é da casa vê as solicitações pendentes em
+    Ajustes ⚙️ → **Pessoas e acesso** e aprova/recusa. Aprovar gera um
+    convite de uso único (7 dias), que a pessoa pega em “Já pedi acesso”
+    com o código de acompanhamento e usa em “Com convite”. Ninguém entra
+    sem aprovação de um membro; a lista de usuários nunca é exposta.
+- Ajustes → Pessoas e acesso também gera convite direto
+  (`create_house_invite`) com texto pronto para copiar.
+- **Passo único do Fábio**: rodar `schema-supabase-solicitacoes-acesso.sql`
+  no Supabase (SQL Editor → Run). Requer convites já ativados. Enquanto
+  não rodar, solicitação/consulta/aprovação avisam que ainda não foram
+  ativadas, sem quebrar login, convite nem sincronização.
+- `sw.js` 1.9. Testes com stubs; prova final nos aparelhos reais.

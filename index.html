@@ -31,15 +31,32 @@
   </section>
 
   <!-- Login -->
-  <section id="loginBox" class="card hidden" aria-label="Entrar">
-    <h2>Entrar</h2>
+  <section id="loginBox" class="card hidden" aria-label="Entrar com usuário já existente">
+    <h2>Entrar com usuário já existente</h2>
     <label for="email">E-mail</label>
     <input id="email" type="email" autocomplete="username" inputmode="email">
     <label for="password">Senha</label>
     <input id="password" type="password" autocomplete="current-password">
+    <p id="loginMsg" class="muted" role="status" aria-live="polite"></p>
     <button class="btn" id="loginBtn" type="button">Entrar</button>
     <p><button class="btn ghost" id="forgotBtn" type="button">Esqueci minha senha</button></p>
-    <p class="muted">Mesma conta das Finanças e do Estoque. Sem internet e nunca entrou neste aparelho? Abra uma área pelo endereço antigo ou aguarde a conexão — o hub precisa da primeira entrada online.</p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <button class="btn ghost" id="createAccountBtn" type="button" style="width:100%;justify-content:center">Criar conta</button>
+    <p class="muted">Mesma conta das Finanças e do Estoque. Pessoa nova entra com convite de quem já é da casa ou pede acesso e aguarda aprovação. Sem internet e nunca entrou neste aparelho? Abra uma área pelo endereço antigo ou aguarde a conexão — o hub precisa da primeira entrada online.</p>
+  </section>
+
+  <!-- Conta criada/logada, ainda fora da casa -->
+  <section id="joinBox" class="card hidden" aria-label="Entrar na casa com convite">
+    <h2>Quase lá: entrar na casa</h2>
+    <p class="muted">Sua conta existe, mas ainda não está ligada à casa EMOHOUSE. Use o código de convite que alguém da casa gerou — ou o que apareceu quando sua solicitação foi aprovada.</p>
+    <label for="joinName">Seu nome</label>
+    <input id="joinName" type="text" autocomplete="name">
+    <label for="joinCode">Código de convite</label>
+    <input id="joinCode" type="text" autocomplete="off" maxlength="16" style="text-transform:uppercase;letter-spacing:.15em;font-weight:800;text-align:center">
+    <p id="joinMsg" class="muted" role="status" aria-live="polite"></p>
+    <button class="btn" id="joinBtn" type="button">Entrar na casa</button>
+    <p><button class="btn ghost" id="joinCheckBtn" type="button">Ver se minha solicitação foi aprovada</button></p>
+    <p><button class="btn ghost" id="joinBackBtn" type="button">Voltar</button></p>
   </section>
 
   <!-- Quem está acessando -->
@@ -130,10 +147,60 @@
     <p><label for="importBackupFile">Restaurar de um backup</label>
     <input id="importBackupFile" type="file" accept="application/json,.json"></p>
     <div id="backupPreview" class="hidden" aria-live="polite"></div>
+    <h3>Pessoas e acesso</h3>
+    <p class="muted">Convide uma pessoa nova ou aprove quem pediu acesso. A aprovação gera um convite de uso único; ninguém entra sem alguém da casa aprovar.</p>
+    <label for="inviteName">Nome da pessoa convidada (opcional)</label>
+    <input id="inviteName" type="text" autocomplete="off">
+    <button class="btn ghost" id="createInviteBtn" type="button">Gerar convite</button>
+    <div id="inviteResult" class="hidden" aria-live="polite"></div>
+    <h4>Solicitações pendentes</h4>
+    <div id="accessRequests" aria-live="polite"><p class="muted">Carregando…</p></div>
     <h3>Conta</h3>
     <button class="btn ghost" id="signOutBtn" type="button">Sair da conta</button>
   </section>
 </main>
+<div id="createModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+  <div class="modal-card card">
+    <div class="topbar"><h2 id="createTitle" style="margin:0;flex:1">Criar conta</h2>
+      <button class="icon-btn" id="createCloseBtn" type="button" aria-label="Fechar">✕</button></div>
+    <div class="tabs" role="tablist" aria-label="Jeito de criar conta">
+      <button class="btn ghost tab" id="tabInvite" type="button" role="tab" aria-selected="true">Com convite</button>
+      <button class="btn ghost tab" id="tabRequest" type="button" role="tab" aria-selected="false">Pedir acesso</button>
+    </div>
+
+    <section id="invitePanel" aria-label="Criar conta com convite">
+      <p class="muted">Quem já é da casa gera o código em Ajustes → Pessoas e acesso. Vale por 7 dias e só pode ser usado uma vez.</p>
+      <label for="signupName">Seu nome</label>
+      <input id="signupName" type="text" autocomplete="name">
+      <label for="signupEmail">E-mail</label>
+      <input id="signupEmail" type="email" autocomplete="email" inputmode="email">
+      <label for="signupPass">Senha</label>
+      <input id="signupPass" type="password" autocomplete="new-password">
+      <label for="signupCode">Código de convite</label>
+      <input id="signupCode" type="text" autocomplete="off" maxlength="16" style="text-transform:uppercase;letter-spacing:.15em;font-weight:800;text-align:center">
+      <p id="signupMsg" class="muted" role="status" aria-live="polite"></p>
+      <button class="btn" id="signupBtn" type="button" style="width:100%;justify-content:center">Criar conta e entrar na casa</button>
+    </section>
+
+    <section id="requestPanel" class="hidden" aria-label="Solicitar acesso">
+      <p class="muted">Sem convite? Peça acesso: quem já é da casa vê seu pedido nos Ajustes e aprova ou recusa. Aprovado, você recebe um convite para criar a conta.</p>
+      <label for="requestName">Seu nome</label>
+      <input id="requestName" type="text" autocomplete="name">
+      <label for="requestEmail">E-mail</label>
+      <input id="requestEmail" type="email" autocomplete="email" inputmode="email">
+      <p id="requestMsg" class="muted" role="status" aria-live="polite"></p>
+      <button class="btn" id="requestBtn" type="button" style="width:100%;justify-content:center">Solicitar acesso</button>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <h3 style="margin-top:0">Já pedi acesso</h3>
+      <label for="checkEmail">E-mail do pedido</label>
+      <input id="checkEmail" type="email" autocomplete="email" inputmode="email">
+      <label for="checkCode">Código de acompanhamento</label>
+      <input id="checkCode" type="text" autocomplete="off" maxlength="24" style="text-transform:uppercase;letter-spacing:.12em;font-weight:800;text-align:center">
+      <p id="checkMsg" class="muted" role="status" aria-live="polite"></p>
+      <button class="btn ghost" id="checkRequestBtn" type="button" style="width:100%;justify-content:center">Ver andamento do pedido</button>
+    </section>
+  </div>
+</div>
 <div id="toast" class="toast hidden" role="status"></div>
 
 <script>
@@ -150,7 +217,7 @@ const money = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', cur
 let session = null, houseId = null, members = [], myName = '', recoveryToken = '';
 
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 4200); }
-function show(id) { ['recoveryBox','loginBox','pinBox','homeBox','settingsBox'].forEach(x => $(x).classList.toggle('hidden', x !== id)); $('gearBtn').classList.toggle('hidden', !(id === 'homeBox' || id === 'settingsBox')); }
+function show(id) { ['recoveryBox','loginBox','joinBox','pinBox','homeBox','settingsBox'].forEach(x => $(x).classList.toggle('hidden', x !== id)); $('gearBtn').classList.toggle('hidden', !(id === 'homeBox' || id === 'settingsBox')); }
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
@@ -158,9 +225,42 @@ function headers(auth) {
 }
 async function api(path, opts) {
   const r = await fetch(CFG.url + path, Object.assign({headers: headers(true)}, opts || {}));
-  if (!r.ok) throw new Error('HTTP ' + r.status);
   const text = await r.text();
-  return text ? JSON.parse(text) : null;
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch(e) {}
+  if (!r.ok) {
+    const err = new Error((data && (data.message || data.error_description || data.msg)) || ('HTTP ' + r.status));
+    err.status = r.status; err.code = data && data.code;
+    throw err;
+  }
+  return data;
+}
+async function rpc(name, args, auth) {
+  const r = await fetch(CFG.url + '/rest/v1/rpc/' + name, {
+    method: 'POST', headers: headers(auth !== false), body: JSON.stringify(args || {})
+  });
+  const text = await r.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch(e) {}
+  if (!r.ok) {
+    const err = new Error((data && (data.message || data.hint)) || ('HTTP ' + r.status));
+    err.status = r.status; err.code = data && data.code;
+    throw err;
+  }
+  return data;
+}
+function accessRpcMissing(e) {
+  return !!e && (e.status === 404 || e.code === 'PGRST202' ||
+    /PGRST202|house_access_requests|request_house_access|check_house_access|decide_house_access|Could not find the function/i.test(e.message || ''));
+}
+function inviteErrorText(e) {
+  if (accessRpcMissing(e) || /create_house_invite|redeem_house_invite/i.test((e && e.message) || ''))
+    return 'Convites ainda não ativados no servidor. Quem administra a casa precisa rodar o SQL de convites/solicitações no Supabase; login de quem já é da casa continua normal.';
+  if (/invalid_invite/i.test((e && e.message) || ''))
+    return 'Código inválido, expirado ou já usado. Confira os caracteres ou peça um convite novo para alguém da casa.';
+  if (/not_a_member/i.test((e && e.message) || ''))
+    return 'Sua conta ainda não é da casa, então não pode gerar convite nem decidir solicitações.';
+  return (e && e.message) || 'Algo deu errado. Tente de novo.';
 }
 function saveSession(s) {
   session = s;
@@ -271,17 +371,203 @@ $('emailLoginBtn').addEventListener('click', () => { show('loginBox'); $('email'
 
 // ---------- Login / recuperação ----------
 $('loginBtn').addEventListener('click', async () => {
+  const email = $('email').value.trim();
+  if (!email || !$('password').value) { $('loginMsg').textContent = 'Informe e-mail e senha.'; return; }
+  $('loginMsg').textContent = 'Entrando…';
   try {
     const r = await fetch(CFG.url + '/auth/v1/token?grant_type=password', {
       method: 'POST', headers: headers(false),
-      body: JSON.stringify({email: $('email').value.trim(), password: $('password').value})
+      body: JSON.stringify({email, password: $('password').value})
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error_description || data.msg || 'Não consegui entrar.');
+    if (!r.ok) {
+      // Não revelamos se o e-mail existe: a resposta é a mesma nos dois casos.
+      $('loginMsg').textContent = 'Não consegui entrar: usuário não encontrado ou senha incorreta. Confira os dados — se ainda não tem conta, toque em “Criar conta”.';
+      return;
+    }
     saveSession(data);
-    await afterLogin();
-  } catch(e) { toast(e.message || 'Sem conexão. Tente de novo.'); }
+    $('loginMsg').textContent = '';
+    await afterLogin(); // usuário existente volta para a seleção de pessoa/área
+  } catch(e) { $('loginMsg').textContent = 'Sem conexão agora. Tente de novo quando a internet voltar.'; }
 });
+
+// ---------- Criar conta: convite ou solicitação ----------
+function openCreate(tab) {
+  $('createModal').classList.remove('hidden');
+  selectCreateTab(tab || 'invite');
+  const pending = pendingInvite();
+  if (pending && pending.code && !$('signupCode').value) {
+    $('signupCode').value = pending.code;
+    if (pending.name) $('signupName').value = pending.name;
+    if (pending.email) $('signupEmail').value = pending.email;
+  }
+  const savedReq = savedAccessRequest();
+  if (savedReq) {
+    if (!$('checkEmail').value) $('checkEmail').value = savedReq.email || '';
+    if (!$('checkCode').value) $('checkCode').value = savedReq.trackingCode || '';
+  }
+}
+function closeCreate() { $('createModal').classList.add('hidden'); }
+function selectCreateTab(tab) {
+  $('invitePanel').classList.toggle('hidden', tab !== 'invite');
+  $('requestPanel').classList.toggle('hidden', tab !== 'request');
+  $('tabInvite').setAttribute('aria-selected', String(tab === 'invite'));
+  $('tabRequest').setAttribute('aria-selected', String(tab === 'request'));
+}
+$('createAccountBtn').addEventListener('click', () => openCreate('invite'));
+$('createCloseBtn').addEventListener('click', closeCreate);
+$('createModal').addEventListener('click', e => { if (e.target === $('createModal')) closeCreate(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCreate(); });
+$('tabInvite').addEventListener('click', () => selectCreateTab('invite'));
+$('tabRequest').addEventListener('click', () => selectCreateTab('request'));
+
+function pendingInvite() {
+  try { return JSON.parse(localStorage.getItem('emohouse_pending_invite') || 'null'); } catch(e) { return null; }
+}
+function savePendingInvite(v) {
+  try {
+    if (v) localStorage.setItem('emohouse_pending_invite', JSON.stringify(v));
+    else localStorage.removeItem('emohouse_pending_invite');
+  } catch(e) {}
+}
+function savedAccessRequest() {
+  try { return JSON.parse(localStorage.getItem('emohouse_access_request') || 'null'); } catch(e) { return null; }
+}
+function saveAccessRequest(v) {
+  try {
+    if (v) localStorage.setItem('emohouse_access_request', JSON.stringify(v));
+    else localStorage.removeItem('emohouse_access_request');
+  } catch(e) {}
+}
+async function redeemInvite(code, name) {
+  await rpc('redeem_house_invite', {
+    p_code: String(code || '').trim().toUpperCase(),
+    p_display_name: (name || '').trim() || null
+  });
+  savePendingInvite(null);
+  saveAccessRequest(null);
+}
+$('signupBtn').addEventListener('click', async () => {
+  const name = $('signupName').value.trim(), email = $('signupEmail').value.trim(),
+        password = $('signupPass').value, code = $('signupCode').value.trim().toUpperCase();
+  if (!name || !email || !password || !code) { $('signupMsg').textContent = 'Preencha nome, e-mail, senha e o código de convite.'; return; }
+  if (password.length < 6) { $('signupMsg').textContent = 'A senha precisa de pelo menos 6 caracteres.'; return; }
+  $('signupMsg').textContent = 'Criando sua conta…';
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/signup', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({email, password, data: {display_name: name}})
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const msg = data.error_description || data.msg || data.message || '';
+      $('signupMsg').textContent = /already|registered|exists/i.test(msg)
+        ? 'Este e-mail já tem conta. Feche aqui, entre com usuário já existente e use o código de convite na tela seguinte.'
+        : 'Não consegui criar a conta: ' + (msg || 'tente de novo.');
+      return;
+    }
+    if (data.access_token) {
+      saveSession(data);
+      try {
+        await redeemInvite(code, name);
+      } catch(e) {
+        savePendingInvite({code, name, email});
+        closeCreate();
+        showJoin('Conta criada! Agora confirme o código de convite para entrar na casa. ' + inviteErrorText(e));
+        return;
+      }
+      closeCreate();
+      toast('Conta criada e você entrou na casa. Bem-vindo(a)!');
+      await afterLogin();
+    } else {
+      // Confirmação de e-mail ligada: convite guardado para resgatar após o login.
+      savePendingInvite({code, name, email});
+      $('signupMsg').textContent = 'Conta criada! Confirme o e-mail pelo link que enviamos e depois entre aqui com usuário já existente: o código de convite ficou guardado neste aparelho e a entrada na casa acontece logo após o login.';
+    }
+  } catch(e) { $('signupMsg').textContent = 'Sem conexão agora. Tente de novo quando a internet voltar.'; }
+});
+$('requestBtn').addEventListener('click', async () => {
+  const name = $('requestName').value.trim(), email = $('requestEmail').value.trim();
+  if (!name || !email) { $('requestMsg').textContent = 'Informe seu nome e e-mail.'; return; }
+  $('requestMsg').textContent = 'Enviando pedido…';
+  try {
+    const token = await rpc('request_house_access', {p_display_name: name, p_email: email}, false);
+    if (token) {
+      saveAccessRequest({name, email, trackingCode: String(token)});
+      $('checkEmail').value = email; $('checkCode').value = String(token);
+      $('requestMsg').textContent = 'Pedido enviado! Guarde seu código de acompanhamento: ' + token +
+        '. Ele ficou salvo neste aparelho. Quando alguém da casa aprovar, volte aqui em “Já pedi acesso” para pegar seu convite.';
+    } else {
+      $('requestMsg').textContent = 'Já existe um pedido pendente para este e-mail. Aguarde alguém da casa aprovar e confira em “Já pedi acesso” com seu código de acompanhamento.';
+    }
+  } catch(e) {
+    $('requestMsg').textContent = accessRpcMissing(e)
+      ? 'Solicitação de acesso ainda não ativada no servidor. Peça um convite para alguém da casa ou aguarde quem administra rodar o SQL de solicitações.'
+      : (/invalid_request/i.test(e.message || '') ? 'Confira nome e e-mail e tente de novo.' : 'Não consegui enviar o pedido: ' + e.message);
+  }
+});
+async function checkAccessRequest(email, trackingCode, msgEl) {
+  const rows = await rpc('check_house_access_request',
+    {p_email: email, p_tracking_code: String(trackingCode || '').trim().toUpperCase()}, false);
+  const row = Array.isArray(rows) ? rows[0] : rows;
+  if (!row) { msgEl.textContent = 'Não encontrei esse pedido. Confira o e-mail e o código de acompanhamento.'; return null; }
+  if (row.status === 'pending') msgEl.textContent = 'Seu pedido ainda está aguardando aprovação de alguém da casa.';
+  else if (row.status === 'rejected') msgEl.textContent = 'Seu pedido não foi aprovado. Fale com alguém da casa se achar que foi engano.';
+  else if (row.status === 'claimed') msgEl.textContent = 'Este pedido já virou entrada na casa. Entre com usuário já existente.';
+  else if (row.status === 'approved') {
+    msgEl.textContent = 'Pedido aprovado! Seu código de convite é ' + row.invite_code + '. Use em “Com convite” para criar a conta.';
+    $('signupCode').value = row.invite_code || '';
+    const saved = savedAccessRequest();
+    if (saved && saved.name) $('signupName').value = saved.name;
+    $('signupEmail').value = email;
+    savePendingInvite({code: row.invite_code, name: saved && saved.name, email});
+  }
+  return row;
+}
+$('checkRequestBtn').addEventListener('click', async () => {
+  const email = $('checkEmail').value.trim(), code = $('checkCode').value.trim();
+  if (!email || !code) { $('checkMsg').textContent = 'Informe o e-mail do pedido e o código de acompanhamento.'; return; }
+  $('checkMsg').textContent = 'Consultando…';
+  try { await checkAccessRequest(email, code, $('checkMsg')); }
+  catch(e) {
+    $('checkMsg').textContent = accessRpcMissing(e)
+      ? 'Solicitação de acesso ainda não ativada no servidor. Peça um convite para alguém da casa.'
+      : 'Não consegui consultar: ' + e.message;
+  }
+});
+
+// ---------- Conta logada, ainda fora da casa ----------
+function showJoin(msg) {
+  show('joinBox');
+  if (msg) $('joinMsg').textContent = msg;
+  const pending = pendingInvite();
+  if (pending) {
+    if (pending.code) $('joinCode').value = pending.code;
+    if (pending.name) $('joinName').value = pending.name;
+  }
+  if (myName && !$('joinName').value) $('joinName').value = myName;
+}
+$('joinBtn').addEventListener('click', async () => {
+  const code = $('joinCode').value.trim().toUpperCase();
+  if (!code) { $('joinMsg').textContent = 'Informe o código de convite.'; return; }
+  $('joinMsg').textContent = 'Entrando na casa…';
+  try {
+    await redeemInvite(code, $('joinName').value.trim());
+    toast('Você entrou na casa. Bem-vindo(a)!');
+    await afterLogin();
+  } catch(e) { $('joinMsg').textContent = inviteErrorText(e); }
+});
+$('joinCheckBtn').addEventListener('click', async () => {
+  const saved = savedAccessRequest();
+  openCreate('request');
+  if (!saved) { $('checkMsg').textContent = 'Neste aparelho não há pedido salvo. Informe e-mail e código de acompanhamento.'; return; }
+  $('checkMsg').textContent = 'Consultando…';
+  try {
+    const row = await checkAccessRequest(saved.email, saved.trackingCode, $('checkMsg'));
+    if (row && row.status === 'approved') selectCreateTab('invite');
+  } catch(e) { $('checkMsg').textContent = 'Não consegui consultar: ' + e.message; }
+});
+$('joinBackBtn').addEventListener('click', () => show('loginBox'));
 $('forgotBtn').addEventListener('click', async () => {
   const email = $('email').value.trim();
   if (!email) return toast('Informe seu e-mail primeiro.');
@@ -321,6 +607,7 @@ $('gearBtn').addEventListener('click', () => {
   const r = rememberedPin();
   $('rememberPinSet').checked = !!(r && r.name === myName);
   show('settingsBox');
+  loadAccessRequests();
 });
 $('settingsBackBtn').addEventListener('click', () => show('homeBox'));
 async function patchMember(fields) {
@@ -413,6 +700,69 @@ $('rememberPinSet').addEventListener('change', () => {
 });
 
 
+// ---------- Pessoas e acesso (convites e solicitações) ----------
+$('createInviteBtn').addEventListener('click', async () => {
+  const name = $('inviteName').value.trim();
+  const box = $('inviteResult');
+  box.classList.remove('hidden'); box.innerHTML = '<p class="muted">Gerando convite…</p>';
+  try {
+    const result = await rpc('create_house_invite', {p_display_name: name || null});
+    const code = String(Array.isArray(result) ? (result[0] && (result[0].create_house_invite || result[0].code)) || '' : result || '').trim().toUpperCase();
+    if (!code) throw new Error('O servidor não devolveu o código.');
+    const text = 'Oi' + (name ? ', ' + name : '') + '! Você foi convidado(a) para a casa EMOHOUSE. Abra o hub, toque em “Criar conta” → “Com convite” e use o código ' + code + ' (válido por 7 dias, uso único).';
+    box.innerHTML = '<p>Código de convite' + (name ? ' para <b>' + esc(name) + '</b>' : '') +
+      ': <b style="letter-spacing:.15em;font-size:20px">' + esc(code) + '</b></p>' +
+      '<p class="muted">Válido por 7 dias, uso único.</p>' +
+      '<p><button class="btn ghost" id="copyInviteBtn" type="button">Copiar texto do convite</button></p>';
+    $('copyInviteBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(text); toast('Texto do convite copiado!'); }
+      catch(e) { toast(text); }
+    });
+  } catch(e) {
+    box.innerHTML = '<p class="muted">' + esc(inviteErrorText(e)) + '</p>';
+  }
+});
+async function loadAccessRequests() {
+  const box = $('accessRequests');
+  if (!box) return;
+  if (!houseId) { box.innerHTML = '<p class="muted">Entre na casa para ver solicitações.</p>'; return; }
+  try {
+    const rows = await api('/rest/v1/house_access_requests?select=id,display_name,email,created_at&status=eq.pending&house_id=eq.' +
+      encodeURIComponent(houseId) + '&order=created_at.asc');
+    if (!rows || !rows.length) { box.innerHTML = '<p class="muted">Nenhuma solicitação pendente. 🏠</p>'; return; }
+    box.innerHTML = rows.map(r =>
+      '<div class="request-row"><div class="who"><b>' + esc(r.display_name) + '</b><br>' +
+      '<span class="muted">' + esc(r.email) + ' · ' + new Date(r.created_at).toLocaleDateString('pt-BR') + '</span></div>' +
+      '<button class="btn" type="button" data-approve="' + esc(r.id) + '">Aprovar</button>' +
+      '<button class="btn ghost" type="button" data-reject="' + esc(r.id) + '">Recusar</button></div>').join('');
+    box.querySelectorAll('[data-approve]').forEach(b => b.addEventListener('click', () => decideAccessRequest(b.getAttribute('data-approve'), true)));
+    box.querySelectorAll('[data-reject]').forEach(b => b.addEventListener('click', () => decideAccessRequest(b.getAttribute('data-reject'), false)));
+  } catch(e) {
+    box.innerHTML = '<p class="muted">' + esc(accessRpcMissing(e)
+      ? 'Solicitações ainda não ativadas no servidor: rode schema-supabase-solicitacoes-acesso.sql no Supabase. Convites continuam funcionando.'
+      : 'Não consegui carregar as solicitações: ' + e.message) + '</p>';
+  }
+}
+async function decideAccessRequest(id, approve) {
+  try {
+    const code = await rpc('decide_house_access_request', {p_request_id: id, p_approve: approve});
+    if (approve) {
+      const box = $('inviteResult');
+      box.classList.remove('hidden');
+      box.innerHTML = '<p>Solicitação aprovada! Convite gerado: <b style="letter-spacing:.15em;font-size:20px">' +
+        esc(String(code || '')) + '</b></p><p class="muted">A pessoa também pega esse código em “Já pedi acesso” com o código de acompanhamento dela. Vale por 7 dias, uso único.</p>';
+      toast('Solicitação aprovada e convite gerado.');
+    } else {
+      toast('Solicitação recusada.');
+    }
+    loadAccessRequests();
+  } catch(e) {
+    toast(accessRpcMissing(e)
+      ? 'Solicitações ainda não ativadas no servidor: rode o SQL de solicitações no Supabase.'
+      : inviteErrorText(e));
+  }
+}
+
 // ---------- Favoritos, busca e instalar ----------
 function favKey() { return 'emohouse_hub_favorites_' + (myName || 'casa').trim().toLowerCase(); }
 function loadFavs() { try { const v = JSON.parse(localStorage.getItem(favKey()) || '[]'); return Array.isArray(v) ? v : []; } catch(e) { return []; } }
@@ -469,7 +819,7 @@ async function loadHouse() {
   const uid = session && session.user && session.user.id;
   if (!uid) return;
   const mine = await api('/rest/v1/house_members?select=house_id,display_name&user_id=eq.' + encodeURIComponent(uid));
-  if (!mine || !mine.length) throw new Error('Sua conta ainda não está ligada à casa EMOHOUSE. Entre por Finanças/Estoque com um convite.');
+  if (!mine || !mine.length) throw new Error('Sua conta ainda não está ligada à casa EMOHOUSE.');
   houseId = mine[0].house_id;
   myName = mine[0].display_name || myName;
   try {
@@ -479,8 +829,25 @@ async function loadHouse() {
   }
 }
 async function afterLogin() {
-  try { await loadHouse(); } catch(e) { toast(e.message); }
-  renderPin(); // hub sempre pede quem está acessando / escolha de área
+  try {
+    await loadHouse();
+  } catch(e) {
+    const pending = pendingInvite();
+    if (pending && pending.code) {
+      try {
+        await redeemInvite(pending.code, pending.name);
+        await loadHouse();
+        toast('Você entrou na casa com o convite guardado.');
+      } catch(err) {
+        showJoin(inviteErrorText(err));
+        return;
+      }
+    } else {
+      showJoin();
+      return;
+    }
+  }
+  renderPin(); // usuário existente volta para a seleção de pessoa/área
 }
 
 // ---------- Casa: resumos somente leitura ----------
@@ -753,8 +1120,21 @@ async function restorePendingBackup() {
     show('recoveryBox');
     return;
   }
+  if (hash.get('access_token') && hash.get('type') !== 'recovery') {
+    // Volta do link de confirmação de e-mail: estabelece a sessão.
+    saveSession({
+      access_token: hash.get('access_token'),
+      refresh_token: hash.get('refresh_token'),
+      expires_in: Number(hash.get('expires_in') || 3600)
+    });
+    history.replaceState(null, '', location.pathname);
+    await afterLogin();
+    return;
+  }
   if (await ensureFreshSession()) {
-    try { await loadHouse(); } catch(e) {}
+    let inHouse = true;
+    try { await loadHouse(); } catch(e) { inHouse = false; }
+    if (!inHouse) { await afterLogin(); return; }
     const remembered = rememberedPin();
     if (remembered && loadPeople().some(p => p.name === remembered.name)) {
       await unlock(remembered.name);

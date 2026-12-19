@@ -46,3 +46,10 @@ textarea{width:100%;min-height:48px;padding:12px;border:1px solid var(--line);bo
 .pin-btn{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:18px;opacity:.55}
 .pin-btn[aria-pressed="true"]{opacity:1;background:var(--brand-soft)}
 .search-box{margin:0 0 14px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(30,27,75,.45);display:flex;align-items:flex-end;justify-content:center;z-index:60;padding:0}
+.modal-card{width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:1.5rem 1.5rem 0 0;margin:0}
+@media(min-width:640px){.modal-backdrop{align-items:center;padding:20px}.modal-card{border-radius:1.5rem}}
+.tabs{display:flex;gap:10px;margin:14px 0}.tabs .tab{flex:1;justify-content:center}
+.tabs .tab[aria-selected="true"]{background:var(--brand);color:#fff}
+.request-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--line);border-radius:1rem;padding:12px;margin:10px 0}
+.request-row .who{flex:1;min-width:180px}.request-row .btn{min-height:44px;padding:10px 14px}
