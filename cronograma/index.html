@@ -220,10 +220,10 @@
 
 <div class="container">
     <div class="topbar" style="margin-bottom:14px">
-        <a class="btn ghost" href="../" aria-label="Voltar ao hub"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+        <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
         <div class="spacer"></div>
-        <span class="user-chip hidden" data-user-chip role="status"></span>
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+        <span class="user-chip hidden" data-user-chip role="status"></span>
     </div>
     <header>
         <h1 style="font-size: 1.6rem; font-weight: 900; margin:0; letter-spacing: -0.02em;">Cronograma do Fábio</h1>
@@ -1351,6 +1351,8 @@
                 setCronSyncStatus('Neste aparelho — conta ainda não ligada à casa');
                 return;
             }
+            // Sessão renovada e casa ligada: foto do topo relida após sincronizar.
+            if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
             mergeGuestCron();
             setCronSyncStatus('Sincronizando o seu Cronograma…');
             const uid = cronSession.user && cronSession.user.id;

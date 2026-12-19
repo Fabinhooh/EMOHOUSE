@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T07:28:00-03:00",
+  "atualizadoEm": "2026-12-19T07:40:06-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.18",
+  "versaoHub": "3.19",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -326,6 +326,12 @@
     "Atualizar DOSSIE.md e PROJETO.json juntos a cada entrega grande."
   ],
   "historico": [
+    {
+      "data": "2026-12-19",
+      "versao": "Hub 3.19",
+      "titulo": "Rodada dos 9 prints novos (foto sempre visível, topos padronizados, comprovante isolado, Crediário e zerar com checkboxes)",
+      "detalhes": "Foto de perfil sempre visível quando existe e sempre por último no canto superior direito em todas as áreas (corrigida a corrida do avatar vazio no Estoque/Finanças e nas áreas de chip); botão voltar ao Hub padronizado roxo com casinha em Cabelo, Cronograma, Automações e Mais; nome ao lado do Hub no Estoque só 'Estoque'; baixar/imprimir comprovante gera somente o comprovante; formas de pagamento com Crediário (Carnê), CRUD nos ajustes e criar nova no seletor, parcelas reaproveitadas; zerar nas Finanças e no Estoque com checkboxes desmarcados por padrão, Selecionar tudo, aviso se nada selecionado e confirmação final com categorias/contagens/período (ou TODO o tempo), mantendo área/período/tombstones."
+    },
     {
       "data": "2026-12-18",
       "versao": "Estoque v3.0–v5.3",

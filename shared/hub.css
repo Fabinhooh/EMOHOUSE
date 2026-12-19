@@ -212,3 +212,17 @@ html[data-theme="dark"] .resize-frame .rz{border-color:#a5b4fc}
 .info-widget .casa-tile{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .info-widget-wrap.dragging .info-widget{transform:scale(1.03) rotate(-.6deg);box-shadow:0 22px 44px rgba(49,46,129,.34)}
 .group-select{margin:2px 0 12px}
+
+/* Topo padronizado das áreas (prints 2026-12-19): botão Hub roxo com
+   casinha à esquerda, igual Finanças/Estoque, e foto de perfil como
+   ÚLTIMA coisa do topo, no canto superior direito. O roxo é fixo nos
+   dois temas (como nas Finanças); o chip usa os tokens, então acompanha
+   Claro/Escuro. Nome encurta com reticências em celular estreito, mas a
+   foto nunca encolhe nem sai da tela. */
+.topbar{gap:8px}
+.hub-back-btn{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 12px;border-radius:999px;background:#4f46e5;color:#fff;text-decoration:none;font-size:13px;font-weight:800;line-height:1;box-shadow:0 4px 14px rgba(79,70,229,.30)}
+.hub-back-btn svg{width:18px;height:18px;flex:none;display:block}
+.hub-back-btn:active{transform:scale(.98)}
+.topbar .user-chip{flex:0 1 auto;min-width:0;min-height:44px;padding:3px 4px 3px 12px}
+.topbar .user-chip .user-name{min-width:0}
+.topbar .user-chip .avatar{width:36px;height:36px;font-size:15px}

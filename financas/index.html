@@ -208,6 +208,59 @@
         .zero-preview-line { display:flex; justify-content:space-between; gap:12px; padding:3px 0;
             font-size:12px; font-weight:700; }
         .zero-preview-line b { font-weight:900; }
+        /* Prints 6-9 (2026-12-19): comprovante isolado, formas de pagamento e
+           zerar com checkboxes estilizados (Claro/Escuro, nada cru). */
+        #receipt-print-area { display:none; }
+        @media print {
+            body.printing-receipt { background:#fff !important; }
+            body.printing-receipt > *:not(#receipt-print-area) { display:none !important; }
+            body.printing-receipt #receipt-print-area { display:block !important; color:#111827;
+                font-family: ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+                max-width:520px; margin:0 auto; padding:8px 4px; }
+            .receipt-card { border:1.5px solid #d1d5db; border-radius:18px; padding:22px 20px; }
+            .receipt-row, .receipt-items div { break-inside:avoid; }
+            .receipt-badge { display:inline-block; background:#e0e7ff; color:#4338ca; border:1px solid #c7d2fe;
+                padding:3px 12px; border-radius:999px; font-size:10px; font-weight:900; text-transform:uppercase; }
+            .receipt-store { font-size:24px; font-weight:900; margin:8px 0 2px; }
+            .receipt-value { font-size:36px; font-weight:900; color:#059669; letter-spacing:-.02em;
+                border-bottom:1.5px solid #e5e7eb; padding-bottom:14px; margin-bottom:14px; }
+            .receipt-row { display:flex; justify-content:space-between; gap:16px; padding:7px 0;
+                border-bottom:1px solid #f3f4f6; font-size:13px; }
+            .receipt-row span:first-child { opacity:.45; font-weight:800; text-transform:uppercase; font-size:10px; padding-top:2px; }
+            .receipt-row b { font-weight:900; text-align:right; word-break:break-word; }
+            .receipt-key { font-family:ui-monospace, Menlo, monospace; font-size:11px; font-weight:700;
+                word-break:break-all; background:#f9fafb; border:1px solid #d1d5db; border-radius:10px; padding:9px; margin-top:6px; }
+            .receipt-items { font-size:12px; font-weight:700; margin-top:6px; }
+            .receipt-items div { display:flex; justify-content:space-between; gap:12px; padding:3px 0; }
+            .receipt-photo { width:100%; max-height:38vh; object-fit:contain; border-radius:14px;
+                border:1px solid #e5e7eb; margin-top:12px; break-inside:avoid; }
+            .receipt-foot { text-align:center; font-size:10px; font-weight:800; opacity:.45; margin-top:14px; text-transform:uppercase; }
+            @page { margin:12mm; }
+        }
+        .zero-check-row { display:flex; align-items:center; gap:10px; min-height:48px; padding:7px 10px;
+            border-radius:14px; border:1.5px solid rgba(99,102,241,.18); background:#ffffff; cursor:pointer;
+            transition:border-color .15s ease, background-color .15s ease; }
+        .zero-check-row + .zero-check-row { margin-top:6px; }
+        .zero-check-row.is-checked { border-color:#dc2626; background:#fef2f2; }
+        .zero-check-row.is-disabled { opacity:.45; cursor:not-allowed; }
+        .zero-check-row input[type="checkbox"] { appearance:none; -webkit-appearance:none; flex:none;
+            width:26px; height:26px; min-width:26px; min-height:26px; margin:0; border-radius:8px;
+            border:2px solid rgba(99,102,241,.45); background:#ffffff; cursor:pointer; position:relative; }
+        .zero-check-row input[type="checkbox"]:checked { background:#dc2626; border-color:#dc2626; }
+        .zero-check-row input[type="checkbox"]:checked::after { content:"✓"; position:absolute; inset:0;
+            display:flex; align-items:center; justify-content:center; color:#ffffff; font-size:16px; font-weight:900; }
+        .zero-check-row input[type="checkbox"]:disabled { cursor:not-allowed; }
+        .zero-check-label { flex:1; min-width:0; font-size:13px; font-weight:800; line-height:1.25; }
+        .zero-check-hint { display:block; font-size:10.5px; font-weight:700; opacity:.55; }
+        .zero-check-count { flex:none; min-width:34px; text-align:center; padding:3px 8px; border-radius:999px;
+            background:rgba(99,102,241,.10); font-size:12px; font-weight:900; }
+        .zero-check-row.is-checked .zero-check-count { background:#dc2626; color:#ffffff; }
+        body.theme-dark .zero-check-row { background:#262a3d; border-color:rgba(165,180,252,.30); color:#eceaf4; }
+        body.theme-dark .zero-check-row.is-checked { border-color:#f87171; background:rgba(220,38,38,.16); }
+        body.theme-dark .zero-check-row input[type="checkbox"] { background:#1d2030; border-color:rgba(165,180,252,.55); }
+        body.theme-dark .zero-check-row input[type="checkbox"]:checked { background:#dc2626; border-color:#f87171; }
+        body.theme-dark .zero-check-count { background:rgba(165,180,252,.18); }
+        body.theme-dark .zero-check-row.is-checked .zero-check-count { background:#dc2626; color:#ffffff; }
     </style>
 <script src="../shared/session-bridge.js"></script>
 </head>
@@ -534,6 +587,7 @@
                         <option value="Pix">Pix</option>
                         <option value="Dinheiro">Dinheiro</option>
                         <option value="Boleto">Boleto</option>
+                        <option value="Crediário (Carnê)">Crediário (Carnê)</option>
                     </select>
                     <select id="f-user" onchange="renderReports()" class="p-2 rounded-lg text-[10px] border w-full" style="background-color: var(--bg); color: var(--text);">
                         <option value="">Todos Usuários</option>
@@ -590,9 +644,13 @@
                     </button>
                     <p class="text-[11px] font-bold opacity-60">Nomes, cores e fotos de quem aparece como responsável nas notas. Isso não é acesso: entrar no app é só com login, e pessoa nova entra por convite.</p>
                 </div>
-                <div class="card p-4 flex justify-between items-center">
-                    <label for="cfg-pay" class="text-sm font-bold">Habilitar Métodos de Pagamento</label>
-                    <input type="checkbox" id="cfg-pay" onchange="saveCfg()" class="w-5 h-5 accent-emerald-500">
+                <div class="card p-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <label for="cfg-pay" class="text-sm font-bold">Habilitar Métodos de Pagamento</label>
+                        <input type="checkbox" id="cfg-pay" onchange="saveCfg()" class="w-5 h-5 accent-emerald-500">
+                    </div>
+                    <button onclick="openPaymentMethodsMod()" class="w-full bg-gray-100 p-2 rounded-xl text-xs font-bold uppercase border text-black">Gerenciar formas de pagamento</button>
+                    <p class="text-[11px] font-bold opacity-60 mt-2">Adicione, renomeie ou exclua formas (ex.: Crediário (Carnê)). Renomear atualiza as notas junto; excluir não apaga o texto dos lançamentos antigos.</p>
                 </div>
                 <div class="card p-4">
                     <div class="flex justify-between items-center mb-3">
@@ -772,6 +830,24 @@
         </div>
     </div>
 
+    <!-- MODAL FORMAS DE PAGAMENTO (print 8) -->
+    <div id="mod-payment-methods" class="modal no-print">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-sm text-black max-h-[90vh] overflow-y-auto">
+            <h3 class="font-black mb-1 uppercase">Formas de pagamento</h3>
+            <p class="text-[11px] font-bold text-gray-400 mb-4">Renomear atualiza as notas junto. Excluir só tira da lista: os lançamentos antigos mantêm o texto da forma.</p>
+            <div class="bg-gray-50 p-4 rounded-2xl border mb-4">
+                <label for="pm-name" class="field-label">Nome da forma</label>
+                <input id="pm-name" type="text" placeholder="Ex.: Crediário (Carnê), Vale-refeição…" maxlength="60" class="w-full p-3 border rounded-xl text-sm font-bold mb-2">
+                <div class="flex gap-2">
+                    <button id="btn-save-payment-method" onclick="savePaymentMethod()" class="flex-1 bg-emerald-500 text-white p-3 rounded-xl font-black text-xs uppercase shadow-sm">Adicionar</button>
+                    <button id="btn-cancel-payment-method-edit" onclick="clearPaymentMethodForm()" class="hidden flex-1 bg-gray-200 p-3 rounded-xl font-black text-xs uppercase">Cancelar</button>
+                </div>
+            </div>
+            <div id="payment-methods-list" class="space-y-2"></div>
+            <button onclick="closeMod('mod-payment-methods')" class="w-full mt-6 p-3 bg-gray-200 rounded-xl font-bold text-sm uppercase">FECHAR</button>
+        </div>
+    </div>
+
     <!-- MODAL DASH DETAILS -->
     <div id="mod-dash-details" class="modal no-print">
         <div class="bg-white p-6 rounded-3xl w-full max-w-sm text-black max-h-[90vh] overflow-y-auto">
@@ -800,6 +876,7 @@
                     <option value="Pix">Pix</option>
                     <option value="Dinheiro">Dinheiro</option>
                     <option value="Boleto">Boleto</option>
+                    <option value="Crediário (Carnê)">Crediário (Carnê)</option>
                 </select>
                 <select id="mn-color" onchange="renderManageNotes()" class="p-2 rounded-lg text-[10px] border w-full">
                     <option value="">Todas Cores</option>
@@ -835,12 +912,15 @@
                     </div>
                 </div>
                 <div id="pay-fields" class="space-y-3">
-                    <select id="n-method" class="w-full p-3 border rounded-xl text-sm font-bold">
+                    <label for="n-method" class="field-label">Forma de pagamento</label>
+                    <select id="n-method" onchange="onPaymentMethodChange(this)" onfocus="this.dataset.prevValue=this.value" class="w-full p-3 border rounded-xl text-sm font-bold">
                         <option value="Cartão de Crédito">Cartão de Crédito</option>
                         <option value="Cartão de Débito">Cartão de Débito</option>
                         <option value="Pix">Pix</option>
                         <option value="Dinheiro">Dinheiro</option>
                         <option value="Boleto">Boleto</option>
+                        <option value="Crediário (Carnê)">Crediário (Carnê)</option>
+                        <option value="__new__">+ Nova forma de pagamento…</option>
                     </select>
                     <input id="n-bank" type="text" placeholder="Instituição Bancária" class="w-full p-3 border rounded-xl text-sm">
                 </div>
@@ -1146,8 +1226,8 @@
                 <div class="grid grid-cols-2 gap-2">
                     <div><label for="q-val" class="field-label">Valor</label><input id="q-val" type="number" min="0" step="0.01" class="w-full p-3 border rounded-xl text-sm font-black text-emerald-600"></div>
                     <div><label for="q-method" class="field-label">Pagamento</label>
-                    <select id="q-method" class="w-full p-3 border rounded-xl text-sm font-bold">
-                        <option>Pix</option><option>Cartão de Crédito</option><option>Cartão de Débito</option><option>Dinheiro</option><option>Boleto</option>
+                    <select id="q-method" onchange="onPaymentMethodChange(this)" onfocus="this.dataset.prevValue=this.value" class="w-full p-3 border rounded-xl text-sm font-bold">
+                        <option>Pix</option><option>Cartão de Crédito</option><option>Cartão de Débito</option><option>Dinheiro</option><option>Boleto</option><option>Crediário (Carnê)</option><option value="__new__">+ Nova forma de pagamento…</option>
                     </select></div>
                 </div>
                 <div><label for="q-category" class="field-label">Categoria provável</label><select id="q-category" class="w-full p-3 border rounded-xl text-sm font-bold bg-gray-50"></select></div>
@@ -1210,7 +1290,11 @@
                 <div><label for="zero-from" class="field-label">De (opcional)</label><input id="zero-from" type="text" inputmode="numeric" autocomplete="off" maxlength="10" onfocus="dateFocus(this)" onblur="dateBlur(this);renderZeroFinancePreview()" oninput="renderZeroFinancePreview()" placeholder="dd/mm/aaaa" class="w-full p-3 border rounded-xl text-sm font-bold"></div>
                 <div><label for="zero-to" class="field-label">Até (opcional)</label><input id="zero-to" type="text" inputmode="numeric" autocomplete="off" maxlength="10" onfocus="dateFocus(this)" onblur="dateBlur(this);renderZeroFinancePreview()" oninput="renderZeroFinancePreview()" placeholder="dd/mm/aaaa" class="w-full p-3 border rounded-xl text-sm font-bold"></div>
             </div>
-            <p class="text-[11px] font-bold opacity-60 mb-3">Deixe os dois vazios para zerar <b>tudo</b> das Finanças. Com período, só saem os registros datados no intervalo; despesas fixas, caixinhas (contêineres) e fechamentos de ciclo só saem no “zerar tudo”.</p>
+            <p class="text-[11px] font-bold opacity-60 mb-3">Marque <b>o que</b> quer zerar (começa tudo desmarcado). Deixe as datas vazias para valer para <b>todo o tempo</b>; com período, só saem os registros datados no intervalo — despesas fixas, caixinhas (contêineres) e fechamentos de ciclo só saem sem período.</p>
+            <div class="flex gap-2 mb-2">
+                <button type="button" onclick="zeroSelectAll(true)" class="flex-1 py-2.5 bg-white border border-gray-300 rounded-xl text-[11px] font-black uppercase">Selecionar tudo</button>
+                <button type="button" onclick="zeroSelectAll(false)" class="flex-1 py-2.5 bg-white border border-gray-300 rounded-xl text-[11px] font-black uppercase">Desmarcar tudo</button>
+            </div>
             <div id="zero-preview" class="bg-gray-50 border border-gray-100 rounded-2xl p-3 mb-3" aria-live="polite"></div>
             <button type="button" onclick="exportData()" class="w-full py-3 mb-3 bg-white border border-gray-300 rounded-xl text-[11px] font-black uppercase">📥 Exportar backup antes de zerar</button>
             <label for="zero-confirm-text" class="field-label">Digite ZERAR para confirmar</label>
@@ -1222,6 +1306,8 @@
         </div>
     </div>
     <canvas id="compress-canvas" class="hidden"></canvas>
+    <!-- Comprovante isolado (prints 6-7): só esta área imprime/baixa em PDF. -->
+    <div id="receipt-print-area" aria-hidden="true"></div>
 
     <script>
 
@@ -1312,7 +1398,159 @@
             if(!note || !Array.isArray(db.removedCoupons) || !db.removedCoupons.length) return;
             db.removedCoupons=db.removedCoupons.filter(t=>!noteMatchesRemovedCoupon(note, [t]));
         }
-        function defaultData() { return { lastUpdated:null, removedCoupons:[], notes:[], vouchers:[], reminders:[], fixedExpenses:[], fixedPayments:[], reserves:[], incomes:[], closings:[], history:[], subscriptionDecisions:{}, colorLegends:[], cfg:{budget:2800.00,pay:true,useColors:true,cycleStartDay:13,countFixedInAvailable:false,budgetAlert:true,showCycleSummary:true,showCommitments:true,showReserves:true,budgetFromIncomes:false,showAlerts:true,showSubscriptions:true,showPantryCost:true,voiceSearch:true}, profiles:{'Fábio':{name:'Fábio',photo:null,color:'#10b981'},'Bruna':{name:'Bruna',photo:null,color:'#2563eb'}} }; }
+        // --- Formas de pagamento (print 8): lista própria na gaveta das
+        // Finanças (db.paymentMethods, sincroniza junto). Nota guarda o TEXTO
+        // da forma (method): excluir da lista não quebra o histórico, e
+        // renomear faz cascata nas notas (igual categorias). Crediário (Carnê)
+        // entra nas padrão e reaproveita a lógica de parcelas existente.
+        const DEFAULT_PAYMENT_METHODS=['Cartão de Crédito','Cartão de Débito','Pix','Dinheiro','Boleto','Crediário (Carnê)'];
+        function normalizePaymentMethods(raw) {
+            const seen=new Set(), out=[];
+            (Array.isArray(raw)?raw:[]).forEach((x,i)=>{
+                const name=String((x && typeof x==='object') ? (x.name||'') : (x||'')).trim().slice(0,60);
+                if(!name) return;
+                const key=normalizeNameKey(name);
+                if(seen.has(key)) return;
+                seen.add(key);
+                const id=(x && typeof x==='object' && x.id!==undefined && x.id!==null && x.id!=='') ? x.id : ('pm-'+key.replace(/[^a-z0-9]+/g,'-'));
+                out.push({id, name});
+            });
+            return out.length ? out : DEFAULT_PAYMENT_METHODS.map(name=>({id:'pm-'+normalizeNameKey(name).replace(/[^a-z0-9]+/g,'-'), name}));
+        }
+        function paymentMethodNames() { return normalizePaymentMethods(db.paymentMethods).map(m=>m.name); }
+        function paymentMethodUsage(name) {
+            const key=normalizeNameKey(name);
+            return (db.notes||[]).filter(n=>normalizeNameKey(n.method||'')===key).length;
+        }
+        function findPaymentMethod(name) {
+            const key=normalizeNameKey(name||'');
+            return normalizePaymentMethods(db.paymentMethods).find(m=>normalizeNameKey(m.name)===key) || null;
+        }
+        function createPaymentMethod(name) {
+            const clean=String(name||'').trim().slice(0,60);
+            if(!clean) return null;
+            db.paymentMethods=normalizePaymentMethods(db.paymentMethods);
+            const existing=findPaymentMethod(clean);
+            if(existing) return existing;
+            const item={id:Date.now()+Math.floor(Math.random()*1000), name:clean};
+            db.paymentMethods.push(item);
+            return item;
+        }
+        function isCrediarioMethod(name) { return /credi[aá]rio|carn[eê]/i.test(String(name||'')); }
+        function updatePaymentMethodSelectors() {
+            const names=paymentMethodNames();
+            const fill=(id, opts)=>{
+                const el=document.getElementById(id); if(!el) return;
+                const prev=el.value;
+                let list=[...names];
+                if(prev && prev!=='__new__' && !list.some(n=>normalizeNameKey(n)===normalizeNameKey(prev))) list.push(prev); // forma excluída em uso continua selecionável no registro antigo
+                el.innerHTML=(opts.allLabel?'<option value="">'+esc(opts.allLabel)+'</option>':'')
+                    +list.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')
+                    +(opts.allowNew?'<option value="__new__">+ Nova forma de pagamento…</option>':'');
+                if(prev && [...el.options].some(o=>o.value===prev)) el.value=prev;
+                el.dataset.prevValue=el.value;
+            };
+            fill('n-method',{allowNew:true});
+            fill('q-method',{allowNew:true});
+            fill('f-pay',{allLabel:'Todos Pagamentos'});
+            fill('mn-pay',{allLabel:'Todos Pagamentos'});
+        }
+        async function onPaymentMethodChange(sel) {
+            if(!sel) return;
+            if(sel.value==='__new__') {
+                const prev=sel.dataset.prevValue || paymentMethodNames()[0] || 'Pix';
+                const name=await promptAction('Nova forma de pagamento','Nome da forma (ex.: Crediário (Carnê))','text');
+                const clean=String(name||'').trim();
+                if(!clean) { sel.value=prev; return; }
+                const item=createPaymentMethod(clean);
+                save(); updatePaymentMethodSelectors(); renderPaymentMethodsList();
+                sel.value=item.name; sel.dataset.prevValue=item.name;
+                toast('Forma de pagamento criada: '+item.name);
+            } else {
+                sel.dataset.prevValue=sel.value;
+            }
+            // Crediário (Carnê) reaproveita as parcelas: já abre o bloco
+            // parcelado como crediário (dá para desligar se foi à vista).
+            if(sel.id==='n-method' && isCrediarioMethod(sel.value)) {
+                const toggle=document.getElementById('n-installment-toggle');
+                if(toggle && !toggle.checked) {
+                    toggle.checked=true;
+                    document.getElementById('n-inst-kind').value='crediario';
+                    toggleInstallmentFields();
+                }
+            }
+        }
+        let editingPaymentMethodId=null;
+        function openPaymentMethodsMod() { clearPaymentMethodForm(); renderPaymentMethodsList(); openModal('mod-payment-methods'); }
+        function clearPaymentMethodForm() {
+            editingPaymentMethodId=null;
+            const input=document.getElementById('pm-name'); if(input) input.value='';
+            const saveBtn=document.getElementById('btn-save-payment-method'); if(saveBtn) saveBtn.innerText='Adicionar';
+            const cancel=document.getElementById('btn-cancel-payment-method-edit'); if(cancel) cancel.classList.add('hidden');
+        }
+        function editPaymentMethod(idEnc) {
+            const id=decArg(idEnc);
+            const item=normalizePaymentMethods(db.paymentMethods).find(m=>String(m.id)===String(id)); if(!item) return;
+            editingPaymentMethodId=item.id;
+            document.getElementById('pm-name').value=item.name;
+            document.getElementById('btn-save-payment-method').innerText='Salvar';
+            document.getElementById('btn-cancel-payment-method-edit').classList.remove('hidden');
+            document.getElementById('pm-name').focus();
+        }
+        function savePaymentMethod() {
+            const name=document.getElementById('pm-name').value.trim().slice(0,60);
+            if(!name) return toast('Dê um nome para a forma de pagamento.','warning');
+            db.paymentMethods=normalizePaymentMethods(db.paymentMethods);
+            const dup=db.paymentMethods.find(m=>normalizeNameKey(m.name)===normalizeNameKey(name)
+                && String(m.id)!==String(editingPaymentMethodId));
+            if(dup) return toast('Já existe a forma “'+dup.name+'”.','warning');
+            if(editingPaymentMethodId!==null) {
+                const item=db.paymentMethods.find(m=>String(m.id)===String(editingPaymentMethodId));
+                if(item && item.name!==name) {
+                    const old=item.name; item.name=name;
+                    db.notes.forEach(n=>{ if(normalizeNameKey(n.method||'')===normalizeNameKey(old)) n.method=name; }); // cascata: sem órfãos
+                    toast('Forma renomeada para “'+name+'” nas notas junto.');
+                }
+            } else {
+                createPaymentMethod(name);
+                toast('Forma de pagamento adicionada: '+name);
+            }
+            save(); clearPaymentMethodForm(); renderPaymentMethodsList(); updatePaymentMethodSelectors();
+        }
+        async function delPaymentMethod(idEnc) {
+            const id=decArg(idEnc);
+            db.paymentMethods=normalizePaymentMethods(db.paymentMethods);
+            const idx=db.paymentMethods.findIndex(m=>String(m.id)===String(id)); if(idx<0) return;
+            if(db.paymentMethods.length<=1) return toast('Precisa sobrar pelo menos uma forma de pagamento.','warning');
+            const item=db.paymentMethods[idx];
+            const usage=paymentMethodUsage(item.name);
+            const msg=usage
+                ? 'Excluir “'+item.name+'” da lista? '+usage+' lançamento(s) usam essa forma e vão MANTER o texto “'+item.name+'” no histórico — só some das opções novas.'
+                : 'Excluir “'+item.name+'” da lista de formas de pagamento?';
+            if(!await confirmAction(msg,{title:'Excluir forma de pagamento',okLabel:'Excluir'})) return;
+            db.paymentMethods.splice(idx,1);
+            if(String(editingPaymentMethodId)===String(item.id)) clearPaymentMethodForm();
+            save(); renderPaymentMethodsList(); updatePaymentMethodSelectors();
+            toast('Forma excluída da lista. Lançamentos antigos mantêm o texto.','success','Desfazer',()=>{
+                db.paymentMethods.splice(Math.min(idx,db.paymentMethods.length),0,item);
+                save(); renderPaymentMethodsList(); updatePaymentMethodSelectors();
+            });
+        }
+        function renderPaymentMethodsList() {
+            const list=document.getElementById('payment-methods-list'); if(!list) return;
+            const methods=normalizePaymentMethods(db.paymentMethods);
+            list.innerHTML=methods.map(m=>{
+                const usage=paymentMethodUsage(m.name);
+                return '<div class="flex justify-between items-center gap-2 p-3 bg-gray-50 rounded-xl border">'
+                    +'<div class="min-w-0"><span class="block font-bold text-sm truncate">'+esc(m.name)+'</span>'
+                    +'<span class="block text-[10px] font-bold opacity-50">'+(usage?usage+' lançamento(s) usando':'ainda sem lançamentos')+'</span></div>'
+                    +'<div class="flex gap-1 flex-none">'
+                    +'<button onclick="editPaymentMethod('+encArg(m.id)+')" aria-label="Renomear forma de pagamento" class="text-blue-500 text-xs bg-blue-50 w-11 h-11 rounded-full border">✏️</button>'
+                    +'<button onclick="delPaymentMethod('+encArg(m.id)+')" aria-label="Excluir forma de pagamento" class="text-red-500 text-xs bg-red-50 w-11 h-11 rounded-full border">🗑️</button>'
+                    +'</div></div>';
+            }).join('');
+        }
+        function defaultData() { return { lastUpdated:null, removedCoupons:[], notes:[], vouchers:[], reminders:[], fixedExpenses:[], fixedPayments:[], reserves:[], incomes:[], closings:[], history:[], subscriptionDecisions:{}, colorLegends:[], paymentMethods:normalizePaymentMethods(null), cfg:{budget:2800.00,pay:true,useColors:true,cycleStartDay:13,countFixedInAvailable:false,budgetAlert:true,showCycleSummary:true,showCommitments:true,showReserves:true,budgetFromIncomes:false,showAlerts:true,showSubscriptions:true,showPantryCost:true,voiceSearch:true}, profiles:{'Fábio':{name:'Fábio',photo:null,color:'#10b981'},'Bruna':{name:'Bruna',photo:null,color:'#2563eb'}} }; }
         function migrateData(raw) {
             const d=(raw && typeof raw==='object' && !Array.isArray(raw)) ? raw : {};
             ['notes','vouchers','reminders','fixedExpenses','fixedPayments','reserves','incomes','closings','history','colorLegends'].forEach(k=>{ if(!Array.isArray(d[k])) d[k]=[]; });
@@ -1357,6 +1595,7 @@
             // 1.1: histórico de alterações (só daqui para frente; nada de passado inventado)
             d.history=d.history.filter(h=>h&&typeof h==='object'&&h.at&&h.desc).slice(0,300);
             fix(d.colorLegends,['label','color']);
+            d.paymentMethods=normalizePaymentMethods(d.paymentMethods);
             return d;
         }
         function loadData() {
@@ -2290,7 +2529,8 @@
             const vm=low.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/);
             if(vm) value=csvValueBR(vm[1]);
             let method='Pix';
-            if(/cart[aã]o de cr[eé]dito|cr[eé]dito/.test(low)) method='Cartão de Crédito';
+            if(/credi[aá]rio|carn[eê]/.test(low)) method='Crediário (Carnê)';
+            else if(/cart[aã]o de cr[eé]dito|cr[eé]dito/.test(low)) method='Cartão de Crédito';
             else if(/cart[aã]o de d[eé]bito|d[eé]bito/.test(low)) method='Cartão de Débito';
             else if(/dinheiro|esp[eé]cie/.test(low)) method='Dinheiro';
             else if(/boleto/.test(low)) method='Boleto';
@@ -2309,6 +2549,7 @@
                 user:currentUser&&db.profiles[currentUser]?db.profiles[currentUser].name:''};
         }
         function openQuickLaunch(){
+            updatePaymentMethodSelectors();
             document.getElementById('quick-text').value='';
             const sel=document.getElementById('q-category');
             sel.innerHTML='<option value="">Sem categoria</option>'+(db.colorLegends||[])
@@ -2342,7 +2583,7 @@
             const val=parseFloat(document.getElementById('q-val').value)||0;
             if(!store||!(val>0)) return toast('Confira estabelecimento e valor na prévia.','warning');
             const note={id:Date.now(),date:todayISO(),store,val,key:'',
-                method:document.getElementById('q-method').value,bank:'',
+                method:(document.getElementById('q-method').value==='__new__'?'Pix':document.getElementById('q-method').value),bank:'',
                 color:document.getElementById('q-category').value,scope:'Casa',photos:[],
                 user:currentUser&&db.profiles[currentUser]?db.profiles[currentUser].name:'',
                 time:'',discount:0,pantryStatus:'',destination:'',notes:'',source:'rapido',pantryReceiptId:'',items:[],installments:null};
@@ -2511,6 +2752,7 @@
             ['incomes','entrada','entrada',i=>i.source||'Entrada',i=>parseFloat(i.amount)||0],
             ['closings','fechamento','fechamento de ciclo',c=>'Ciclo '+(c.cycleKey||''),c=>parseFloat(c.spent)||null],
             ['colorLegends','categoria','categoria',c=>c.label||'Categoria',()=>null],
+            ['paymentMethods','ajustes','forma de pagamento',m=>m.name||'Forma de pagamento',()=>null],
         ];
         let historySnapshot=null;
         function historyActor(){ return (currentUser&&db.profiles[currentUser]?db.profiles[currentUser].name:'')||(typeof Sync!=='undefined'&&Sync.displayName)||'Neste aparelho'; }
@@ -2672,7 +2914,7 @@
             const housePhoto = (typeof avatarForName === 'function') ? (avatarForName(p.name) || ((typeof Sync !== 'undefined' && Sync.displayName === p.name && typeof myAvatarData === 'function') ? myAvatarData() : '')) : '';
             const photo = housePhoto || p.photo;
             c.style.backgroundColor = avatarColorFor(p.name);
-            c.innerHTML = safeImg(photo) ? `<img src="${safeImg(photo)}" alt="Foto de ${esc(p.name)}">` : esc(avatarInitial(p.name));
+            c.innerHTML = safeImg(photo) ? `<img src="${safeImg(photo)}" alt="Foto de ${esc(p.name)}" data-initial="${esc(avatarInitial(p.name))}" onerror="avatarImgError(this)">` : esc(avatarInitial(p.name));
         }
         
         function openUsersMod() {
@@ -2876,6 +3118,7 @@
             setTheme(localStorage.getItem('sf_theme') || 'light');
             
             updateColorSelectors();
+            updatePaymentMethodSelectors();
             renderUsersList();
             setupHomeGroups();
             if(!historySnapshot) resetHistorySnapshot();
@@ -2920,6 +3163,7 @@
         }
 
         function showScr(id) {
+            if(currentUser) updateAvatarUI(); // foto do topo sempre que existir
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.querySelectorAll('.btn-tab').forEach(b => b.classList.remove('active'));
             document.getElementById(id).classList.add('active');
@@ -3604,8 +3848,64 @@
             window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
         }
 
+        // Comprovante isolado (prints 6-7): monta SÓ o comprovante do registro
+        // aberto numa área exclusiva de impressão. Antes, window.print()
+        // imprimia a tela ativa como página 1 e o detalhe como página 2.
+        function receiptPrintHtml(item, isVoucher) {
+            if(!item) return '';
+            const row=(label,value)=>'<div class="receipt-row"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>';
+            const photos=(item.photos||[]).map((ph,i)=>safeImg(ph)
+                ? '<img class="receipt-photo" src="'+safeImg(ph)+'" alt="Foto anexada '+(i+1)+'">' : '').join('');
+            let body='';
+            if(isVoucher) {
+                body=row('Código', item.code || '---')
+                    +row('Gerado em', formatDate(item.dateGen))
+                    +row('Expira em', formatDate(item.dateExp))
+                    +row('Status', item.used ? 'USADO' : 'DISPONÍVEL');
+            } else {
+                const cat=categoryOf(item);
+                body=row('Data', formatDate(item.date)+(item.time ? ' às '+item.time : ''))
+                    +(parseFloat(item.discount)>0 ? row('Desconto', money(item.discount)) : '')
+                    +row('Pagamento', item.method || '---')
+                    +row('Instituição', item.bank || '---')
+                    +row('Responsável', item.user || '---')
+                    +row('Categoria', cat ? cat.label : 'Sem categoria')
+                    +(item.scope ? row('Âmbito', item.scope) : '');
+                if(isInstallmentNote(item)) {
+                    body+=row(COMMITMENT_KINDS[item.installments.kind] || 'Parcelado',
+                        item.installments.count+' parcela(s) · restante '+money(installmentRemaining(item))
+                        +(item.installments.detail ? ' · '+item.installments.detail : ''));
+                    body+='<div class="receipt-items">'+installmentSchedule(item).map(x=>
+                        '<div><span>'+(x.count>1?('Parcela '+x.number+'/'+x.count):'Pagamento único')
+                        +' · vence '+formatDate(x.due)+(x.cancelled?' · cancelada':(x.paid?' · paga':''))+'</span><b>'+money(x.amount)+'</b></div>').join('')+'</div>';
+                }
+                if((item.items||[]).length) {
+                    body+='<div class="receipt-row"><span>Itens</span><b>'+item.items.length+'</b></div>'
+                        +'<div class="receipt-items">'+item.items.map(i=>
+                            '<div><span>'+esc(i.name)+' <span style="opacity:.55">'+esc(fmtQtyPantry(parseFloat(i.qty)||0))+' '+esc(i.unit||'un')+' × '+money(i.price)+'</span></span><b>'+money((parseFloat(i.qty)||0)*(parseFloat(i.price)||0))+'</b></div>').join('')+'</div>';
+                }
+                body+='<div style="padding-top:10px"><span style="opacity:.45;font-weight:800;text-transform:uppercase;font-size:10px">Chave NFC-e</span>'
+                    +'<p class="receipt-key">'+esc(item.key || 'Não informada')+'</p></div>';
+            }
+            return '<div class="receipt-card"><div style="text-align:center">'
+                +'<span class="receipt-badge">'+(isVoucher?'Voucher / Vale':'Comprovante de Compra / Nota')+'</span>'
+                +'<h2 class="receipt-store">'+esc(item.store || 'Comprovante')+'</h2>'
+                +'<p class="receipt-value">'+money(item.val)+'</p></div>'
+                +body+photos
+                +'<p class="receipt-foot">Finanças EMOHOUSE</p></div>';
+        }
         function printModal() {
+            const area=document.getElementById('receipt-print-area');
+            if(!area || !currentDetailItem) { window.print(); return; }
+            area.innerHTML=receiptPrintHtml(currentDetailItem, currentDetailIsVoucher);
+            document.body.classList.add('printing-receipt');
+            const cleanup=()=>{ document.body.classList.remove('printing-receipt'); area.innerHTML='';
+                window.removeEventListener('afterprint', cleanup); };
+            window.addEventListener('afterprint', cleanup);
             window.print();
+            // Celular (Safari/Chrome) nem sempre dispara afterprint: limpa
+            // depois, sem apagar antes de a prévia de impressão montar.
+            setTimeout(cleanup, 4000);
         }
 
         // --- DETALHES ---
@@ -3633,7 +3933,7 @@
             return f ? f.label : 'Cor Personalizada';
         }
 
-        function openDetail(item, isVoucher) { currentDetailItem=item;
+        function openDetail(item, isVoucher) { currentDetailItem=item; currentDetailIsVoucher=!!isVoucher;
             const content = document.getElementById('detail-content');
             const actions = document.getElementById('detail-actions');
             
@@ -3787,7 +4087,9 @@
             document.getElementById('n-store').value = n ? n.store : "";
             document.getElementById('n-val').value = n ? parseFloat(n.val).toFixed(2) : "";
             document.getElementById('n-key').value = n ? n.key : "";
-            document.getElementById('n-method').value = n ? n.method : "Cartão de Crédito";
+            updatePaymentMethodSelectors();
+            document.getElementById('n-method').value = n && n.method ? n.method : "Cartão de Crédito";
+            if(!document.getElementById('n-method').value) document.getElementById('n-method').value = paymentMethodNames()[0] || 'Pix';
             document.getElementById('n-bank').value = n ? n.bank : "";
             document.getElementById('n-scope').value = n ? (n.scope||'Casa') : 'Casa';
             updateColorSelectors();
@@ -3842,7 +4144,7 @@
             const data = {
                 id: editingId || Date.now(), date: getRawDate('n-date'), store: document.getElementById('n-store').value.trim(),
                 val: document.getElementById('n-val').value, key: document.getElementById('n-key').value,
-                method: document.getElementById('n-method').value, bank: document.getElementById('n-bank').value,
+                method: (document.getElementById('n-method').value==='__new__'?'Pix':document.getElementById('n-method').value), bank: document.getElementById('n-bank').value,
                 color, scope:document.getElementById('n-scope').value||'Casa', installments:instResult.installments,
                 photos: currentPhotos, user: db.profiles[currentUser].name
             };
@@ -3921,13 +4223,48 @@
         }
 
 
-        // --- Zerar dados das Finanças por área e período (print 7) ---
+        // --- Zerar dados das Finanças por área, período e categoria (prints 7+9) ---
         // Só Finanças: o original do Estoque/Despensa continua lá. Sem período =
-        // tudo (notes, vouchers, reminders, fixedExpenses, fixedPayments, reserves,
-        // incomes, closings, history). Com período, só registros datados no
-        // intervalo; fixedExpenses/reserves (contêineres sem data) e closings só
-        // saem no "tudo". cfg, profiles e colorLegends são sempre preservados.
-        // Toda nota removida vira tombstone em db.removedCoupons.
+        // todo o tempo. Com período, só registros datados no intervalo;
+        // fixedExpenses/reserves (contêineres sem data) e closings só saem sem
+        // período. cfg, profiles, colorLegends e paymentMethods são sempre
+        // preservados. Nota removida vira tombstone em db.removedCoupons.
+        // Print 9: cada categoria é um checkbox DESMARCADO por padrão; só sai
+        // o que estiver marcado, com confirmação final listando tudo.
+        const ZERO_CATEGORIES=[
+            {key:'notes', label:'Notas/cupons das Finanças'},
+            {key:'vouchers', label:'Vouchers'},
+            {key:'reminders', label:'Lembretes'},
+            {key:'fixedExpenses', label:'Despesas fixas', allOnly:true},
+            {key:'fixedPayments', label:'Pagamentos de fixas'},
+            {key:'reserves', label:'Caixinhas', allOnly:true},
+            {key:'incomes', label:'Entradas'},
+            {key:'closings', label:'Fechamentos de ciclo', allOnly:true},
+            {key:'history', label:'Histórico de alterações'}
+        ];
+        let zeroSelected=new Set(); // começa vazio: nada marcado por padrão
+        function zeroCategoryCount(preview, key) {
+            if(key==='reserves') return preview.all ? preview.reserves : preview.reserveEntries;
+            return preview[key] || 0;
+        }
+        function zeroCategoryLabel(cat, preview) {
+            if(cat.key==='reserves' && !preview.all) return 'Lançamentos de caixinhas no período';
+            if(cat.key==='reserves') return 'Caixinhas (com lançamentos)';
+            return cat.label;
+        }
+        function zeroEffectiveSelection(preview, selected) {
+            const wanted=selected===undefined ? null : new Set(selected);
+            return ZERO_CATEGORIES
+                .filter(cat=>!wanted || wanted.has(cat.key))
+                .map(cat=>({key:cat.key, label:zeroCategoryLabel(cat,preview), count:zeroCategoryCount(preview,cat.key)}))
+                .filter(x=>x.count>0);
+        }
+        function zeroPeriodText(from, to) {
+            if(from && to) return 'de '+formatDate(from)+' a '+formatDate(to);
+            if(from) return 'de '+formatDate(from)+' em diante (sem data final)';
+            if(to) return 'até '+formatDate(to)+' (sem data inicial)';
+            return 'data não preenchida: apagará de TODO o tempo';
+        }
         function zeroFinanceSelection(fromISO, toISO) {
             const from=isoFromBRDate(fromISO || ''), to=isoFromBRDate(toISO || '');
             const all=!from && !to;
@@ -3956,7 +4293,7 @@
                 history:(db.history || []).filter(h=>inRange(h.at))
             };
         }
-        function zeroFinancePreview(fromISO, toISO) {
+        function zeroFinancePreview(fromISO, toISO, selected) {
             const sel=zeroFinanceSelection(fromISO, toISO);
             const counts={
                 notes:sel.notes.length, vouchers:sel.vouchers.length, reminders:sel.reminders.length,
@@ -3964,50 +4301,60 @@
                 reserves:sel.reserves.length, reserveEntries:sel.reserveEntries.length,
                 incomes:sel.incomes.length, closings:sel.closings.length, history:sel.history.length
             };
-            // Total sem dupla contagem: no "tudo" a caixinha conta como contêiner;
-            // no período contam os lançamentos datados dentro das caixinhas.
-            counts.total=counts.notes+counts.vouchers+counts.reminders+counts.fixedExpenses
-                +counts.fixedPayments+(sel.all?counts.reserves:counts.reserveEntries)
-                +counts.incomes+counts.closings+counts.history;
-            return { all:sel.all, from:sel.from, to:sel.to, ...counts };
+            // Total sem dupla contagem: sem período a caixinha conta como
+            // contêiner; com período contam os lançamentos datados dela.
+            const preview={ all:sel.all, from:sel.from, to:sel.to, ...counts };
+            preview.totalAll=ZERO_CATEGORIES.reduce((t,cat)=>t+zeroCategoryCount(preview,cat.key),0);
+            preview.selected=zeroEffectiveSelection(preview, selected);
+            preview.total=preview.selected.reduce((t,x)=>t+x.count,0);
+            return preview;
         }
-        function applyZeroFinance(fromISO, toISO) {
+        function applyZeroFinance(fromISO, toISO, selected) {
             const sel=zeroFinanceSelection(fromISO, toISO);
-            const counts=zeroFinancePreview(fromISO, toISO);
+            const counts=zeroFinancePreview(fromISO, toISO, selected);
+            const wanted=selected===undefined ? null : new Set(selected);
+            const on=key=>!wanted || wanted.has(key);
             const removedAt=new Date().toISOString();
-            const newTombstones=sel.notes.map(n=>({
+            const newTombstones=on('notes') ? sel.notes.map(n=>({
                 key:accessKeyDigits(n.key || ''), id:(n.id===undefined||n.id===null||n.id==='')?null:n.id,
                 sourceId:n.pantryReceiptId || null, date:n.date || '', removedAt
-            }));
-            db.removedCoupons=unionRemovedCoupons(db.removedCoupons, newTombstones);
+            })) : [];
+            if(on('notes')) db.removedCoupons=unionRemovedCoupons(db.removedCoupons, newTombstones);
             const drop=(arr, items)=>{ const set=new Set(items); return (arr || []).filter(x=>!set.has(x)); };
-            db.notes=drop(db.notes, sel.notes);
-            db.vouchers=drop(db.vouchers, sel.vouchers);
-            db.reminders=drop(db.reminders, sel.reminders);
-            db.fixedExpenses=drop(db.fixedExpenses, sel.fixedExpenses);
-            db.fixedPayments=drop(db.fixedPayments, sel.fixedPayments);
-            db.incomes=drop(db.incomes, sel.incomes);
-            db.closings=drop(db.closings, sel.closings);
-            db.history=drop(db.history, sel.history);
-            if(sel.all) db.reserves=[];
-            else sel.reserveEntries.forEach(({reserve, entry})=>{
-                reserve.entries=(reserve.entries || []).filter(e=>e!==entry);
-            });
+            if(on('notes')) db.notes=drop(db.notes, sel.notes);
+            if(on('vouchers')) db.vouchers=drop(db.vouchers, sel.vouchers);
+            if(on('reminders')) db.reminders=drop(db.reminders, sel.reminders);
+            if(on('fixedExpenses')) db.fixedExpenses=drop(db.fixedExpenses, sel.fixedExpenses);
+            if(on('fixedPayments')) db.fixedPayments=drop(db.fixedPayments, sel.fixedPayments);
+            if(on('incomes')) db.incomes=drop(db.incomes, sel.incomes);
+            if(on('closings')) db.closings=drop(db.closings, sel.closings);
+            if(on('history')) db.history=drop(db.history, sel.history);
+            if(on('reserves')) {
+                if(sel.all) db.reserves=[];
+                else sel.reserveEntries.forEach(({reserve, entry})=>{
+                    reserve.entries=(reserve.entries || []).filter(e=>e!==entry);
+                });
+            }
             // Fila da despensa: entrada de nota removida ou chave tombstonada sai,
             // para o envio automático não relançar o que foi zerado.
-            const removedNoteIds=new Set(sel.notes.map(n=>String(n.id)));
-            const queueBefore=loadPantryQueue();
-            const queueAfter=queueBefore.filter(entry=>{
-                const payload=entry.payload || {};
-                if(entry.noteId!==null && entry.noteId!==undefined && removedNoteIds.has(String(entry.noteId))) return false;
-                if(payload.financeNoteId!==null && payload.financeNoteId!==undefined && removedNoteIds.has(String(payload.financeNoteId))) return false;
-                const key=accessKeyDigits(payload.accessKey || '');
-                if(key && newTombstones.some(t=>t.key && t.key===key)) return false;
-                return true;
-            });
-            const purgedQueue=queueBefore.length-queueAfter.length;
-            if(purgedQueue) savePantryQueue(queueAfter);
-            return { ...counts, purgedQueue, removedNoteIds:[...removedNoteIds], tombstones:newTombstones };
+            let purgedQueue=0;
+            if(on('notes')) {
+                const removedNoteIds=new Set(sel.notes.map(n=>String(n.id)));
+                const queueBefore=loadPantryQueue();
+                const queueAfter=queueBefore.filter(entry=>{
+                    const payload=entry.payload || {};
+                    if(entry.noteId!==null && entry.noteId!==undefined && removedNoteIds.has(String(entry.noteId))) return false;
+                    if(payload.financeNoteId!==null && payload.financeNoteId!==undefined && removedNoteIds.has(String(payload.financeNoteId))) return false;
+                    const key=accessKeyDigits(payload.accessKey || '');
+                    if(key && newTombstones.some(t=>t.key && t.key===key)) return false;
+                    return true;
+                });
+                purgedQueue=queueBefore.length-queueAfter.length;
+                if(purgedQueue) savePantryQueue(queueAfter);
+            }
+            return { ...counts, purgedQueue,
+                removedNoteIds:on('notes') ? sel.notes.map(n=>String(n.id)) : [],
+                tombstones:newTombstones };
         }
         function zeroFinanceDates() {
             // Estrito com o texto da tela: data digitada inválida/incompleta NÃO
@@ -4031,8 +4378,21 @@
                 el.value=''; el.dataset.raw=''; el.dataset.prevRaw=''; el.removeAttribute('aria-invalid');
             });
             document.getElementById('zero-confirm-text').value='';
+            zeroSelected=new Set(); // desmarcados por padrão, toda vez que abre
             renderZeroFinancePreview();
             openModal('mod-zero-finance');
+        }
+        function zeroToggleCategory(key, checked) {
+            if(checked) zeroSelected.add(key); else zeroSelected.delete(key);
+            renderZeroFinancePreview();
+        }
+        function zeroSelectAll(on) {
+            if(!on) { zeroSelected=new Set(); renderZeroFinancePreview(); return; }
+            const { from, to, invalid, incomplete }=zeroFinanceDates();
+            if(invalid || incomplete) { renderZeroFinancePreview(); return; }
+            const p=zeroFinancePreview(from, to, []);
+            zeroSelected=new Set(ZERO_CATEGORIES.filter(cat=>zeroCategoryCount(p,cat.key)>0).map(cat=>cat.key));
+            renderZeroFinancePreview();
         }
         function renderZeroFinancePreview() {
             const box=document.getElementById('zero-preview');
@@ -4044,41 +4404,64 @@
             const confirmText=(document.getElementById('zero-confirm-text').value || '').trim().toUpperCase();
             if(invalid || incomplete) {
                 box.innerHTML=incomplete && !invalid
-                    ? '<p class="text-xs font-bold opacity-60">Complete as datas no formato dd/mm/aaaa — ou deixe os dois campos vazios para zerar tudo.</p>'
-                    : '<p class="text-xs font-black text-red-600">Confira o período: use dd/mm/aaaa, com a data inicial antes da final (ou deixe vazio para zerar tudo).</p>';
+                    ? '<p class="text-xs font-bold opacity-60">Complete as datas no formato dd/mm/aaaa — ou deixe os dois campos vazios para valer para todo o tempo.</p>'
+                    : '<p class="text-xs font-black text-red-600">Confira o período: use dd/mm/aaaa, com a data inicial antes da final (ou deixe vazio para todo o tempo).</p>';
                 btn.disabled=true; return;
             }
-            const p=zeroFinancePreview(from, to);
-            const line=(label, n)=>'<div class="zero-preview-line"><span>'+esc(label)+'</span><b>'+n+'</b></div>';
-            box.innerHTML='<p class="text-[11px] font-black uppercase opacity-60 mb-1">Prévia — '
-                +(p.all ? 'zerar tudo das Finanças' : 'período '+(p.from?formatDate(p.from):'início')+' a '+(p.to?formatDate(p.to):'em diante'))
-                +'</p>'
-                +line('Notas/cupons das Finanças', p.notes)
-                +line('Vouchers', p.vouchers)
-                +line('Lembretes', p.reminders)
-                +line('Despesas fixas'+(p.all?'':' (só no zerar tudo)'), p.fixedExpenses)
-                +line('Pagamentos de fixas', p.fixedPayments)
-                +line(p.all?'Caixinhas (com lançamentos)':'Lançamentos de caixinhas no período', p.all?p.reserves:p.reserveEntries)
-                +line('Entradas', p.incomes)
-                +line('Fechamentos de ciclo'+(p.all?'':' (só no zerar tudo)'), p.closings)
-                +line('Histórico de alterações', p.history)
-                +'<div class="zero-preview-line border-t border-gray-200 mt-1 pt-2"><span>Total de registros</span><b>'+p.total+'</b></div>'
-                +(p.total ? '' : '<p class="text-[11px] font-bold opacity-60 mt-1">Nada para remover neste recorte.</p>')
-                +'<p class="text-[11px] font-bold opacity-60 mt-1">Preservados sempre: ajustes (ciclo/orçamento), pessoas/responsáveis e categorias. O Estoque/Despensa não é mexido.</p>';
+            const p=zeroFinancePreview(from, to, [...zeroSelected]);
+            const rows=ZERO_CATEGORIES.map(cat=>{
+                const count=zeroCategoryCount(p,cat.key);
+                const checked=zeroSelected.has(cat.key);
+                const disabled=count===0;
+                const hint=disabled
+                    ? (cat.allOnly && !p.all ? 'só sai sem período (todo o tempo)' : 'nada neste recorte')
+                    : (checked ? 'será apagado' : 'mantido');
+                return '<label class="zero-check-row'+(checked&&!disabled?' is-checked':'')+(disabled?' is-disabled':'')+'">'
+                    +'<input type="checkbox" data-zero-cat="'+esc(cat.key)+'" '+(checked?'checked ':'')+(disabled?'disabled ':'')
+                    +'onchange="zeroToggleCategory('+encArg(cat.key)+', this.checked)" aria-label="Zerar '+esc(zeroCategoryLabel(cat,p))+'">'
+                    +'<span class="zero-check-label">'+esc(zeroCategoryLabel(cat,p))
+                    +'<span class="zero-check-hint">'+esc(hint)+'</span></span>'
+                    +'<span class="zero-check-count">'+count+'</span></label>';
+            }).join('');
+            box.innerHTML='<p class="text-[11px] font-black uppercase opacity-60 mb-2">O que zerar — '
+                +esc(zeroPeriodText(p.from, p.to))+'</p>'
+                +rows
+                +'<div class="zero-preview-line border-t border-gray-200 mt-2 pt-2"><span>Selecionado para apagar</span><b>'+p.total+' registro(s)</b></div>'
+                +(p.totalAll===0
+                    ? '<p class="text-[11px] font-bold opacity-60 mt-1">Nada para remover neste recorte.</p>'
+                    : (p.total===0
+                        ? '<p class="text-[11px] font-black text-amber-700 mt-1">⚠️ Nenhuma categoria selecionada — marque pelo menos uma para poder zerar. Nada será apagado assim.</p>'
+                        : ''))
+                +'<p class="text-[11px] font-bold opacity-60 mt-1">Preservados sempre: ajustes (ciclo/orçamento), pessoas/responsáveis, categorias e formas de pagamento. O Estoque/Despensa não é mexido.</p>';
             btn.disabled=!(p.total>0 && confirmText==='ZERAR');
         }
         async function confirmZeroFinance() {
             const { from, to, invalid, incomplete }=zeroFinanceDates();
             const confirmText=(document.getElementById('zero-confirm-text').value || '').trim().toUpperCase();
             if(confirmText!=='ZERAR') { toast('Digite ZERAR para confirmar.','warning'); return; }
-            if(invalid || incomplete) { toast('Confira o período: use dd/mm/aaaa, com a data inicial antes da final (ou deixe vazio para zerar tudo).','warning'); renderZeroFinancePreview(); return; }
-            const result=applyZeroFinance(from, to);
+            if(invalid || incomplete) { toast('Confira o período: use dd/mm/aaaa, com a data inicial antes da final (ou deixe vazio para todo o tempo).','warning'); renderZeroFinancePreview(); return; }
+            const preview=zeroFinancePreview(from, to, [...zeroSelected]);
+            if(preview.total===0) {
+                toast('Nenhuma categoria selecionada — marque pelo menos uma. Nada foi apagado.','warning');
+                renderZeroFinancePreview(); return;
+            }
+            // Confirmação final: exatamente o que sai, com contagens e período.
+            const lines=preview.selected.map(x=>'• '+x.label+': '+x.count).join('\n');
+            const ok=await confirmAction(
+                'Última confirmação — será apagado das Finanças:\n\n'+lines
+                +'\n\nTotal: '+preview.total+' registro(s).'
+                +'\nPeríodo: '+zeroPeriodText(from, to)+'.'
+                +'\n\nO que não está marcado fica. Ajustes, pessoas, categorias e formas de pagamento são preservados, e o Estoque/Despensa não é mexido.',
+                {title:'Confirmar zerar', okLabel:'Apagar selecionados'});
+            if(!ok) return; // voltou: nada apagado, seleção continua na tela
+            const result=applyZeroFinance(from, to, [...zeroSelected]);
             closeModal('mod-zero-finance');
+            zeroSelected=new Set();
             resetHistorySnapshot(); // o diff do zerar não recria histórico apagado
             if(!save()) return;
             refreshFinanceUI(); renderPantryQueueInfo();
             if(typeof Sync!=='undefined' && Sync.session) { try { await Sync.push(); } catch(e) {} }
-            toast('Finanças zeradas'+(result.all?' (tudo)':' no período')+': '+result.total+' registro(s) removido(s), incluindo '+result.notes+' nota(s)/cupom(ns). O Estoque/Despensa não foi mexido.','success','',null,9000);
+            toast('Finanças zeradas ('+zeroPeriodText(from,to)+'): '+result.total+' registro(s) removido(s) nas categorias marcadas. O Estoque/Despensa não foi mexido.','success','',null,9000);
         }
 
         function handleImages(e, isVoucher = false) {
@@ -4107,6 +4490,7 @@
         }
         function removeCurrentPhotos(cid) { const old=[...currentPhotos]; currentPhotos=[]; renderPhotoGallery(cid); toast('Fotos removidas deste formulário. A chave e o registro continuam.','success','Desfazer',()=>{currentPhotos=old; renderPhotoGallery(cid);}); }
         let currentDetailItem=null;
+        let currentDetailIsVoucher=false;
         function zoomDetailPhoto(i) { const p=currentDetailItem && (currentDetailItem.photos||[])[i]; if(p) zoomImg(p); }
         async function removeDetailPhotos(idEnc,isVoucher) {
             const id=decArg(idEnc); const arr=isVoucher?db.vouchers:db.notes; const item=arr.find(x=>String(x.id)===String(id)); if(!item) return;
@@ -4308,6 +4692,10 @@
                 if(!this.displayName) this.displayName = displayNameFromEmail(this.session && this.session.user ? this.session.user.email : '');
                 this.saveMeta();
                 renderHouseMembers();
+                // A foto mora nos membros: se o topo renderizou antes de eles
+                // chegarem (corrida de abertura/sincronização), redesenha agora
+                // para a foto sempre aparecer quando existir.
+                if(currentUser) updateAvatarUI();
                 return rows;
             },
             async fetchRemote() {
@@ -4491,7 +4879,7 @@
             if(!currentUser) return;
             if(!db.profiles[currentUser]) ensureProfile(currentUser);
             syncSettingsUI();
-            updateAvatarUI(); updateColorSelectors(); renderUsersList(); renderHome(); renderCalendar(); renderReminders(); renderVouchers(); renderReports();
+            updateAvatarUI(); updateColorSelectors(); updatePaymentMethodSelectors(); renderUsersList(); renderHome(); renderCalendar(); renderReminders(); renderVouchers(); renderReports();
             if(document.getElementById('mod-manage-notes').classList.contains('active')) renderManageNotes();
         }
 
@@ -4763,7 +5151,7 @@
             const local=migrateData(JSON.parse(JSON.stringify(localRaw || {})));
             const remote=migrateData(JSON.parse(JSON.stringify(remoteRaw || {})));
             const merged={ ...remote };
-            ['notes','vouchers','reminders','fixedExpenses','fixedPayments','reserves','incomes','closings','colorLegends'].forEach(k => {
+            ['notes','vouchers','reminders','fixedExpenses','fixedPayments','reserves','incomes','closings','colorLegends','paymentMethods'].forEach(k => {
                 const byId=new Map(), signatures=new Set();
                 (remote[k] || []).forEach(item => { byId.set(String(item.id), item); signatures.add(recordSignature(item)); });
                 (local[k] || []).forEach(item => {
@@ -5128,7 +5516,10 @@
             const m = (Sync.members || []).find(x => String(x.display_name || '').trim().toLowerCase() === String(name || '').trim().toLowerCase());
             if(m && m.avatar_data) return m.avatar_data;
             if(m && m.user_id && avatarCache.byUserId[m.user_id]) return avatarCache.byUserId[m.user_id];
-            return avatarCache.byName[String(name || '')] || '';
+            if(avatarCache.byName[String(name || '')]) return avatarCache.byName[String(name || '')];
+            const wanted=String(name || '').trim().toLowerCase();
+            const hit=Object.keys(avatarCache.byName).find(k=>k.trim().toLowerCase()===wanted);
+            return hit ? avatarCache.byName[hit] : '';
         }
         function myAvatarData() {
             const uid = Sync.session && Sync.session.user ? Sync.session.user.id : '';
@@ -5140,8 +5531,15 @@
         function avatarHtml(name, photo, sizeCls) {
             const img = safeImg(photo);
             const cls = sizeCls || 'w-10 h-10 text-sm';
-            if(img) return '<span class="' + cls + ' rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center bg-gray-200"><img src="' + img + '" alt="Foto de ' + esc(name || '') + '" class="w-full h-full object-cover"></span>';
+            if(img) return '<span class="' + cls + ' rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center bg-gray-200"><img src="' + img + '" alt="Foto de ' + esc(name || '') + '" data-initial="' + esc(avatarInitial(name)) + '" onerror="avatarImgError(this)" class="w-full h-full object-cover"></span>';
             return '<span class="' + cls + ' rounded-full shrink-0 inline-flex items-center justify-center text-white font-black" style="background-color:' + avatarColorFor(name) + '" aria-hidden="true">' + esc(avatarInitial(name)) + '</span>';
+        }
+        function avatarImgError(img) {
+            // Foto que não carrega vira a inicial colorida — nunca buraco vazio.
+            const parent=img && img.parentElement; if(!parent) return;
+            parent.textContent=img.dataset.initial || '?';
+            parent.style.backgroundColor=avatarColorFor(img.alt.replace(/^Foto de /,''));
+            parent.style.color='#ffffff';
         }
         function saveAvatarCache() {
             (Sync.members || []).forEach(m => {
@@ -5779,7 +6177,7 @@
             const h = pastePreview.header, items = pastePreview.items;
             const keyInfo = h.accessKey ? parseAccessKey(h.accessKey) : null;
             const dest = lastReceiptDestination();
-            const methods = ['Cartão de Crédito','Cartão de Débito','Pix','Dinheiro','Boleto'];
+            const methods = paymentMethodNames(); if(h.method && !methods.some(m=>normalizeNameKey(m)===normalizeNameKey(h.method))) methods.push(h.method);
             const finCats = '<option value="">Sem Cor</option>' + (db.colorLegends || []).map(c => '<option value="' + esc(c.color) + '">' + esc(c.label) + '</option>').join('');
             box.innerHTML =
                 (pastePreview.errors.length ? '<div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-3 text-xs font-bold mb-3">' + pastePreview.errors.map(e => '⚠️ Linha ' + e.line + ': ' + esc(e.msg)).join('<br>') + '</div>' : '')

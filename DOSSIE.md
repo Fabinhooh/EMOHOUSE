@@ -489,6 +489,24 @@ acréscimos a partir da reescrita.
 
 ### Entradas
 
+- **2026-12-19 · Hub 3.19 · Rodada dos 9 prints novos.** Foto de perfil
+  sempre visível quando existe e sempre por último no canto superior direito
+  em todas as áreas (corrigida a corrida do avatar vazio: Estoque não
+  renderizava o avatar ao abrir e só lia a foto ao abrir Configurações;
+  Finanças não redesenhava o topo ao chegarem os membros; áreas de chip
+  buscam a própria foto ao abrir). Botão voltar ao Hub padronizado (fundo
+  roxo, casinha + Hub) em Cabelo, Cronograma, Automações e Mais. Nome ao
+  lado do Hub no Estoque só "Estoque", sem corte. Baixar/imprimir
+  comprovante nas Finanças gera somente o comprovante (área de impressão
+  exclusiva), nunca a tela inicial. Formas de pagamento: Crediário (Carnê)
+  nas padrão, CRUD nos ajustes e "criar nova" no seletor, persistidas na
+  gaveta das Finanças, parcelas reaproveitadas do cartão. Zerar nas Finanças
+  e no Estoque com checkboxes por categoria desmarcados por padrão +
+  Selecionar tudo, aviso se nada selecionado e confirmação final com
+  categorias/contagens e período (ou "data não preenchida: apagará de TODO
+  o tempo"), mantendo área, período de-até e tombstones. `sw.js` VERSION
+  3.19.
+
 - **2026-12-19 · Hub 3.18 · Foto por último no topo das Finanças.** A pedido
   do Fábio, a ordem do topo ficou Hub · nome · tema · relógio · engrenagem
   · foto de perfil (foto depois da engrenagem). Só a ordem dos elementos;

@@ -41,6 +41,22 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         .dark ::-webkit-scrollbar-thumb { background: #475569; }
         .tag-checkbox:checked + span { background-color: #4f46e5; color: white; border-color: #4f46e5; }
+        /* Zerar com checkboxes (print 9): cartão + caixinha próprios nos
+           temas Claro/Escuro — nada de checkbox cru do navegador. */
+        .zero-cat { display: flex; align-items: center; gap: .65rem; padding: .65rem .75rem; border: 1px solid #fecaca; border-radius: 1rem; background: #fff; color: #1f2937; cursor: pointer; min-height: 2.75rem; transition: background-color .15s, border-color .15s; }
+        .zero-cat:hover { border-color: #f87171; }
+        .zero-cat:has(input:checked) { background: #fef2f2; border-color: #dc2626; }
+        .zero-cat:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+        html.dark .zero-cat { background: #1f2937; border-color: #7f1d1d; color: #f3f4f6; }
+        html.dark .zero-cat:hover { border-color: #b91c1c; }
+        html.dark .zero-cat:has(input:checked) { background: rgba(220,38,38,.16); border-color: #ef4444; }
+        .zero-cat input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 1.35rem; height: 1.35rem; flex: none; margin: 0; border: 2px solid #9ca3af; border-radius: .4rem; background: #fff; display: grid; place-content: center; cursor: pointer; }
+        html.dark .zero-cat input[type="checkbox"] { background: #111827; border-color: #6b7280; }
+        .zero-cat input[type="checkbox"]:checked { background: #dc2626; border-color: #dc2626; }
+        .zero-cat input[type="checkbox"]:checked::after { content: "✓"; color: #fff; font-weight: 800; font-size: .9rem; line-height: 1; }
+        .zero-cat input[type="checkbox"]:disabled { cursor: not-allowed; }
+        .zero-cat-count { margin-left: auto; flex: none; font-size: .7rem; font-weight: 800; padding: .15rem .5rem; border-radius: 9999px; background: #fee2e2; color: #991b1b; }
+        html.dark .zero-cat-count { background: rgba(220,38,38,.25); color: #fecaca; }
         
         /* Drag & Drop Colunas */
         th.draggable { cursor: grab; }
@@ -287,7 +303,7 @@
             <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
                 <a href="../" id="btnHubHeader" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE" class="shrink-0 inline-flex items-center gap-1 h-11 px-2.5 sm:px-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm shadow-indigo-600/25 transition"><span aria-hidden="true">🏠</span><span>Hub</span></a>
                 <span class="hidden min-[480px]:flex w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 items-center justify-center shrink-0"><i class="fa-solid fa-house-chimney text-primary text-lg"></i></span>
-                <span class="min-w-0"><h1 class="text-base sm:text-xl font-bold tracking-tight text-gray-800 dark:text-white leading-tight truncate">Estoque <span class="text-primary">EMOHOUSE</span></h1>
+                <span class="min-w-0"><h1 class="text-base sm:text-xl font-bold tracking-tight text-gray-800 dark:text-white leading-tight whitespace-nowrap">Estoque</h1>
                 <span class="hidden sm:block text-[11px] text-gray-500 dark:text-gray-400 leading-tight">a despensa da casa</span></span>
             </div>
             <div class="flex items-center gap-0.5 sm:gap-2 shrink-0">
@@ -838,13 +854,26 @@
     <div id="zeroStockModal" class="fixed inset-0 bg-black/50 z-[70] hidden items-center justify-center backdrop-blur-sm p-4 animate-fade">
         <div class="relative bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md border dark:border-gray-700 shadow-2xl max-h-[95vh] overflow-y-auto"><button type="button" onclick="closeModal('zeroStockModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             <h2 class="text-xl font-bold mb-1"><i class="fa-solid fa-triangle-exclamation text-red-500 mr-2" aria-hidden="true"></i>Zerar dados do Estoque</h2>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Apaga <b>só o Estoque</b> (esta área), incluindo os cupons fiscais daqui. Um cupom que também está nas <b>Finanças continua lá</b> e pode ser reenviado manualmente de lá para cá. Envios pendentes para as Finanças dos cupons apagados são cancelados aqui (nada é apagado lá). Categorias, tags, compêndio e configurações são preservados.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Zera <b>só o Estoque</b> (esta área), incluindo os cupons fiscais daqui que você marcar abaixo. Um cupom que também está nas <b>Finanças continua lá</b> e pode ser reenviado manualmente de lá para cá. Envios pendentes para as Finanças dos cupons zerados são cancelados aqui (nada é zerado lá). Categorias, tags, compêndio e configurações são preservados.</p>
             <p class="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-2 mb-3">⚠️ Antes de zerar, faça um backup: menu do seu nome → Arquivos e backup → Exportar JSON. Depois de zerar, não há desfazer.</p>
             <div class="grid grid-cols-2 gap-2 mb-2">
                 <div><label for="zeroFromDate" class="text-xs text-gray-500 uppercase block mb-1">De (opcional)</label><input type="text" id="zeroFromDate" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this); updateZeroStockPreview()" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
                 <div><label for="zeroToDate" class="text-xs text-gray-500 uppercase block mb-1">Até (opcional)</label><input type="text" id="zeroToDate" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this); updateZeroStockPreview()" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
             </div>
-            <p class="text-[11px] text-gray-500 dark:text-gray-400 mb-3">Deixe as duas datas vazias para zerar <b>tudo</b> (itens, cupons, movimentações e histórico). Com período, saem só os cupons e as movimentações daquele intervalo — os itens não têm data, então <b>só saem no “tudo”</b> (cupom/movimentação sem data válida também só sai no “tudo”). Preencher só uma das datas vale como “daquela data em diante” ou “até aquela data”.</p>
+            <p class="text-[11px] text-gray-500 dark:text-gray-400 mb-3">Deixe as duas datas vazias para zerar de <b>todo o tempo</b>. Com período, saem só os cupons e as movimentações daquele intervalo — os itens e o histórico não têm data, então <b>só saem sem período</b> (cupom/movimentação sem data válida também só sai sem período). Preencher só uma das datas vale como “daquela data em diante” ou “até aquela data”.</p>
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <p class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400" id="zeroCatsTitle">O que zerar</p>
+                <span class="flex gap-1.5">
+                    <button type="button" onclick="setZeroStockSelection(true)" class="px-3 py-1.5 bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200 rounded-lg text-xs font-bold min-h-[2.75rem]">Selecionar tudo</button>
+                    <button type="button" onclick="setZeroStockSelection(false)" class="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded-lg text-xs font-bold min-h-[2.75rem]">Desmarcar tudo</button>
+                </span>
+            </div>
+            <div class="flex flex-col gap-2 mb-3" role="group" aria-labelledby="zeroCatsTitle">
+                <label class="zero-cat"><input type="checkbox" id="zeroCatItems" class="zero-cat-input" value="items" onchange="updateZeroStockPreview()"><span class="text-sm font-bold">Itens <span id="zeroHintItems" class="hidden text-[11px] font-medium text-gray-500 dark:text-gray-400">(só sem período)</span></span><span id="zeroCountItems" class="zero-cat-count">0</span></label>
+                <label class="zero-cat"><input type="checkbox" id="zeroCatReceipts" class="zero-cat-input" value="receipts" onchange="updateZeroStockPreview()"><span class="text-sm font-bold">Cupons fiscais</span><span id="zeroCountReceipts" class="zero-cat-count">0</span></label>
+                <label class="zero-cat"><input type="checkbox" id="zeroCatMovements" class="zero-cat-input" value="movements" onchange="updateZeroStockPreview()"><span class="text-sm font-bold">Movimentações</span><span id="zeroCountMovements" class="zero-cat-count">0</span></label>
+                <label class="zero-cat"><input type="checkbox" id="zeroCatLogs" class="zero-cat-input" value="logs" onchange="updateZeroStockPreview()"><span class="text-sm font-bold">Histórico <span id="zeroHintLogs" class="hidden text-[11px] font-medium text-gray-500 dark:text-gray-400">(só sem período)</span></span><span id="zeroCountLogs" class="zero-cat-count">0</span></label>
+            </div>
             <div id="zeroPreviewBox" class="text-sm bg-red-50 dark:bg-red-900/15 border border-red-200 dark:border-red-800 rounded-lg p-3 mb-3" role="status" aria-live="polite"></div>
             <label for="zeroConfirmInput" class="text-xs text-gray-500 uppercase block mb-1">Para confirmar, digite ZERAR</label>
             <input type="text" id="zeroConfirmInput" autocomplete="off" autocapitalize="characters" placeholder="ZERAR" oninput="updateZeroStockPreview()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm font-bold tracking-widest uppercase mb-4">
@@ -1269,6 +1298,9 @@ Outro item;;1;3,78;Alimentos</pre>
                 this.lastRemoteUpdatedAt = remote.updated_at;
                 this.dirty = false; this.saveMeta();
                 refreshAllUI();
+                // Foto pode ter mudado no outro aparelho: rebusca e o topo
+                // re-renderiza sozinho, sem clique.
+                if(typeof refreshOwnAvatar === 'function') refreshOwnAvatar();
                 if(announce) toast('Base atualizada pelo outro aparelho.', 'info');
             },
             // Primeira sincronização ao abrir/entrar (v5.2):
@@ -1319,6 +1351,8 @@ Outro item;;1;3,78;Alimentos</pre>
                     if(this.status === 'sincronizado') markDeviceLinked(this.houseId);
                     localOnlyMode = false;
                     renderAccessBanner();
+                    // Após sincronizar, garante a foto do topo atualizada.
+                    if(typeof refreshOwnAvatar === 'function') refreshOwnAvatar();
                     return { ok: this.status === 'sincronizado', decision };
                 } catch(e) { this.handleError(e); return { ok: false, error: e }; }
             },
@@ -2335,6 +2369,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 box.innerHTML = own
                     ? `<div class="flex items-center gap-2 bg-white dark:bg-darkcard border dark:border-gray-700 rounded-lg px-3 py-2 text-sm">${avatarHtml(own, ownAvatarData(), 'w-8 h-8 text-sm')}<span class="font-medium">${esc(own)}</span><span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">você</span></div><p class="text-[11px] text-gray-500">Não consegui listar os demais membros agora.</p>`
                     : '<p class="text-xs text-gray-500">Não consegui listar os membros agora.</p>';
+                if(typeof renderProfileAvatar === 'function') renderProfileAvatar();
             }
         }
         function renderHouseMembers(rows) {
@@ -2346,6 +2381,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 box.innerHTML = own
                     ? `<div class="flex items-center gap-2 bg-white dark:bg-darkcard border dark:border-gray-700 rounded-lg px-3 py-2 text-sm">${avatarHtml(own, ownAvatarData(), 'w-8 h-8 text-sm')}<span class="font-medium">${esc(own)}</span><span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">você</span></div>`
                     : '<p class="text-xs text-gray-500">Nenhum membro listado ainda.</p>';
+                if(typeof renderProfileAvatar === 'function') renderProfileAvatar();
                 return;
             }
             box.innerHTML = rows.map(r => {
@@ -2795,10 +2831,13 @@ Outro item;;1;3,78;Alimentos</pre>
         }
 
         // ================= ZERAR O ESTOQUE (tudo ou por período) =================
-        // Sem período: itens, cupons, movimentações e histórico saem
+        // Sem período: itens, cupons, movimentações e histórico podem sair
         // (categorias/tags/compêndio/configurações ficam). Com período:
-        // só cupons e movimentações com data no intervalo — item não tem
-        // data, então só sai no "tudo".
+        // só cupons e movimentações com data no intervalo — itens e
+        // histórico não têm data, então só saem sem período.
+        // Print 9: cada categoria é um checkbox DESMARCADO por padrão; só
+        // sai o que estiver marcado, após digitar ZERAR e confirmar na
+        // confirmação final (categorias + contagens + período).
         function zeroStockDateOf(record) {
             const raw = String((record && record.date) || '').trim();
             if(/^\d{4}-\d{2}-\d{2}$/.test(raw)) return isValidISODate(raw) ? raw : '';
@@ -2813,7 +2852,41 @@ Outro item;;1;3,78;Alimentos</pre>
             if(toISO && d > toISO) return false;
             return true;
         }
-        function zeroStockPreview(fromISO, toISO) {
+        const ZERO_STOCK_CATEGORIES = [
+            { key: 'items', label: 'Itens', unit: 'item(ns)', inputId: 'zeroCatItems', countId: 'zeroCountItems', hintId: 'zeroHintItems', periodOnly: false },
+            { key: 'receipts', label: 'Cupons fiscais', unit: 'cupom(ns) fiscal(is)', inputId: 'zeroCatReceipts', countId: 'zeroCountReceipts', periodOnly: true },
+            { key: 'movements', label: 'Movimentações', unit: 'movimentação(ões)', inputId: 'zeroCatMovements', countId: 'zeroCountMovements', periodOnly: true },
+            { key: 'logs', label: 'Histórico', unit: 'registro(s) de histórico', inputId: 'zeroCatLogs', countId: 'zeroCountLogs', hintId: 'zeroHintLogs', periodOnly: false }
+        ];
+        // Seleção: undefined = todas as categorias elegíveis (comportamento
+        // antigo de quem chama sem seleção); array/objeto = só as marcadas.
+        // Com período, itens/histórico nunca são elegíveis.
+        function normalizeZeroStockSelection(selection, all) {
+            const eligible = ZERO_STOCK_CATEGORIES.filter(c => all || c.periodOnly).map(c => c.key);
+            if(selection === undefined || selection === null) return eligible.slice();
+            const wanted = Array.isArray(selection) ? selection
+                : ZERO_STOCK_CATEGORIES.map(c => c.key).filter(k => !!(selection && selection[k]));
+            return eligible.filter(k => wanted.includes(k));
+        }
+        function zeroStockPeriodLabel(preview) {
+            if(!preview || preview.all) return 'data não preenchida: apagará de TODO o tempo';
+            if(preview.fromISO && preview.toISO) return `de ${formatISOToBR(preview.fromISO)} a ${formatISOToBR(preview.toISO)}`;
+            if(preview.fromISO) return `de ${formatISOToBR(preview.fromISO)} em diante (data final não preenchida)`;
+            return `até ${formatISOToBR(preview.toISO)} (data inicial não preenchida)`;
+        }
+        function zeroStockSelectedSummary(preview) {
+            return ZERO_STOCK_CATEGORIES
+                .filter(c => preview.selection.includes(c.key))
+                .map(c => `${c.label}: ${preview.selectedCounts[c.key]} ${c.unit}`);
+        }
+        function zeroStockConfirmationMessage(preview) {
+            const lines = zeroStockSelectedSummary(preview).map(s => '• ' + s);
+            const kept = ZERO_STOCK_CATEGORIES.filter(c => !preview.selection.includes(c.key)).map(c => c.label);
+            return `Zerar agora, sem desfazer?\n\nPeríodo: ${zeroStockPeriodLabel(preview)}.\n\nSerá zerado (só do Estoque):\n${lines.join('\n')}`
+                + (kept.length ? `\n\nFica como está: ${kept.join(', ')}.` : '')
+                + `\n\nAs Finanças não são tocadas.`;
+        }
+        function zeroStockPreview(fromISO, toISO, selection) {
             const from = normalizeISODateValue(fromISO);
             const to = normalizeISODateValue(toISO);
             const invalidInput = (!!String(fromISO || '').trim() && !from) || (!!String(toISO || '').trim() && !to);
@@ -2829,12 +2902,36 @@ Outro item;;1;3,78;Alimentos</pre>
                 undatedReceipts: valid && !all ? (appData.receipts || []).filter(r => !zeroStockDateOf(r)).length : 0,
                 undatedMovements: valid && !all ? (appData.movements || []).filter(m => !zeroStockDateOf(m)).length : 0
             };
+            const totals = {
+                items: (appData.items || []).length,
+                receipts: (appData.receipts || []).length,
+                movements: (appData.movements || []).length,
+                logs: (appData.logs || []).length
+            };
+            const selected = valid ? normalizeZeroStockSelection(selection, all) : [];
+            const selectedCounts = {};
+            ZERO_STOCK_CATEGORIES.forEach(c => { selectedCounts[c.key] = selected.includes(c.key) ? counts[c.key] : 0; });
             return {
                 valid, all, fromISO: from, toISO: to,
                 items: counts.items, receipts: counts.receipts,
                 movements: counts.movements, logs: counts.logs,
-                counts, receiptIds: receipts.map(r => String(r.id))
+                counts, totals, selection: selected, selectedCounts,
+                selectedTotal: Object.values(selectedCounts).reduce((a, b) => a + b, 0),
+                receiptIds: receipts.map(r => String(r.id))
             };
+        }
+        function zeroStockSelectionFromUI() {
+            return ZERO_STOCK_CATEGORIES.filter(c => {
+                const el = document.getElementById(c.inputId);
+                return !!(el && el.checked && !el.disabled);
+            }).map(c => c.key);
+        }
+        function setZeroStockSelection(selectAll) {
+            ZERO_STOCK_CATEGORIES.forEach(c => {
+                const el = document.getElementById(c.inputId);
+                if(el) el.checked = !!selectAll && !el.disabled;
+            });
+            return updateZeroStockPreview();
         }
         function purgeFinanceArtifactsForRemoved(removedReceipts) {
             if(typeof localStorage === 'undefined') return;
@@ -2862,24 +2959,26 @@ Outro item;;1;3,78;Alimentos</pre>
                 }
             } catch(e) {}
         }
-        function applyZeroStock(fromISO, toISO) {
-            const preview = zeroStockPreview(fromISO, toISO);
-            if(!preview.valid) return preview;
+        function applyZeroStock(fromISO, toISO, selection) {
+            const preview = zeroStockPreview(fromISO, toISO, selection);
+            // Nada marcado = nada zerado (a tela avisa; aqui é a trava).
+            if(!preview.valid || !preview.selection.length) return { ...preview, removedReceiptIds: [] };
+            const sel = key => preview.selection.includes(key);
             const removedAt = new Date().toISOString();
-            const removedReceipts = (appData.receipts || []).filter(r => preview.all || zeroStockInRange(r, preview.fromISO, preview.toISO));
-            appData.removedReceipts = unionRemovedReceipts(appData.removedReceipts, removedReceipts.map(r => tombstoneForReceipt(r, removedAt)));
-            if(preview.all) {
-                appData.items = [];
-                appData.receipts = [];
-                appData.movements = [];
-                appData.logs = [];
-            } else {
-                appData.receipts = (appData.receipts || []).filter(r => !zeroStockInRange(r, preview.fromISO, preview.toISO));
-                appData.movements = (appData.movements || []).filter(m => !zeroStockInRange(m, preview.fromISO, preview.toISO));
+            const removedReceipts = sel('receipts')
+                ? (appData.receipts || []).filter(r => preview.all || zeroStockInRange(r, preview.fromISO, preview.toISO))
+                : [];
+            if(sel('receipts')) {
+                // Tombstones: cupom zerado não ressuscita por sync velho.
+                appData.removedReceipts = unionRemovedReceipts(appData.removedReceipts, removedReceipts.map(r => tombstoneForReceipt(r, removedAt)));
+                appData.receipts = preview.all ? [] : (appData.receipts || []).filter(r => !zeroStockInRange(r, preview.fromISO, preview.toISO));
+                purgeFinanceArtifactsForRemoved(removedReceipts);
             }
-            purgeFinanceArtifactsForRemoved(removedReceipts);
-            const periodLabel = preview.all ? 'tudo' : `período ${preview.fromISO ? formatISOToBR(preview.fromISO) : '…'} a ${preview.toISO ? formatISOToBR(preview.toISO) : '…'}`;
-            const detail = `Zerou o Estoque (${periodLabel}): ${preview.counts.items} item(ns), ${preview.counts.receipts} cupom(ns), ${preview.counts.movements} movimentação(ões)${preview.all ? `, ${preview.counts.logs} registro(s) de histórico` : ''}. Só o Estoque foi zerado; Finanças não foram tocadas.`;
+            if(sel('items')) appData.items = [];
+            if(sel('movements')) appData.movements = preview.all ? [] : (appData.movements || []).filter(m => !zeroStockInRange(m, preview.fromISO, preview.toISO));
+            if(sel('logs')) appData.logs = [];
+            const periodLabel = zeroStockPeriodLabel(preview);
+            const detail = `Zerou o Estoque (${periodLabel}): ${zeroStockSelectedSummary(preview).join(', ')}. Só o Estoque foi zerado; Finanças não foram tocadas.`;
             if(typeof addLog === 'function') addLog('Zerou o Estoque', detail);
             else appData.logs = [{ date: new Date().toLocaleString('pt-BR'), user: typeof currentUser !== 'undefined' ? currentUser : '', action: 'Zerou o Estoque', details: detail }].concat(appData.logs || []);
             if(typeof manualSaveSilent === 'function') manualSaveSilent();
@@ -2893,8 +2992,8 @@ Outro item;;1;3,78;Alimentos</pre>
                     if(typeof renderLogs === 'function') renderLogs();
                 }
             }
-            if(typeof toast === 'function') toast(`Estoque zerado (${periodLabel}): ${preview.counts.receipts} cupom(ns) e ${preview.counts.movements} movimentação(ões) removidos${preview.all ? `, ${preview.counts.items} item(ns) removidos` : ''}.`, 'success');
-            return { ...preview, removedReceiptIds: preview.receiptIds.slice() };
+            if(typeof toast === 'function') toast(`Estoque zerado (${periodLabel}): ${zeroStockSelectedSummary(preview).join(', ')}.`, 'success');
+            return { ...preview, counts: { ...preview.counts, ...preview.selectedCounts }, removedCounts: { ...preview.selectedCounts }, removedReceiptIds: removedReceipts.map(r => String(r.id)) };
         }
         function openZeroStockModal() {
             closeModal('adminModal');
@@ -2902,6 +3001,8 @@ Outro item;;1;3,78;Alimentos</pre>
             setDateInputISO(document.getElementById('zeroToDate'), '');
             const confirmInput = document.getElementById('zeroConfirmInput');
             if(confirmInput) confirmInput.value = '';
+            // Print 9: abre sempre com tudo DESMARCADO.
+            ZERO_STOCK_CATEGORIES.forEach(c => { const el = document.getElementById(c.inputId); if(el) el.checked = false; });
             updateZeroStockPreview();
             openModal('zeroStockModal');
             setTimeout(() => { const el = document.getElementById('zeroFromDate'); if(el) el.focus(); }, 50);
@@ -2923,28 +3024,56 @@ Outro item;;1;3,78;Alimentos</pre>
             else if(fromRaw && !fromISO) error = 'Data inicial inválida: use dd/mm/aaaa.';
             else if(toRaw && !toISO) error = 'Data final inválida: use dd/mm/aaaa.';
             else if(fromISO && toISO && fromISO > toISO) error = 'A data inicial está depois da data final.';
-            const preview = error ? null : zeroStockPreview(fromISO, toISO);
+            // Com período, itens/histórico ficam indisponíveis (sem data):
+            // desmarca e desabilita, com o aviso ao lado do nome.
+            const hasPeriod = !error && !!(fromISO || toISO);
+            ZERO_STOCK_CATEGORIES.forEach(c => {
+                const el = document.getElementById(c.inputId);
+                if(el && !c.periodOnly) { el.disabled = hasPeriod; if(hasPeriod) el.checked = false; }
+                const hint = c.hintId ? document.getElementById(c.hintId) : null;
+                if(hint) hint.classList.toggle('hidden', !hasPeriod);
+            });
+            const preview = error ? null : zeroStockPreview(fromISO, toISO, zeroStockSelectionFromUI());
+            ZERO_STOCK_CATEGORIES.forEach(c => {
+                const badge = document.getElementById(c.countId);
+                if(!badge) return;
+                // No período, itens/histórico mostram o total que fica.
+                badge.textContent = String(preview ? (hasPeriod && !c.periodOnly ? preview.totals[c.key] : preview.counts[c.key]) : 0);
+            });
             if(error) {
                 box.innerHTML = `<b>${esc(error)}</b>`;
-            } else if(preview.all) {
-                box.innerHTML = `<b>Zerar tudo do Estoque:</b> ${preview.counts.items} item(ns), ${preview.counts.receipts} cupom(ns) fiscal(is), ${preview.counts.movements} movimentação(ões) e ${preview.counts.logs} registro(s) de histórico serão removidos (fica só o registro deste zerar).`;
+            } else if(!preview.selection.length) {
+                box.innerHTML = `<b>⚠️ Nenhuma categoria selecionada.</b> Marque pelo menos uma categoria acima (ou toque em “Selecionar tudo”) — sem seleção, <b>nada será zerado</b>. Período: ${esc(zeroStockPeriodLabel(preview))}.`;
             } else {
-                const range = fromISO && toISO ? `${formatISOToBR(fromISO)} a ${formatISOToBR(toISO)}`
-                    : (fromISO ? `de ${formatISOToBR(fromISO)} em diante` : `até ${formatISOToBR(toISO)}`);
                 const undated = preview.counts.undatedReceipts + preview.counts.undatedMovements;
-                box.innerHTML = `<b>Zerar o período ${esc(range)}:</b> ${preview.counts.receipts} cupom(ns) fiscal(is) e ${preview.counts.movements} movimentação(ões) serão removidos. Os itens <b>não</b> saem com período (item não tem data)${undated ? `, e ${undated} registro(s) sem data válida também ficam` : ''} — para apagar tudo isso, deixe as datas vazias e zere tudo.`;
+                const kept = ZERO_STOCK_CATEGORIES.filter(c => !preview.selection.includes(c.key)).map(c => c.label);
+                box.innerHTML = `<b>Zerar (${esc(zeroStockPeriodLabel(preview))}):</b> ${esc(zeroStockSelectedSummary(preview).join(', '))} serão zerados, só do Estoque.`
+                    + (kept.length ? ` Fica como está: ${esc(kept.join(', '))}.` : '')
+                    + (!preview.all && undated ? ` ${undated} registro(s) sem data válida também ficam (só saem sem período).` : '')
+                    + (preview.selection.includes('logs') ? ' Do histórico, fica só o registro deste zerar.' : '');
             }
+            // Sem seleção o botão continua clicável (com ZERAR digitado)
+            // para o clique mostrar o aviso — mas não zera nada.
             if(btn) btn.disabled = !!error || !confirmInput || confirmInput.value.trim() !== 'ZERAR';
             return preview;
         }
-        function confirmZeroStock() {
+        async function confirmZeroStock() {
             const fromEl = document.getElementById('zeroFromDate');
             const toEl = document.getElementById('zeroToDate');
             const confirmInput = document.getElementById('zeroConfirmInput');
             if(!confirmInput || confirmInput.value.trim() !== 'ZERAR') { toast('Digite ZERAR (em maiúsculo) para confirmar.', 'warning'); return null; }
             const preview = updateZeroStockPreview();
             if(!preview || !preview.valid) { toast('Confira o período: use datas dd/mm/aaaa válidas, com a inicial antes da final.', 'warning'); return null; }
-            const result = applyZeroStock(getDateInputISO(fromEl), getDateInputISO(toEl));
+            if(!preview.selection.length) {
+                toast('⚠️ Nenhuma categoria selecionada — marque pelo menos uma para zerar. Nada foi zerado.', 'warning');
+                const first = document.getElementById('zeroCatItems');
+                if(first && !first.disabled) first.focus();
+                return null;
+            }
+            // Confirmação final: exatamente o que sai + período.
+            const confirmed = await confirmDialog(zeroStockConfirmationMessage(preview), { title: 'Zerar — confirmação final', okLabel: 'Zerar agora', cancelLabel: 'Voltar', danger: true });
+            if(!confirmed) return null;
+            const result = applyZeroStock(getDateInputISO(fromEl), getDateInputISO(toEl), preview.selection);
             closeModal('zeroStockModal');
             return result;
         }
@@ -3857,6 +3986,7 @@ Outro item;;1;3,78;Alimentos</pre>
         // existe: tudo falha com elegância e a inicial continua.
         let avatarServerReady = null; // null=desconhecido, true/false após ler membros
         let avatarCropState = null;   // {src, img} só em memória, nunca persistido
+        let avatarFetchInFlight = null; // busca da própria foto em andamento
         const AVATAR_COLORS = ['#4f46e5','#059669','#2563eb','#db2777','#d97706','#7c3aed','#0891b2','#dc2626','#65a30d','#9333ea'];
         function avatarInitial(name) {
             const t = String(name || '').trim();
@@ -3903,6 +4033,8 @@ Outro item;;1;3,78;Alimentos</pre>
                 }
             });
             saveAvatarCache(cache);
+            // Cache novo = topo re-renderiza na hora (prints 1-2).
+            if(typeof renderProfileAvatar === 'function') renderProfileAvatar();
         }
         function avatarForName(name) {
             const cache = loadAvatarCache();
@@ -3927,6 +4059,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 if(key) delete cache.byName[key];
             }
             saveAvatarCache(cache);
+            if(typeof renderProfileAvatar === 'function') renderProfileAvatar();
         }
         function isAvatarColumnMissing(e) {
             const msg = String((e && (e.message || e.code)) || e || '').toLowerCase();
@@ -3941,6 +4074,44 @@ Outro item;;1;3,78;Alimentos</pre>
             const status = document.getElementById('avatarStatus');
             if(status && avatarServerReady === false) status.textContent = 'A foto ainda não foi ativada no servidor — por enquanto fica a inicial do nome. (Falta rodar o SQL da foto no Supabase.)';
             else if(status && !avatarCropState) status.textContent = ownAvatarData() ? 'Foto ativa: aparece em “Quem está acessando?”, no topo e na lista da casa.' : 'Sem foto: aparece o círculo com a inicial do seu nome.';
+        }
+        // Prints 1-2: a foto do topo não pode depender de clique. Renderiza
+        // já do cache e, havendo sessão, busca a foto atual no servidor
+        // (antes ela só era lida ao abrir Configurações, via
+        // loadHouseMembers) e re-renderiza ao chegar. Chamado ao abrir a
+        // interface e após sincronizar; chamadas simultâneas dividem a
+        // mesma busca.
+        function refreshOwnAvatar() {
+            renderProfileAvatar();
+            if(!Sync.session) return Promise.resolve(false);
+            if(typeof navigator !== 'undefined' && navigator && navigator.onLine === false) return Promise.resolve(false);
+            if(avatarFetchInFlight) return avatarFetchInFlight;
+            avatarFetchInFlight = (async () => {
+                try {
+                    if(!Sync.houseId) await Sync.loadMembership();
+                    const uid = Sync.session && Sync.session.user ? Sync.session.user.id : '';
+                    if(!Sync.houseId || !uid) return false;
+                    let rows;
+                    try {
+                        rows = await Sync.api(`/rest/v1/house_members?select=display_name,user_id,avatar_data&house_id=eq.${encodeURIComponent(Sync.houseId)}&user_id=eq.${encodeURIComponent(uid)}`);
+                        avatarServerReady = true;
+                    } catch(e) {
+                        if(!isAvatarColumnMissing(e)) throw e;
+                        avatarServerReady = false;
+                        renderProfileAvatar();
+                        return false;
+                    }
+                    cacheHouseAvatars(rows); // já re-renderiza o topo
+                    renderProfileAvatar();
+                    return true;
+                } catch(e) {
+                    renderProfileAvatar();
+                    return false;
+                } finally {
+                    avatarFetchInFlight = null;
+                }
+            })();
+            return avatarFetchInFlight;
         }
         // Corte quadrado puro (testável): zoom>=1 encolhe a janela; posição 0..100
         // desliza a janela dentro da imagem. Padrão zoom=1/50/50 = corte central.
@@ -4591,6 +4762,12 @@ Outro item;;1;3,78;Alimentos</pre>
             { const ls = document.getElementById('loginScreen'); ls.classList.remove('flex'); ls.classList.add('hidden'); }
             document.getElementById('mainHeader').classList.remove('hidden'); document.getElementById('mainContent').classList.remove('hidden');
             document.getElementById('displayUserName').innerText = currentUser;
+            // Foto de perfil (prints 1-2): renderiza JÁ do cache do aparelho
+            // e busca a atual no servidor — sem esperar clique/sincronização.
+            // Antes esta abertura não chamava renderProfileAvatar e o topo
+            // ficava no ícone vazio até algum botão disparar refreshAllUI.
+            if(typeof renderProfileAvatar === 'function') renderProfileAvatar();
+            if(typeof refreshOwnAvatar === 'function') refreshOwnAvatar();
             applySettingsUI(); renderCategories(); renderTagsList(); renderNameAutocomplete(); renderTableHeaders(); restoreHomeGroups(); renderItems(); renderExpiryPanel(); renderLogs(); updateTimestampUI(); setupVoiceSearch(); renderInstallHelp();
             Sync.setStatus(Sync.session ? Sync.status : 'local');
             renderAccessBanner();

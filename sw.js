@@ -1,13 +1,13 @@
 // EMOHOUSE hub — service worker (casca offline de todas as áreas).
 // Navegações: network-first (online pega versão nova; offline cai no cache).
 // Supabase NUNCA é cacheado. CDNs: cache-first com preenchimento em runtime.
-const VERSION = '3.18';
+const VERSION = '3.19';
 const SHELL_CACHE = 'emohouse-hub-shell-' + VERSION;
 const RUNTIME_CACHE = 'emohouse-hub-runtime-' + VERSION;
 const SHELL_URLS = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.svg', './icon-512.svg', './icon-maskable.svg',
-  './shared/hub.css?v=3.11', './shared/session-bridge.js', './shared/theme.js', './shared/guest-gate.js',
+  './shared/hub.css?v=3.19', './shared/session-bridge.js', './shared/theme.js', './shared/guest-gate.js',
   './financas/', './financas/index.html',
   './estoque/', './estoque/index.html',
   './automacoes/', './automacoes/index.html',

@@ -52,25 +52,89 @@
     return typeof data === 'string' && data.indexOf('data:image/') === 0 ? data : '';
   }
   function renderUserChips() {
+    var chips = document.querySelectorAll('[data-user-chip]');
+    if (!chips.length) return;
     var name = currentUserName();
-    document.querySelectorAll('[data-user-chip]').forEach(function (el) {
+    chips.forEach(function (el) {
       if (!name) { el.classList.add('hidden'); el.innerHTML = ''; return; }
       var avatar = currentAvatar(name);
       var initial = escHtml(String(name).trim().charAt(0).toUpperCase() || '?');
-      el.innerHTML = '<span class="avatar">' +
+      // Nome primeiro, foto por último: a foto é a última coisa do topo,
+      // no canto superior direito, igual Finanças/Estoque.
+      el.innerHTML = '<span class="user-name">' + escHtml(name) + '</span>' +
+        '<span class="avatar">' +
         (avatar ? '<img alt="" src="' + escHtml(avatar) + '">' : initial) +
-        '</span><span class="user-name">' + escHtml(name) + '</span>';
+        '</span>';
       el.setAttribute('aria-label', 'Logado como ' + name);
       el.classList.remove('hidden');
     });
   }
+  // Foto sempre visível quando existir, sem depender de clique: o cache
+  // (inv_avatar_cache) só era alimentado pelo Estoque, então quem entrava
+  // direto no Cabelo/Cronograma/Automações/Mais podia ficar só com a
+  // inicial. Aqui, só nas páginas com chip no topo, lê a própria linha em
+  // house_members, atualiza o mesmo cache e redesenha. Falha é silenciosa
+  // (offline, token vencido, coluna ainda sem SQL): fica o cache/inicial.
+  var AVATAR_CFG = {
+    url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+    publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+  };
+  var avatarFetchedFor = '';
+  function refreshUserChipAvatar(force) {
+    renderUserChips();
+    if (!document.querySelector('[data-user-chip]')) return;
+    if (window.EMOHOUSE_GUEST) return;
+    var sess = read('emohouse_session');
+    var uid = sess && sess.user && sess.user.id;
+    if (!uid || !sess.access_token || typeof fetch !== 'function') return;
+    if (!force && avatarFetchedFor === uid) return;
+    avatarFetchedFor = uid;
+    fetch(AVATAR_CFG.url + '/rest/v1/house_members?select=display_name,avatar_data&user_id=eq.' +
+      encodeURIComponent(uid), {
+      headers: { apikey: AVATAR_CFG.publishableKey, Authorization: 'Bearer ' + sess.access_token }
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        if (rows && rows[0]) {
+          var cache = read('inv_avatar_cache') || {};
+          cache.byName = cache.byName || {};
+          cache.byUserId = cache.byUserId || {};
+          var data = rows[0].avatar_data;
+          var valid = typeof data === 'string' &&
+            /^data:image\/(jpeg|png|webp);base64,/.test(data) && data.length < 200000;
+          var key = String(rows[0].display_name || '').trim().toLowerCase();
+          if (valid) {
+            cache.byUserId[uid] = data;
+            if (key) cache.byName[key] = data;
+          } else {
+            delete cache.byUserId[uid];
+            if (key) delete cache.byName[key];
+          }
+          write('inv_avatar_cache', cache);
+        }
+        renderUserChips();
+      })
+      .catch(function () { renderUserChips(); });
+  }
   if (document.readyState === 'loading')
-    document.addEventListener('DOMContentLoaded', renderUserChips);
-  else renderUserChips();
+    document.addEventListener('DOMContentLoaded', function () { refreshUserChipAvatar(false); });
+  else refreshUserChipAvatar(false);
+  // Voltar para a área (bfcache) ou outra aba/área atualizar foto/sessão:
+  // redesenha o topo sem precisar de clique.
+  window.addEventListener('pageshow', function (ev) {
+    if (ev.persisted) refreshUserChipAvatar(true); else renderUserChips();
+  });
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === 'inv_avatar_cache' || ev.key === 'emohouse_session' ||
+        ev.key === 'emohouse_pin_remembered') renderUserChips();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) renderUserChips();
+  });
   window.EMOHOUSE_BRIDGE = {
     saveSession: function (s) { if (s) SESSION_KEYS.forEach(function (k) { write(k, s); }); },
     currentUserName: currentUserName,
     renderUserChips: renderUserChips,
+    refreshUserChipAvatar: refreshUserChipAvatar,
     clearAll: function () {
       SESSION_KEYS.concat(PEOPLE_KEYS).concat(['inv_people_prefs', 'sf_people_prefs', 'emohouse_people_prefs'])
         .forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
