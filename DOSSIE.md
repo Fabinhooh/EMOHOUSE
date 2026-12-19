@@ -83,3 +83,9 @@ Finanças aplica os mesmos tokens no seu CSS (verde só como acento
 financeiro discreto); Estoque é a referência e não regrediu.
 Regra de tela inicial: foco na ação principal e **um card minimizado**
 para detalhes/ferramentas, recolhido por padrão.
+
+## Finanças 1.3 — temas corrigidos
+
+Só três temas, sem falhas: **Claro** (primeiro, padrão, estética EMOHOUSE índigo/creme), **Azul** (variação azul clara coerente) e **Escuro** (fundo escuro com texto claro legível em cartões, botões, navegação, modais, campos e linhas recolhidas). O tema preto quebrado foi removido; quem estava nele (`bw`) migra automaticamente para o Escuro, e o antigo verde vira Claro. Escolha lembrada no aparelho (`sf_theme`).
+
+Na tela inicial, **Detalhes** e **Ferramentas** são dois cards minimizados separados, recolhidos por padrão e com estado lembrado no aparelho: Detalhes reúne resumo, compromissos, caixinhas, atenção, entradas, fechamentos, assinaturas e custo da despensa; Ferramentas reúne Consultar, Organizar e Ajustes (relatórios, CSV, simulador e histórico dentro).

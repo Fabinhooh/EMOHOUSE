@@ -8,12 +8,10 @@
     <link rel="manifest" href="../manifest.webmanifest">
     <link rel="icon" href="icon-192.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon-192.svg">
-    <title>Finanças EMOHOUSE 1.2</title>
+    <title>Finanças EMOHOUSE 1.3</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root { --primary: #10b981; --bg: #ffffff; --text: #111827; --card: #f3f4f6; --u-color: #10b981; }
-        .theme-blue { --primary: #2563eb; --bg: #0f172a; --text: #f8fafc; --card: #1e293b; }
-        .theme-bw { --primary: #ffffff; --bg: #000000; --text: #ffffff; --card: #1a1a1a; }
         
         body { background-color: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; transition: 0.3s; margin: 0; padding: 0; }
         .card { background-color: var(--card); border-radius: 1.25rem; border: 1px solid rgba(128,128,128,0.1); }
@@ -26,7 +24,6 @@
         .btn-tab { opacity: 0.5; font-size: 8px; font-weight: bold; flex: 1; text-align: center; }
         .btn-tab.active { opacity: 1; color: var(--primary); }
 
-        .theme-bw .cal-today { color: #000 !important; }
         .cal-today { background-color: var(--primary); color: white !important; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; margin: 0 auto; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4); }
         .has-event { cursor: pointer; }
         
@@ -49,8 +46,6 @@
 
         /* Estilos de Cores Customizadas para Nome do Estabelecimento do Voucher nos Temas */
         .voucher-store-name { color: #1f2937; }
-        .theme-blue .voucher-store-name { color: #000000 !important; }
-        .theme-bw .voucher-store-name { color: #ffffff !important; }
 
         /* Regras de Impressão */
         @media print {
@@ -145,22 +140,65 @@
         details.sf-inner > summary { min-height:48px; font-size:13px; }
         details.sf-inner[open] { padding-bottom:12px; }
         /* Temas escuros coerentes com o Estoque */
-        .theme-blue { --primary:#818cf8; --bg:#101218; --text:#eceaf4; --card:#1d2030; }
-        body.theme-blue { background:linear-gradient(180deg,#1b1e2e 0%,#14161f 260px,#101218 100%); color:#eceaf4; }
-        .theme-blue .card { background:#1d2030; border-color:rgba(129,140,248,.14); }
-        .theme-blue #main-header { background:rgba(23,25,35,.85); border-bottom-color:rgba(129,140,248,.14); }
-        .theme-blue .bg-white { background-color:#262a3d !important; color:#eceaf4 !important; }
-        .theme-blue .bg-gray-100,.theme-blue .bg-gray-50 { background-color:#262a3d !important; color:#eceaf4 !important; }
-        .theme-bw .card { background:#1a1a1a; border-color:#333; }
+
+        /* 1.3 — Temas: Claro (padrão), Azul e Escuro, sem tema preto quebrado */
+        body.theme-blue { --primary:#2563eb; --bg:#eff6ff; --text:#172554; --card:#ffffff;
+            background:linear-gradient(180deg,#dbeafe 0%,#eff6ff 220px,#f8fbff 100%); color:#172554; }
+        body.theme-blue .card { background:#ffffff; border-color:rgba(37,99,235,.16); }
+        body.theme-blue #main-header { background:rgba(255,255,255,.86); border-bottom-color:rgba(37,99,235,.16); }
+        body.theme-blue #user-gate { background:linear-gradient(180deg,#dbeafe 0%,#eff6ff 220px,#f8fbff 100%) !important; color:#172554 !important; }
+        body.theme-blue .bg-emerald-500,body.theme-blue .bg-teal-600 { background-color:#2563eb !important; }
+        body.theme-blue .text-emerald-700,body.theme-blue .text-teal-700,body.theme-blue .btn-tab.active { color:#1d4ed8 !important; }
+        body.theme-blue .bg-emerald-50,body.theme-blue .bg-teal-50 { background-color:#dbeafe !important; }
+        body.theme-blue .bg-emerald-100 { background-color:#bfdbfe !important; }
+        body.theme-blue .border-emerald-500,body.theme-blue .border-teal-200 { border-color:#3b82f6 !important; }
+        body.theme-blue .cal-today { background-color:#2563eb; color:#ffffff !important; }
+        body.theme-blue .voucher-store-name { color:#172554 !important; }
+        body.theme-blue details.sf-inner { border-top-color:rgba(37,99,235,.16); }
+        body.theme-dark { --primary:#a5b4fc; --bg:#101218; --text:#eceaf4; --card:#1d2030;
+            background:linear-gradient(180deg,#1b1e2e 0%,#14161f 260px,#101218 100%); color:#eceaf4; }
+        body.theme-dark .card { background:#1d2030; border-color:rgba(165,180,252,.18); color:#eceaf4; }
+        body.theme-dark #main-header { background:rgba(23,25,35,.92); border-bottom-color:rgba(165,180,252,.18); color:#eceaf4; }
+        body.theme-dark #main-nav { background:#1d2030; color:#eceaf4; }
+        body.theme-dark #user-gate { background:linear-gradient(180deg,#1b1e2e 0%,#14161f 260px,#101218 100%) !important; color:#eceaf4 !important; }
+        body.theme-dark .bg-white,body.theme-dark .bg-gray-50,body.theme-dark .bg-gray-100,body.theme-dark .bg-gray-200 { background-color:#262a3d !important; color:#eceaf4 !important; }
+        body.theme-dark .bg-emerald-50,body.theme-dark .bg-teal-50,body.theme-dark .bg-red-50,body.theme-dark .bg-amber-50 { background-color:#262a3d !important; }
+        body.theme-dark .bg-emerald-100 { background-color:#312e81 !important; color:#e0e7ff !important; }
+        body.theme-dark .text-black,body.theme-dark .text-gray-800,body.theme-dark .text-gray-700,body.theme-dark .text-gray-600 { color:#eceaf4 !important; }
+        body.theme-dark .text-gray-500,body.theme-dark .text-gray-400,body.theme-dark .text-gray-300 { color:#c7c9d9 !important; }
+        body.theme-dark .text-emerald-700,body.theme-dark .text-teal-700,body.theme-dark .text-blue-600 { color:#a5b4fc !important; }
+        body.theme-dark .text-emerald-800,body.theme-dark .text-emerald-900 { color:#a7f3d0 !important; }
+        body.theme-dark .text-red-600,body.theme-dark .text-red-500 { color:#fca5a5 !important; }
+        body.theme-dark .text-amber-700 { color:#fcd34d !important; }
+        body.theme-dark .border,body.theme-dark .border-gray-100,body.theme-dark .border-gray-200,body.theme-dark .border-emerald-100,body.theme-dark .border-emerald-200,body.theme-dark .border-teal-200,body.theme-dark .border-red-200,body.theme-dark .border-amber-200 { border-color:rgba(165,180,252,.28) !important; }
+        body.theme-dark input,body.theme-dark select,body.theme-dark textarea { background-color:#262a3d; color:#eceaf4; border-color:rgba(165,180,252,.35); }
+        body.theme-dark input::placeholder,body.theme-dark textarea::placeholder { color:#a8abc0; opacity:1; }
+        body.theme-dark .modal > div { background-color:#1d2030 !important; color:#eceaf4 !important; }
+        body.theme-dark .modal-x { background:#262a3d; color:#eceaf4; }
+        body.theme-dark .btn-tab { color:#c7c9d9; }
+        body.theme-dark .btn-tab.active { color:#a5b4fc; }
+        body.theme-dark .voucher-store-name { color:#eceaf4 !important; }
+        body.theme-dark .cal-today { background-color:#6366f1; color:#ffffff !important; }
+        body.theme-dark details.sf-inner { border-top-color:rgba(165,180,252,.18); }
+        body.theme-dark .sf-bar { background:rgba(236,234,244,.18); }
+
+        body.theme-dark .text-emerald-500,body.theme-dark .text-emerald-600,body.theme-dark #dash-total { color:#34d399 !important; }
+        body.theme-dark .text-amber-600,body.theme-dark .text-amber-800,body.theme-dark .text-amber-900 { color:#fcd34d !important; }
+        body.theme-dark .text-blue-500,body.theme-dark .text-blue-700,body.theme-dark .text-violet-600,body.theme-dark .text-violet-700,body.theme-dark .text-violet-800 { color:#a5b4fc !important; }
+        body.theme-dark .text-red-700 { color:#fca5a5 !important; }
+        body.theme-dark .bg-blue-50,body.theme-dark .bg-violet-50,body.theme-dark .bg-amber-100,body.theme-dark .bg-blue-100,body.theme-dark .bg-red-100,body.theme-dark .bg-violet-100,body.theme-dark .bg-emerald-200,body.theme-dark .bg-gray-300 { background-color:#262a3d !important; color:#eceaf4 !important; }
+        body.theme-dark .bg-gray-500 { background-color:#4b5563 !important; }
+        [data-theme-btn][aria-pressed="true"] { outline:3px solid #818cf8; outline-offset:2px; }
     </style>
 <script src="../shared/session-bridge.js"></script>
 </head>
 <body>
+    <script>(function(){try{var m={green:'light',light:'light',blue:'blue',bw:'dark',black:'dark',dark:'dark'};var t=m[localStorage.getItem('sf_theme')]||'light';if(t!=='light')document.body.classList.add('theme-'+t);localStorage.setItem('sf_theme',t);}catch(e){}})();</script>
 
     <!-- USER GATE -->
     <div id="user-gate" class="fixed inset-0 z-[2000] bg-white flex flex-col items-center justify-center p-8 text-black transition-opacity duration-300 no-print">
         <div class="mb-12 text-center">
-            <h2 class="text-4xl font-black text-emerald-600 tracking-tighter">Finanças<span class="text-gray-300 text-2xl ml-1">1.2</span></h2>
+            <h2 class="text-4xl font-black text-emerald-600 tracking-tighter">Finanças<span class="text-gray-300 text-2xl ml-1">1.3</span></h2>
             <p class="mt-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Finanças da casa EMOHOUSE</p>
         </div>
         <p id="syncStatus" class="mb-4 text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-100 px-4 py-2 rounded-full" aria-live="polite">🔐 Entre com sua conta</p>
@@ -301,8 +339,8 @@
                 <p id="pantryQueueInfo" class="hidden text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl p-3" role="status"></p>
             </div>
             <div id="home-fixed-soon" class="mb-2"></div>
-            <details id="home-tools" class="card sf-tools sf-group">
-                <summary class="uppercase"><span>Detalhes e ferramentas</span><span class="sf-tools-hint">toque para abrir</span></summary>
+            <details id="home-details" class="card sf-tools sf-group">
+                <summary class="uppercase"><span>Detalhes</span><span class="sf-tools-hint">toque para abrir</span></summary>
             <details id="cycle-summary" class="sf-inner sf-group">
                 <summary class="uppercase">Resumo do ciclo</summary>
                 <div id="cycle-summary-body" class="mt-2"></div>
@@ -338,6 +376,9 @@
                 <div id="pantry-cost-body" class="mt-2"><p class="text-xs font-bold opacity-50">Estimativa a partir das notas de mercado e dos cupons da despensa, sem contar o mesmo cupom duas vezes.</p></div>
                 <button onclick="loadPantryCost()" class="w-full mt-3 bg-teal-50 text-teal-700 border border-teal-200 py-3 rounded-2xl font-black text-xs uppercase">Atualizar leitura da despensa</button>
             </details>
+            </details>
+            <details id="home-tools" class="card sf-tools sf-group">
+                <summary class="uppercase"><span>Ferramentas</span><span class="sf-tools-hint">toque para abrir</span></summary>
                 <details id="home-consultar" class="sf-inner sf-group">
                     <summary class="uppercase">Consultar</summary>
                     <div class="grid grid-cols-2 gap-2 mt-2">
@@ -516,11 +557,11 @@
             <h2 class="text-xl font-black mb-6">Ajustes</h2>
             <div class="space-y-3">
                 <div class="card p-4 flex justify-between items-center">
-                    <p class="text-sm font-bold">Tema</p>
+                    <p class="text-sm font-bold">Tema <span class="block text-[11px] opacity-60">Claro · Azul · Escuro</span></p>
                     <div class="flex gap-2">
-                        <button onclick="setTheme('green')" data-theme-btn="green" aria-label="Tema verde" aria-pressed="true" class="w-11 h-11 bg-emerald-500 rounded-full border-4 border-white shadow"></button>
-                        <button onclick="setTheme('blue')" data-theme-btn="blue" aria-label="Tema azul escuro" aria-pressed="false" class="w-11 h-11 bg-blue-600 rounded-full border-4 border-white shadow"></button>
-                        <button onclick="setTheme('bw')" data-theme-btn="bw" aria-label="Tema preto e branco" aria-pressed="false" class="w-11 h-11 bg-black rounded-full border-4 border-white shadow"></button>
+                        <button onclick="setTheme('light')" data-theme-btn="light" aria-label="Tema claro" aria-pressed="true" title="Claro" class="w-11 h-11 rounded-full border-4 border-white shadow" style="background:linear-gradient(135deg,#eef2ff,#ffffff)"></button>
+                        <button onclick="setTheme('blue')" data-theme-btn="blue" aria-label="Tema azul" aria-pressed="false" title="Azul" class="w-11 h-11 bg-blue-600 rounded-full border-4 border-white shadow"></button>
+                        <button onclick="setTheme('dark')" data-theme-btn="dark" aria-label="Tema escuro" aria-pressed="false" title="Escuro" class="w-11 h-11 rounded-full border-4 border-white shadow" style="background:#1d2030"></button>
                     </div>
                 </div>
                 <div class="card p-4">
@@ -618,7 +659,7 @@
                     <p class="text-sm font-black uppercase">Instalar o app</p>
                     <p class="text-xs font-bold opacity-70">Android/Chrome: menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”. iPhone/Safari: Compartilhar → “Adicionar à Tela de Início”. Depois de abrir uma vez com internet, o app funciona offline; seus dados continuam neste aparelho.</p>
                     <button id="btn-install-app" onclick="installApp()" class="hidden w-full bg-emerald-500 text-white rounded-xl font-black text-xs uppercase">Instalar agora</button>
-                    <p class="text-[10px] font-bold opacity-50">Finanças EMOHOUSE 1.2 · estética única EMOHOUSE (mesma do Estoque), um card minimizado de detalhes e ferramentas, foco em registrar e histórico de alterações. 1.0 foi a Parte 4 (lançamento): ciclo configurável, compromissos do ciclo (fixas + parcelas de cartão/carnê + pagamentos futuros), categorias nome+cor, resumo do ciclo e relatórios do recorte.</p>
+                    <p class="text-[10px] font-bold opacity-50">Finanças EMOHOUSE 1.3 · estética única EMOHOUSE (mesma do Estoque), um card minimizado de detalhes e ferramentas, foco em registrar e histórico de alterações. 1.0 foi a Parte 4 (lançamento): ciclo configurável, compromissos do ciclo (fixas + parcelas de cartão/carnê + pagamentos futuros), categorias nome+cor, resumo do ciclo e relatórios do recorte.</p>
                 </div>
                 <div class="card p-4 space-y-2">
                     <button onclick="exportData()" class="w-full text-left py-3 border-b text-sm font-bold flex justify-between">Exportar Backup <span>📥</span></button>
@@ -2666,7 +2707,7 @@
                 mSel.innerHTML += `<option value="${i}" ${i === new Date().getMonth() ? 'selected' : ''}>${m}</option>`;
             });
             document.getElementById('cal-year').value = new Date().getFullYear();
-            setTheme(localStorage.getItem('sf_theme') || 'green');
+            setTheme(localStorage.getItem('sf_theme') || 'light');
             
             updateColorSelectors();
             renderUsersList();
@@ -3656,7 +3697,7 @@
         }
 
         // --- UTILS ---
-        function setTheme(t) { document.body.className = t === 'green' ? '' : 'theme-'+t; localStorage.setItem('sf_theme', t); document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.themeBtn===t))); }
+        function setTheme(t) { const map={green:'light',light:'light',blue:'blue',bw:'dark',black:'dark',dark:'dark'}; t=map[t]||'light'; document.body.classList.remove('theme-blue','theme-dark','theme-bw'); if(t!=='light') document.body.classList.add('theme-'+t); localStorage.setItem('sf_theme', t); document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.themeBtn===t))); }
         function triggerInput(id) { document.getElementById(id).click(); }
         function closeMod(id) { closeModal(id); if(id==='mod-entry'||id==='mod-voucher'){ currentPhotos = []; editingId = null; } }
         function syncSettingsUI(){
