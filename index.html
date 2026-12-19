@@ -124,13 +124,15 @@
       <button class="btn ghost" id="pinBackBtn" type="button">Voltar</button>
     </div>
     <div id="pinCreate" class="hidden">
-      <p class="muted">Primeira vez neste aparelho: crie seu PIN de 4 dígitos.</p>
+      <p class="muted">Primeira vez neste aparelho: se quiser, crie seu PIN de 4 dígitos para entrar mais rápido nas próximas vezes. O PIN é opcional — você pode entrar sem ele.</p>
       <label for="pinName">Seu nome</label>
       <input id="pinName" type="text" autocomplete="name">
       <label for="pinNew">PIN (4 dígitos)</label>
       <input id="pinNew" type="password" inputmode="numeric" maxlength="4">
       <label class="checkline"><input type="checkbox" id="rememberPinCreate"> Memorizar PIN neste aparelho</label>
       <button class="btn" id="pinCreateBtn" type="button">Criar PIN e entrar</button>
+      <p><button class="btn ghost" id="pinSkipBtn" type="button" style="width:100%;justify-content:center">Não criar PIN agora</button></p>
+      <p class="muted" style="margin-top:0">Sem PIN, você entra direto com a sua conta neste aparelho. Dá para criar um PIN depois, nos Ajustes.</p>
     </div>
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <button class="btn ghost" id="otherUserBtn" type="button" style="width:100%;justify-content:center">Outro usuário</button>
@@ -563,9 +565,25 @@ function avatarHtml(name) {
   return esc(String(name || '?').trim().charAt(0).toUpperCase() || '?');
 }
 let pinTarget = '';
+// Hub 3.15: PIN opcional de verdade. Quem tocou "Não criar PIN agora"
+// fica registrado neste aparelho e não é cobrado de novo a cada abertura;
+// criar depois continua possível nos Ajustes (e limpa esta marca).
+function pinSkipped() { try { return JSON.parse(localStorage.getItem('emohouse_pin_skipped') || 'null'); } catch(e) { return null; } }
+function setPinSkipped(name) {
+  try {
+    if (name) localStorage.setItem('emohouse_pin_skipped', JSON.stringify({name, since: new Date().toISOString()}));
+    else localStorage.removeItem('emohouse_pin_skipped');
+  } catch(e) {}
+}
 function renderPin() {
-  show('pinBox');
   const people = loadPeople();
+  const skipped = pinSkipped();
+  if (!people.length && skipped && skipped.name &&
+      (!myName || skipped.name.trim().toLowerCase() === myName.trim().toLowerCase())) {
+    unlock(myName || skipped.name);
+    return;
+  }
+  show('pinBox');
   $('pinEntry').classList.add('hidden');
   $('pinCreate').classList.toggle('hidden', people.length > 0);
   if (myName && !$('pinName').value) $('pinName').value = myName;
@@ -617,7 +635,14 @@ $('pinCreateBtn').addEventListener('click', async () => {
   const list = loadPeople().filter(p => p.name.trim().toLowerCase() !== name.toLowerCase());
   list.push({name, pinHash: await pinHash(pin, salt), salt});
   savePeople(list);
+  setPinSkipped(null);
   unlock(name, $('rememberPinCreate').checked);
+});
+$('pinSkipBtn').addEventListener('click', () => {
+  const name = $('pinName').value.trim() || myName;
+  if (!name) return toast('Informe seu nome.');
+  setPinSkipped(name);
+  unlock(name);
 });
 
 $('otherUserBtn').addEventListener('click', () => { show('loginBox'); $('email').focus(); });
@@ -862,6 +887,7 @@ $('savePassBtn').addEventListener('click', async () => {
 $('signOutBtn').addEventListener('click', async () => {
   try { await fetch(CFG.url + '/auth/v1/logout', {method: 'POST', headers: headers(true)}); } catch(e) {}
   setRememberedPin(null);
+  setPinSkipped(null);
   if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.clearAll();
   session = null; members = []; houseId = null;
   show('loginBox');
@@ -962,12 +988,14 @@ $('savePinBtn').addEventListener('click', async () => {
   const list = loadPeople().filter(p => p.name !== myName);
   list.push({name: myName, pinHash: await pinHash(pin, salt), salt});
   savePeople(list); $('setPin').value = '';
-  toast('PIN alterado neste aparelho.');
+  setPinSkipped(null);
+  toast('PIN salvo neste aparelho.');
 });
 $('removePinBtn').addEventListener('click', () => {
   savePeople(loadPeople().filter(p => p.name !== myName));
   setRememberedPin(null); $('rememberPinSet').checked = false;
-  toast('PIN removido deste aparelho. Você entra com e-mail e senha ou cria um novo PIN.');
+  setPinSkipped(myName);
+  toast('PIN removido deste aparelho. Você entra direto com a sua conta, sem PIN — ou cria um novo aqui nos Ajustes.');
 });
 $('rememberPinSet').addEventListener('change', () => {
   setRememberedPin($('rememberPinSet').checked ? myName : null);
@@ -2260,7 +2288,7 @@ async function restorePendingBackup() {
   } else {
     show('loginBox');
     if (voltar) $('loginMsg').textContent =
-      'Entre para abrir ' + VOLTAR_AREAS[voltar] + ' — depois do PIN você volta direto para lá.';
+      'Entre para abrir ' + VOLTAR_AREAS[voltar] + ' — depois de entrar você volta direto para lá.';
   }
 })();
 </script>

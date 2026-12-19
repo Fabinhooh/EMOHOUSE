@@ -134,7 +134,12 @@ https://fabinhooh.github.io/EMOHOUSE/index.html
   usuário”, alterar/remover PIN nos Ajustes. **Memorizar PIN** é interruptor
   explícito que guarda só o nome da pessoa, nunca o PIN; com ele ligado, o
   aparelho entra direto como aquela pessoa. Sair limpa sessão e PINs do
-  aparelho, sem apagar dados da casa.
+  aparelho, sem apagar dados da casa. **PIN é opcional** (Hub 3.15): na
+  primeira vez no aparelho há “Não criar PIN agora” — entra direto com a
+  conta, a escolha fica registrada no aparelho (`emohouse_pin_skipped`) e
+  não é cobrada de novo; criar depois nos Ajustes limpa a marca, e remover
+  o PIN nos Ajustes também passa a entrar sem PIN. No Estoque, “Agora não”
+  na oferta de PIN também não insiste mais neste aparelho.
 - **Foto/inicial única da casa:** foto quadrada 256×256 reduzida no aparelho
   (original não guardada) ou inicial do nome; nome, foto, senha, PIN e tema
   nos Ajustes ⚙️ do hub.
@@ -484,6 +489,13 @@ acréscimos a partir da reescrita.
 5. Nunca registrar segredo (senha, PIN, token, webhook) em nenhum dos dois.
 
 ### Entradas
+
+- **2026-12-19 · Hub 3.15 · PIN opcional de verdade.** Botão “Não criar
+  PIN agora” na primeira vez no hub: entra direto, não insiste nas próximas
+  aberturas e dá para criar depois nos Ajustes. Auditoria das áreas:
+  Finanças já tinha “Agora não” sem insistir; Estoque passou a registrar o
+  “Agora não” e não cobrar de novo; Cabelo/Cronograma/guest-gate não
+  obrigam PIN. `sw.js` VERSION 3.15.
 
 - **2026-12-19 · Hub 3.14 · Olhinho de mostrar/ocultar senha no hub.**
   Todos os campos de senha do hub (login, definir nova senha na recuperação,

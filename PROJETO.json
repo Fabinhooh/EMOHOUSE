@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T02:42:00-03:00",
+  "atualizadoEm": "2026-12-19T02:52:00-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.14",
+  "versaoHub": "3.15",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -72,7 +72,7 @@
       "id": "casa",
       "nome": "Casa (hub)",
       "caminho": "index.html",
-      "versao": "Hub 3.14",
+      "versao": "Hub 3.15",
       "estado": "publicado",
       "sincronizacao": "sessão/PIN espelhados entre áreas na mesma origem",
       "resumo": "Inicial minimalista, escolha de área sempre, grade arrastável/redimensionável tipo widget Android, favoritos e pin separados, Editar Áreas em grade, Informações importantes desligado por padrão e configurável, modais empilhados, instalar app."
@@ -354,6 +354,11 @@
       "data": "2026-12-19",
       "versao": "Hub 3.14",
       "resumo": "Olhinho de mostrar/ocultar senha em todos os campos de senha do hub (login, recuperação, alterar senha e criar conta com convite); PINs inalterados; sw.js VERSION 3.14."
+    },
+    {
+      "data": "2026-12-19",
+      "versao": "Hub 3.15",
+      "resumo": "PIN opcional de verdade: botão \"Não criar PIN agora\" no hub entra direto e não insiste nas próximas aberturas (criar depois nos Ajustes); Estoque registra o \"Agora não\" e não cobra de novo; Finanças/Cabelo/Cronograma auditados sem obrigação de PIN; sw.js VERSION 3.15."
     }
   ]
 }

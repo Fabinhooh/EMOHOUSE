@@ -1424,6 +1424,7 @@ Outro item;;1;3,78;Alimentos</pre>
             const salt = makeSalt();
             const person = { name, pinHash: await pinHash(pin, salt), salt };
             const list = loadPeople(); list.push(person); savePeople(list);
+            try { localStorage.removeItem('inv_pin_offer_dismissed'); } catch(e) {}
             return person;
         }
         async function setPersonPin(name, pin) {
@@ -1647,17 +1648,21 @@ Outro item;;1;3,78;Alimentos</pre>
         }
         async function maybeOfferPin() {
             // Após login completo: oferece PIN por pessoa / migração, sem travar.
+            // PIN é opcional: quem disse "Agora não"/"Definir depois" não é
+            // cobrado de novo neste aparelho (criar depois: Configurações).
+            try { if(localStorage.getItem('inv_pin_offer_dismissed') === '1') return; } catch(e) {}
+            const dismiss = () => { try { localStorage.setItem('inv_pin_offer_dismissed','1'); } catch(e) {} };
             if(pinEnabled() && !peopleEnabled()) {
                 if(await confirmDialog('Este aparelho usa o PIN único antigo da casa. Quer transformar ele no PIN da sua pessoa? Você pode definir depois em Configurações → Pessoas e acesso.', { title: 'Pessoas e acesso', okLabel: 'Transformar agora', cancelLabel: 'Definir depois' })) {
                     await migrateLegacyPinFlow();
-                }
+                } else dismiss();
                 return;
             }
             const name = Sync.displayName || currentUser;
             if(name && !findPerson(name)) {
-                if(await confirmDialog(`Quer definir um PIN de 4 dígitos para ${name} abrir o app nas próximas vezes, sem digitar a senha? Depois dá para cadastrar a outra pessoa em Configurações → Pessoas e acesso.`, { title: 'Pessoas e acesso', okLabel: 'Definir meu PIN', cancelLabel: 'Agora não' })) {
+                if(await confirmDialog(`Quer definir um PIN de 4 dígitos para ${name} abrir o app nas próximas vezes, sem digitar a senha? É opcional — depois dá para cadastrar a outra pessoa em Configurações → Pessoas e acesso.`, { title: 'Pessoas e acesso', okLabel: 'Definir meu PIN', cancelLabel: 'Agora não' })) {
                     await personPinChangeFlow(name);
-                }
+                } else dismiss();
             }
         }
         function renderPeopleSettings() {
