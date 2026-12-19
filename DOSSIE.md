@@ -116,9 +116,12 @@ Na tela inicial, **Detalhes** e **Ferramentas** são dois cards minimizados sepa
   tocar numa data grava observação com balão de texto; meses passados
   com opacidade reduzida; seta ➜ leva ao mês atual (grifado); próxima
   lavagem diferenciada de hoje; ⚙️ altera intervalo e data de
-  referência, com restaurar padrão 4 dias/04-10-2025. Observações,
-  seleções e configuração ficam neste aparelho, com exportar/importar
-  JSON. **Relatório por período:** de/até, total de lavagens,
+  referência, com restaurar padrão 4 dias/04-10-2025. Calendário
+  geral da casa: observações, seleções e configuração são de todos os
+  usuários e sincronizam na gaveta `hair_state` (rodar
+  `schema-supabase-cabelo.sql` uma vez; enquanto a tabela não existe,
+  funciona neste aparelho e avisa discretamente). Exportar/importar
+  JSON com prévia, mesclar ou substituir e desfazer. **Relatório por período:** de/até, total de lavagens,
   observações e seleções; CSV com BOM e PDF via impressão formatada.
 
 ## Dossiê vivo — tudo configurado até 19/12/2026
@@ -185,7 +188,9 @@ continua válido para colar cupom em Finanças/Estoque.
 - **Cabelo da Bruna:** lavagem a cada 4 dias (âncora 04/10/2025,
   configurável), ano atual automático, checkbox mês/data, observação
   com balão, meses passados com sombra, seta ao mês atual, relatório
-  PDF/CSV por período, JSON local de observações/seleções/config.
+  PDF/CSV por período, observações/seleções/config sincronizadas na
+  gaveta `hair_state` para todos os usuários, JSON importar/exportar
+  com prévia/mescla/substituir/desfazer.
 - **Automações:** cômodos/dispositivos/categorias/favoritos neste
   aparelho; comando real só em etapa protegida/Home Assistant (webhook
   é segredo, fora do frontend). Pelo chat, Dollinho comanda o ar
@@ -215,7 +220,7 @@ escuro legível. Regra: foco na ação principal, detalhes recolhidos.
 
 Ajustes ⚙️ → **Backup completo**: baixa
 `emohouse-backup-AAAA-MM-DD.json` com formato/versão, data, casa,
-gavetas `house_state`/`finance_state` e configurações do aparelho
+gavetas `house_state`/`finance_state`/`hair_state` e configurações do aparelho
 (tema, favoritos, pessoa memorizada, Cabelo, Automações). Nunca senha,
 PIN, token ou segredo. Restaurar mostra prévia, escolha por área,
 confirmação do que substitui e baixa cópia de segurança do estado atual
@@ -237,7 +242,9 @@ casa: guardar com cuidado.
 ### Limitações honestas
 
 - Testes automatizados com stubs; prova final nos aparelhos reais.
-- Cabelo e Automações ainda guardam dados neste aparelho (JSON é a ponte).
+- Automações ainda guardam cadastro neste aparelho (JSON é a ponte).
+- Cabelo sincroniza depois de rodar `schema-supabase-cabelo.sql` uma
+  vez; antes disso, fica neste aparelho com aviso discreto.
 - Resumos da Casa são somente leitura e aproximados.
 - PDF do Cabelo é a impressão do navegador (“Salvar como PDF”).
 - Memorizar PIN: quem pegar o aparelho desbloqueado entra como a pessoa.

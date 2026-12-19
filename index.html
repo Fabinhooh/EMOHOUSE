@@ -580,6 +580,7 @@ function buildBackup(drawers, local, meta) {
     areas: {
       estoque: {drawer: 'house_state', data: drawers && drawers.estoque !== undefined ? drawers.estoque : null},
       financas: {drawer: 'finance_state', data: drawers && drawers.financas !== undefined ? drawers.financas : null},
+      cabelo: {drawer: 'hair_state', data: drawers && drawers.cabelo !== undefined ? drawers.cabelo : null},
       aparelho: {data: local || {}}
     },
     aviso: 'Contém dados da casa EMOHOUSE. Guarde com cuidado. Não contém senha, PIN, token de sessão nem segredo de webhook.'
@@ -589,7 +590,7 @@ function validateBackup(obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Arquivo inválido: não é um backup EMOHOUSE.';
   if (obj.format !== BACKUP_FORMAT) return 'Arquivo inválido: formato diferente de emohouse-backup.';
   if (!obj.areas || typeof obj.areas !== 'object') return 'Arquivo inválido: faltam as áreas do backup.';
-  const has = ['estoque','financas','aparelho'].some(a => obj.areas[a] && 'data' in obj.areas[a]);
+  const has = ['estoque','financas','cabelo','aparelho'].some(a => obj.areas[a] && 'data' in obj.areas[a]);
   if (!has) return 'Arquivo inválido: nenhuma área restaurável.';
   return '';
 }
@@ -602,6 +603,8 @@ function backupPreviewLines(obj) {
     (obj.exportedBy ? ' por ' + obj.exportedBy : '') + '.');
   lines.push('📦 Estoque: ' + (est && Array.isArray(est.items) ? est.items.length + ' itens' : est ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada.');
   lines.push('💰 Finanças: ' + (fin && Array.isArray(fin.notes) ? fin.notes.length + ' notas' : fin ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada.');
+  const cab = obj.areas.cabelo && obj.areas.cabelo.data;
+  lines.push('🪮 Cabelo da Bruna: ' + (cab && cab.notas ? Object.keys(cab.notas).length + ' observações' : cab ? 'dados presentes' : 'vazio neste backup') + ' — substitui a gaveta sincronizada da casa.');
   lines.push('📱 Aparelho: ' + (loc ? Object.keys(loc).length + ' configurações locais (tema, favoritos, Cabelo, Automações)' : 'nada') + '.');
   return lines;
 }
@@ -610,9 +613,15 @@ async function readDrawers() {
   if (!houseId) throw new Error('Entre na conta e ligue-se à casa antes do backup.');
   const estRows = await api('/rest/v1/house_state?select=data,updated_at&id=eq.' + encodeURIComponent(houseId));
   const finRows = await api('/rest/v1/finance_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
+  let cabelo = null;
+  try {
+    const hairRows = await api('/rest/v1/hair_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
+    cabelo = hairRows && hairRows[0] ? hairRows[0].data : null;
+  } catch(e) { cabelo = null; }
   return {
     estoque: estRows && estRows[0] ? estRows[0].data : null,
-    financas: finRows && finRows[0] ? finRows[0].data : null
+    financas: finRows && finRows[0] ? finRows[0].data : null,
+    cabelo
   };
 }
 function downloadJson(obj, filename) {
@@ -654,6 +663,7 @@ $('importBackupFile').addEventListener('change', () => {
       '<p><b>Escolha o que restaurar.</b> O escolhido substitui o atual. Antes, baixamos uma cópia de segurança do estado de agora.</p>' +
       '<label class="checkline"><input type="checkbox" id="restoreEstoque" checked> 📦 Estoque</label>' +
       '<label class="checkline"><input type="checkbox" id="restoreFinancas" checked> 💰 Finanças</label>' +
+      '<label class="checkline"><input type="checkbox" id="restoreCabelo" checked> 🪮 Cabelo da Bruna</label>' +
       '<label class="checkline"><input type="checkbox" id="restoreAparelho" checked> 📱 Configurações deste aparelho</label>' +
       '<p><button class="btn" id="confirmRestoreBtn" type="button">Restaurar o escolhido</button> ' +
       '<button class="btn ghost" id="cancelRestoreBtn" type="button">Cancelar</button></p>';
@@ -668,6 +678,20 @@ $('importBackupFile').addEventListener('change', () => {
 });
 async function writeDrawer(area, data) {
   const now = new Date().toISOString();
+  if (area === 'cabelo') {
+    const uid = session && session.user && session.user.id;
+    const rows = await api('/rest/v1/hair_state?select=house_id&house_id=eq.' + encodeURIComponent(houseId));
+    if (rows && rows.length) {
+      await api('/rest/v1/hair_state?house_id=eq.' + encodeURIComponent(houseId), {
+        method: 'PATCH', headers: Object.assign(headers(true), {Prefer: 'return=minimal'}),
+        body: JSON.stringify({data, updated_at: now, updated_by: uid || null})});
+    } else {
+      await api('/rest/v1/hair_state', {
+        method: 'POST', headers: Object.assign(headers(true), {Prefer: 'return=minimal'}),
+        body: JSON.stringify({house_id: houseId, data, updated_at: now, updated_by: uid || null})});
+    }
+    return;
+  }
   if (area === 'estoque') {
     await api('/rest/v1/house_state?id=eq.' + encodeURIComponent(houseId), {
       method: 'PATCH', headers: Object.assign(headers(true), {Prefer: 'return=minimal'}),
@@ -697,9 +721,10 @@ async function restorePendingBackup() {
   const want = {
     estoque: $('restoreEstoque').checked,
     financas: $('restoreFinancas').checked,
+    cabelo: $('restoreCabelo') ? $('restoreCabelo').checked : false,
     aparelho: $('restoreAparelho').checked
   };
-  if (!want.estoque && !want.financas && !want.aparelho) return toast('Escolha pelo menos uma área.');
+  if (!want.estoque && !want.financas && !want.cabelo && !want.aparelho) return toast('Escolha pelo menos uma área.');
   try {
     // Cópia de segurança do estado atual antes de tocar em qualquer coisa.
     const safety = await makeCurrentBackup();
@@ -707,6 +732,7 @@ async function restorePendingBackup() {
     downloadJson(safety, backupFilename('emohouse-antes-de-restaurar-'));
     if (want.estoque) await writeDrawer('estoque', pendingBackup.areas.estoque.data);
     if (want.financas) await writeDrawer('financas', pendingBackup.areas.financas.data);
+    if (want.cabelo && pendingBackup.areas.cabelo) await writeDrawer('cabelo', pendingBackup.areas.cabelo.data);
     if (want.aparelho) applyLocalBackup(pendingBackup.areas.aparelho.data);
     pendingBackup = null;
     $('backupPreview').classList.add('hidden'); $('backupPreview').innerHTML = '';

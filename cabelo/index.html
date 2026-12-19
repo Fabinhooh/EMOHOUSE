@@ -65,6 +65,7 @@
   <section class="card" aria-label="Próxima lavagem">
     <div id="nextWash" class="next">Calculando…</div>
     <p class="muted" id="nextWashDetail" style="margin-bottom:0"></p>
+    <p class="muted" id="syncStatus" style="margin-bottom:0" role="status">📱 Neste aparelho</p>
     <p class="muted" style="margin-bottom:0"><span aria-hidden="true">🟠</span> hoje · <span aria-hidden="true">🩷</span> próxima lavagem · <span aria-hidden="true">🟢</span> selecionado</p>
   </section>
 
@@ -83,11 +84,13 @@
       <button id="calculate-btn" class="btn" type="button">Mostrar esse ano</button>
       <p id="yearError" class="muted hidden" role="alert">Por favor, insira um ano válido com 4 dígitos.</p>
     </details>
-    <h3>Observações e seleções</h3>
-    <p class="muted">Guardadas neste aparelho. Exporte o JSON para levar a outro aparelho ou guardar cópia.</p>
-    <button class="btn ghost" id="exportBtn" type="button">Exportar JSON</button>
-    <p><label for="importFile">Importar JSON</label>
+    <h3>Observações e seleções da casa</h3>
+    <p class="muted">Este calendário é geral: vale para todos os usuários da casa. Observações, seleções e a configuração sincronizam entre os aparelhos quando a sincronização está ativada. Você também pode exportar e importar o JSON para guardar cópia ou levar a outro lugar.</p>
+    <button class="btn ghost" id="exportBtn" type="button">⬇️ Exportar JSON do Cabelo</button>
+    <button class="btn ghost hidden" id="undoImportBtn" type="button">↩️ Desfazer importação</button>
+    <p><label for="importFile">Importar JSON do Cabelo</label>
     <input id="importFile" type="file" accept="application/json,.json"></p>
+    <div id="importPreview" class="hidden" aria-live="polite"></div>
   </section>
 
   <section class="card" aria-label="Relatório">
@@ -137,8 +140,11 @@
 'use strict';
 // Calendário do Cabelo da Bruna — padrão: lavagem a cada 4 dias a partir
 // de 04/10/2025 (lógica original de Fabinhooh/Calendario-do-Cabelo).
-// Configuração, observações e seleções ficam neste aparelho
-// (localStorage), com exportar/importar JSON. Sem gaveta nova no servidor.
+// Calendário geral da casa: configuração, observações e seleções são
+// compartilhadas entre todos os usuários e sincronizam na gaveta
+// hair_state do mesmo Supabase/casa (schema-supabase-cabelo.sql).
+// Enquanto a tabela não existir, funciona neste aparelho e avisa.
+// Exportar/importar JSON dá controle manual sobre o que está nele.
 const DEFAULTS = { interval: 4, anchor: '2025-10-04' };
 const DAY_MS = 86400000;
 const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -154,6 +160,229 @@ function loadJson(key, fallback) {
   catch (e) { return fallback; }
 }
 function saveJson(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+
+// === CABELO SYNC PURE START ===
+const HAIR_FORMAT = 'emohouse-cabelo';
+function sanitizeHairState(raw) {
+  const out = { format: HAIR_FORMAT, version: 1,
+    config: { interval: DEFAULTS.interval, anchor: DEFAULTS.anchor },
+    configAt: 0, notas: {}, notasAt: {}, selecao: [], selecaoAt: {} };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  const c = raw.config || {};
+  out.config = {
+    interval: Math.min(30, Math.max(1, parseInt(c.interval, 10) || DEFAULTS.interval)),
+    anchor: /^\d{4}-\d{2}-\d{2}$/.test(c.anchor || '') ? c.anchor : DEFAULTS.anchor
+  };
+  out.configAt = Number(raw.configAt) || 0;
+  const isoOk = k => /^\d{4}-\d{2}-\d{2}$/.test(k);
+  if (raw.notas && typeof raw.notas === 'object' && !Array.isArray(raw.notas)) {
+    Object.keys(raw.notas).forEach(k => {
+      if (isoOk(k) && typeof raw.notas[k] === 'string' && raw.notas[k].trim())
+        out.notas[k] = raw.notas[k].slice(0, 500);
+    });
+  }
+  if (raw.notasAt && typeof raw.notasAt === 'object' && !Array.isArray(raw.notasAt)) {
+    Object.keys(raw.notasAt).forEach(k => {
+      if (isoOk(k) && Number(raw.notasAt[k]) > 0) out.notasAt[k] = Number(raw.notasAt[k]);
+    });
+  }
+  Object.keys(out.notas).forEach(k => { if (!out.notasAt[k]) out.notasAt[k] = 1; });
+  if (raw.selecaoAt && typeof raw.selecaoAt === 'object' && !Array.isArray(raw.selecaoAt)) {
+    Object.keys(raw.selecaoAt).forEach(k => {
+      const v = raw.selecaoAt[k];
+      if (isoOk(k) && v && typeof v === 'object')
+        out.selecaoAt[k] = { sel: !!v.sel, at: Number(v.at) || 0 };
+    });
+  }
+  if (Array.isArray(raw.selecao)) {
+    raw.selecao.forEach(k => {
+      if (isoOk(k) && !out.selecaoAt[k]) out.selecaoAt[k] = { sel: true, at: 1 };
+    });
+  }
+  out.selecao = Object.keys(out.selecaoAt).filter(k => out.selecaoAt[k].sel).sort();
+  return out;
+}
+function mergeHairStates(a, b) {
+  const A = sanitizeHairState(a), B = sanitizeHairState(b);
+  const out = sanitizeHairState(null);
+  const cfgWinner = B.configAt > A.configAt ? B : A;
+  out.config = cfgWinner.config; out.configAt = cfgWinner.configAt;
+  const noteKeys = new Set([...Object.keys(A.notasAt), ...Object.keys(B.notasAt)]);
+  noteKeys.forEach(k => {
+    const ta = A.notasAt[k] || 0, tb = B.notasAt[k] || 0;
+    const winner = tb > ta ? B : A;
+    out.notasAt[k] = Math.max(ta, tb);
+    if (winner.notas[k]) out.notas[k] = winner.notas[k];
+  });
+  const selKeys = new Set([...Object.keys(A.selecaoAt), ...Object.keys(B.selecaoAt)]);
+  selKeys.forEach(k => {
+    const va = A.selecaoAt[k], vb = B.selecaoAt[k];
+    out.selecaoAt[k] = !va ? vb : !vb ? va : (vb.at > va.at ? vb : va);
+  });
+  out.selecao = Object.keys(out.selecaoAt).filter(k => out.selecaoAt[k].sel).sort();
+  return out;
+}
+function validateHairImport(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Arquivo inválido: não é um JSON do Cabelo.';
+  const known = obj.format === HAIR_FORMAT || obj.config || obj.notas || Array.isArray(obj.selecao);
+  if (!known) return 'Arquivo inválido: não reconheci configuração, observações nem seleções.';
+  if (obj.notas && (typeof obj.notas !== 'object' || Array.isArray(obj.notas)))
+    return 'Arquivo inválido: observações em formato estranho.';
+  if (obj.selecao && !Array.isArray(obj.selecao))
+    return 'Arquivo inválido: seleções em formato estranho.';
+  return '';
+}
+function hairStateHasContent(st) {
+  const s = sanitizeHairState(st);
+  return s.configAt > 0 || Object.keys(s.notasAt).length > 0 || Object.keys(s.selecaoAt).length > 0;
+}
+// === CABELO SYNC PURE END ===
+
+// ---------- Sincronização da casa (hair_state) ----------
+const HAIR_CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD',
+  houseName: 'EMOHOUSE'
+};
+let hairSession = null, hairHouseId = null, hairSyncTimer = null, hairTableMissing = false;
+function syncMeta() {
+  const m = loadJson('emohouse_cabelo_sync', {});
+  return m && typeof m === 'object' ? m : {};
+}
+function saveSyncMeta(m) { saveJson('emohouse_cabelo_sync', m); }
+function localHairState() {
+  const m = syncMeta();
+  return sanitizeHairState({
+    config: config(), configAt: m.configAt || 0,
+    notas: notes(), notasAt: m.notasAt || {},
+    selecao: [...selected()], selecaoAt: m.selecaoAt || {}
+  });
+}
+function applyHairState(raw) {
+  const st = sanitizeHairState(raw);
+  saveJson('emohouse_cabelo_config', st.config);
+  saveJson('emohouse_cabelo_notas', st.notas);
+  saveJson('emohouse_cabelo_selecao', st.selecao);
+  const m = syncMeta();
+  m.configAt = st.configAt; m.notasAt = st.notasAt; m.selecaoAt = st.selecaoAt;
+  saveSyncMeta(m);
+  return st;
+}
+function touchHair(kind, iso, selValue) {
+  const m = syncMeta(), now = Date.now();
+  if (kind === 'config') m.configAt = now;
+  if (kind === 'nota' && iso) { m.notasAt = m.notasAt || {}; m.notasAt[iso] = now; }
+  if (kind === 'selecao' && iso) {
+    m.selecaoAt = m.selecaoAt || {};
+    m.selecaoAt[iso] = { sel: !!selValue, at: now };
+  }
+  saveSyncMeta(m);
+}
+function setSyncStatus(text) { const el = $('syncStatus'); if (el) el.textContent = text; }
+function hairHeaders(auth) {
+  const h = { apikey: HAIR_CFG.publishableKey, 'Content-Type': 'application/json' };
+  if (auth && hairSession) h.Authorization = 'Bearer ' + hairSession.access_token;
+  return h;
+}
+async function hairApi(path, opts) {
+  const r = await fetch(HAIR_CFG.url + path,
+    Object.assign({ headers: hairHeaders(true) }, opts || {}));
+  if (!r.ok) {
+    const err = new Error('HTTP ' + r.status);
+    err.status = r.status;
+    throw err;
+  }
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+async function ensureHairSession() {
+  try { hairSession = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { hairSession = null; }
+  if (!hairSession || !hairSession.refresh_token) return false;
+  if (hairSession.expires_at && hairSession.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(HAIR_CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: hairHeaders(false),
+      body: JSON.stringify({ refresh_token: hairSession.refresh_token })
+    });
+    if (!r.ok) return false;
+    hairSession = await r.json();
+    hairSession.expires_at = hairSession.expires_at ||
+      Math.floor(Date.now() / 1000) + (hairSession.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(hairSession);
+    return true;
+  } catch (e) { return !!hairSession.access_token; }
+}
+async function loadHairHouse() {
+  if (hairHouseId) return hairHouseId;
+  const uid = hairSession && hairSession.user && hairSession.user.id;
+  if (!uid) return null;
+  const mine = await hairApi('/rest/v1/house_members?select=house_id&user_id=eq.' +
+    encodeURIComponent(uid));
+  hairHouseId = mine && mine[0] ? mine[0].house_id : null;
+  return hairHouseId;
+}
+async function syncHairNow() {
+  if (!navigator.onLine) { setSyncStatus('📴 Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+  if (!(await ensureHairSession())) {
+    setSyncStatus('📱 Neste aparelho — entre pelo hub para sincronizar com a casa');
+    return;
+  }
+  try {
+    if (!(await loadHairHouse())) {
+      setSyncStatus('📱 Neste aparelho — conta ainda não ligada à casa');
+      return;
+    }
+    setSyncStatus('🔄 Sincronizando com a casa…');
+    const rows = await hairApi('/rest/v1/hair_state?select=data,updated_at&house_id=eq.' +
+      encodeURIComponent(hairHouseId));
+    hairTableMissing = false;
+    const local = localHairState();
+    const uid = hairSession.user && hairSession.user.id;
+    const payload = data => JSON.stringify({
+      house_id: hairHouseId, data,
+      updated_at: new Date().toISOString(), updated_by: uid || null
+    });
+    if (!rows || !rows.length) {
+      await hairApi('/rest/v1/hair_state', {
+        method: 'POST',
+        headers: Object.assign(hairHeaders(true), { Prefer: 'return=minimal' }),
+        body: payload(local)
+      });
+    } else {
+      const remote = sanitizeHairState(rows[0].data);
+      // Relê e mescla sobre o mais novo: alteração de outra pessoa não some.
+      const merged = mergeHairStates(remote, local);
+      applyHairState(merged);
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        await hairApi('/rest/v1/hair_state?house_id=eq.' + encodeURIComponent(hairHouseId), {
+          method: 'PATCH',
+          headers: Object.assign(hairHeaders(true), { Prefer: 'return=minimal' }),
+          body: payload(merged)
+        });
+      }
+      renderAll(viewYear, true);
+    }
+    setSyncStatus('☁️ Sincronizado com a casa — vale para todos os usuários');
+  } catch (e) {
+    if (e.status === 404 || e.status === 400) {
+      hairTableMissing = true;
+      setSyncStatus('📱 Neste aparelho — sincronização ainda não ativada (falta rodar o SQL do Cabelo uma vez)');
+    } else if (!navigator.onLine) {
+      setSyncStatus('📴 Offline — vale neste aparelho e sincroniza quando a internet voltar');
+    } else {
+      setSyncStatus('📱 Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+    }
+  }
+}
+function scheduleHairSync() {
+  setSyncStatus(navigator.onLine ? '🔄 Sincronizando com a casa…' :
+    '📴 Offline — vale neste aparelho e sincroniza quando a internet voltar');
+  clearTimeout(hairSyncTimer);
+  hairSyncTimer = setTimeout(syncHairNow, 1200);
+}
+window.addEventListener('online', () => syncHairNow());
+
 function config() {
   const c = loadJson('emohouse_cabelo_config', {});
   const interval = Math.min(30, Math.max(1, parseInt(c.interval, 10) || DEFAULTS.interval));
@@ -298,14 +527,17 @@ function bindDynamic() {
   document.querySelectorAll('[data-sel-date]').forEach(c => c.addEventListener('change', () => {
     const sel = selected();
     if (c.checked) sel.add(c.dataset.selDate); else sel.delete(c.dataset.selDate);
+    touchHair('selecao', c.dataset.selDate, c.checked);
     saveJson('emohouse_cabelo_selecao', [...sel]);
+    scheduleHairSync();
     renderAll(viewYear, true);
   }));
   document.querySelectorAll('[data-sel-month]').forEach(c => c.addEventListener('change', () => {
     const sel = selected();
     getWashDaysForYear(viewYear)[Number(c.dataset.selMonth)].map(isoOf)
-      .forEach(iso => c.checked ? sel.add(iso) : sel.delete(iso));
+      .forEach(iso => { c.checked ? sel.add(iso) : sel.delete(iso); touchHair('selecao', iso, c.checked); });
     saveJson('emohouse_cabelo_selecao', [...sel]);
+    scheduleHairSync();
     renderAll(viewYear, true);
   }));
 }
@@ -338,14 +570,18 @@ $('noteSaveBtn').addEventListener('click', () => {
   const nts = notes(), text = $('noteText').value.trim();
   if (text) nts[noteDate] = text; else delete nts[noteDate];
   saveJson('emohouse_cabelo_notas', nts);
+  touchHair('nota', noteDate);
+  scheduleHairSync();
   $('noteBox').classList.add('hidden');
   renderAll(viewYear, true);
-  toast(text ? 'Observação guardada neste aparelho.' : 'Observação apagada.');
+  toast(text ? 'Observação guardada para a casa toda.' : 'Observação apagada.');
 });
 $('noteDeleteBtn').addEventListener('click', () => { $('noteText').value = ''; $('noteSaveBtn').click(); });
 $('noteCloseBtn').addEventListener('click', () => $('noteBox').classList.add('hidden'));
 $('selClearBtn').addEventListener('click', () => {
+  selected().forEach(iso => touchHair('selecao', iso, false));
   saveJson('emohouse_cabelo_selecao', []);
+  scheduleHairSync();
   renderAll(viewYear, true);
 });
 
@@ -360,11 +596,15 @@ $('cfgSaveBtn').addEventListener('click', () => {
   const interval = Math.min(30, Math.max(1, parseInt($('cfgInterval').value, 10) || DEFAULTS.interval));
   const anchor = /^\d{4}-\d{2}-\d{2}$/.test($('cfgAnchor').value) ? $('cfgAnchor').value : DEFAULTS.anchor;
   saveJson('emohouse_cabelo_config', { interval, anchor });
+  touchHair('config');
+  scheduleHairSync();
   renderAll(viewYear, true);
   toast('Calendário recalculado: a cada ' + interval + ' dias desde ' + fmtIso(anchor) + '.');
 });
 $('cfgResetBtn').addEventListener('click', () => {
   saveJson('emohouse_cabelo_config', DEFAULTS);
+  touchHair('config');
+  scheduleHairSync();
   $('cfgInterval').value = DEFAULTS.interval;
   $('cfgAnchor').value = DEFAULTS.anchor;
   renderAll(viewYear, true);
@@ -377,28 +617,119 @@ $('calculate-btn').addEventListener('click', () => {
   if (ok) renderAll(year);
 });
 $('exportBtn').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({
-    config: config(), notas: notes(), selecao: [...selected()]
-  }, null, 2)], { type: 'application/json' });
+  const st = localHairState();
+  const blob = new Blob([JSON.stringify(Object.assign(
+    { exportedAt: new Date().toISOString() }, st), null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'cabelo-bruna.json';
+  a.download = 'cabelo-bruna-' + todayIso() + '.json';
   a.click();
   URL.revokeObjectURL(a.href);
+  toast('JSON do Cabelo baixado: configuração, observações e seleções.');
 });
+let pendingHairImport = null;
+function hairImportPreviewLines(st) {
+  return [
+    'Configuração: lavagem a cada ' + st.config.interval + ' dias desde ' + fmtIso(st.config.anchor) + '.',
+    'Observações: ' + Object.keys(st.notas).length + '.',
+    'Datas selecionadas: ' + st.selecao.length + '.'
+  ];
+}
 $('importFile').addEventListener('change', () => {
   const file = $('importFile').files && $('importFile').files[0];
   $('importFile').value = '';
   if (!file) return;
   file.text().then(text => {
-    const data = JSON.parse(text);
-    if (data.config) saveJson('emohouse_cabelo_config', data.config);
-    if (data.notas) saveJson('emohouse_cabelo_notas', data.notas);
-    if (Array.isArray(data.selecao)) saveJson('emohouse_cabelo_selecao', data.selecao);
-    renderAll(viewYear, true);
-    toast('JSON importado.');
-  }).catch(() => toast('Não consegui importar esse arquivo.'));
+    let data;
+    try { data = JSON.parse(text); }
+    catch (e) { toast('Arquivo inválido: não é JSON. Nada foi alterado.'); return; }
+    const err = validateHairImport(data);
+    if (err) { toast(err + ' Nada foi alterado.'); return; }
+    pendingHairImport = sanitizeHairState(data);
+    const box = $('importPreview');
+    box.classList.remove('hidden');
+    box.innerHTML = '<h4>Prévia da importação</h4>' +
+      hairImportPreviewLines(pendingHairImport).map(l => '<p class="muted">' + esc(l) + '</p>').join('') +
+      '<p><b>Mesclar</b> junta com o que já existe sem apagar nada. ' +
+      '<b>Substituir</b> troca tudo pelo arquivo. Dá para desfazer depois.</p>' +
+      '<p><button class="btn" id="importMergeBtn" type="button">Mesclar</button> ' +
+      '<button class="btn ghost" id="importReplaceBtn" type="button">Substituir tudo</button> ' +
+      '<button class="btn ghost" id="importCancelBtn" type="button">Cancelar</button></p>';
+    $('importCancelBtn').addEventListener('click', () => {
+      pendingHairImport = null;
+      box.classList.add('hidden'); box.innerHTML = '';
+      toast('Importação cancelada. Nada foi alterado.');
+    });
+    $('importMergeBtn').addEventListener('click', () => applyHairImport('merge'));
+    $('importReplaceBtn').addEventListener('click', () => applyHairImport('replace'));
+  }).catch(() => toast('Não consegui ler esse arquivo. Nada foi alterado.'));
 });
+function applyHairImport(mode) {
+  if (!pendingHairImport) return;
+  const before = localHairState();
+  try { localStorage.setItem('emohouse_cabelo_antes_importar', JSON.stringify(before)); } catch (e) {}
+  const now = Date.now();
+  let next;
+  if (mode === 'merge') {
+    const incoming = sanitizeHairState(pendingHairImport);
+    // Importado entra como alteração de agora, sem apagar o resto.
+    incoming.configAt = Math.max(incoming.configAt, now);
+    Object.keys(incoming.notas).forEach(k => incoming.notasAt[k] = Math.max(incoming.notasAt[k] || 0, now));
+    Object.keys(incoming.selecaoAt).forEach(k => {
+      if (incoming.selecaoAt[k].sel) incoming.selecaoAt[k].at = Math.max(incoming.selecaoAt[k].at, now);
+    });
+    next = mergeHairStates(before, incoming);
+  } else {
+    next = sanitizeHairState(pendingHairImport);
+    next.configAt = now;
+    const keepNotes = new Set(Object.keys(next.notas));
+    Object.keys(before.notasAt).forEach(k => {
+      if (!keepNotes.has(k)) next.notasAt[k] = now;
+    });
+    Object.keys(next.notas).forEach(k => next.notasAt[k] = now);
+    const keepSel = new Set(next.selecao);
+    Object.keys(before.selecaoAt).forEach(k => {
+      if (!keepSel.has(k)) next.selecaoAt[k] = { sel: false, at: now };
+    });
+    next.selecao.forEach(k => next.selecaoAt[k] = { sel: true, at: now });
+    next = sanitizeHairState(next);
+  }
+  applyHairState(next);
+  pendingHairImport = null;
+  $('importPreview').classList.add('hidden');
+  $('importPreview').innerHTML = '';
+  $('undoImportBtn').classList.remove('hidden');
+  renderAll(viewYear, true);
+  scheduleHairSync();
+  toast(mode === 'merge' ? 'JSON mesclado com o calendário da casa.' :
+    'Calendário substituído pelo arquivo. Dá para desfazer.');
+}
+$('undoImportBtn').addEventListener('click', () => {
+  const before = loadJson('emohouse_cabelo_antes_importar', null);
+  if (!before) return toast('Nada para desfazer.');
+  const restored = sanitizeHairState(before);
+  const now = Date.now();
+  restored.configAt = now;
+  Object.keys(restored.notasAt).forEach(k => restored.notasAt[k] = now);
+  Object.keys(restored.selecaoAt).forEach(k => restored.selecaoAt[k].at = now);
+  // O que a importação criou e não existia antes também é desfeito.
+  const current = localHairState();
+  Object.keys(current.notasAt).forEach(k => {
+    if (!(k in restored.notasAt)) restored.notasAt[k] = now;
+  });
+  Object.keys(current.selecaoAt).forEach(k => {
+    if (!(k in restored.selecaoAt)) restored.selecaoAt[k] = { sel: false, at: now };
+  });
+  applyHairState(sanitizeHairState(restored));
+  try { localStorage.removeItem('emohouse_cabelo_antes_importar'); } catch (e) {}
+  $('undoImportBtn').classList.add('hidden');
+  renderAll(viewYear, true);
+  scheduleHairSync();
+  toast('Importação desfeita.');
+});
+if (loadJson('emohouse_cabelo_antes_importar', null)) {
+  document.addEventListener('DOMContentLoaded', () => $('undoImportBtn').classList.remove('hidden'));
+}
 
 // ---------- Relatório por período ----------
 function reportData() {
@@ -471,6 +802,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('repStart').value = isoLocal(start.getFullYear(), start.getMonth(), start.getDate());
   $('repEnd').value = isoLocal(end.getFullYear(), end.getMonth(), end.getDate());
   renderAll(now.getFullYear());
+  syncHairNow();
   document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
     ['calendar', 'list', 'table'].forEach(id =>
