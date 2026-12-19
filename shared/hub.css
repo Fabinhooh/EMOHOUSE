@@ -106,10 +106,15 @@ a.casa-tile:active{transform:scale(.98)}
 .user-chip .avatar{width:28px;height:28px;font-size:13px}
 .user-chip .user-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Editar áreas */
-.edit-area-row{border:1px solid var(--line);border-radius:1.25rem;padding:14px;margin:12px 0;background:var(--brand-soft)}
-.edit-area-row label{display:block;margin:8px 0 4px}
 
 /* Escolha de tema nas Configurações do perfil */
 .theme-choice{display:flex;gap:10px;margin:6px 0 14px}
 .theme-choice .btn{flex:1}
 .theme-choice .btn.is-on{background:#4f46e5;color:#fff;outline:3px solid #818cf8;outline-offset:2px}
+/* Editar áreas: grade de cartões iguais aos da inicial */
+.edit-areas-grid{margin:14px 0}
+.edit-area-card{position:relative;width:100%;text-align:left;font-family:inherit;cursor:pointer}
+.edit-area-card.is-hidden-area{opacity:.55;border-style:dashed}
+.edit-area-badge{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:800}
+.edit-area-pencil{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center}
+.edit-area-pencil svg{width:17px;height:17px;display:block}

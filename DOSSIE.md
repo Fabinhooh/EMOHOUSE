@@ -335,3 +335,11 @@ casa: guardar com cuidado.
   as Finanças perderam as variações azul/verde/preto (Finanças 1.4).
   Migração: azul/verde/claro → **Claro**; escuro/preto (`bw`/
   `black`) → **Escuro**.
+
+## Hub 3.0 — Editar Áreas em grade (19/12/2026)
+
+Editar Áreas virou uma **grade de cartões iguais aos da inicial**
+(ícone, nome e descrição, selo “Oculta da inicial” quando oculta).
+Tocar num cartão abre a edição daquela área em modal
+(mostrar/ocultar, nome, descrição, Salvar/Cancelar). Restaurar
+padrão e escolhas lembradas por pessoa neste aparelho, como antes.
