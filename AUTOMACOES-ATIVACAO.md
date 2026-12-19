@@ -56,6 +56,48 @@ O código da função já mora no repositório do EMOHOUSE, em
 publica ele no Supabase sozinha. Você não copia nem cola código nenhum —
 só faz isto, uma vez:
 
+0. Crie o arquivo da automação no GitHub (só o dono do repositório pode
+   criar esse tipo de arquivo; ele é pequeno, menos de 1 KB, colar não
+   trava): no repositório `Fabinhooh/EMOHOUSE` → **Add file** →
+   **Create new file** → no nome, escreva exatamente
+   `.github/workflows/deploy-automacoes.yml` (as pastas se criam sozinhas
+   ao digitar as barras) → cole o conteúdo abaixo → **Commit changes**.
+
+   ```yaml
+   name: Deploy Automações (Edge Function)
+
+   # Publica a Edge Function emohouse-automacoes no Supabase.
+   # Roda manualmente (botão Run workflow) ou quando o código da função muda na main.
+   # O token de acesso fica nos segredos do repositório (SUPABASE_ACCESS_TOKEN),
+   # nunca neste arquivo.
+
+   on:
+     workflow_dispatch:
+     push:
+       branches: [main]
+       paths:
+         - "supabase/functions/**"
+         - "supabase/config.toml"
+         - ".github/workflows/deploy-automacoes.yml"
+
+   jobs:
+     deploy:
+       runs-on: ubuntu-latest
+       steps:
+         - name: Baixar o repositório
+           uses: actions/checkout@v4
+
+         - name: Instalar a ferramenta do Supabase
+           uses: supabase/setup-cli@v1
+           with:
+             version: latest
+
+         - name: Publicar a função emohouse-automacoes
+           env:
+             SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+           run: supabase functions deploy emohouse-automacoes --project-ref edjbkmygbmwgpzegwdvl --no-verify-jwt
+   ```
+
 1. Gere o token de acesso no Supabase: clique no seu avatar (canto do
    painel) → **Account** → **Access Tokens** → **Generate new token**.
    Dê um nome tipo `github-emohouse` e copie o token gerado.
