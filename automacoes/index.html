@@ -625,6 +625,7 @@ let mode = 'local';                 // 'local' | 'server'
 let serverReady = false;            // servidor respondeu (tabelas existem)
 let serverEmpty = false;            // servidor respondeu vazio
 let localReason = 'carregando';
+let localError = '';
 let activeTab = 'dispositivos';
 const executing = new Set();        // command_ids em execução
 const cmdFeedback = new Map();      // command_id -> {kind:'ok'|'fail', text}
@@ -871,8 +872,10 @@ function renderBanner() {
   };
   box.innerHTML = '<div class="auto-banner"><b>Modo local neste aparelho.</b>' +
     esc(reasons[localReason] || reasons.erro) +
-    ' Você pode cadastrar e organizar tudo aqui; ative o cofre seguindo o passo a passo para sincronizar e acionar comandos. ' +
-    'Por segurança, comando nenhum é chamado direto do navegador.</div>';
+    ' Você pode cadastrar e organizar tudo aqui enquanto isso. ' +
+    'Por segurança, comando nenhum é chamado direto do navegador.' +
+    (localError ? '<br><small>Detalhe: ' + esc(localError) + '</small>' : '') +
+    '<br><button class="btn" type="button" data-act="retry-server">Verificar cofre de novo</button></div>';
   status.textContent = 'Neste aparelho — cadastro salvo localmente.';
 }
 function favStar(kind, item) {
@@ -1256,7 +1259,7 @@ function commandFormHtml(cmd) {
     (local ? 'disabled placeholder="Disponível com o cofre ativo"'
       : 'placeholder="' + (c.has_secret ? 'configurado — cole para trocar' : 'Cole o endereço do webhook') + '"') + '>';
   h += '<p class="hint">' + (local
-    ? 'No modo local o webhook não é guardado neste aparelho. Ative o cofre para configurar e acionar.'
+    ? 'Cofre ainda não confirmado nesta tela: feche este formulário e toque em “Verificar cofre de novo” no aviso no topo. O webhook nunca fica guardado neste aparelho.'
     : (c.has_secret
       ? 'Já existe um webhook guardado no cofre; ele nunca é mostrado aqui. Deixe vazio para manter, ou cole outro para trocar.'
       : 'O endereço vai direto para o cofre no servidor e nunca volta para esta tela.')) + '</p>';
@@ -2069,6 +2072,7 @@ document.addEventListener('click', ev => {
   if (act === 'close-modal') { if (!btn.disabled) closeModal(); return; }
   if (act === 'tab') { activeTab = id; renderAll(); return; }
   if (act === 'migrate-server') { migrateLocalToServer(); return; }
+  if (act === 'retry-server') { localReason = 'carregando'; localError = ''; renderAll(); connectServer(); return; }
   if (act === 'add-room') { openRoomForm(null); return; }
   if (act === 'add-device') { openDeviceForm(null); return; }
   if (act === 'add-command') { openCommandForm(null); return; }
@@ -2154,8 +2158,19 @@ async function connectServer() {
     } else {
       serverEmpty = true;
       if (autoStateHasContent(localState)) {
-        mode = 'local'; // espera a pessoa enviar o cadastro (banner)
-        state = autoSanitizeState(localState);
+        // Cofre ativo e vazio + cadastro neste aparelho: envia sozinho,
+        // sem prender a pessoa no modo local esperando um botão.
+        try {
+          await uploadEntities(autoSanitizeState(localState));
+          state = await fetchServerState();
+          mode = 'server';
+          serverEmpty = false;
+          setTimeout(() => toast('Cofre ativo: cadastro sincronizado. Configure o webhook de cada comando.'), 300);
+        } catch (e2) {
+          mode = 'local'; // banner oferece enviar de novo
+          localError = e2.message || 'erro ao enviar o cadastro';
+          state = autoSanitizeState(localState);
+        }
       } else {
         mode = 'server';
         state = serverState;
@@ -2167,10 +2182,14 @@ async function connectServer() {
     state = autoSanitizeState(localState);
     localReason = tableMissing(e) ? 'semtabelas'
       : (!navigator.onLine ? 'offline' : 'erro');
+    localError = (e && e.message) || '';
   }
   renderAll();
 }
 window.addEventListener('online', () => { if (mode !== 'server') connectServer(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && mode !== 'server') connectServer();
+});
 loadLocal();
 state = autoSanitizeState(localState);
 renderAll();

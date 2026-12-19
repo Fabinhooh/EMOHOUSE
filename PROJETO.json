@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T10:36:00-03:00",
+  "atualizadoEm": "2026-12-19T10:44-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.21",
+  "versaoHub": "3.22",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -413,6 +413,11 @@
       "data": "2026-12-19",
       "versao": "Hub 3.21 (ativação + plano)",
       "resumo": "Ativação do cofre das Automações concluída com Fábio: SQL com sucesso, Edge Function emohouse-automacoes publicada via GitHub Actions (verde às 09:11), segredo do relógio salvo nos Secrets do Supabase e no Google Passwords dele (Bitwarden adiado), Cron de 1 em 1 minuto ativo (timeout máximo do painel 5000 ms); cópias dos arquivos do segredo do lado do Dollinho apagadas sem leitura. Plano unido das Automações aprovado às 10:36 em 4 fases (provar o que existe; papel duplo do dispositivo; controle total dos dados; gatilhos). Pendência: teste real do ar pela tela. App sem mudança, sw.js 3.21."
+    },
+    {
+      "versao": "3.22",
+      "data": "2026-12-19",
+      "resumo": "Automações: cofre ativo detectado automaticamente, envio do cadastro local sem botão, verificar de novo com detalhe do erro, health na Edge Function."
     }
   ]
 }

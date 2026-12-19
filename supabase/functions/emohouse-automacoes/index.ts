@@ -1444,6 +1444,8 @@ async function handler(req: Request): Promise<Response> {
     }
     action = typeof payload.action === "string" ? payload.action : "";
     switch (action) {
+      case "health":
+        return jsonResponse(req, 200, { ok: true, service: "emohouse-automacoes" });
       case "set_secret":
         return await actionSetSecret(req, payload);
       case "delete_secret":
