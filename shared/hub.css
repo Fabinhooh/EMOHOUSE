@@ -169,3 +169,28 @@ a.casa-tile:active{transform:scale(.98)}
 .area-wrap.size-pequeno .casa-hoje-grid{grid-template-columns:1fr}
 .casa-tile{min-width:0}
 .casa-tile-body b,.casa-tile-body span{overflow-wrap:anywhere}
+
+/* Hub 3.7: arrasto restaurado + redimensionar tipo widget do Android.
+   Sem alça sempre visível (conflitava com o arrasto); ao segurar e soltar
+   aparece a moldura com bolinhas nas bordas/canto, encaixe na grade. */
+.areas{grid-auto-rows:minmax(150px,auto)}
+.area-wrap.size-1x1{grid-column:span 1;grid-row:span 1}
+.area-wrap.size-2x1{grid-column:span 2;grid-row:span 1}
+.area-wrap.size-1x2{grid-column:span 1;grid-row:span 2}
+.area-wrap.size-2x2{grid-column:span 2;grid-row:span 2}
+.area-wrap.size-fullx1{grid-column:1/-1;grid-row:span 1}
+.area-wrap.size-fullx2{grid-column:1/-1;grid-row:span 2}
+.area-wrap .area,.widget-wrap .casa-hoje{height:100%}
+.resize-handle{display:none!important}
+.area-wrap.resizing{z-index:35}
+.resize-frame{position:absolute;inset:-7px;z-index:40;border:2.5px solid #4f46e5;border-radius:1.9rem;pointer-events:none;box-shadow:0 0 0 4px rgba(79,70,229,.16)}
+html[data-theme="dark"] .resize-frame{border-color:#a5b4fc;box-shadow:0 0 0 4px rgba(165,180,252,.20)}
+.resize-frame .rz{appearance:none;-webkit-appearance:none;position:absolute;width:34px;height:34px;border-radius:50%;border:2.5px solid #4f46e5;background:var(--card);padding:0;pointer-events:auto;touch-action:none;box-shadow:0 6px 18px rgba(49,46,129,.25);font-family:inherit}
+html[data-theme="dark"] .resize-frame .rz{border-color:#a5b4fc}
+.resize-frame .rz-right{right:-17px;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.resize-frame .rz-bottom{bottom:-17px;left:50%;transform:translateX(-50%);cursor:ns-resize}
+.resize-frame .rz-corner{right:-17px;bottom:-17px;cursor:nwse-resize;background:#4f46e5}
+.resize-frame .rz:active{scale:.92}
+.resize-label{position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:#4f46e5;color:#fff;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.resize-done{appearance:none;-webkit-appearance:none;position:absolute;bottom:-18px;right:22px;background:#4f46e5;color:#fff;border:0;border-radius:999px;font-family:inherit;font-size:13px;font-weight:800;padding:7px 16px;pointer-events:auto;cursor:pointer;box-shadow:0 6px 18px rgba(49,46,129,.3)}
+.area-wrap.size-1x1 .casa-hoje-grid,.area-wrap.size-1x2 .casa-hoje-grid{grid-template-columns:1fr}

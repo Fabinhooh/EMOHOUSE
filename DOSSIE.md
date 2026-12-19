@@ -422,3 +422,24 @@ padrão e escolhas lembradas por pessoa neste aparelho, como antes.
   loading ao trocar o ano encurtou de 2 para **1 segundo**, no meio
   da tela, mantendo todo o resto.
 - `sw.js` 3.6.
+
+## Hub 3.7 — arrasto restaurado + redimensionar tipo Android (19/12/2026)
+
+- Retorno de Fábio: o drag and drop bugou depois do widget/tamanhos na
+  grade. Causa: o índice de inserção usava `getBoundingClientRect` dos
+  cartões em transição FLIP, oscilando com tamanhos variáveis; e a alça
+  de redimensionar sempre visível conflitada com o gesto de arrastar.
+- Arrasto de volta ao comportamento que funcionava perfeitamente:
+  segurar levanta, segue o dedo, outros trocam ao vivo com transição
+  suave, soltar guarda a ordem. Índice calculado por retângulos de
+  layout (offset), ignorando transform; widget participa sem quebrar.
+- Redimensionar tipo widget do Android: ao segurar e soltar aparece a
+  moldura com bolinhas na borda direita, embaixo e no canto; arrastar
+  escolhe largura/altura com encaixe na grade (1×1, 2×1, 1×2, 2×2,
+  largura toda ×1/×2), prévia ao vivo com rótulo do tamanho, soltar
+  guarda; **Pronto**/tocar fora/Esc fecha a moldura. Moldura aberta não
+  arrasta o cartão (gestos separados). Vale para áreas e widget,
+  tamanhos lembrados por pessoa neste aparelho e no backup; tamanhos
+  antigos migram (pequeno→1×1, médio→2×1, grande→largura toda ×1).
+- Sem controle cru/branco; moldura na paleta EMOHOUSE nos dois temas.
+- `sw.js` 3.7, `hub.css?v=3.7`.

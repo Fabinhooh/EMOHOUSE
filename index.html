@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
-<link rel="stylesheet" href="shared/hub.css?v=3.5">
+<link rel="stylesheet" href="shared/hub.css?v=3.7">
 <style>
 /* Controles da inicial: estilo crítico embutido para nunca aparecerem crus,
    mesmo se o hub.css em cache estiver atrasado em relação ao HTML. */
@@ -24,10 +24,17 @@
 .area-actions .pin-btn[aria-pressed="true"] svg path:first-child{fill:currentColor}
 .areas{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:640px){.areas{grid-template-columns:repeat(4,minmax(0,1fr))}.edit-areas-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
-.area-wrap.size-pequeno{grid-column:span 1}.area-wrap.size-medio{grid-column:span 2}.area-wrap.size-grande{grid-column:1/-1}
-.resize-handle{appearance:none;-webkit-appearance:none;position:absolute;right:8px;bottom:8px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid var(--line,rgba(99,102,241,.25));background:var(--card,#fff);color:var(--muted,#6b7280);cursor:nwse-resize;display:inline-flex;align-items:center;justify-content:center;padding:0;box-shadow:var(--shadow,0 8px 24px rgba(49,46,129,.08));touch-action:none;opacity:.82}
-.resize-handle svg{width:16px;height:16px;display:block}
-.widget-wrap .resize-handle{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff}
+.areas{grid-auto-rows:minmax(150px,auto)}
+.area-wrap.size-1x1{grid-column:span 1;grid-row:span 1}.area-wrap.size-2x1{grid-column:span 2;grid-row:span 1}
+.area-wrap.size-1x2{grid-column:span 1;grid-row:span 2}.area-wrap.size-2x2{grid-column:span 2;grid-row:span 2}
+.area-wrap.size-fullx1{grid-column:1/-1;grid-row:span 1}.area-wrap.size-fullx2{grid-column:1/-1;grid-row:span 2}
+.resize-frame{position:absolute;inset:-7px;z-index:40;border:2.5px solid #4f46e5;border-radius:1.9rem;pointer-events:none;box-shadow:0 0 0 4px rgba(79,70,229,.16)}
+.resize-frame .rz{appearance:none;-webkit-appearance:none;position:absolute;width:34px;height:34px;border-radius:50%;border:2.5px solid #4f46e5;background:var(--card,#fff);padding:0;pointer-events:auto;touch-action:none;box-shadow:0 6px 18px rgba(49,46,129,.25)}
+.resize-frame .rz-right{right:-17px;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.resize-frame .rz-bottom{bottom:-17px;left:50%;transform:translateX(-50%);cursor:ns-resize}
+.resize-frame .rz-corner{right:-17px;bottom:-17px;cursor:nwse-resize;background:#4f46e5}
+.resize-label{position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:#4f46e5;color:#fff;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.resize-done{appearance:none;-webkit-appearance:none;position:absolute;bottom:-18px;right:22px;background:#4f46e5;color:#fff;border:0;border-radius:999px;font:inherit;font-size:13px;font-weight:800;padding:7px 16px;pointer-events:auto;cursor:pointer;box-shadow:0 6px 18px rgba(49,46,129,.3)}
 .widget-wrap .casa-hoje{height:100%;margin:0}
 </style>
 <script src="shared/theme.js"></script>
@@ -126,11 +133,11 @@
       <button class="filter-chip" id="filterFavsBtn" type="button" aria-pressed="false">Favoritos</button>
     </div>
     <nav class="areas" id="areasNav" aria-label="Áreas do EMOHOUSE">
-      <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg></span><b>Finanças</b><span>Orçamento, cupons, parcelas e caixinhas</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="financas" aria-pressed="false" aria-label="Favoritar Finanças" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span><button class="resize-handle" type="button" data-resize="financas" aria-label="Redimensionar Finanças" title="Arraste para redimensionar, toque para mudar o tamanho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>
-      <div class="area-wrap" data-area="estoque"><a class="area" href="estoque/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="estoque" aria-pressed="false" aria-label="Favoritar Estoque" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="estoque" aria-pressed="false" aria-label="Fixar Estoque no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span><button class="resize-handle" type="button" data-resize="estoque" aria-label="Redimensionar Estoque" title="Arraste para redimensionar, toque para mudar o tamanho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>
-      <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg></span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="automacoes" aria-pressed="false" aria-label="Favoritar Automações" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span><button class="resize-handle" type="button" data-resize="automacoes" aria-label="Redimensionar Automações" title="Arraste para redimensionar, toque para mudar o tamanho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>
-      <div class="area-wrap" data-area="cabelo"><a class="area" href="cabelo/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg></span><b>Cabelo da Bruna</b><span>Calendário de lavagem</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="cabelo" aria-pressed="false" aria-label="Favoritar Cabelo da Bruna" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="cabelo" aria-pressed="false" aria-label="Fixar Cabelo da Bruna no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span><button class="resize-handle" type="button" data-resize="cabelo" aria-label="Redimensionar Cabelo da Bruna" title="Arraste para redimensionar, toque para mudar o tamanho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>
-      <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="mais" aria-pressed="false" aria-label="Favoritar Mais" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="mais" aria-pressed="false" aria-label="Fixar Mais no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span><button class="resize-handle" type="button" data-resize="mais" aria-label="Redimensionar Mais" title="Arraste para redimensionar, toque para mudar o tamanho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>
+      <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg></span><b>Finanças</b><span>Orçamento, cupons, parcelas e caixinhas</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="financas" aria-pressed="false" aria-label="Favoritar Finanças" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="estoque"><a class="area" href="estoque/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="estoque" aria-pressed="false" aria-label="Favoritar Estoque" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="estoque" aria-pressed="false" aria-label="Fixar Estoque no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg></span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="automacoes" aria-pressed="false" aria-label="Favoritar Automações" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="cabelo"><a class="area" href="cabelo/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg></span><b>Cabelo da Bruna</b><span>Calendário de lavagem</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="cabelo" aria-pressed="false" aria-label="Favoritar Cabelo da Bruna" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="cabelo" aria-pressed="false" aria-label="Fixar Cabelo da Bruna no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="mais" aria-pressed="false" aria-label="Favoritar Mais" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="mais" aria-pressed="false" aria-label="Fixar Mais no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap widget-wrap size-grande hidden" data-area="informacoes" id="casaHojeWrap">
     <section class="casa-hoje" id="casaHoje" tabindex="0" aria-label="Informações importantes">
       <div class="casa-hoje-head">
@@ -141,12 +148,12 @@
         <span class="casa-hoje-date" id="casaHojeDate"></span>
       </div>
       <div class="casa-hoje-grid" id="casaHojeGrid"></div>
-      <button class="resize-handle" type="button" data-resize="informacoes" aria-label="Redimensionar Informações importantes" title="Arraste para redimensionar, toque para mudar o tamanho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+      
     </section>
       </div>
     </nav>
     <p class="muted hidden" id="noAreaFound" style="text-align:center">Nenhuma área com esse nome.</p>
-    <p class="muted drag-hint" id="dragHint">Segure e arraste um cartão — inclusive Informações importantes — para mudar a ordem. A estrela marca favorito; o alfinete fixa no topo; a alça no canto redimensiona.</p>
+    <p class="muted drag-hint" id="dragHint">Segure e arraste um cartão — inclusive Informações importantes — para mudar a ordem. A estrela marca favorito; o alfinete fixa no topo; ao soltar, a moldura redimensiona como widget do Android.</p>
     <p style="text-align:center" id="installRow"><button class="btn ghost" id="installBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg> Instalar app</button></p>
     <p class="muted hidden" id="installHelp" style="text-align:center">No navegador, abra o menu ⋮ e toque em “Instalar app” ou “Adicionar à tela inicial”. No iPhone: Compartilhar → “Adicionar à Tela de Início”.</p>
   </section>
@@ -175,9 +182,12 @@
     <input id="editOneDesc" type="text" maxlength="90">
     <label for="editOneSize">Tamanho na grade</label>
     <select id="editOneSize">
-      <option value="pequeno">Pequeno (1 coluna)</option>
-      <option value="medio">Médio (2 colunas)</option>
-      <option value="grande">Grande (largura toda)</option>
+      <option value="1x1">1 × 1</option>
+      <option value="2x1">2 × 1 (largura dupla)</option>
+      <option value="1x2">1 × 2 (altura dupla)</option>
+      <option value="2x2">2 × 2</option>
+      <option value="fullx1">Largura toda × 1</option>
+      <option value="fullx2">Largura toda × 2</option>
     </select>
     <div id="editWidgetOptions" class="hidden">
       <label for="editWidgetPosition">Posição na inicial</label>
@@ -254,11 +264,14 @@
       </select>
       <label for="casaSizeInput">Tamanho do card na grade</label>
       <select id="casaSizeInput">
-        <option value="pequeno">Pequeno (1 coluna)</option>
-        <option value="medio">Médio (2 colunas)</option>
-        <option value="grande">Grande (largura toda)</option>
+      <option value="1x1">1 × 1</option>
+      <option value="2x1">2 × 1 (largura dupla)</option>
+      <option value="1x2">1 × 2 (altura dupla)</option>
+      <option value="2x2">2 × 2</option>
+      <option value="fullx1">Largura toda × 1</option>
+      <option value="fullx2">Largura toda × 2</option>
       </select>
-      <p class="muted">Também dá para segurar e arrastar o card entre as áreas e redimensionar pela alça no canto dele, direto na inicial.</p>
+      <p class="muted">Também dá para segurar e arrastar o card entre as áreas e redimensionar pela moldura que aparece ao segurar e soltar o card, direto na inicial.</p>
       <label for="casaFontInput">Tamanho da fonte</label>
       <select id="casaFontInput">
         <option value="pequena">Pequena</option>
@@ -282,7 +295,7 @@
     <p class="muted">Escolha quais áreas aparecem na inicial, renomeie cada uma e mude a descrição. Vale só para você neste aparelho; área oculta continua existindo com todos os dados.</p>
     <p><button class="btn ghost" id="editAreasBtn2" type="button">Editar áreas</button></p>
     <h3>Ordem das áreas</h3>
-    <p class="muted">Segure e arraste os cartões na página inicial para reordenar — inclusive o card Informações importantes. A alça no canto de cada cartão redimensiona (pequeno, médio ou grande). Áreas fixadas com o alfinete continuam no topo; a estrela só marca favoritos. <button class="btn ghost" id="resetAreaOrderBtn" type="button">Restaurar ordem padrão</button></p>
+    <p class="muted">Segure e arraste os cartões na página inicial para reordenar — inclusive o card Informações importantes. Ao segurar e soltar um cartão aparece a moldura de redimensionar, tipo widget do Android: arraste as bolinhas das bordas/canto para escolher largura e altura com encaixe na grade. Áreas fixadas com o alfinete continuam no topo; a estrela só marca favoritos. <button class="btn ghost" id="resetAreaOrderBtn" type="button">Restaurar ordem padrão</button></p>
     <h3>Backup completo</h3>
     <p class="muted">Um arquivo JSON com Estoque, Finanças e as configurações deste aparelho. <b>Contém dados da casa: guarde com cuidado</b>, como guardaria uma chave. Nunca inclui senha, PIN, token ou segredo.</p>
     <button class="btn" id="exportBackupBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Baixar backup completo (JSON)</button>
@@ -954,7 +967,8 @@ function areaPrefsKey(name) { return 'emohouse_hub_area_prefs_' + personSuffix(n
 function sizesKey(name) { return 'emohouse_hub_sizes_' + personSuffix(name); }
 const WIDGET_ID = 'informacoes';
 const ORDER_IDS = AREA_IDS.concat(WIDGET_ID);
-const SIZE_VALUES = ['pequeno','medio','grande'];
+const SIZE_VALUES = ['1x1','2x1','1x2','2x2','fullx1','fullx2'];
+const SIZE_LABELS = {'1x1':'1 × 1','2x1':'2 × 1','1x2':'1 × 2','2x2':'2 × 2','fullx1':'largura toda × 1','fullx2':'largura toda × 2'};
 function loadAreaIdList(key) { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v.filter(x => AREA_IDS.includes(x)) : []; } catch(e) { return []; } }
 function loadFavs() { return loadAreaIdList(favKey()); }
 // Pin é separado do favorito: alfinete fixa no topo. Na primeira vez, quem
@@ -986,16 +1000,20 @@ function sanitizeOrder(v, legacyPosition) {
   }
   return out;
 }
+function migrateSize(v) {
+  if (SIZE_VALUES.includes(v)) return v;
+  return {pequeno:'1x1', medio:'2x1', grande:'fullx1'}[v] || null;
+}
 function sanitizeSizes(v) {
   const out = {};
   if (v && typeof v === 'object' && !Array.isArray(v)) {
-    ORDER_IDS.forEach(id => { if (SIZE_VALUES.includes(v[id])) out[id] = v[id]; });
+    ORDER_IDS.forEach(id => { const m = migrateSize(v[id]); if (m) out[id] = m; });
   }
   return out;
 }
 function sizeFor(id, sizes, widgetSize) {
-  if (id === WIDGET_ID) return SIZE_VALUES.includes(widgetSize) ? widgetSize : 'grande';
-  return SIZE_VALUES.includes(sizes && sizes[id]) ? sizes[id] : 'pequeno';
+  if (id === WIDGET_ID) return migrateSize(widgetSize) || 'fullx1';
+  return migrateSize(sizes && sizes[id]) || '1x1';
 }
 // === LAYOUT PURE END ===
 function loadOrder() {
@@ -1010,7 +1028,7 @@ function loadSizes() { try { return sanitizeSizes(JSON.parse(localStorage.getIte
 function saveSizes(sizes) { try { localStorage.setItem(sizesKey(), JSON.stringify(sanitizeSizes(sizes))); } catch(e) {} }
 function applySizes() {
   const sizes = loadSizes();
-  let widgetSize = 'grande';
+  let widgetSize = 'fullx1';
   try { widgetSize = loadCasaHojeCfg().size; } catch(e) {}
   document.querySelectorAll('#areasNav .area-wrap').forEach(w => {
     const size = sizeFor(w.dataset.area, sizes, widgetSize);
@@ -1026,7 +1044,7 @@ function setItemSize(id, size, announce) {
     const sizes = loadSizes(); sizes[id] = size; saveSizes(sizes);
   }
   applySizes();
-  if (announce) toast('Tamanho ' + size + ' guardado para você neste aparelho.');
+  if (announce) toast('Tamanho ' + (SIZE_LABELS[size] || size) + ' guardado para você neste aparelho.');
 }
 function saveOrder(order) { try { localStorage.setItem(orderKey(), JSON.stringify(sanitizeOrder(order))); } catch(e) {} }
 function domOrder() { return [...$('areasNav').querySelectorAll('.area-wrap')].map(w => w.dataset.area); }
@@ -1296,7 +1314,7 @@ function endDrag(save) {
     wrap.style.zIndex = '';
   }, 380);
   document.body.classList.remove('dragging-area');
-  if (save) saveOrder(domOrder());
+  if (save) { saveOrder(domOrder()); enterResizeMode(wrap); }
   suppressAreaClickUntil = Date.now() + 500;
   dragActive = null;
 }
@@ -1305,10 +1323,19 @@ function moveDrag(e) {
   let dx = e.clientX - dragActive.startX, dy = e.clientY - dragActive.startY;
   wrap.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
   const others = [...nav.querySelectorAll('.area-wrap')].filter(w => w !== wrap && !w.classList.contains('hidden'));
-  const rects = others.map(w => w.getBoundingClientRect());
+  // Retângulos de LAYOUT (offset), ignorando o transform do FLIP: com
+  // getBoundingClientRect os cartões em transição faziam o índice oscilar
+  // e o arrasto bugava depois que os tamanhos variáveis entraram na grade.
+  const navRect = nav.getBoundingClientRect();
+  const rects = others.map(w => ({
+    left: navRect.left + (w.offsetLeft - nav.offsetLeft),
+    top: navRect.top + (w.offsetTop - nav.offsetTop),
+    width: w.offsetWidth, height: w.offsetHeight
+  }));
   const idx = dragInsertIndex(rects, e.clientX, e.clientY);
+  const visible = [...nav.querySelectorAll('.area-wrap')].filter(w => !w.classList.contains('hidden'));
+  if (visible.indexOf(wrap) === idx) return; // já está neste lugar
   const before = others[idx] || null;
-  if (before === wrap.nextElementSibling || (!before && !wrap.nextElementSibling)) return;
   // FLIP: registra onde cada outro cartão estava, troca no layout e faz
   // cada um deslizar suavemente da posição antiga para a nova.
   const firstPos = new Map(others.map(w => [w, {left: w.offsetLeft, top: w.offsetTop}]));
@@ -1334,9 +1361,11 @@ function moveDrag(e) {
 $('areasNav').addEventListener('pointerdown', e => {
   if (e.button != null && e.button > 0) return;
   if ($('areaSearch').value.trim() || loadFavFilter()) return; // buscando/filtrando: ordem guardada não muda
-  if (e.target.closest('.fav-btn,.pin-btn,.resize-handle')) return;
+  if (e.target.closest('.fav-btn,.pin-btn,.resize-frame')) return;
   const wrap = e.target.closest('.area-wrap');
   if (!wrap) return;
+  if (wrap.classList.contains('resizing')) return; // moldura aberta: gesto é redimensionar, não arrastar
+  exitResizeMode();
   const startX = e.clientX, startY = e.clientY, pointerId = e.pointerId;
   const timer = setTimeout(() => {
     dragPending = null;
@@ -1395,47 +1424,112 @@ $('resetAreaOrderBtn').addEventListener('click', () => {
   applyAreaLayout();
   toast('Ordem das áreas restaurada. Fixadas continuam no topo.');
 });
-// Redimensionar pela alça discreta no canto: arrastar muda o tamanho com
-// encaixe (pequeno/médio/grande), tocar gira para o próximo tamanho.
-let resizeActive = null;
-function cycleItemSize(id) {
-  const current = id === WIDGET_ID ? loadCasaHojeCfg().size : sizeFor(id, loadSizes());
-  const next = SIZE_VALUES[(SIZE_VALUES.indexOf(current) + 1) % SIZE_VALUES.length];
-  setItemSize(id, next, true);
+// Redimensionar tipo widget do Android: ao segurar e soltar um cartão,
+// aparece a moldura com bolinhas nas bordas/canto; arrastar uma bolinha
+// escolhe largura/altura com encaixe na grade, com prévia ao vivo, e
+// soltar guarda. Gestos separados: moldura aberta não arrasta o cartão.
+let resizeActive = null, resizingWrap = null;
+function currentSizeOf(id) { return id === WIDGET_ID ? loadCasaHojeCfg().size : sizeFor(id, loadSizes()); }
+function exitResizeMode() {
+  if (!resizingWrap) return;
+  const frame = resizingWrap.querySelector('.resize-frame');
+  if (frame) frame.remove();
+  resizingWrap.classList.remove('resizing');
+  resizingWrap = null;
+}
+function enterResizeMode(wrap) {
+  exitResizeMode();
+  resizingWrap = wrap;
+  wrap.classList.add('resizing');
+  const frame = document.createElement('div');
+  frame.className = 'resize-frame';
+  frame.innerHTML =
+    '<span class="resize-label">' + (SIZE_LABELS[currentSizeOf(wrap.dataset.area)] || '') + '</span>' +
+    '<button class="rz rz-right" type="button" data-edge="right" aria-label="Arrastar para mudar a largura"></button>' +
+    '<button class="rz rz-bottom" type="button" data-edge="bottom" aria-label="Arrastar para mudar a altura"></button>' +
+    '<button class="rz rz-corner" type="button" data-edge="corner" aria-label="Arrastar para mudar largura e altura"></button>' +
+    '<button class="resize-done" type="button">Pronto</button>';
+  wrap.appendChild(frame);
+  frame.querySelector('.resize-done').addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    suppressAreaClickUntil = Date.now() + 500;
+    exitResizeMode();
+  });
+}
+function sizeParts(size) {
+  const m = /^(full|\d)x(\d)$/.exec(size || '');
+  return m ? {cols: m[1] === 'full' ? 'full' : Number(m[1]), rows: Number(m[2])} : {cols: 1, rows: 1};
+}
+function sizeFromParts(cols, rows, navCols) {
+  const c = cols === 'full' || cols >= navCols ? 'full' : Math.max(1, cols);
+  return c + 'x' + Math.max(1, Math.min(2, rows));
+}
+function previewResize(wrap, size) {
+  SIZE_VALUES.forEach(v => wrap.classList.toggle('size-' + v, v === size));
+  const label = wrap.querySelector('.resize-label');
+  if (label) label.textContent = SIZE_LABELS[size] || size;
 }
 $('areasNav').addEventListener('pointerdown', e => {
-  const handle = e.target.closest('.resize-handle');
-  if (!handle) return;
+  const handle = e.target.closest('.rz');
+  if (!handle || !resizingWrap) return;
   e.preventDefault(); e.stopPropagation();
-  const id = handle.dataset.resize;
-  const current = id === WIDGET_ID ? loadCasaHojeCfg().size : sizeFor(id, loadSizes());
-  resizeActive = {id, handle, pointerId: e.pointerId, startX: e.clientX, startIndex: SIZE_VALUES.indexOf(current), moved: false};
+  const wrap = resizingWrap, nav = $('areasNav');
+  const navCols = getComputedStyle(nav).gridTemplateColumns.split(' ').filter(Boolean).length || 2;
+  const gap = 12, colW = (nav.clientWidth - gap * (navCols - 1)) / navCols;
+  const parts = sizeParts(currentSizeOf(wrap.dataset.area));
+  resizeActive = {wrap, handle, edge: handle.dataset.edge, pointerId: e.pointerId,
+    startX: e.clientX, startY: e.clientY, startW: wrap.offsetWidth, startH: wrap.offsetHeight,
+    startCols: parts.cols === 'full' ? navCols : parts.cols, startRows: parts.rows,
+    navCols, colW, gap, preview: currentSizeOf(wrap.dataset.area)};
   try { handle.setPointerCapture(e.pointerId); } catch(err) {}
 });
 $('areasNav').addEventListener('pointermove', e => {
   if (!resizeActive || e.pointerId !== resizeActive.pointerId) return;
-  const dx = e.clientX - resizeActive.startX;
-  if (Math.abs(dx) > 6) resizeActive.moved = true;
-  const idx = Math.max(0, Math.min(SIZE_VALUES.length - 1,
-    resizeActive.startIndex + Math.round(dx / 70)));
-  const wrap = document.querySelector('#areasNav .area-wrap[data-area="' + resizeActive.id + '"]');
-  if (wrap) SIZE_VALUES.forEach((v, i) => wrap.classList.toggle('size-' + v, i === idx));
-  resizeActive.preview = SIZE_VALUES[idx];
+  e.preventDefault();
+  const r = resizeActive;
+  let cols = r.startCols, rows = r.startRows;
+  if (r.edge === 'right' || r.edge === 'corner') {
+    const targetW = r.startW + (e.clientX - r.startX);
+    cols = Math.max(1, Math.min(r.navCols, Math.round((targetW + r.gap) / (r.colW + r.gap))));
+  }
+  if (r.edge === 'bottom' || r.edge === 'corner') {
+    rows = (r.startH + (e.clientY - r.startY)) > 225 ? 2 : 1;
+  }
+  r.preview = sizeFromParts(cols, rows, r.navCols);
+  previewResize(r.wrap, r.preview);
 });
 ['pointerup','pointercancel'].forEach(type =>
   $('areasNav').addEventListener(type, e => {
     if (!resizeActive || e.pointerId !== resizeActive.pointerId) return;
     const done = resizeActive; resizeActive = null;
-    if (type === 'pointerup' && !done.moved) cycleItemSize(done.id);
-    else if (done.preview) setItemSize(done.id, done.preview, true);
+    suppressAreaClickUntil = Date.now() + 500;
+    if (type === 'pointerup' && done.preview) setItemSize(done.wrap.dataset.area, done.preview, true);
     else applySizes();
+    if (resizingWrap === done.wrap) previewResize(done.wrap, currentSizeOf(done.wrap.dataset.area));
   }));
-$('areasNav').addEventListener('click', e => {
-  const handle = e.target.closest('.resize-handle');
-  if (!handle) return;
+$('areasNav').addEventListener('touchmove', e => { if (resizeActive) e.preventDefault(); }, {passive: false});
+// Teclado nas bolinhas: setas mudam largura/altura com o mesmo encaixe.
+$('areasNav').addEventListener('keydown', e => {
+  const handle = e.target.closest && e.target.closest('.rz');
+  if (!handle || !resizingWrap) return;
+  if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
   e.preventDefault(); e.stopPropagation();
-  if (e.detail === 0) cycleItemSize(handle.dataset.resize); // teclado
-}, true);
+  const nav = $('areasNav');
+  const navCols = getComputedStyle(nav).gridTemplateColumns.split(' ').filter(Boolean).length || 2;
+  const parts = sizeParts(currentSizeOf(resizingWrap.dataset.area));
+  let cols = parts.cols === 'full' ? navCols : parts.cols, rows = parts.rows;
+  if (e.key === 'ArrowRight') cols = Math.min(navCols, cols + 1);
+  if (e.key === 'ArrowLeft') cols = Math.max(1, cols - 1);
+  if (e.key === 'ArrowDown') rows = 2;
+  if (e.key === 'ArrowUp') rows = 1;
+  const size = sizeFromParts(cols, rows, navCols);
+  setItemSize(resizingWrap.dataset.area, size, true);
+  previewResize(resizingWrap, size);
+});
+document.addEventListener('pointerdown', e => {
+  if (resizingWrap && !e.target.closest('#areasNav .area-wrap.resizing')) exitResizeMode();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') exitResizeMode(); });
 $('areaSearch').addEventListener('input', refreshAreaVisibility);
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
@@ -1493,7 +1587,7 @@ async function afterLogin() {
 const CASA_LABEL_DEFAULTS = {saudacao:'', financas:'Finanças', estoque:'Estoque',
   cabelo:'Cabelo da Bruna', automacoes:'Automações'};
 const CASA_HOJE_DEFAULT = {enabled:false, title:'Informações importantes',
-  subtitle:'Resumo escolhido por você', position:'fim', size:'grande', fontSize:'normal', separate:true,
+  subtitle:'Resumo escolhido por você', position:'fim', size:'fullx1', fontSize:'normal', separate:true,
   items:{saudacao:true, financas:true, estoque:true, cabelo:true, automacoes:true},
   labels:Object.assign({}, CASA_LABEL_DEFAULTS)};
 function sanitizeCasaHojeCfg(raw) {
@@ -1503,7 +1597,7 @@ function sanitizeCasaHojeCfg(raw) {
   if (typeof raw.title === 'string' && raw.title.trim()) cfg.title = raw.title.trim().slice(0, 48);
   if (typeof raw.subtitle === 'string') cfg.subtitle = raw.subtitle.trim().slice(0, 60);
   if (['topo','meio','fim'].includes(raw.position)) cfg.position = raw.position;
-  if (SIZE_VALUES.includes(raw.size)) cfg.size = raw.size;
+  const migratedSize = migrateSize(raw.size); if (migratedSize) cfg.size = migratedSize;
   if (['pequena','normal','grande'].includes(raw.fontSize)) cfg.fontSize = raw.fontSize;
   if (typeof raw.separate === 'boolean') cfg.separate = raw.separate;
   cfg.items = Object.assign({}, CASA_HOJE_DEFAULT.items, raw.items || {});
