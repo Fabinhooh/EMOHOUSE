@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
-<link rel="stylesheet" href="shared/hub.css?v=3.7">
+<link rel="stylesheet" href="shared/hub.css?v=3.8">
 <style>
 /* Controles da inicial: estilo crítico embutido para nunca aparecerem crus,
    mesmo se o hub.css em cache estiver atrasado em relação ao HTML. */
@@ -36,6 +36,20 @@
 .resize-label{position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:#4f46e5;color:#fff;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;white-space:nowrap}
 .resize-done{appearance:none;-webkit-appearance:none;position:absolute;bottom:-18px;right:22px;background:#4f46e5;color:#fff;border:0;border-radius:999px;font:inherit;font-size:13px;font-weight:800;padding:7px 16px;pointer-events:auto;cursor:pointer;box-shadow:0 6px 18px rgba(49,46,129,.3)}
 .widget-wrap .casa-hoje{height:100%;margin:0}
+/* Hub 3.8: widget comportado — grade de altura fixa, nada estoura a inicial */
+.areas{grid-auto-rows:150px}
+.area-wrap{min-width:0;min-height:0}
+.area{overflow:hidden}
+.widget-wrap .casa-hoje{display:flex;flex-direction:column;max-height:100%;overflow:hidden;padding:16px}
+.casa-hoje-head{margin-bottom:10px}
+.casa-hoje h2{font-size:calc(21px * var(--casa-scale,1))}
+.casa-hoje-grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));padding-right:2px}
+.casa-tile{min-height:0;padding:11px}
+.info-widget{height:100%;margin:0;display:flex;flex-direction:column;overflow:hidden;padding:12px;border-radius:1.5rem;color:#fff;background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);box-shadow:0 16px 34px rgba(79,70,229,.28)}
+.info-widget .casa-tile{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.info-widget-wrap.dragging .info-widget{transform:scale(1.03) rotate(-.6deg);box-shadow:0 22px 44px rgba(49,46,129,.34)}
+.info-widget{transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s ease}
+.group-select{margin:2px 0 12px}
 </style>
 <script src="shared/theme.js"></script>
 <script src="shared/session-bridge.js"></script>
@@ -138,7 +152,7 @@
       <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg></span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="automacoes" aria-pressed="false" aria-label="Favoritar Automações" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap" data-area="cabelo"><a class="area" href="cabelo/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg></span><b>Cabelo da Bruna</b><span>Calendário de lavagem</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="cabelo" aria-pressed="false" aria-label="Favoritar Cabelo da Bruna" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="cabelo" aria-pressed="false" aria-label="Fixar Cabelo da Bruna no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="mais" aria-pressed="false" aria-label="Favoritar Mais" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="mais" aria-pressed="false" aria-label="Fixar Mais no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
-      <div class="area-wrap widget-wrap size-grande hidden" data-area="informacoes" id="casaHojeWrap">
+      <div class="area-wrap widget-wrap size-2x1 hidden" data-area="informacoes" id="casaHojeWrap">
     <section class="casa-hoje" id="casaHoje" tabindex="0" aria-label="Informações importantes">
       <div class="casa-hoje-head">
         <div>
@@ -148,9 +162,13 @@
         <span class="casa-hoje-date" id="casaHojeDate"></span>
       </div>
       <div class="casa-hoje-grid" id="casaHojeGrid"></div>
-      
     </section>
       </div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-saudacao" data-info-widget="saudacao"><section class="info-widget" tabindex="0" aria-label="Informação: Saudação e data"><div class="info-widget-body" id="infoWidget-saudacao"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-financas" data-info-widget="financas"><section class="info-widget" tabindex="0" aria-label="Informação: Finanças"><div class="info-widget-body" id="infoWidget-financas"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-estoque" data-info-widget="estoque"><section class="info-widget" tabindex="0" aria-label="Informação: Estoque"><div class="info-widget-body" id="infoWidget-estoque"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-cabelo" data-info-widget="cabelo"><section class="info-widget" tabindex="0" aria-label="Informação: Cabelo da Bruna"><div class="info-widget-body" id="infoWidget-cabelo"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-automacoes" data-info-widget="automacoes"><section class="info-widget" tabindex="0" aria-label="Informação: Automações"><div class="info-widget-body" id="infoWidget-automacoes"></div></section></div>
     </nav>
     <p class="muted hidden" id="noAreaFound" style="text-align:center">Nenhuma área com esse nome.</p>
     <p class="muted drag-hint" id="dragHint">Segure e arraste um cartão — inclusive Informações importantes — para mudar a ordem. A estrela marca favorito; o alfinete fixa no topo; ao soltar, a moldura redimensiona como widget do Android.</p>
@@ -205,11 +223,16 @@
       <label class="checkline"><input type="checkbox" id="editWidgetSeparate"> Cada informação num bloco separado</label>
       <h4>Informações que aparecem</h4>
       <label class="checkline"><input type="checkbox" id="editWidgetItemSaudacao"> Saudação e data</label>
+      <select class="group-select" id="editWidgetGroupSaudacao" aria-label="Como mostrar Saudação e data"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
       <label class="checkline"><input type="checkbox" id="editWidgetItemFinancas"> Finanças</label>
+      <select class="group-select" id="editWidgetGroupFinancas" aria-label="Como mostrar Finanças"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
       <label class="checkline"><input type="checkbox" id="editWidgetItemEstoque"> Estoque</label>
+      <select class="group-select" id="editWidgetGroupEstoque" aria-label="Como mostrar Estoque"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
       <label class="checkline"><input type="checkbox" id="editWidgetItemCabelo"> Cabelo da Bruna</label>
+      <select class="group-select" id="editWidgetGroupCabelo" aria-label="Como mostrar Cabelo da Bruna"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
       <label class="checkline"><input type="checkbox" id="editWidgetItemAutomacoes"> Automações</label>
-      <p class="muted">Rótulos de cada informação ficam em Ajustes → Informações importantes.</p>
+      <select class="group-select" id="editWidgetGroupAutomacoes" aria-label="Como mostrar Automações"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
+      <p class="muted">Cada informação separada vira um widget próprio, arrastável e redimensionável na inicial. Rótulos ficam em Ajustes → Informações importantes.</p>
     </div>
     <div class="modal-foot">
       <button class="btn ghost" id="editOneCancelBtn" type="button">Cancelar</button>
@@ -249,7 +272,7 @@
       <button class="btn ghost" type="button" data-theme-choice="dark" aria-pressed="false">Tema Escuro</button>
     </div>
     <h3>Informações importantes</h3>
-    <p class="muted">Card de resumo na página inicial. Vem <b>desativado</b> para a inicial continuar minimalista; ligue e monte do seu jeito: título, textos, posição, tamanho, informações, tamanho da fonte e blocos separados ou juntos. Na inicial, ele arrasta e redimensiona como as áreas. Fica lembrado para você neste aparelho e entra no backup.</p>
+    <p class="muted">Card de resumo na página inicial. Vem <b>desativado</b> para a inicial continuar minimalista; ligue e monte do seu jeito: cada informação pode ser um <b>widget separado</b> comportado na grade (padrão) ou <b>unida</b> no card; título, textos, posição, tamanho e fonte também são seus. Na inicial, ele arrasta e redimensiona como as áreas. Fica lembrado para você neste aparelho e entra no backup.</p>
     <label class="checkline switch-row"><input type="checkbox" id="casaHojeEnabled"> Mostrar o card “Informações importantes”</label>
     <div id="casaHojeOptions">
       <label for="casaTitleInput">Título do card</label>
@@ -282,14 +305,19 @@
       <h4>Informações e rótulos</h4>
       <label class="checkline"><input type="checkbox" id="casaItemSaudacao"> Saudação e data</label>
       <input id="casaLabelSaudacao" type="text" maxlength="40" placeholder="Rótulo (vazio = saudação automática)" aria-label="Rótulo da saudação">
+      <select class="group-select" id="casaGroupSaudacao" aria-label="Como mostrar Saudação e data"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
       <label class="checkline"><input type="checkbox" id="casaItemFinancas"> Finanças: disponível e compromissos</label>
       <input id="casaLabelFinancas" type="text" maxlength="40" placeholder="Rótulo (ex.: Finanças)" aria-label="Rótulo de Finanças">
+      <select class="group-select" id="casaGroupFinancas" aria-label="Como mostrar Finanças"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
       <label class="checkline"><input type="checkbox" id="casaItemEstoque"> Estoque: críticos e vencendo</label>
       <input id="casaLabelEstoque" type="text" maxlength="40" placeholder="Rótulo (ex.: Estoque)" aria-label="Rótulo do Estoque">
+      <select class="group-select" id="casaGroupEstoque" aria-label="Como mostrar Estoque"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
       <label class="checkline"><input type="checkbox" id="casaItemCabelo"> Cabelo da Bruna: próxima lavagem</label>
       <input id="casaLabelCabelo" type="text" maxlength="40" placeholder="Rótulo (ex.: Cabelo da Bruna)" aria-label="Rótulo do Cabelo">
+      <select class="group-select" id="casaGroupCabelo" aria-label="Como mostrar Cabelo da Bruna"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
       <label class="checkline"><input type="checkbox" id="casaItemAutomacoes"> Automações: favoritos</label>
       <input id="casaLabelAutomacoes" type="text" maxlength="40" placeholder="Rótulo (ex.: Automações)" aria-label="Rótulo de Automações">
+      <select class="group-select" id="casaGroupAutomacoes" aria-label="Como mostrar Automações"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
     </div>
     <h3>Editar áreas</h3>
     <p class="muted">Escolha quais áreas aparecem na inicial, renomeie cada uma e mude a descrição. Vale só para você neste aparelho; área oculta continua existindo com todos os dados.</p>
@@ -966,7 +994,9 @@ function casaHojeKey(name) { return 'emohouse_hub_casa_hoje_' + personSuffix(nam
 function areaPrefsKey(name) { return 'emohouse_hub_area_prefs_' + personSuffix(name); }
 function sizesKey(name) { return 'emohouse_hub_sizes_' + personSuffix(name); }
 const WIDGET_ID = 'informacoes';
-const ORDER_IDS = AREA_IDS.concat(WIDGET_ID);
+const INFO_ITEMS = ['saudacao','financas','estoque','cabelo','automacoes'];
+const INFO_WIDGET_IDS = INFO_ITEMS.map(k => 'info-' + k);
+const ORDER_IDS = AREA_IDS.concat(WIDGET_ID, INFO_WIDGET_IDS);
 const SIZE_VALUES = ['1x1','2x1','1x2','2x2','fullx1','fullx2'];
 const SIZE_LABELS = {'1x1':'1 × 1','2x1':'2 × 1','1x2':'1 × 2','2x2':'2 × 2','fullx1':'largura toda × 1','fullx2':'largura toda × 2'};
 function loadAreaIdList(key) { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v.filter(x => AREA_IDS.includes(x)) : []; } catch(e) { return []; } }
@@ -998,6 +1028,10 @@ function sanitizeOrder(v, legacyPosition) {
     if (!hadWidget && legacyPosition === 'topo') out.unshift(WIDGET_ID);
     else out.push(WIDGET_ID); // meio/fim antigos: fim da grade, antes de Instalar
   }
+  // Widgets separados novos nascem logo depois do card unido, na ordem das
+  // informações; quem já arrastou mantém o lugar guardado.
+  let insertAt = out.indexOf(WIDGET_ID) + 1;
+  INFO_WIDGET_IDS.forEach(id => { if (!out.includes(id)) out.splice(insertAt++, 0, id); });
   return out;
 }
 function migrateSize(v) {
@@ -1012,8 +1046,34 @@ function sanitizeSizes(v) {
   return out;
 }
 function sizeFor(id, sizes, widgetSize) {
-  if (id === WIDGET_ID) return migrateSize(widgetSize) || 'fullx1';
+  // Padrões comportados: card unido 2x1, cada informação separada 1x1.
+  if (id === WIDGET_ID) return migrateSize(widgetSize) || '2x1';
   return migrateSize(sizes && sizes[id]) || '1x1';
+}
+function infoWidgetId(item) { return 'info-' + item; }
+function sanitizeGrouping(raw) {
+  const out = {};
+  INFO_ITEMS.forEach(k => { out[k] = raw && raw[k] === 'junto' ? 'junto' : 'separado'; });
+  return out;
+}
+function splitChosenItems(chosen, grouping) {
+  const g = sanitizeGrouping(grouping);
+  return {
+    joined: chosen.filter(k => g[k] === 'junto'),
+    separate: chosen.filter(k => g[k] !== 'junto')
+  };
+}
+// Ordem final da grade: áreas fixadas no topo; o resto na ordem guardada;
+// card unido e widgets separados entram na posição arrastada deles.
+function layoutOrder(order, pinned) {
+  const info = order.filter(id => id === WIDGET_ID || INFO_WIDGET_IDS.includes(id));
+  const pinnedAreas = order.filter(id => AREA_IDS.includes(id) && pinned.includes(id));
+  const rest = order.filter(id => AREA_IDS.includes(id) && !pinned.includes(id));
+  const out = pinnedAreas.concat(rest);
+  info.slice().sort((a, b) => order.indexOf(a) - order.indexOf(b)).forEach(id => {
+    out.splice(Math.max(0, Math.min(order.indexOf(id), out.length)), 0, id);
+  });
+  return out;
 }
 // === LAYOUT PURE END ===
 function loadOrder() {
@@ -1028,7 +1088,7 @@ function loadSizes() { try { return sanitizeSizes(JSON.parse(localStorage.getIte
 function saveSizes(sizes) { try { localStorage.setItem(sizesKey(), JSON.stringify(sanitizeSizes(sizes))); } catch(e) {} }
 function applySizes() {
   const sizes = loadSizes();
-  let widgetSize = 'fullx1';
+  let widgetSize = '2x1';
   try { widgetSize = loadCasaHojeCfg().size; } catch(e) {}
   document.querySelectorAll('#areasNav .area-wrap').forEach(w => {
     const size = sizeFor(w.dataset.area, sizes, widgetSize);
@@ -1050,20 +1110,9 @@ function saveOrder(order) { try { localStorage.setItem(orderKey(), JSON.stringif
 function domOrder() { return [...$('areasNav').querySelectorAll('.area-wrap')].map(w => w.dataset.area); }
 function applyAreaLayout() {
   const favs = loadFavs(), pinned = loadPinned(), order = loadOrder(), nav = $('areasNav');
-  const wraps = [...nav.querySelectorAll('.area-wrap:not(.widget-wrap)')];
-  wraps.sort((a, b) => {
-    const pa = pinned.includes(a.dataset.area) ? 0 : 1;
-    const pb = pinned.includes(b.dataset.area) ? 0 : 1;
-    if (pa !== pb) return pa - pb; // fixadas com alfinete no topo, sem apagar a ordem manual
-    return order.indexOf(a.dataset.area) - order.indexOf(b.dataset.area);
-  }).forEach(w => nav.appendChild(w));
-  // O widget entra na posição arrastada dele na ordem unificada, mesmo
-  // antes de áreas fixadas, se foi para lá que a pessoa o arrastou.
-  const widget = $('casaHojeWrap');
-  if (widget) {
-    const idx = Math.max(0, Math.min(order.indexOf(WIDGET_ID), nav.children.length));
-    nav.insertBefore(widget, nav.children[idx] || null);
-  }
+  const wraps = {};
+  nav.querySelectorAll('.area-wrap').forEach(w => { wraps[w.dataset.area] = w; });
+  layoutOrder(order, pinned).forEach(id => { if (wraps[id]) nav.appendChild(wraps[id]); });
   applySizes();
   document.querySelectorAll('[data-fav]').forEach(b => {
     b.setAttribute('aria-pressed', String(favs.includes(b.dataset.fav)));
@@ -1126,13 +1175,17 @@ function refreshAreaVisibility() {
   $('noAreaFound').textContent = onlyFavs && !favs.length
     ? 'Nenhuma área favorita ainda. Toque na estrela de um cartão para favoritar.'
     : 'Nenhuma área com esse nome.';
+  let cfg = null;
+  try { cfg = loadCasaHojeCfg(); } catch(e) {}
+  const chosen = cfg ? INFO_ITEMS.filter(k => cfg.items[k] !== false) : [];
+  const split = splitChosenItems(chosen, cfg && cfg.grouping);
+  const showWidgets = !!(cfg && cfg.enabled && !q && !onlyFavs);
   const widget = $('casaHojeWrap');
-  if (widget) {
-    let cfg = null;
-    try { cfg = loadCasaHojeCfg(); } catch(e) {}
-    const chosen = cfg ? Object.keys(CASA_HOJE_DEFAULT.items).filter(k => cfg.items[k] !== false) : [];
-    widget.classList.toggle('hidden', !(cfg && cfg.enabled && chosen.length && !q && !onlyFavs));
-  }
+  if (widget) widget.classList.toggle('hidden', !(showWidgets && split.joined.length));
+  INFO_ITEMS.forEach(k => {
+    const w = document.querySelector('[data-info-widget="' + k + '"]');
+    if (w) w.classList.toggle('hidden', !(showWidgets && split.separate.includes(k)));
+  });
   $('noAreaFound').classList.toggle('hidden', visible > 0);
   $('dragHint').classList.toggle('hidden', !!q || onlyFavs);
 }
@@ -1154,7 +1207,17 @@ function renderEditAreas() {
       ico + '<b>' + esc(name) + '</b>' + (desc ? '<span>' + esc(desc) + '</span>' : '') +
       (pref.hidden ? '<span class="edit-area-badge">Oculta da inicial</span>' : '') +
       '<span class="edit-area-pencil" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></span></button></div>';
-  }).join('') + widgetCard;
+  }).join('') + widgetCard + INFO_ITEMS.map(k => {
+    const label = (casaCfg.labels[k] || '').trim() || CASA_LABEL_DEFAULTS[k] || k;
+    const state = !casaCfg.enabled || casaCfg.items[k] === false ? 'Oculta da inicial'
+      : casaCfg.grouping[k] === 'junto' ? 'Unida no card' : 'Widget separado';
+    return '<div class="area-wrap"><button class="area edit-area-card' +
+      (state === 'Oculta da inicial' ? ' is-hidden-area' : '') +
+      '" type="button" data-edit-card="' + WIDGET_ID + '" aria-label="Editar informação ' + esc(label) + '">' +
+      '<span class="ico">' + CASA_ICONS[k] + '</span><b>' + esc(label) + '</b>' +
+      '<span class="edit-area-badge">' + state + '</span>' +
+      '<span class="edit-area-pencil" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></span></button></div>';
+  }).join('');
   document.querySelectorAll('[data-edit-card]').forEach(card =>
     card.addEventListener('click', () => openEditOneArea(card.dataset.editCard)));
 }
@@ -1177,6 +1240,10 @@ function openEditOneArea(id) {
     $('editWidgetItemEstoque').checked = cfg.items.estoque !== false;
     $('editWidgetItemCabelo').checked = cfg.items.cabelo !== false;
     $('editWidgetItemAutomacoes').checked = cfg.items.automacoes !== false;
+    INFO_ITEMS.forEach(k => {
+      const sel = $('editWidgetGroup' + k[0].toUpperCase() + k.slice(1));
+      if (sel) sel.value = cfg.grouping[k];
+    });
     openModal('editOneAreaModal');
     return;
   }
@@ -1214,6 +1281,10 @@ $('editOneSaveBtn').addEventListener('click', () => {
     cfg.items.estoque = $('editWidgetItemEstoque').checked;
     cfg.items.cabelo = $('editWidgetItemCabelo').checked;
     cfg.items.automacoes = $('editWidgetItemAutomacoes').checked;
+    INFO_ITEMS.forEach(k => {
+      const sel = $('editWidgetGroup' + k[0].toUpperCase() + k.slice(1));
+      if (sel) cfg.grouping[k] = sel.value;
+    });
     saveCasaHojeCfg(cfg);
     if (cfg.position !== prevPosition) {
       const order = loadOrder().filter(x => x !== WIDGET_ID);
@@ -1417,7 +1488,7 @@ $('areasNav').addEventListener('keydown', e => {
   else $('areasNav').insertBefore(sibling, wrap);
   saveOrder(domOrder());
   applyAreaLayout();
-  const link = wrap.querySelector('.area') || wrap.querySelector('.casa-hoje'); if (link) link.focus();
+  const link = wrap.querySelector('.area') || wrap.querySelector('.casa-hoje') || wrap.querySelector('.info-widget'); if (link) link.focus();
 });
 $('resetAreaOrderBtn').addEventListener('click', () => {
   saveOrder(ORDER_IDS);
@@ -1429,7 +1500,7 @@ $('resetAreaOrderBtn').addEventListener('click', () => {
 // escolhe largura/altura com encaixe na grade, com prévia ao vivo, e
 // soltar guarda. Gestos separados: moldura aberta não arrasta o cartão.
 let resizeActive = null, resizingWrap = null;
-function currentSizeOf(id) { return id === WIDGET_ID ? loadCasaHojeCfg().size : sizeFor(id, loadSizes()); }
+function currentSizeOf(id) { return sizeFor(id, loadSizes(), loadCasaHojeCfg().size); }
 function exitResizeMode() {
   if (!resizingWrap) return;
   const frame = resizingWrap.querySelector('.resize-frame');
@@ -1587,7 +1658,8 @@ async function afterLogin() {
 const CASA_LABEL_DEFAULTS = {saudacao:'', financas:'Finanças', estoque:'Estoque',
   cabelo:'Cabelo da Bruna', automacoes:'Automações'};
 const CASA_HOJE_DEFAULT = {enabled:false, title:'Informações importantes',
-  subtitle:'Resumo escolhido por você', position:'fim', size:'fullx1', fontSize:'normal', separate:true,
+  subtitle:'Resumo escolhido por você', position:'fim', size:'2x1', fontSize:'normal', separate:true,
+  grouping:{saudacao:'separado', financas:'separado', estoque:'separado', cabelo:'separado', automacoes:'separado'},
   items:{saudacao:true, financas:true, estoque:true, cabelo:true, automacoes:true},
   labels:Object.assign({}, CASA_LABEL_DEFAULTS)};
 function sanitizeCasaHojeCfg(raw) {
@@ -1601,6 +1673,7 @@ function sanitizeCasaHojeCfg(raw) {
   if (['pequena','normal','grande'].includes(raw.fontSize)) cfg.fontSize = raw.fontSize;
   if (typeof raw.separate === 'boolean') cfg.separate = raw.separate;
   cfg.items = Object.assign({}, CASA_HOJE_DEFAULT.items, raw.items || {});
+  cfg.grouping = sanitizeGrouping(raw.grouping);
   Object.keys(CASA_LABEL_DEFAULTS).forEach(k => {
     if (raw.labels && typeof raw.labels[k] === 'string') cfg.labels[k] = raw.labels[k].trim().slice(0, 40);
   });
@@ -1611,9 +1684,9 @@ function loadCasaHojeCfg() {
   catch(e) { return sanitizeCasaHojeCfg(null); }
 }
 function saveCasaHojeCfg(cfg) { try { localStorage.setItem(casaHojeKey(), JSON.stringify(sanitizeCasaHojeCfg(cfg))); } catch(e) {} }
-const CASA_CONTROLS = [['saudacao','casaItemSaudacao','casaLabelSaudacao'],
-  ['financas','casaItemFinancas','casaLabelFinancas'],['estoque','casaItemEstoque','casaLabelEstoque'],
-  ['cabelo','casaItemCabelo','casaLabelCabelo'],['automacoes','casaItemAutomacoes','casaLabelAutomacoes']];
+const CASA_CONTROLS = [['saudacao','casaItemSaudacao','casaLabelSaudacao','casaGroupSaudacao'],
+  ['financas','casaItemFinancas','casaLabelFinancas','casaGroupFinancas'],['estoque','casaItemEstoque','casaLabelEstoque','casaGroupEstoque'],
+  ['cabelo','casaItemCabelo','casaLabelCabelo','casaGroupCabelo'],['automacoes','casaItemAutomacoes','casaLabelAutomacoes','casaGroupAutomacoes']];
 function syncCasaHojeSettings() {
   const cfg = loadCasaHojeCfg();
   $('casaHojeEnabled').checked = cfg.enabled;
@@ -1623,9 +1696,10 @@ function syncCasaHojeSettings() {
   $('casaSizeInput').value = cfg.size;
   $('casaFontInput').value = cfg.fontSize;
   $('casaSeparateInput').checked = cfg.separate;
-  CASA_CONTROLS.forEach(([item, id, labelId]) => {
+  CASA_CONTROLS.forEach(([item, id, labelId, groupId]) => {
     $(id).checked = cfg.items[item] !== false;
     $(labelId).value = cfg.labels[item] || '';
+    $(groupId).value = cfg.grouping[item];
   });
   $('casaHojeOptions').classList.toggle('options-off', !cfg.enabled);
   $('casaHojeOptions').querySelectorAll('input,select').forEach(el => { el.disabled = !cfg.enabled; });
@@ -1639,7 +1713,7 @@ function readCasaSettings() {
   cfg.size = $('casaSizeInput').value;
   cfg.fontSize = $('casaFontInput').value;
   cfg.separate = $('casaSeparateInput').checked;
-  CASA_CONTROLS.forEach(([item, id, labelId]) => { cfg.items[item] = $(id).checked; cfg.labels[item] = $(labelId).value; });
+  CASA_CONTROLS.forEach(([item, id, labelId, groupId]) => { cfg.items[item] = $(id).checked; cfg.labels[item] = $(labelId).value; cfg.grouping[item] = $(groupId).value; });
   return sanitizeCasaHojeCfg(cfg);
 }
 function casaSettingsChanged() {
@@ -1671,8 +1745,9 @@ function casaTextChanged() {
 $('casaHojeEnabled').addEventListener('change', casaSettingsChanged);
 ['casaPositionInput','casaSizeInput','casaFontInput','casaSeparateInput'].forEach(id =>
   $(id).addEventListener('change', casaSettingsChanged));
-CASA_CONTROLS.forEach(([, id, labelId]) => {
+CASA_CONTROLS.forEach(([, id, labelId, groupId]) => {
   $(id).addEventListener('change', casaSettingsChanged);
+  $(groupId).addEventListener('change', casaSettingsChanged);
   $(labelId).addEventListener('input', casaTextChanged);
   $(labelId).addEventListener('change', casaSettingsChanged);
 });
@@ -1687,7 +1762,9 @@ function applyCasaCardChrome(cfg) {
   $('casaHojeEyebrow').textContent = cfg.subtitle;
   $('casaHojeEyebrow').classList.toggle('hidden', !cfg.subtitle);
   card.setAttribute('aria-label', cfg.title);
-  card.style.setProperty('--casa-scale', {pequena:'0.88', normal:'1', grande:'1.18'}[cfg.fontSize] || '1');
+  const scale = {pequena:'0.88', normal:'1', grande:'1.18'}[cfg.fontSize] || '1';
+  card.style.setProperty('--casa-scale', scale);
+  document.querySelectorAll('.info-widget').forEach(w => w.style.setProperty('--casa-scale', scale));
   card.classList.toggle('casa-junto', !cfg.separate);
   applySizes();
 }
@@ -1815,9 +1892,15 @@ let casaRenderSeq = 0;
 async function renderCasaHoje() {
   const cfg = loadCasaHojeCfg();
   const card = $('casaHoje'), grid = $('casaHojeGrid');
-  const chosen = Object.keys(CASA_HOJE_DEFAULT.items).filter(k => cfg.items[k] !== false);
+  const chosen = INFO_ITEMS.filter(k => cfg.items[k] !== false);
+  const split = splitChosenItems(chosen, cfg.grouping);
   applyCasaCardChrome(cfg);
-  if (!cfg.enabled || !chosen.length) { $('casaHojeWrap').classList.add('hidden'); grid.innerHTML = ''; return; }
+  if (!cfg.enabled || !chosen.length) {
+    $('casaHojeWrap').classList.add('hidden'); grid.innerHTML = '';
+    INFO_ITEMS.forEach(k => { const b = $('infoWidget-' + k); if (b) b.innerHTML = ''; });
+    refreshAreaVisibility();
+    return;
+  }
   const seq = ++casaRenderSeq;
   refreshAreaVisibility(); // widget só aparece fora de busca/filtro
   $('casaHojeDate').textContent = new Date().toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'short'});
@@ -1833,7 +1916,12 @@ async function renderCasaHoje() {
     tiles[k] = casaTile(k, {financas:'Finanças',estoque:'Estoque',cabelo:'Cabelo da Bruna',automacoes:'Automações'}[k],
       'Carregando…', '', {financas:'financas/',estoque:'estoque/',cabelo:'cabelo/',automacoes:'automacoes/'}[k]);
   });
-  const paint = () => { if (seq === casaRenderSeq) grid.innerHTML = chosen.map(k => tiles[k]).join(''); };
+  const paint = () => {
+    if (seq !== casaRenderSeq) return;
+    grid.innerHTML = split.joined.map(k => tiles[k]).join('');
+    split.separate.forEach(k => { const b = $('infoWidget-' + k); if (b) b.innerHTML = tiles[k] || ''; });
+    refreshAreaVisibility();
+  };
   paint();
   const jobs = [];
   if (chosen.includes('financas')) jobs.push(casaFinancasTile().then(t => tiles.financas = t)

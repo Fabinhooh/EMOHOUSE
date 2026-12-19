@@ -194,3 +194,21 @@ html[data-theme="dark"] .resize-frame .rz{border-color:#a5b4fc}
 .resize-label{position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:#4f46e5;color:#fff;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;white-space:nowrap}
 .resize-done{appearance:none;-webkit-appearance:none;position:absolute;bottom:-18px;right:22px;background:#4f46e5;color:#fff;border:0;border-radius:999px;font-family:inherit;font-size:13px;font-weight:800;padding:7px 16px;pointer-events:auto;cursor:pointer;box-shadow:0 6px 18px rgba(49,46,129,.3)}
 .area-wrap.size-1x1 .casa-hoje-grid,.area-wrap.size-1x2 .casa-hoje-grid{grid-template-columns:1fr}
+
+/* Hub 3.8: Informações importantes comportado. Grade com altura fixa
+   (150px por linha): nenhum widget empurra/quebra a homepage; o conteúdo
+   que não cabe rola dentro do próprio card. Cada informação pode ser um
+   widget separado 1x1 ou unida no card, à escolha da pessoa. */
+.areas{grid-auto-rows:150px}
+.area-wrap{min-width:0;min-height:0}
+.area{overflow:hidden}
+.widget-wrap .casa-hoje{display:flex;flex-direction:column;max-height:100%;overflow:hidden;padding:16px}
+.casa-hoje-head{margin-bottom:10px}
+.casa-hoje h2{font-size:calc(21px * var(--casa-scale,1))}
+.casa-hoje-grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));padding-right:2px}
+.casa-tile{min-height:0;padding:11px}
+.info-widget{height:100%;margin:0;display:flex;flex-direction:column;overflow:hidden;padding:12px;border-radius:1.5rem;color:#fff;background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);box-shadow:0 16px 34px rgba(79,70,229,.28);transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s ease}
+.info-widget-body{flex:1;min-height:0;display:flex}
+.info-widget .casa-tile{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.info-widget-wrap.dragging .info-widget{transform:scale(1.03) rotate(-.6deg);box-shadow:0 22px 44px rgba(49,46,129,.34)}
+.group-select{margin:2px 0 12px}

@@ -443,3 +443,27 @@ padrão e escolhas lembradas por pessoa neste aparelho, como antes.
   antigos migram (pequeno→1×1, médio→2×1, grande→largura toda ×1).
 - Sem controle cru/branco; moldura na paleta EMOHOUSE nos dois temas.
 - `sw.js` 3.7, `hub.css?v=3.7`.
+
+## Hub 3.8 — Informações importantes comportado, widgets separados (19/12/2026)
+
+- Retorno de Fábio: o card era tão grande que bugava a página inicial.
+  Causa: nascia largura toda e a grade crescia com o conteúdo
+  (`grid-auto-rows:minmax(150px,auto)`), empurrando a homepage.
+- Contenção verificada antes de publicar: grade com linhas fixas de
+  150px, card com altura máxima da célula e rolagem interna do que não
+  cabe; nenhum widget estoura, empurra ou quebra a grade no celular,
+  em qualquer tamanho (1×1 até largura toda ×2).
+- Cada categoria/informação (saudação, Finanças, Estoque, Cabelo,
+  Automações) pode ser um **widget separado** próprio na grade —
+  padrão novo, 1×1 comportado — ou **unida** no card Informações
+  importantes (padrão 2×1). Fábio escolhe quais juntar e quais
+  separar em Ajustes → Informações importantes e no Editar Áreas
+  (card do widget + um cartão por informação com o estado).
+- Widgets separados arrastam e redimensionam tipo Android como as
+  áreas, com ordem/tamanho lembrados por pessoa neste aparelho e no
+  backup (mesmas chaves de ordem/tamanhos/casa_hoje; agrupamento vai
+  dentro da configuração do card). Quem já tinha o card ligado migra
+  para informações separadas; unir de novo é uma escolha nos Ajustes.
+- Arrasto restaurado da 3.7 intacto; favoritos/pin/temas preservados;
+  sem controle cru (estilo crítico embutido + `hub.css?v=3.8`).
+- `sw.js` 3.8.
