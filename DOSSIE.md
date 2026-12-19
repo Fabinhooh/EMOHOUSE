@@ -71,3 +71,15 @@ para todas as áreas.
 - Finanças: Soberania Financeira v1.1–v1.4 (pré-lançamento) → Finanças 1.0 → 1.1 (tela inicial enxuta, foco em registrar, histórico de alterações 🕘; temas em Ajustes; blocos recolhidos lembram estado no aparelho).
 - Estoque: v3.0–v5.3 (pré-lançamento) → Estoque 1.0.
 - Hub EMOHOUSE 1.0: unificação das áreas neste repositório.
+
+## Estética única EMOHOUSE (Finanças 1.2)
+
+Todas as áreas usam os mesmos tokens do Estoque: fundo gradiente
+índigo/creme (`#eef2ff → #f7f5ff → #faf9fc`), cartões brancos
+arredondados (1.5rem), índigo `#4f46e5` principal, fonte arredondada do
+sistema, botões/campos 1rem, modais bottom-sheet no celular, modo escuro
+índigo profundo. Hub/Automações/Mais compartilham `shared/hub.css`;
+Finanças aplica os mesmos tokens no seu CSS (verde só como acento
+financeiro discreto); Estoque é a referência e não regrediu.
+Regra de tela inicial: foco na ação principal e **um card minimizado**
+para detalhes/ferramentas, recolhido por padrão.

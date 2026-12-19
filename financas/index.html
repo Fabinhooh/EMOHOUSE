@@ -8,7 +8,7 @@
     <link rel="manifest" href="../manifest.webmanifest">
     <link rel="icon" href="icon-192.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon-192.svg">
-    <title>Finanças EMOHOUSE 1.1</title>
+    <title>Finanças EMOHOUSE 1.2</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root { --primary: #10b981; --bg: #ffffff; --text: #111827; --card: #f3f4f6; --u-color: #10b981; }
@@ -102,6 +102,56 @@
         details.sf-row[open] { padding-bottom:12px; }
         #scr-home { padding-top:8px; }
         #main-header { padding:10px 16px 4px; }
+
+        /* 1.2 — Estética única EMOHOUSE (mesmos tokens do Estoque) */
+        :root { --primary:#4f46e5; --bg:#faf9fc; --text:#2b2b3a; --card:#ffffff; --emo-accent:#059669; }
+        body { font-family: ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+               background: linear-gradient(180deg,#eef2ff 0%,#f7f5ff 220px,#faf9fc 100%); color:#2b2b3a; -webkit-tap-highlight-color:transparent; }
+        h1,h2,h3 { letter-spacing:-0.01em; }
+        .card { background:#ffffff; border:1px solid rgba(99,102,241,.10); border-radius:1.5rem; box-shadow:0 8px 24px rgba(49,46,129,.07); }
+        button[class] { border-radius:1rem; transition:transform .12s ease, background-color .15s ease, box-shadow .15s ease; }
+        button[class]:active { transform:scale(.98); }
+        input[class],select[class],textarea[class] { border-radius:1rem; min-height:2.75rem; }
+        input[type="checkbox"][class] { min-height:0; border-radius:.35rem; }
+        :focus-visible { outline:3px solid #818cf8; outline-offset:2px; }
+        /* índigo EMOHOUSE como cor principal; verde só acento financeiro discreto */
+        .bg-emerald-500 { background-color:#4f46e5 !important; }
+        .bg-teal-600 { background-color:#4338ca !important; }
+        .text-emerald-700,.text-teal-700 { color:#4338ca !important; }
+        .border-emerald-500,.border-teal-200 { border-color:#6366f1 !important; }
+        .bg-emerald-50,.bg-teal-50 { background-color:#eef2ff !important; }
+        .bg-emerald-100 { background-color:#e0e7ff !important; }
+        .text-emerald-500,#dash-total { color:var(--emo-accent) !important; }
+        .text-emerald-600 { color:#059669 !important; }
+        #dash-bar { background-color:#6366f1 !important; }
+        .btn-tab.active { color:#4f46e5; }
+        .cal-today { background-color:#4f46e5; box-shadow:0 4px 10px rgba(79,70,229,.4); }
+        #user-gate { background:linear-gradient(180deg,#eef2ff 0%,#f7f5ff 220px,#faf9fc 100%) !important; color:#2b2b3a !important; }
+        #main-header { background:rgba(255,255,255,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid rgba(99,102,241,.10); position:sticky; top:0; z-index:50; }
+        /* Modais como folhas suaves; no celular, bottom-sheet igual ao Estoque */
+        .modal { background:rgba(30,27,75,.45); }
+        .modal > div { border-radius:1.75rem; box-shadow:0 24px 60px rgba(49,46,129,.22); }
+        .modal-x { background:rgba(99,102,241,.08); color:#4b5563; }
+        @media (max-width:640px) {
+            .modal { align-items:flex-end; padding:0; }
+            .modal > div { width:100%; max-width:100%; max-height:93dvh; overflow-y:auto; border-radius:1.75rem 1.75rem 0 0; padding-bottom:calc(1.5rem + env(safe-area-inset-bottom)); }
+        }
+        /* UM card minimizado com todas as seções dentro */
+        details.sf-tools { padding:0 16px; margin-bottom:8px; }
+        details.sf-tools > summary { min-height:52px; font-size:14px; text-transform:uppercase; }
+        details.sf-tools[open] { padding-bottom:8px; }
+        details.sf-tools .sf-tools-hint { font-size:11px; font-weight:700; opacity:.5; text-transform:none; }
+        details.sf-inner { border-top:1px solid rgba(99,102,241,.12); padding:0 2px; }
+        details.sf-inner > summary { min-height:48px; font-size:13px; }
+        details.sf-inner[open] { padding-bottom:12px; }
+        /* Temas escuros coerentes com o Estoque */
+        .theme-blue { --primary:#818cf8; --bg:#101218; --text:#eceaf4; --card:#1d2030; }
+        body.theme-blue { background:linear-gradient(180deg,#1b1e2e 0%,#14161f 260px,#101218 100%); color:#eceaf4; }
+        .theme-blue .card { background:#1d2030; border-color:rgba(129,140,248,.14); }
+        .theme-blue #main-header { background:rgba(23,25,35,.85); border-bottom-color:rgba(129,140,248,.14); }
+        .theme-blue .bg-white { background-color:#262a3d !important; color:#eceaf4 !important; }
+        .theme-blue .bg-gray-100,.theme-blue .bg-gray-50 { background-color:#262a3d !important; color:#eceaf4 !important; }
+        .theme-bw .card { background:#1a1a1a; border-color:#333; }
     </style>
 <script src="../shared/session-bridge.js"></script>
 </head>
@@ -110,7 +160,7 @@
     <!-- USER GATE -->
     <div id="user-gate" class="fixed inset-0 z-[2000] bg-white flex flex-col items-center justify-center p-8 text-black transition-opacity duration-300 no-print">
         <div class="mb-12 text-center">
-            <h2 class="text-4xl font-black text-emerald-600 tracking-tighter">Finanças<span class="text-gray-300 text-2xl ml-1">1.1</span></h2>
+            <h2 class="text-4xl font-black text-emerald-600 tracking-tighter">Finanças<span class="text-gray-300 text-2xl ml-1">1.2</span></h2>
             <p class="mt-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Finanças da casa EMOHOUSE</p>
         </div>
         <p id="syncStatus" class="mb-4 text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-100 px-4 py-2 rounded-full" aria-live="polite">🔐 Entre com sua conta</p>
@@ -251,43 +301,44 @@
                 <p id="pantryQueueInfo" class="hidden text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl p-3" role="status"></p>
             </div>
             <div id="home-fixed-soon" class="mb-2"></div>
-            <details id="cycle-summary" class="card sf-row sf-group">
+            <details id="home-tools" class="card sf-tools sf-group">
+                <summary class="uppercase"><span>Detalhes e ferramentas</span><span class="sf-tools-hint">toque para abrir</span></summary>
+            <details id="cycle-summary" class="sf-inner sf-group">
                 <summary class="uppercase">Resumo do ciclo</summary>
                 <div id="cycle-summary-body" class="mt-2"></div>
             </details>
-            <details id="commitments-block" class="card sf-row sf-group">
+            <details id="commitments-block" class="sf-inner sf-group">
                 <summary class="uppercase"><span>Compromissos do ciclo</span><span id="commitments-total" class="text-emerald-600 normal-case"></span></summary>
                 <div id="commitments-body" class="mt-2"></div>
             </details>
-            <details id="reserves-block" class="card sf-row sf-group">
+            <details id="reserves-block" class="sf-inner sf-group">
                 <summary class="uppercase"><span>Caixinhas / Reserva</span><span id="reserves-total" class="text-emerald-600 normal-case"></span></summary>
                 <div id="reserves-body" class="mt-2"></div>
                 <button onclick="openReserve()" class="w-full mt-3 bg-emerald-100 text-emerald-700 border border-emerald-200 py-3 rounded-2xl font-black text-xs uppercase">+ Nova caixinha</button>
             </details>
-            <details id="alerts-block" class="card sf-row sf-group">
+            <details id="alerts-block" class="sf-inner sf-group">
                 <summary class="uppercase"><span>Central de atenção</span><span id="alerts-count" class="text-amber-600 normal-case"></span></summary>
                 <div id="alerts-body" class="mt-2"></div>
             </details>
-            <details id="incomes-block" class="card sf-row sf-group">
+            <details id="incomes-block" class="sf-inner sf-group">
                 <summary class="uppercase"><span>Entradas do ciclo</span><span id="incomes-total" class="text-emerald-600 normal-case"></span></summary>
                 <div id="incomes-body" class="mt-2"></div>
                 <button onclick="openIncome()" class="w-full mt-3 bg-emerald-100 text-emerald-700 border border-emerald-200 py-3 rounded-2xl font-black text-xs uppercase">+ Nova entrada</button>
             </details>
-            <details id="closings-block" class="card sf-row sf-group">
+            <details id="closings-block" class="sf-inner sf-group">
                 <summary class="uppercase">Fechamentos de ciclo</summary>
                 <div id="closings-body" class="mt-2"></div>
             </details>
-            <details id="subscriptions-block" class="card sf-row sf-group">
+            <details id="subscriptions-block" class="sf-inner sf-group">
                 <summary class="uppercase"><span>Assinaturas detectadas</span><span id="subscriptions-count" class="text-violet-600 normal-case"></span></summary>
                 <div id="subscriptions-body" class="mt-2"></div>
             </details>
-            <details id="pantry-cost-block" class="card sf-row sf-group">
+            <details id="pantry-cost-block" class="sf-inner sf-group">
                 <summary class="uppercase">Custo da despensa (estimativa)</summary>
                 <div id="pantry-cost-body" class="mt-2"><p class="text-xs font-bold opacity-50">Estimativa a partir das notas de mercado e dos cupons da despensa, sem contar o mesmo cupom duas vezes.</p></div>
                 <button onclick="loadPantryCost()" class="w-full mt-3 bg-teal-50 text-teal-700 border border-teal-200 py-3 rounded-2xl font-black text-xs uppercase">Atualizar leitura da despensa</button>
             </details>
-            <div class="space-y-2">
-                <details id="home-consultar" class="card sf-row sf-group">
+                <details id="home-consultar" class="sf-inner sf-group">
                     <summary class="uppercase">Consultar</summary>
                     <div class="grid grid-cols-2 gap-2 mt-2">
                         <button onclick="openManageNotes()" class="bg-white text-emerald-700 border-2 border-emerald-500 py-3 rounded-2xl font-black text-xs uppercase">Notas</button>
@@ -298,7 +349,7 @@
                         <button onclick="openHistory()" class="bg-white text-emerald-700 border-2 border-emerald-500 py-3 rounded-2xl font-black text-xs uppercase">🕘 Histórico</button>
                     </div>
                 </details>
-                <details id="home-organizar" class="card sf-row sf-group">
+                <details id="home-organizar" class="sf-inner sf-group">
                     <summary class="uppercase">Organizar</summary>
                     <div class="grid grid-cols-2 gap-2 mt-2">
                         <button onclick="openFixed()" class="bg-gray-100 text-black border py-3 rounded-2xl font-black text-xs uppercase">Despesas fixas</button>
@@ -308,14 +359,14 @@
                         <button onclick="openSimulator()" class="bg-gray-100 text-black border py-3 rounded-2xl font-black text-xs uppercase col-span-2">Posso comprar? (simulador)</button>
                     </div>
                 </details>
-                <details id="home-ajustes" class="card sf-row sf-group">
+                <details id="home-ajustes" class="sf-inner sf-group">
                     <summary class="uppercase">Ajustes</summary>
                     <div class="grid grid-cols-2 gap-2 mt-2">
                         <button onclick="showScr('scr-cfg')" class="bg-gray-100 text-black border py-3 rounded-2xl font-black text-xs uppercase">Ajustes</button>
                         <button onclick="showScr('scr-cfg');setTimeout(()=>{const e=document.getElementById('cfg-cycle-day');if(e)e.focus();},60)" class="bg-gray-100 text-black border py-3 rounded-2xl font-black text-xs uppercase">Ciclo e orçamento</button>
                     </div>
                 </details>
-            </div>
+            </details>
         </section>
 
         <!-- AGENDA -->
@@ -567,7 +618,7 @@
                     <p class="text-sm font-black uppercase">Instalar o app</p>
                     <p class="text-xs font-bold opacity-70">Android/Chrome: menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”. iPhone/Safari: Compartilhar → “Adicionar à Tela de Início”. Depois de abrir uma vez com internet, o app funciona offline; seus dados continuam neste aparelho.</p>
                     <button id="btn-install-app" onclick="installApp()" class="hidden w-full bg-emerald-500 text-white rounded-xl font-black text-xs uppercase">Instalar agora</button>
-                    <p class="text-[10px] font-bold opacity-50">Finanças EMOHOUSE 1.1 · tela inicial enxuta com foco em registrar e histórico de alterações. 1.0 foi a Parte 4 (lançamento): ciclo configurável, compromissos do ciclo (fixas + parcelas de cartão/carnê + pagamentos futuros), categorias nome+cor, resumo do ciclo e relatórios do recorte.</p>
+                    <p class="text-[10px] font-bold opacity-50">Finanças EMOHOUSE 1.2 · estética única EMOHOUSE (mesma do Estoque), um card minimizado de detalhes e ferramentas, foco em registrar e histórico de alterações. 1.0 foi a Parte 4 (lançamento): ciclo configurável, compromissos do ciclo (fixas + parcelas de cartão/carnê + pagamentos futuros), categorias nome+cor, resumo do ciclo e relatórios do recorte.</p>
                 </div>
                 <div class="card p-4 space-y-2">
                     <button onclick="exportData()" class="w-full text-left py-3 border-b text-sm font-bold flex justify-between">Exportar Backup <span>📥</span></button>
