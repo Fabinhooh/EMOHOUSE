@@ -50,7 +50,7 @@ O `dados.json` do Estoque antigo não é publicado no hub.
 index.html                  Casa/hub: login, PIN, escolha de área, widgets
 financas/index.html         Finanças
 estoque/index.html          Estoque (mantimentos/despensa)
-automacoes/index.html       Automações (cadastro; comando real protegido)
+automacoes/index.html       Automações (cômodos/dispositivos/comandos/cenas/rotinas)
 mais/index.html             Mais (+) — áreas secundárias/futuras
 cabelo/index.html           Calendário do Cabelo da Bruna
 cronograma/index.html       Cronograma do Fábio
@@ -250,16 +250,32 @@ itens/categorias/códigos de barras.
   recuperação de senha, foto de perfil única da casa, cupons integrados com
   Finanças (destino e “Enviar despesa para Finanças” com selo).
 
-### Automações — cadastro pronto, comando protegido pendente
+### Automações — completa (fases 1+2+3), ativação do cofre pendente
 
-Cômodos, dispositivos por cômodo, categorias e favoritos cadastráveis,
-navegação por cômodos/categoria/favoritos; cadastro guardado neste aparelho
-(`emohouse_automacoes`), com backup JSON como ponte. **Comando real ainda não
-sai da tela:** webhook é segredo e não pode viver no site público; entra com
-função protegida ou Home Assistant, sem segredo no navegador. Pelo chat, o
-Dollinho já comanda o ar da cozinha/sala via SEQUEmatic (liga/desliga
-explícitos, testado; sem leitura de estado). Fábio decidiu deixar Automações e
-os próximos webhooks para outro momento.
+Hub 3.21 construiu a área inteira no desenho aprovado por Fábio: cômodos,
+dispositivos (em quantos cômodos quiser), comandos GET/POST (quantos
+quiser, botão +), ícones escolhíveis para cômodo/dispositivo/comando/cena/
+rotina, exibição Dispositivos/Cômodos/Comandos em grade reordenável,
+favoritos, tudo editável/excluível com confirmação. **Cenas** executam
+sequência com intervalo, progresso, cancelar e relatório X de Y.
+**Rotinas** agendam comando/cena (única, dias da semana, a cada X,
+período de-até, tantas vezes) para executar no servidor. **Histórico**
+registra quem/o quê/data-hora com segundos/sucesso/origem; card mostra
+último estado conhecido com aviso de que vale só para acionamentos via
+EMOHOUSE. Exportação JSON sem segredos; importação cria cópias sem webhook.
+
+**Cofre no servidor (Opção 1):** webhook nunca vive no site nem volta ao
+navegador depois de cadastrado. `schema-supabase-automacoes.sql` cria as
+tabelas `automation_*` com RLS de membros e a tabela de segredos sem
+leitura do cliente (só `service_role`); a Edge Function
+`supabase/functions/emohouse-automacoes/index.ts` confere login + membro
+da casa, guarda/executa/testa comandos e dispara rotinas vencidas
+(cron de 1 em 1 minuto com segredo próprio). Passo a passo em
+`AUTOMACOES-ATIVACAO.md`. **Pendência:** Fábio ativar no Supabase
+(SQL + função + segredo do cron + agendamento); até lá a área funciona em
+modo local (cadastro migrado de `emohouse_automacoes`, sem guardar webhook
+no aparelho) com banner explicando. Pelo chat, o Dollinho segue comandando
+o ar da cozinha/sala via SEQUEmatic.
 
 ### Mais (+)
 
@@ -488,6 +504,16 @@ acréscimos a partir da reescrita.
 5. Nunca registrar segredo (senha, PIN, token, webhook) em nenhum dos dois.
 
 ### Entradas
+
+- **2026-12-19 · Hub 3.21 · Automações completas (fases 1+2+3).**
+  Cômodos/dispositivos/comandos GET-POST com ícones escolhíveis, grade
+  Dispositivos/Cômodos/Comandos, favoritos, tudo editável; Cenas em
+  sequência com intervalo/progresso/cancelar/relatório; Rotinas no
+  servidor; histórico com segundos; último estado conhecido com aviso;
+  exportação sem segredos. Cofre no servidor: SQL `automation_*` +
+  Edge Function `emohouse-automacoes` + `AUTOMACOES-ATIVACAO.md`.
+  Pendência: Fábio ativar no Supabase; até lá, modo local com banner.
+  `sw.js` VERSION 3.21.
 
 - **2026-12-19 · Hub 3.20 · X único no comprovante + editar/deletar no
   Diário e Lembretes.** Finanças: removidos os X próprios duplicados de

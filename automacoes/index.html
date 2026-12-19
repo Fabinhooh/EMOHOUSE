@@ -11,6 +11,114 @@
 <script src="../shared/theme.js"></script>
 <script src="../shared/session-bridge.js"></script>
 <script src="../shared/guest-gate.js" data-area="automacoes" data-keys="emohouse_automacoes"></script>
+<style>
+/* Automações — só tokens do hub.css (Claro/Escuro acompanham o tema). */
+.auto-banner{border:1px solid var(--line);background:var(--brand-soft);color:var(--ink);border-radius:1.25rem;padding:14px 16px;margin:14px 0;font-size:14.5px;line-height:1.45}
+.auto-banner b{display:block;margin-bottom:4px}
+.auto-banner .btn{margin-top:10px;min-height:44px;padding:10px 16px;font-size:15px}
+.auto-status{font-size:13.5px;color:var(--muted);margin:6px 2px 0}
+.auto-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:10px -2px 2px;scrollbar-width:none}
+.auto-tabs::-webkit-scrollbar{display:none}
+.auto-tabs .filter-chip{flex:none}
+.auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+@media(min-width:640px){.auto-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.auto-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px 14px;box-shadow:var(--shadow);min-width:0;touch-action:pan-y;-webkit-touch-callout:none}
+.auto-card.dragging{z-index:30;opacity:.97;pointer-events:none;box-shadow:0 22px 44px rgba(49,46,129,.30);border-color:var(--brand)}
+body.dragging-auto{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.auto-card .ico{width:46px;height:46px;border-radius:15px;background:var(--brand-soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center}
+.auto-card .ico svg{width:24px;height:24px}
+.auto-card b.title{display:block;font-size:17px;margin:10px 0 4px;padding-right:36px;overflow-wrap:anywhere}
+.auto-card .sub{color:var(--muted);font-size:13px;line-height:1.4;display:block;overflow-wrap:anywhere}
+.auto-card .last{margin-top:10px;font-size:13px;line-height:1.4;border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
+.auto-card .last .ok{color:#15803d;font-weight:800}
+html[data-theme="dark"] .auto-card .last .ok{color:#4ade80}
+.auto-card .last .fail{color:#b91c1c;font-weight:800}
+html[data-theme="dark"] .auto-card .last .fail{color:#f87171}
+.fav-star{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;z-index:2}
+.fav-star svg{width:20px;height:20px;display:block}
+.fav-star[aria-pressed="true"]{color:#d97706}
+.fav-star[aria-pressed="true"] svg path{fill:currentColor}
+.cmd-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cmd-btn{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--brand-soft);color:var(--brand);border-radius:999px;min-height:44px;padding:9px 14px;font-family:inherit;font-size:14.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:7px;max-width:100%}
+.cmd-btn svg{width:17px;height:17px;flex:none}
+.cmd-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-btn:active{transform:scale(.97)}
+.cmd-btn[disabled]{opacity:.55;cursor:default}
+.cmd-btn.is-running{opacity:.75}
+.cmd-btn.is-ok{background:#dcfce7;color:#166534;border-color:#86efac}
+.cmd-btn.is-fail{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+html[data-theme="dark"] .cmd-btn.is-ok{background:#14532d;color:#bbf7d0;border-color:#166534}
+html[data-theme="dark"] .cmd-btn.is-fail{background:#7f1d1d;color:#fecaca;border-color:#991b1b}
+.card-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.tool-btn{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;min-height:38px;padding:7px 12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tool-btn svg{width:15px;height:15px}
+.tool-btn.danger{color:#b91c1c}
+html[data-theme="dark"] .tool-btn.danger{color:#f87171}
+.tool-btn:active{transform:scale(.96)}
+.section-head{display:flex;align-items:center;gap:10px;margin:22px 0 4px}
+.section-head h2{flex:1;margin:0;font-size:20px}
+.section-head .btn{min-height:44px;padding:10px 16px;font-size:15px}
+.empty-box{border:1.5px dashed var(--line);border-radius:1.25rem;padding:18px;text-align:center;color:var(--muted);margin:12px 0;background:var(--card)}
+.list-row{background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px;margin:10px 0;box-shadow:var(--shadow)}
+.list-row .row-main{display:flex;align-items:flex-start;gap:12px}
+.list-row .ico{width:42px;height:42px;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.list-row .ico svg{width:22px;height:22px}
+.list-row .row-body{flex:1;min-width:0}
+.list-row b.title{display:block;font-size:16.5px;overflow-wrap:anywhere}
+.hist-ok{color:#15803d;font-weight:800}
+.hist-fail{color:#b91c1c;font-weight:800}
+html[data-theme="dark"] .hist-ok{color:#4ade80}
+html[data-theme="dark"] .hist-fail{color:#f87171}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:800;margin:2px 4px 2px 0}
+.pill.warn{background:#fef3c7;color:#92400e}
+html[data-theme="dark"] .pill.warn{background:#78350f;color:#fde68a}
+.pill.off{background:var(--brand-soft);color:var(--muted)}
+/* Formulários nos modais */
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.f-row{grid-template-columns:1fr}}
+.check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 12px;margin:6px 0 12px}
+.day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0 12px}
+.day-grid label{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);border-radius:.9rem;padding:9px 2px;cursor:pointer;font-size:13px;background:var(--card)}
+.day-grid input{width:20px;height:20px;min-height:auto;margin:0;accent-color:#4f46e5}
+details.icon-picker{border:1px solid var(--line);border-radius:1rem;padding:4px 12px;margin:6px 0 12px;background:var(--card)}
+details.icon-picker>summary{min-height:48px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;list-style:none}
+details.icon-picker>summary::-webkit-details-marker{display:none}
+details.icon-picker>summary .ico{width:36px;height:36px;border-radius:11px;background:var(--brand-soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;flex:none}
+details.icon-picker>summary .ico svg{width:20px;height:20px}
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;padding:8px 0 14px}
+.icon-opt{appearance:none;-webkit-appearance:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:1rem;padding:10px 4px 8px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
+.icon-opt svg{width:23px;height:23px;color:var(--brand)}
+.icon-opt[aria-pressed="true"]{border-color:#4f46e5;background:var(--brand-soft);outline:2px solid #818cf8;outline-offset:1px}
+.cmd-form{border:1px solid var(--line);border-radius:1.25rem;padding:14px;margin:12px 0;background:var(--card)}
+.cmd-form-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.cmd-form-head b{flex:1}
+.step-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:1rem;padding:10px 12px;margin:8px 0;background:var(--card)}
+.step-row .step-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.step-row .tool-btn{min-height:38px;padding:6px 10px}
+.run-step{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.run-step:last-child{border-bottom:0}
+.run-mark{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand);font-size:13px;font-weight:800}
+.run-mark.ok{background:#dcfce7;color:#166534}
+.run-mark.fail{background:#fee2e2;color:#991b1b}
+html[data-theme="dark"] .run-mark.ok{background:#14532d;color:#bbf7d0}
+html[data-theme="dark"] .run-mark.fail{background:#7f1d1d;color:#fecaca}
+.spin{width:15px;height:15px;border:2.5px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:auto-spin .7s linear infinite;flex:none}
+@keyframes auto-spin{to{transform:rotate(360deg)}}
+.modal-foot{flex-wrap:wrap}
+.modal-foot .btn{min-height:48px}
+.btn.danger{background:#b91c1c;color:#fff}
+.btn[disabled]{opacity:.55;cursor:default}
+textarea{min-height:84px;resize:vertical}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:18px;padding-right:42px}
+input[type="checkbox"]{accent-color:#4f46e5}
+input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+.hint{font-size:13px;color:var(--muted);line-height:1.45;margin:4px 0 12px}
+.drag-hint-auto{font-size:13px;text-align:center;color:var(--muted);margin:8px 0 0}
+.step-row .ico svg{width:20px;height:20px}
+.day-grid label:has(input:checked){border-color:#4f46e5;background:var(--brand-soft);color:var(--brand)}
+html{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+</style>
 </head>
 <body>
 <main class="wrap">
@@ -21,77 +129,2054 @@
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
   <h1>Automações</h1>
-  <div class="card">
-    <p><b>Etapa atual:</b> cadastre cômodos, dispositivos e favoritos para organizar a casa inteligente.</p>
-    <p class="muted">Os comandos reais (ligar/desligar) ainda não saem daqui de propósito: endereço de webhook é segredo e nunca fica no site público. Eles entram numa próxima etapa, com função protegida no servidor ou o mini servidor com Home Assistant. Por enquanto, peça ao Dollinho pelo chat, como já funciona com o ar da cozinha/sala.</p>
-    <p class="muted">Cadastro guardado neste aparelho nesta etapa; sincronização entre aparelhos entra junto com a gaveta de dados das Automações.</p>
-  </div>
+  <div id="banner"></div>
+  <p class="auto-status" id="syncStatus" role="status">Carregando…</p>
 
-  <section class="card" aria-label="Novo cômodo">
-    <h2>Novo cômodo</h2>
-    <label for="roomName">Nome do cômodo</label>
-    <input id="roomName" type="text" placeholder="Ex.: Cozinha/sala">
-    <button class="btn" id="addRoomBtn" type="button">Adicionar cômodo</button>
-  </section>
+  <section id="favSection" aria-label="Favoritos"></section>
 
-  <section class="card" aria-label="Novo dispositivo">
-    <h2>Novo dispositivo</h2>
-    <label for="devName">Nome</label>
-    <input id="devName" type="text" placeholder="Ex.: Ar-condicionado">
-    <label for="devRoom">Cômodo</label>
-    <select id="devRoom"></select>
-    <label for="devCat">Categoria</label>
-    <select id="devCat">
-      <option>Clima</option><option>Iluminação</option><option>Tomadas e energia</option>
-      <option>Segurança</option><option>Sensores</option><option>Cenas</option><option>Outro</option>
-    </select>
-    <label><input id="devFav" type="checkbox" style="width:auto;min-height:auto"> Favorito</label>
-    <p><button class="btn" id="addDevBtn" type="button">Adicionar dispositivo</button></p>
-  </section>
+  <nav class="auto-tabs" id="tabs" aria-label="Exibição das Automações"></nav>
+  <section id="panel" aria-live="polite"></section>
 
-  <section class="card" aria-label="Dispositivos">
-    <h2>⭐ Favoritos</h2>
-    <div id="favList" class="muted">Nenhum favorito ainda.</div>
-    <h2>Por cômodo</h2>
-    <div id="roomList" class="muted">Nenhum cômodo ainda.</div>
-  </section>
+  <details class="minimal" id="dataBox">
+    <summary>Exportar e importar</summary>
+    <p class="hint">O arquivo exportado leva cômodos, dispositivos, comandos, cenas e rotinas <b>sem nenhum webhook nem corpo de requisição</b> — segredo nunca sai do cofre. Ao importar, entram cópias e os comandos ficam “sem webhook — configure”.</p>
+    <p><button class="btn ghost" type="button" id="exportBtn">Exportar JSON (sem segredos)</button></p>
+    <div class="file-field">
+      <label class="file-btn" for="importFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg> Importar JSON</label>
+      <input type="file" id="importFile" accept=".json,application/json">
+      <span class="file-name" id="importName">Nenhum arquivo escolhido</span>
+    </div>
+  </details>
+
+  <p class="hint" style="margin-top:18px">Último estado conhecido: com base em acionamentos via EMOHOUSE; outras formas de automação não constam aqui.</p>
 </main>
+<div id="modalRoot"></div>
 <div id="toast" class="toast hidden" role="status"></div>
 <script>
 'use strict';
+/* =====================================================================
+   Automações EMOHOUSE — frontend completo.
+   Contrato com o servidor (fixo): tabelas automation_* via PostgREST
+   (RLS de membros da casa) e Edge Function emohouse-automacoes para
+   guardar/testar/executar webhooks. O segredo (URL/corpo) NUNCA fica
+   em tabela legível, neste aparelho, no DOM depois de salvo, nem na
+   exportação: ele só viaja, digitado na hora, para a função protegida.
+   Sem servidor/login: modo local (localStorage emohouse_automacoes_v2,
+   migrando o cadastro antigo emohouse_automacoes sem apagar o antigo),
+   com CRUD completo e execução desabilitada — o navegador nunca chama
+   webhook direto.
+   ===================================================================== */
+
+// === AUTOMACOES PURE START ===
+// Núcleo puro (sem DOM): migração, saneamento, export/import sem segredo,
+// cálculo de próxima execução de rotina no fuso America/Sao_Paulo e o
+// executor de cena com dependências injetadas. Testável fora da página.
+const AUTO_TZ = 'America/Sao_Paulo';
+const AUTO_CATEGORIES = ['Clima', 'Iluminação', 'Tomadas e energia', 'Segurança',
+  'Sensores', 'Eletrodomésticos', 'Áudio e vídeo', 'Rede', 'Cenas', 'Outro'];
+const AUTO_ICONS = {
+  casa: 'Casa', sala: 'Sala', quarto: 'Quarto', cozinha: 'Cozinha',
+  banheiro: 'Banheiro', clima: 'Ar/clima', luz: 'Luz', tv: 'TV',
+  ventilador: 'Ventilador', tomada: 'Tomada', porta: 'Porta',
+  camera: 'Câmera', sensor: 'Sensor', geladeira: 'Geladeira',
+  lavar: 'Máquina de lavar', som: 'Som', roteador: 'Roteador',
+  cortina: 'Cortina', aquecedor: 'Aquecedor', piscina: 'Piscina',
+  garagem: 'Garagem', planta: 'Planta', estrela: 'Estrela',
+  relogio: 'Relógio', play: 'Play', power: 'Power',
+  termometro: 'Termômetro', cadeado: 'Cadeado', sino: 'Sino',
+  cpu: 'Aparelho', gota: 'Água', chama: 'Chama'
+};
+function autoUid() {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  } catch (e) {}
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+function autoEmptyState() {
+  return { version: 2, rooms: [], devices: [], deviceRooms: [], commands: [],
+    scenes: [], sceneSteps: [], routines: [], history: [] };
+}
+function autoIcon(v, fallback) {
+  return Object.prototype.hasOwnProperty.call(AUTO_ICONS, v) ? v : (fallback || 'cpu');
+}
+function autoStr(v, max) { return String(v == null ? '' : v).slice(0, max || 200); }
+function autoSortNum(v, i) { const n = Number(v); return Number.isFinite(n) ? n : (i || 0) * 10; }
+// Comando saneado: qualquer chave de segredo é descartada aqui, sempre.
+function autoSanitizeCommand(c, i) {
+  if (!c || typeof c !== 'object' || c.id == null || c.device_id == null) return null;
+  return {
+    id: String(c.id), device_id: String(c.device_id),
+    name: autoStr(c.name, 120) || 'Comando',
+    description: autoStr(c.description, 500),
+    icon: autoIcon(c.icon, 'power'),
+    method: c.method === 'POST' ? 'POST' : 'GET',
+    favorite: !!c.favorite, sort: autoSortNum(c.sort, i),
+    has_secret: !!c.has_secret
+  };
+}
+function autoSanitizeSchedule(sch) {
+  if (!sch || typeof sch !== 'object' || Array.isArray(sch)) return { type: 'once', at: null };
+  const out = { type: ['once', 'weekly', 'interval'].includes(sch.type) ? sch.type : 'once' };
+  if (out.type === 'once') out.at = sch.at || null;
+  if (out.type === 'weekly') {
+    out.days = (Array.isArray(sch.days) ? sch.days : []).map(Number).filter(n => n >= 0 && n <= 6);
+    out.time = /^\d{1,2}:\d{2}(:\d{2})?$/.test(sch.time || '') ? sch.time : '07:00:00';
+  }
+  if (out.type === 'interval') {
+    out.every = Math.max(1, parseInt(sch.every, 10) || 1);
+    out.unit = sch.unit === 'days' ? 'days' : 'hours';
+    out.start = sch.start || null;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(sch.from || '')) out.from = sch.from;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(sch.to || '')) out.to = sch.to;
+  return out;
+}
+function autoSanitizeState(raw) {
+  const out = autoEmptyState();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  const list = k => Array.isArray(raw[k]) ? raw[k] : [];
+  out.rooms = list('rooms').filter(r => r && r.id != null && autoStr(r.name).trim())
+    .map((r, i) => ({ id: String(r.id), name: autoStr(r.name, 120),
+      icon: autoIcon(r.icon, 'casa'), sort: autoSortNum(r.sort, i) }));
+  out.devices = list('devices').filter(d => d && d.id != null && autoStr(d.name).trim())
+    .map((d, i) => ({ id: String(d.id), name: autoStr(d.name, 120),
+      icon: autoIcon(d.icon, 'cpu'),
+      category: AUTO_CATEGORIES.includes(d.category) ? d.category : 'Outro',
+      favorite: !!d.favorite, sort: autoSortNum(d.sort, i),
+      last_command_name: autoStr(d.last_command_name, 120) || null,
+      last_status: autoStr(d.last_status, 300) || null,
+      last_at: d.last_at || null, last_by: autoStr(d.last_by, 120) || null }));
+  const roomIds = new Set(out.rooms.map(r => r.id));
+  const devIds = new Set(out.devices.map(d => d.id));
+  out.deviceRooms = list('deviceRooms')
+    .filter(l => l && devIds.has(String(l.device_id)) && roomIds.has(String(l.room_id)))
+    .map(l => ({ device_id: String(l.device_id), room_id: String(l.room_id) }));
+  out.commands = list('commands').map(autoSanitizeCommand)
+    .filter(c => c && devIds.has(c.device_id));
+  out.scenes = list('scenes').filter(s => s && s.id != null && autoStr(s.name).trim())
+    .map((s, i) => ({ id: String(s.id), name: autoStr(s.name, 120),
+      icon: autoIcon(s.icon, 'play'), favorite: !!s.favorite,
+      sort: autoSortNum(s.sort, i),
+      interval_seconds: Math.max(0, Math.min(3600, parseInt(s.interval_seconds, 10) || 0)) }));
+  const sceneIds = new Set(out.scenes.map(s => s.id));
+  const cmdIds = new Set(out.commands.map(c => c.id));
+  out.sceneSteps = list('sceneSteps')
+    .filter(s => s && s.id != null && sceneIds.has(String(s.scene_id)) && cmdIds.has(String(s.command_id)))
+    .map((s, i) => ({ id: String(s.id), scene_id: String(s.scene_id),
+      command_id: String(s.command_id), sort: autoSortNum(s.sort, i) }));
+  out.routines = list('routines').filter(r => r && r.id != null && autoStr(r.name).trim())
+    .map((r, i) => ({ id: String(r.id), name: autoStr(r.name, 120),
+      icon: autoIcon(r.icon, 'relogio'), enabled: !!r.enabled,
+      target_type: r.target_type === 'scene' ? 'scene' : 'command',
+      target_id: r.target_id == null ? null : String(r.target_id),
+      schedule: autoSanitizeSchedule(r.schedule),
+      next_run_at: r.next_run_at || null, last_run_at: r.last_run_at || null,
+      runs_done: Math.max(0, parseInt(r.runs_done, 10) || 0),
+      max_runs: (r.max_runs == null || r.max_runs === '') ? null : Math.max(1, parseInt(r.max_runs, 10) || 1),
+      sort: autoSortNum(r.sort, i) }));
+  out.history = list('history').filter(h => h && typeof h === 'object')
+    .map(h => ({ id: h.id == null ? autoUid() : String(h.id),
+      command_id: h.command_id == null ? null : String(h.command_id),
+      device_name: autoStr(h.device_name, 120), command_name: autoStr(h.command_name, 120),
+      actor_name: autoStr(h.actor_name, 120),
+      origin: ['manual', 'cena', 'rotina', 'teste'].includes(h.origin) ? h.origin : 'manual',
+      success: !!h.success, message: autoStr(h.message, 500),
+      created_at: h.created_at || null }));
+  const bySort = (a, b) => (a.sort - b.sort) || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
+  out.rooms.sort(bySort); out.devices.sort(bySort); out.commands.sort(bySort);
+  out.scenes.sort(bySort); out.routines.sort(bySort);
+  out.sceneSteps.sort((a, b) => a.sort - b.sort);
+  out.history.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  return out;
+}
+// Migração do cadastro antigo {rooms:[nomes], devices:[{id,name,room,
+// category,favorite}]} para o formato v2, sem perder nada: cômodos e
+// dispositivos ganham ids, o cômodo único vira vínculo dispositivo↔cômodo.
+function autoMigrateOld(old, idGen) {
+  const gen = idGen || autoUid;
+  const out = autoEmptyState();
+  if (!old || typeof old !== 'object') return out;
+  const roomByName = new Map();
+  (Array.isArray(old.rooms) ? old.rooms : []).forEach((name, i) => {
+    const n = autoStr(name, 120).trim();
+    if (!n || roomByName.has(n.toLowerCase())) return;
+    const room = { id: gen(), name: n, icon: 'casa', sort: i * 10 };
+    roomByName.set(n.toLowerCase(), room);
+    out.rooms.push(room);
+  });
+  (Array.isArray(old.devices) ? old.devices : []).forEach((d, i) => {
+    if (!d || !autoStr(d.name).trim()) return;
+    let room = d.room ? roomByName.get(autoStr(d.room).trim().toLowerCase()) : null;
+    if (!room && d.room && autoStr(d.room).trim()) {
+      room = { id: gen(), name: autoStr(d.room, 120).trim(), icon: 'casa', sort: out.rooms.length * 10 };
+      roomByName.set(room.name.toLowerCase(), room);
+      out.rooms.push(room);
+    }
+    const dev = { id: gen(), name: autoStr(d.name, 120).trim(), icon: 'cpu',
+      category: AUTO_CATEGORIES.includes(d.category) ? d.category : 'Outro',
+      favorite: !!d.favorite, sort: i * 10,
+      last_command_name: null, last_status: null, last_at: null, last_by: null };
+    out.devices.push(dev);
+    if (room) out.deviceRooms.push({ device_id: dev.id, room_id: room.id });
+  });
+  return autoSanitizeState(out);
+}
+function autoStateHasContent(st) {
+  const s = autoSanitizeState(st);
+  return !!(s.rooms.length || s.devices.length || s.commands.length ||
+    s.scenes.length || s.routines.length);
+}
+// Exportação SEM segredos: comandos vão sem webhook/corpo e com
+// has_secret desligado; rotinas exportam desativadas e sem contagem.
+function autoExportData(state, nowIso) {
+  const s = autoSanitizeState(state);
+  return {
+    format: 'emohouse-automacoes', version: 2,
+    exported_at: nowIso || new Date().toISOString(),
+    rooms: s.rooms, deviceRooms: s.deviceRooms,
+    devices: s.devices.map(d => ({ id: d.id, name: d.name, icon: d.icon,
+      category: d.category, favorite: d.favorite, sort: d.sort })),
+    commands: s.commands.map(c => ({ id: c.id, device_id: c.device_id,
+      name: c.name, description: c.description, icon: c.icon, method: c.method,
+      favorite: c.favorite, sort: c.sort, has_secret: false })),
+    scenes: s.scenes, sceneSteps: s.sceneSteps,
+    routines: s.routines.map(r => ({ id: r.id, name: r.name, icon: r.icon,
+      enabled: false, target_type: r.target_type, target_id: r.target_id,
+      schedule: r.schedule, next_run_at: null, last_run_at: null,
+      runs_done: 0, max_runs: r.max_runs, sort: r.sort }))
+  };
+}
+// Importação: devolve cópias com ids novos para acrescentar ao estado
+// atual. Segredo que venha no arquivo é ignorado (comando nasce sem
+// webhook). Nome repetido ganha sufixo para não confundir.
+function autoImportData(current, data, idGen) {
+  if (!data || typeof data !== 'object' || Array.isArray(data))
+    return { error: 'Arquivo inválido: não é um JSON de Automações.' };
+  const known = data.format === 'emohouse-automacoes' || data.rooms || data.devices ||
+    data.commands || data.scenes || data.routines;
+  if (!known) return { error: 'Arquivo inválido: não reconheci cômodos, dispositivos nem comandos.' };
+  const gen = idGen || autoUid;
+  const cur = autoSanitizeState(current);
+  const inc = autoSanitizeState(data);
+  const taken = {
+    rooms: new Set(cur.rooms.map(r => r.name.toLowerCase())),
+    devices: new Set(cur.devices.map(d => d.name.toLowerCase())),
+    scenes: new Set(cur.scenes.map(s => s.name.toLowerCase())),
+    routines: new Set(cur.routines.map(r => r.name.toLowerCase()))
+  };
+  const uniqName = (kind, name) => {
+    let n = name, i = 2;
+    while (taken[kind].has(n.toLowerCase())) n = name + ' (cópia' + (i > 2 ? ' ' + i : '') + ')', i++;
+    taken[kind].add(n.toLowerCase());
+    return n;
+  };
+  const roomMap = new Map(), devMap = new Map(), cmdMap = new Map(), sceneMap = new Map();
+  const add = autoEmptyState();
+  inc.rooms.forEach(r => {
+    const copy = { ...r, id: gen(), name: uniqName('rooms', r.name), sort: (cur.rooms.length + add.rooms.length) * 10 };
+    roomMap.set(r.id, copy.id); add.rooms.push(copy);
+  });
+  inc.devices.forEach(d => {
+    const copy = { ...d, id: gen(), name: uniqName('devices', d.name),
+      sort: (cur.devices.length + add.devices.length) * 10,
+      last_command_name: null, last_status: null, last_at: null, last_by: null };
+    devMap.set(d.id, copy.id); add.devices.push(copy);
+  });
+  inc.deviceRooms.forEach(l => {
+    if (devMap.has(l.device_id) && roomMap.has(l.room_id))
+      add.deviceRooms.push({ device_id: devMap.get(l.device_id), room_id: roomMap.get(l.room_id) });
+  });
+  inc.commands.forEach(c => {
+    if (!devMap.has(c.device_id)) return;
+    const copy = { ...c, id: gen(), device_id: devMap.get(c.device_id), has_secret: false };
+    cmdMap.set(c.id, copy.id); add.commands.push(copy);
+  });
+  inc.scenes.forEach(s => {
+    const copy = { ...s, id: gen(), name: uniqName('scenes', s.name),
+      sort: (cur.scenes.length + add.scenes.length) * 10 };
+    sceneMap.set(s.id, copy.id); add.scenes.push(copy);
+  });
+  inc.sceneSteps.forEach(s => {
+    if (sceneMap.has(s.scene_id) && cmdMap.has(s.command_id))
+      add.sceneSteps.push({ id: gen(), scene_id: sceneMap.get(s.scene_id),
+        command_id: cmdMap.get(s.command_id), sort: s.sort });
+  });
+  inc.routines.forEach(r => {
+    const target = r.target_type === 'scene' ? sceneMap.get(r.target_id) : cmdMap.get(r.target_id);
+    if (!target) return;
+    add.routines.push({ ...r, id: gen(), name: uniqName('routines', r.name),
+      enabled: false, target_id: target, next_run_at: null, last_run_at: null,
+      runs_done: 0, sort: (cur.routines.length + add.routines.length) * 10 });
+  });
+  return { additions: add };
+}
+// --- Fuso America/Sao_Paulo sem biblioteca ---
+function autoSpParts(date) {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: AUTO_TZ,
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit',
+    minute: '2-digit', second: '2-digit', hourCycle: 'h23', weekday: 'short' });
+  const p = {};
+  f.formatToParts(date).forEach(x => { p[x.type] = x.value; });
+  const wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday];
+  return { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour % 24,
+    mi: +p.minute, s: +p.second, weekday: wd };
+}
+function autoSpOffsetMs(date) {
+  const p = autoSpParts(date);
+  const asUtc = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
+  return asUtc - Math.floor(date.getTime() / 1000) * 1000;
+}
+// Horário de parede em São Paulo -> instante UTC (Date).
+function autoSpToUtc(y, mo, d, h, mi, s) {
+  const guess = Date.UTC(y, mo - 1, d, h || 0, mi || 0, s || 0);
+  let utc = guess - autoSpOffsetMs(new Date(guess));
+  const off2 = autoSpOffsetMs(new Date(utc));
+  if (guess - off2 !== utc) utc = guess - off2;
+  return new Date(utc);
+}
+function autoSpDateStr(date) {
+  const p = autoSpParts(date);
+  return p.y + '-' + String(p.mo).padStart(2, '0') + '-' + String(p.d).padStart(2, '0');
+}
+function autoFmtBR(iso) {
+  if (!iso) return '';
+  const dt = new Date(iso);
+  if (isNaN(dt.getTime())) return '';
+  const p = autoSpParts(dt);
+  const z = n => String(n).padStart(2, '0');
+  return z(p.d) + '/' + z(p.mo) + '/' + p.y + ' ' + z(p.h) + ':' + z(p.mi) + ':' + z(p.s);
+}
+// Próxima execução de uma rotina. schedule:
+//  {type:'once', at:ISO} | {type:'weekly', days:[0..6], time:'HH:MM[:SS]'}
+//  | {type:'interval', every:n, unit:'hours'|'days', start:ISO}
+//  + período opcional {from:'AAAA-MM-DD', to:'AAAA-MM-DD'} (datas em SP).
+// Respeita max_runs (runs_done) e, salvo ignoreEnabled, rotina desativada.
+// Devolve ISO UTC ou null.
+function autoComputeNextRun(routine, fromDate, opts) {
+  const o = opts || {};
+  const from = fromDate ? new Date(fromDate) : new Date();
+  if (!routine || (!routine.enabled && !o.ignoreEnabled)) return null;
+  if (routine.max_runs != null && (routine.runs_done || 0) >= routine.max_runs) return null;
+  const sch = routine.schedule || {};
+  const periodFrom = /^\d{4}-\d{2}-\d{2}$/.test(sch.from || '') ? sch.from : null;
+  const periodTo = /^\d{4}-\d{2}-\d{2}$/.test(sch.to || '') ? sch.to : null;
+  const inPeriod = dt => {
+    const ds = autoSpDateStr(dt);
+    return (!periodFrom || ds >= periodFrom) && (!periodTo || ds <= periodTo);
+  };
+  if (sch.type === 'once') {
+    if (!sch.at) return null;
+    const at = new Date(sch.at);
+    if (isNaN(at.getTime()) || at.getTime() <= from.getTime() || !inPeriod(at)) return null;
+    return at.toISOString();
+  }
+  if (sch.type === 'weekly') {
+    const days = (Array.isArray(sch.days) ? sch.days : []).map(Number).filter(n => n >= 0 && n <= 6);
+    const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(sch.time || '');
+    if (!days.length || !m) return null;
+    const startParts = autoSpParts(from);
+    let base = Date.UTC(startParts.y, startParts.mo - 1, startParts.d);
+    if (periodFrom) {
+      const [fy, fm, fd] = periodFrom.split('-').map(Number);
+      base = Math.max(base, Date.UTC(fy, fm - 1, fd));
+    }
+    for (let i = 0; i < 400; i++) {
+      const dayUtc = new Date(base + i * 86400000);
+      if (!days.includes(dayUtc.getUTCDay())) continue;
+      const cand = autoSpToUtc(dayUtc.getUTCFullYear(), dayUtc.getUTCMonth() + 1,
+        dayUtc.getUTCDate(), +m[1], +m[2], +(m[3] || 0));
+      if (periodTo && autoSpDateStr(cand) > periodTo) return null;
+      if (cand.getTime() > from.getTime() && inPeriod(cand)) return cand.toISOString();
+    }
+    return null;
+  }
+  if (sch.type === 'interval') {
+    const every = Math.max(1, parseInt(sch.every, 10) || 0);
+    if (!every || !sch.start) return null;
+    const start = new Date(sch.start);
+    if (isNaN(start.getTime())) return null;
+    const stepMs = every * (sch.unit === 'days' ? 86400000 : 3600000);
+    let k = 0;
+    if (from.getTime() >= start.getTime())
+      k = Math.floor((from.getTime() - start.getTime()) / stepMs) + 1;
+    let cand = new Date(start.getTime() + k * stepMs);
+    if (periodFrom) {
+      const [fy, fm, fd] = periodFrom.split('-').map(Number);
+      const earliest = autoSpToUtc(fy, fm, fd, 0, 0, 0).getTime();
+      if (cand.getTime() < earliest) {
+        k += Math.ceil((earliest - cand.getTime()) / stepMs);
+        cand = new Date(start.getTime() + k * stepMs);
+      }
+    }
+    if (!inPeriod(cand)) return null;
+    return cand.toISOString();
+  }
+  return null;
+}
+// Executor de cena: passos em sequência, intervalo entre eles, cancelar
+// no meio e relatório final. execute/sleep/isCancelled são injetados.
+async function autoRunSceneSteps(steps, opts) {
+  const o = opts || {};
+  const results = [];
+  let cancelled = false;
+  for (let i = 0; i < steps.length; i++) {
+    if (o.isCancelled && o.isCancelled()) { cancelled = true; break; }
+    if (i > 0 && o.intervalMs > 0 && o.sleep) {
+      await o.sleep(o.intervalMs);
+      if (o.isCancelled && o.isCancelled()) { cancelled = true; break; }
+    }
+    const step = steps[i];
+    if (o.onProgress) o.onProgress({ index: i, step, phase: 'running', results });
+    let res;
+    try {
+      res = await o.execute(step);
+      if (!res || typeof res !== 'object') res = { success: false, message: 'Sem resposta.' };
+    } catch (e) {
+      res = { success: false, message: (e && e.message) || 'Falha ao executar.' };
+    }
+    const entry = { step, success: !!res.success, message: res.message || '' };
+    results.push(entry);
+    if (o.onProgress) o.onProgress({ index: i, step, phase: 'done', entry, results });
+  }
+  return { total: steps.length, done: results.length,
+    ok: results.filter(r => r.success).length,
+    failed: results.filter(r => !r.success), cancelled, results };
+}
+function autoUpsert(list, item) {
+  const i = list.findIndex(x => String(x.id) === String(item.id));
+  if (i >= 0) list[i] = item; else list.push(item);
+  return list;
+}
+function autoRemoveById(list, id) {
+  const i = list.findIndex(x => String(x.id) === String(id));
+  if (i >= 0) list.splice(i, 1);
+  return list;
+}
+// Reordenar: ids na nova ordem ganham sort 0,10,20…; devolve os itens
+// cujo sort mudou (para persistir só eles no servidor).
+function autoApplyOrder(list, idsInOrder) {
+  const changed = [];
+  idsInOrder.forEach((id, i) => {
+    const item = list.find(x => String(x.id) === String(id));
+    if (item && item.sort !== i * 10) { item.sort = i * 10; changed.push(item); }
+  });
+  list.sort((a, b) => a.sort - b.sort);
+  return changed;
+}
+// === AUTOMACOES PURE END ===
+
+// ---------- Ícones SVG inline (chave guardada, nunca emoji) ----------
+const ICON_PATHS = {
+  casa: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+  sala: '<path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M3 13a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M5 18v2M19 18v2"/>',
+  quarto: '<path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M3 21v-3M21 21v-3"/><path d="M5 11V6h14v5"/><circle cx="8" cy="8.5" r="1.4"/>',
+  cozinha: '<path d="M4 3v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3"/><path d="M6 3v18"/><path d="M18 3c-1.7 1.2-2.5 3.4-2.5 6 0 2 .8 3 2.5 3v9"/>',
+  banheiro: '<path d="M4 12h16v2a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M6 12V5a2 2 0 0 1 4 0"/><path d="M6 21l1-2M18 21l-1-2"/>',
+  clima: '<path d="M3 6h18v6H3z"/><path d="M6 16c0 1.5 1 2 1 3.5M12 16c0 1.5 1 2 1 3.5M18 16c0 1.5 1 2 1 3.5"/>',
+  luz: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/>',
+  tv: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 21h6"/>',
+  ventilador: '<circle cx="12" cy="12" r="1.6"/><path d="M12 10.4C12 7 13.5 4.5 16 4c.8 2.6-.8 5.4-4 6.4z"/><path d="M13.4 13c3 1.7 4.6 4 4 6.6-2.7.4-5-1.8-5.4-5.2z"/><path d="M10.6 13c-3 1.7-5.8 1.8-7.9.4 1.3-2.4 4.4-3.2 7.5-1.8z"/>',
+  tomada: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9.5 9v3M14.5 9v3"/><circle cx="12" cy="16.5" r="1"/>',
+  porta: '<path d="M5 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><circle cx="13" cy="12" r="1"/>',
+  camera: '<path d="M3 8h13v8H3z"/><path d="m16 11 5-2.5v7L16 13"/>',
+  sensor: '<circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7"/><path d="M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  geladeira: '<path d="M6 3h12v18H6z"/><path d="M6 10h12"/><path d="M9 6v2M9 13v3"/>',
+  lavar: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="13" r="4.5"/><path d="M8.5 13c1-1 2.5 1 3.5 0s2.5 1 3.5 0"/><path d="M8 6h.01M11 6h5"/>',
+  som: '<path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/>',
+  roteador: '<path d="M5 12.5a10 10 0 0 1 14 0M8 15.5a6 6 0 0 1 8 0"/><circle cx="12" cy="19" r="1.2"/>',
+  cortina: '<path d="M3 4h18"/><path d="M5 4c0 6 1.5 9 1.5 16M9.5 4c0 6 1 9 1 16M14.5 4c0 6-1 9-1 16M19 4c0 6-1.5 9-1.5 16"/>',
+  aquecedor: '<path d="M12 3c1 3-2 4.5-2 7a4 4 0 0 0 8 0c0-1.5-.8-2.6-1.6-3.8C15.6 7.6 15 9 14 9c0-2.5-.8-4.5-2-6z"/><path d="M6.5 14.5A6 6 0 1 0 17.5 14"/>',
+  piscina: '<path d="M2 16c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0"/><path d="M2 20c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0"/><path d="M8 12V5a2 2 0 0 1 4 0M14 12V5a2 2 0 0 1 4 0"/>',
+  garagem: '<path d="M4 21V9l8-5 8 5v12"/><path d="M7 21v-8h10v8"/><path d="M7 16.5h10M7 19.5h10"/>',
+  planta: '<path d="M12 21v-8"/><path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 10c0-4 3-6 7-6 0 4-3 6-7 6z"/>',
+  estrela: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5z"/>',
+  power: '<path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/>',
+  termometro: '<path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z"/><circle cx="12" cy="17.5" r="1.6"/>',
+  cadeado: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2"/>',
+  sino: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  gota: '<path d="M12 3.5c2.5 3.2 6 6.8 6 10.5a6 6 0 1 1-12 0C6 10.3 9.5 6.7 12 3.5z"/>',
+  chama: '<path d="M12 3c1.2 3.6-2.4 5.4-2.4 8.4a4.8 4.8 0 0 0 9.6 0c0-1.8-1-3.1-1.9-4.6-1 1.7-1.7 3.3-2.9 3.3C14.4 7.2 13.4 4.9 12 3z"/><path d="M6.2 15.6A7 7 0 1 0 17.8 15"/>'
+};
+function iconSvg(key) {
+  const k = autoIcon(key, 'cpu');
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    (ICON_PATHS[k] || ICON_PATHS.cpu) + '</svg>';
+}
+const STAR_SVG = iconSvg('estrela');
+const PENCIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3.5a2.6 2.6 0 0 1 3.5 3.5L8 19.5 3.5 21 5 16.5z"/></svg>';
+const TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/></svg>';
+const COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+
+// ---------- Estado e armazenamento local ----------
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),3500);}
-function load(){try{const a=JSON.parse(localStorage.getItem('emohouse_automacoes')||'{}');return{rooms:a.rooms||[],devices:a.devices||[]};}catch(e){return{rooms:[],devices:[]};}}
-function save(a){try{localStorage.setItem('emohouse_automacoes',JSON.stringify(a));}catch(e){}}
-function render(){
-  const a=load();
-  $('devRoom').innerHTML=a.rooms.map(r=>'<option>'+esc(r)+'</option>').join('')||'<option value="">Cadastre um cômodo primeiro</option>';
-  const favs=a.devices.filter(d=>d.favorite);
-  $('favList').innerHTML=favs.length?favs.map(d=>'<p>⭐ <b>'+esc(d.name)+'</b> <span class="muted">'+esc(d.room)+' · '+esc(d.category)+'</span></p>').join(''):'Nenhum favorito ainda.';
-  $('roomList').innerHTML=a.rooms.length?a.rooms.map(r=>{
-    const devs=a.devices.filter(d=>d.room===r);
-    return '<h3>'+esc(r)+'</h3>'+(devs.length?devs.map(d=>'<p>'+(d.favorite?'⭐ ':'')+'<b>'+esc(d.name)+'</b> <span class="muted">'+esc(d.category)+' · comando em etapa protegida</span> <button type="button" class="btn ghost" data-del="'+esc(d.id)+'">Remover</button></p>').join(''):'<p class="muted">Sem dispositivos.</p>');
-  }).join(''):'Nenhum cômodo ainda.';
-  document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{
-    const x=load();x.devices=x.devices.filter(d=>String(d.id)!==b.getAttribute('data-del'));save(x);render();toast('Dispositivo removido.');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
+  c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const OLD_KEY = 'emohouse_automacoes';
+const V2_KEY = 'emohouse_automacoes_v2';
+let state = autoEmptyState();       // o que está na tela
+let localState = autoEmptyState();  // cadastro deste aparelho (v2)
+let mode = 'local';                 // 'local' | 'server'
+let serverReady = false;            // servidor respondeu (tabelas existem)
+let serverEmpty = false;            // servidor respondeu vazio
+let localReason = 'carregando';
+let activeTab = 'dispositivos';
+const executing = new Set();        // command_ids em execução
+const cmdFeedback = new Map();      // command_id -> {kind:'ok'|'fail', text}
+let toastTimer = null;
+function toast(m) {
+  const t = $('toast');
+  t.textContent = m;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 4200);
+}
+function loadLocal() {
+  try {
+    const v2 = localStorage.getItem(V2_KEY);
+    if (v2) { localState = autoSanitizeState(JSON.parse(v2)); return; }
+  } catch (e) {}
+  // Primeira vez no formato novo: migra o cadastro antigo sem apagá-lo.
+  try {
+    const old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null');
+    localState = autoMigrateOld(old);
+  } catch (e) { localState = autoEmptyState(); }
+  saveLocal();
+}
+function saveLocal() {
+  try { localStorage.setItem(V2_KEY, JSON.stringify(autoSanitizeState(localState))); } catch (e) {}
+}
+// Depois de cada alteração: no modo local, grava neste aparelho; no modo
+// servidor, o estado da tela já foi persistido via PostgREST e o cadastro
+// local fica intocado (é a cópia de antes da sincronização).
+function afterChange() {
+  if (mode === 'local') { localState = autoSanitizeState(state); saveLocal(); }
+  renderAll();
+}
+const byId = (list, id) => list.find(x => String(x.id) === String(id));
+const deviceRoomsOf = devId => state.deviceRooms
+  .filter(l => l.device_id === devId)
+  .map(l => byId(state.rooms, l.room_id)).filter(Boolean);
+const commandsOf = devId => state.commands.filter(c => c.device_id === devId);
+const stepsOf = sceneId => state.sceneSteps.filter(s => s.scene_id === sceneId)
+  .sort((a, b) => a.sort - b.sort);
+
+// ---------- Servidor: Supabase (mesmo padrão das outras áreas) ----------
+const AUTO_CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+};
+let session = null, houseId = null;
+const TABLES = {
+  rooms: 'automation_rooms', devices: 'automation_devices',
+  deviceRooms: 'automation_device_rooms', commands: 'automation_commands',
+  scenes: 'automation_scenes', sceneSteps: 'automation_scene_steps',
+  routines: 'automation_routines', history: 'automation_history'
+};
+function authHeaders(extra) {
+  const h = { apikey: AUTO_CFG.publishableKey, 'Content-Type': 'application/json' };
+  if (session && session.access_token) h.Authorization = 'Bearer ' + session.access_token;
+  return Object.assign(h, extra || {});
+}
+async function rest(path, opts) {
+  const r = await fetch(AUTO_CFG.url + path,
+    Object.assign({ headers: authHeaders() }, opts || {}));
+  const text = await r.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) {}
+  if (!r.ok) {
+    const err = new Error((data && (data.message || data.error)) || ('HTTP ' + r.status));
+    err.status = r.status;
+    err.code = data && data.code;
+    throw err;
+  }
+  return data;
+}
+async function ensureSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { session = null; }
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(AUTO_CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { apikey: AUTO_CFG.publishableKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: session.refresh_token })
+    });
+    if (!r.ok) return false;
+    session = await r.json();
+    session.expires_at = session.expires_at ||
+      Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(session);
+    return true;
+  } catch (e) { return !!session.access_token; }
+}
+async function loadHouse() {
+  if (houseId) return houseId;
+  const uid = session && session.user && session.user.id;
+  if (!uid) return null;
+  const mine = await rest('/rest/v1/house_members?select=house_id&user_id=eq.' +
+    encodeURIComponent(uid));
+  houseId = mine && mine[0] ? mine[0].house_id : null;
+  return houseId;
+}
+function tableMissing(err) {
+  return err && (err.status === 404 || err.code === '42P01' ||
+    err.code === 'PGRST205' || err.code === 'PGRST202');
+}
+async function fetchServerState() {
+  const q = t => '/rest/v1/' + t + '?select=*&house_id=eq.' + encodeURIComponent(houseId);
+  const [rooms, devices, deviceRooms, commands, scenes, sceneSteps, routines, history] =
+    await Promise.all([
+      rest(q(TABLES.rooms) + '&order=sort.asc'),
+      rest(q(TABLES.devices) + '&order=sort.asc'),
+      rest(q(TABLES.deviceRooms)),
+      rest(q(TABLES.commands) + '&order=sort.asc'),
+      rest(q(TABLES.scenes) + '&order=sort.asc'),
+      rest(q(TABLES.sceneSteps) + '&order=sort.asc'),
+      rest(q(TABLES.routines)),
+      rest(q(TABLES.history) + '&order=created_at.desc&limit=100')
+    ]);
+  return autoSanitizeState({ rooms, devices, deviceRooms, commands, scenes,
+    sceneSteps, routines, history });
+}
+async function refreshHistoryAndDevices() {
+  if (mode !== 'server') return;
+  try {
+    const q = t => '/rest/v1/' + t + '?select=*&house_id=eq.' + encodeURIComponent(houseId);
+    const [devices, history] = await Promise.all([
+      rest(q(TABLES.devices) + '&order=sort.asc'),
+      rest(q(TABLES.history) + '&order=created_at.desc&limit=100')
+    ]);
+    const clean = autoSanitizeState({ devices, history });
+    state.devices = clean.devices;
+    state.history = clean.history;
+  } catch (e) { /* mantém o que está na tela */ }
+}
+// Persistência genérica: no servidor grava via PostgREST (com house_id);
+// no modo local, só o estado. Devolve a linha saneada.
+async function persistRow(kind, row, isNew) {
+  if (mode === 'server') {
+    const payload = Object.assign({}, row, { house_id: houseId });
+    if (kind === 'routines') delete payload.sort; // contrato: rotina não tem sort
+    if (isNew) {
+      await rest('/rest/v1/' + TABLES[kind], { method: 'POST',
+        headers: authHeaders({ Prefer: 'return=minimal' }),
+        body: JSON.stringify(payload) });
+    } else {
+      await rest('/rest/v1/' + TABLES[kind] + '?id=eq.' + encodeURIComponent(row.id),
+        { method: 'PATCH', headers: authHeaders({ Prefer: 'return=minimal' }),
+          body: JSON.stringify(payload) });
+    }
+  }
+  return row;
+}
+async function deleteRow(kind, id) {
+  if (mode !== 'server') return;
+  await rest('/rest/v1/' + TABLES[kind] + '?id=eq.' + encodeURIComponent(id),
+    { method: 'DELETE', headers: authHeaders({ Prefer: 'return=minimal' }) });
+}
+async function deleteWhere(kind, filter) {
+  if (mode !== 'server') return;
+  await rest('/rest/v1/' + TABLES[kind] + '?' + filter,
+    { method: 'DELETE', headers: authHeaders({ Prefer: 'return=minimal' }) });
+}
+// Vínculos dispositivo↔cômodos e passos de cena: substitui o conjunto.
+async function replaceDeviceRooms(deviceId, roomIds) {
+  if (mode === 'server') {
+    const oldIds = state.deviceRooms.filter(l => l.device_id === deviceId)
+      .map(l => l.room_id);
+    const added = roomIds.filter(id => !oldIds.includes(id));
+    const removed = oldIds.filter(id => !roomIds.includes(id));
+    if (added.length) {
+      await rest('/rest/v1/' + TABLES.deviceRooms, { method: 'POST',
+        headers: authHeaders({ Prefer: 'return=minimal' }),
+        body: JSON.stringify(added.map(room_id =>
+          ({ device_id: deviceId, room_id, house_id: houseId }))) });
+    }
+    for (const roomId of removed) {
+      await deleteWhere('deviceRooms', 'device_id=eq.' + encodeURIComponent(deviceId) +
+        '&room_id=eq.' + encodeURIComponent(roomId));
+    }
+  }
+  state.deviceRooms = state.deviceRooms.filter(l => l.device_id !== deviceId)
+    .concat(roomIds.map(room_id => ({ device_id: deviceId, room_id })));
+}
+async function replaceSceneSteps(sceneId, commandIds) {
+  const rows = commandIds.map((command_id, i) =>
+    ({ id: autoUid(), scene_id: sceneId, command_id, sort: i * 10 }));
+  if (mode === 'server') {
+    const oldIds = state.sceneSteps.filter(s => s.scene_id === sceneId).map(s => s.id);
+    if (rows.length) {
+      await rest('/rest/v1/' + TABLES.sceneSteps, { method: 'POST',
+        headers: authHeaders({ Prefer: 'return=minimal' }),
+        body: JSON.stringify(rows.map(r => Object.assign({}, r, { house_id: houseId }))) });
+    }
+    if (oldIds.length) {
+      await deleteWhere('sceneSteps', 'id=in.(' + oldIds.map(encodeURIComponent).join(',') + ')');
+    }
+  }
+  state.sceneSteps = state.sceneSteps.filter(s => s.scene_id !== sceneId).concat(rows);
+}
+// Edge Function do cofre: segredo e execução só passam por aqui.
+async function callFunction(payload) {
+  const r = await fetch(AUTO_CFG.url + '/functions/v1/emohouse-automacoes', {
+    method: 'POST', headers: authHeaders(), body: JSON.stringify(payload)
+  });
+  const text = await r.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) {}
+  if (!r.ok || !data || data.ok === false) {
+    const err = new Error((data && data.error) || ('HTTP ' + r.status));
+    err.status = r.status;
+    throw err;
+  }
+  return data;
+}
+
+// ---------- Renderização ----------
+const TABS = [
+  ['dispositivos', 'Dispositivos'], ['comodos', 'Cômodos'],
+  ['comandos', 'Comandos'], ['cenas', 'Cenas'],
+  ['rotinas', 'Rotinas'], ['historico', 'Histórico']
+];
+function renderBanner() {
+  const box = $('banner');
+  const status = $('syncStatus');
+  if (mode === 'server') {
+    box.innerHTML = '';
+    status.textContent = 'Sincronizado — comandos acionam pelo cofre no servidor, sem o endereço sair de lá.';
+    return;
+  }
+  if (serverReady && serverEmpty && autoStateHasContent(localState)) {
+    box.innerHTML = '<div class="auto-banner"><b>O cofre está ativo e vazio.</b>' +
+      'Seu cadastro deste aparelho ainda não subiu. Envie para sincronizar entre aparelhos e poder acionar comandos (os webhooks você configura depois, comando a comando).' +
+      '<br><button class="btn" type="button" data-act="migrate-server">Enviar meu cadastro para o servidor</button></div>';
+    status.textContent = 'Neste aparelho — aguardando você enviar o cadastro.';
+    return;
+  }
+  const reasons = {
+    carregando: 'Verificando o cofre…',
+    convidado: 'Modo convidado neste aparelho — não está sincronizando.',
+    semlogin: 'Sem login neste aparelho.',
+    semcasa: 'Conta ainda não ligada à casa.',
+    semtabelas: 'O cofre ainda não foi ativado no servidor.',
+    offline: 'Sem internet agora.',
+    erro: 'Não consegui falar com o servidor agora.'
+  };
+  box.innerHTML = '<div class="auto-banner"><b>Modo local neste aparelho.</b>' +
+    esc(reasons[localReason] || reasons.erro) +
+    ' Você pode cadastrar e organizar tudo aqui; ative o cofre seguindo o passo a passo para sincronizar e acionar comandos. ' +
+    'Por segurança, comando nenhum é chamado direto do navegador.</div>';
+  status.textContent = 'Neste aparelho — cadastro salvo localmente.';
+}
+function favStar(kind, item) {
+  return '<button type="button" class="fav-star" data-act="fav" data-kind="' + kind +
+    '" data-id="' + esc(item.id) + '" aria-pressed="' + !!item.favorite +
+    '" aria-label="' + (item.favorite ? 'Desfavoritar ' : 'Favoritar ') + esc(item.name) +
+    '" title="Favorito">' + STAR_SVG + '</button>';
+}
+function toolBtn(act, kind, id, label, svg, extra) {
+  return '<button type="button" class="tool-btn' + (extra || '') + '" data-act="' + act +
+    '" data-kind="' + kind + '" data-id="' + esc(id) + '">' + (svg || '') + esc(label) + '</button>';
+}
+function cardTools(kind, item, opts) {
+  const o = opts || {};
+  const move = (dir, glyph, label) =>
+    '<button type="button" class="tool-btn" data-act="move" data-kind="' + kind +
+    '" data-id="' + esc(item.id) + '" data-dir="' + dir + '" aria-label="' +
+    esc(label + ' ' + item.name) + '">' + glyph + '</button>';
+  let h = '<div class="card-tools">';
+  h += move(-1, '‹', 'Mover para trás:');
+  h += move(1, '›', 'Mover para frente:');
+  h += toolBtn('edit', kind, item.id, 'Editar', PENCIL_SVG);
+  if (o.duplicate) h += toolBtn('dup', kind, item.id, 'Duplicar', COPY_SVG);
+  h += toolBtn('del', kind, item.id, 'Excluir', TRASH_SVG, ' danger');
+  return h + '</div>';
+}
+function commandButton(cmd, devName) {
+  const running = executing.has(cmd.id);
+  const fb = cmdFeedback.get(cmd.id);
+  const noHook = !cmd.has_secret;
+  const disabled = running || mode !== 'server' || noHook;
+  let cls = 'cmd-btn';
+  if (running) cls += ' is-running';
+  else if (fb) cls += fb.kind === 'ok' ? ' is-ok' : ' is-fail';
+  let inner = iconSvg(cmd.icon) + '<span>' + esc(cmd.name) + '</span>';
+  if (running) inner = '<span class="spin" aria-hidden="true"></span><span>Executando…</span>';
+  else if (fb) inner = iconSvg(cmd.icon) + '<span>' + esc(fb.text) + '</span>';
+  const title = noHook ? 'Sem webhook — configure no comando'
+    : (mode !== 'server' ? 'Acionamento disponível com o cofre ativo'
+      : 'Acionar ' + cmd.name + (devName ? ' de ' + devName : ''));
+  return '<button type="button" class="' + cls + '" data-act="exec" data-id="' + esc(cmd.id) +
+    '" data-exec-id="' + esc(cmd.id) + '" title="' + esc(title) + '"' +
+    (disabled ? ' disabled' : '') + '>' + inner + '</button>';
+}
+function deviceCard(dev) {
+  const rooms = deviceRoomsOf(dev.id).map(r => r.name).join(' · ');
+  const cmds = commandsOf(dev.id);
+  let h = '<article class="auto-card" data-drag-id="' + esc(dev.id) + '">';
+  h += favStar('devices', dev);
+  h += '<span class="ico">' + iconSvg(dev.icon) + '</span>';
+  h += '<b class="title">' + esc(dev.name) + '</b>';
+  h += '<span class="sub">' + esc([rooms, dev.category].filter(Boolean).join(' · ') || dev.category) + '</span>';
+  if (cmds.length) {
+    h += '<div class="cmd-row">' + cmds.map(c => commandButton(c, dev.name)).join('') + '</div>';
+    const semHook = cmds.filter(c => !c.has_secret).length;
+    if (semHook) h += '<span class="pill warn">' + semHook + ' sem webhook — configure</span>';
+    if (mode !== 'server') h += '<span class="pill off">acionamento com o cofre ativo</span>';
+  } else {
+    h += '<p class="hint" style="margin-top:10px">Sem comandos ainda.</p>';
+  }
+  if (dev.last_at || dev.last_command_name) {
+    const ok = !/falh|erro/i.test(dev.last_status || '');
+    h += '<div class="last"><span class="' + (ok ? 'ok' : 'fail') + '">' +
+      esc(dev.last_command_name || 'Último acionamento') + '</span>' +
+      (dev.last_status ? ' — ' + esc(dev.last_status) : '') +
+      (dev.last_at ? '<br><span class="muted">' + esc(autoFmtBR(dev.last_at)) +
+        (dev.last_by ? ' · ' + esc(dev.last_by) : '') + '</span>' : '') + '</div>';
+  }
+  h += '<div class="card-tools">' +
+    '<button type="button" class="tool-btn" data-act="add-cmd" data-id="' + esc(dev.id) + '">+ Comando</button></div>';
+  h += cardTools('devices', dev, { duplicate: true });
+  return h + '</article>';
+}
+function sceneCard(scene) {
+  const steps = stepsOf(scene.id);
+  let h = '<article class="auto-card" data-drag-id="' + esc(scene.id) + '">';
+  h += favStar('scenes', scene);
+  h += '<span class="ico">' + iconSvg(scene.icon) + '</span>';
+  h += '<b class="title">' + esc(scene.name) + '</b>';
+  h += '<span class="sub">' + steps.length + (steps.length === 1 ? ' passo' : ' passos') +
+    (scene.interval_seconds ? ' · ' + scene.interval_seconds + 's entre eles' : '') + '</span>';
+  h += '<div class="cmd-row"><button type="button" class="cmd-btn" data-act="run-scene" data-id="' +
+    esc(scene.id) + '"' + (mode !== 'server' || !steps.length ? ' disabled' : '') +
+    ' title="' + (mode !== 'server' ? 'Cenas acionam com o cofre ativo' : 'Executar cena') + '">' +
+    iconSvg('play') + '<span>Executar cena</span></button></div>';
+  h += cardTools('scenes', scene, { duplicate: true });
+  return h + '</article>';
+}
+function renderFavorites() {
+  const favDevs = state.devices.filter(d => d.favorite);
+  const favCmds = state.commands.filter(c => c.favorite);
+  const favScenes = state.scenes.filter(s => s.favorite);
+  const box = $('favSection');
+  if (!favDevs.length && !favCmds.length && !favScenes.length) { box.innerHTML = ''; return; }
+  let h = '<div class="section-head"><h2>Favoritos</h2></div>';
+  if (favCmds.length || favScenes.length) {
+    h += '<div class="cmd-row" style="margin:6px 0 2px">';
+    h += favCmds.map(c => {
+      const dev = byId(state.devices, c.device_id);
+      return commandButton(c, dev && dev.name);
+    }).join('');
+    h += favScenes.map(s =>
+      '<button type="button" class="cmd-btn" data-act="run-scene" data-id="' + esc(s.id) + '"' +
+      (mode !== 'server' || !stepsOf(s.id).length ? ' disabled' : '') + '>' +
+      iconSvg(s.icon) + '<span>' + esc(s.name) + '</span></button>').join('');
+    h += '</div>';
+  }
+  if (favDevs.length)
+    h += '<div class="auto-grid" data-drag-kind="devices">' + favDevs.map(deviceCard).join('') + '</div>';
+  box.innerHTML = h;
+}
+function sectionHead(title, addAct, addLabel) {
+  return '<div class="section-head"><h2>' + esc(title) + '</h2>' +
+    (addAct ? '<button type="button" class="btn" data-act="' + addAct + '">' + esc(addLabel) + '</button>' : '') +
+    '</div>';
+}
+function emptyBox(text) { return '<div class="empty-box">' + esc(text) + '</div>'; }
+function renderDevices() {
+  let h = sectionHead('Dispositivos', 'add-device', '+ Dispositivo');
+  if (!state.devices.length)
+    return h + emptyBox('Nenhum dispositivo ainda. Cadastre o primeiro — ele pode ficar em vários cômodos e ter quantos comandos quiser.');
+  h += '<div class="auto-grid" data-drag-kind="devices">' + state.devices.map(deviceCard).join('') + '</div>';
+  h += '<p class="drag-hint-auto">Segure e arraste um cartão para mudar a ordem (ou use ‹ › no cartão).</p>';
+  return h;
+}
+function renderRooms() {
+  let h = sectionHead('Cômodos', 'add-room', '+ Cômodo');
+  if (!state.rooms.length)
+    return h + emptyBox('Nenhum cômodo ainda. Cadastre os cômodos da casa para organizar os dispositivos.');
+  h += '<div class="auto-grid" data-drag-kind="rooms">' + state.rooms.map(room => {
+    const devs = state.devices.filter(d =>
+      state.deviceRooms.some(l => l.device_id === d.id && l.room_id === room.id));
+    let c = '<article class="auto-card" data-drag-id="' + esc(room.id) + '">';
+    c += '<span class="ico">' + iconSvg(room.icon) + '</span>';
+    c += '<b class="title">' + esc(room.name) + '</b>';
+    c += '<span class="sub">' + (devs.length
+      ? devs.map(d => esc(d.name)).join(' · ')
+      : 'Sem dispositivos neste cômodo.') + '</span>';
+    c += cardTools('rooms', room, {});
+    return c + '</article>';
+  }).join('') + '</div>';
+  const semComodo = state.devices.filter(d => !deviceRoomsOf(d.id).length);
+  if (semComodo.length) {
+    h += '<div class="section-head"><h2>Sem cômodo</h2></div>';
+    h += '<div class="auto-grid" data-drag-kind="devices">' + semComodo.map(deviceCard).join('') + '</div>';
+  }
+  h += '<p class="drag-hint-auto">Segure e arraste um cartão para mudar a ordem (ou use ‹ › no cartão).</p>';
+  return h;
+}
+function renderCommands() {
+  let h = sectionHead('Comandos', 'add-command', '+ Comando');
+  if (!state.commands.length)
+    return h + emptyBox(state.devices.length
+      ? 'Nenhum comando ainda. Adicione um comando a um dispositivo para poder acioná-lo.'
+      : 'Cadastre um dispositivo primeiro; os comandos moram dentro dele.');
+  h += state.commands.map(cmd => {
+    const dev = byId(state.devices, cmd.device_id);
+    let r = '<div class="list-row"><div class="row-main">';
+    r += '<span class="ico">' + iconSvg(cmd.icon) + '</span>';
+    r += '<div class="row-body"><b class="title">' + esc(cmd.name) + '</b>';
+    r += '<span class="sub muted">' + esc(dev ? dev.name : 'Dispositivo removido') +
+      ' · ' + cmd.method + (cmd.description ? ' · ' + esc(cmd.description) : '') + '</span><br>';
+    r += cmd.has_secret
+      ? '<span class="pill">webhook no cofre</span>'
+      : '<span class="pill warn">sem webhook — configure</span>';
+    if (cmd.favorite) r += '<span class="pill">favorito</span>';
+    r += '<div class="cmd-row">' + commandButton(cmd, dev && dev.name) + '</div>';
+    r += '</div>' + favStar('commands', cmd).replace('class="fav-star"', 'class="fav-star" style="position:static"') + '</div>';
+    r += cardTools('commands', cmd, {});
+    return r + '</div>';
+  }).join('');
+  return h;
+}
+function renderScenes() {
+  let h = sectionHead('Cenas', 'add-scene', '+ Cena');
+  if (!state.scenes.length)
+    return h + emptyBox('Nenhuma cena ainda. Uma cena aciona vários comandos em sequência, com intervalo entre eles.');
+  h += '<div class="auto-grid" data-drag-kind="scenes">' + state.scenes.map(sceneCard).join('') + '</div>';
+  h += '<p class="drag-hint-auto">Segure e arraste um cartão para mudar a ordem (ou use ‹ › no cartão).</p>';
+  return h;
+}
+function scheduleSummary(r) {
+  const sch = r.schedule || {};
+  const dias = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  let base = '';
+  if (sch.type === 'once') base = sch.at ? 'Uma vez em ' + autoFmtBR(sch.at) : 'Uma vez (sem data)';
+  else if (sch.type === 'weekly')
+    base = (Array.isArray(sch.days) ? sch.days.slice().sort().map(d => dias[d]).join(', ') : '') +
+      ' às ' + (sch.time || '--:--');
+  else if (sch.type === 'interval')
+    base = 'A cada ' + (sch.every || '?') + (sch.unit === 'days' ? ' dia(s)' : ' hora(s)') +
+      (sch.start ? ' a partir de ' + autoFmtBR(sch.start) : '');
+  const period = (sch.from || sch.to)
+    ? ' · período ' + (sch.from ? sch.from.split('-').reverse().join('/') : '…') +
+      ' até ' + (sch.to ? sch.to.split('-').reverse().join('/') : '…') : '';
+  const vezes = r.max_runs ? ' · ' + (r.runs_done || 0) + ' de ' + r.max_runs + ' vezes' : '';
+  return base + period + vezes;
+}
+function renderRoutines() {
+  let h = sectionHead('Rotinas', 'add-routine', '+ Rotina');
+  h += '<p class="hint">Rotina executa no servidor após a ativação do cofre/cron — ela não depende deste aparelho aberto. ' +
+    (mode === 'server' ? 'Com o cofre ativo, o agendamento vale no servidor.'
+      : 'Neste modo local ela fica só cadastrada, sem executar.') + '</p>';
+  if (!state.routines.length)
+    return h + emptyBox('Nenhuma rotina ainda. Agende um comando ou uma cena: uma vez, em dias da semana, ou a cada X horas/dias.');
+  h += state.routines.map(r => {
+    const target = r.target_type === 'scene'
+      ? byId(state.scenes, r.target_id) : byId(state.commands, r.target_id);
+    const next = r.enabled ? (r.next_run_at || autoComputeNextRun(r)) : null;
+    let row = '<div class="list-row"><div class="row-main">';
+    row += '<span class="ico">' + iconSvg(r.icon) + '</span>';
+    row += '<div class="row-body"><b class="title">' + esc(r.name) + '</b>';
+    row += '<span class="sub muted">' + esc((r.target_type === 'scene' ? 'Cena: ' : 'Comando: ') +
+      (target ? target.name : '(removido)')) + '<br>' + esc(scheduleSummary(r)) + '</span><br>';
+    row += r.enabled
+      ? '<span class="pill">ativada</span>' + (next
+          ? '<span class="pill">próxima: ' + esc(autoFmtBR(next)) + '</span>'
+          : '<span class="pill warn">sem próxima execução</span>')
+      : '<span class="pill off">desativada</span>';
+    if (r.last_run_at) row += '<span class="pill off">última: ' + esc(autoFmtBR(r.last_run_at)) + '</span>';
+    row += '</div></div>';
+    row += '<div class="card-tools">' +
+      '<button type="button" class="tool-btn" data-act="toggle-routine" data-id="' + esc(r.id) + '">' +
+      (r.enabled ? 'Desativar' : 'Ativar') + '</button>' +
+      toolBtn('edit', 'routines', r.id, 'Editar', PENCIL_SVG) +
+      toolBtn('dup', 'routines', r.id, 'Duplicar', COPY_SVG) +
+      toolBtn('del', 'routines', r.id, 'Excluir', TRASH_SVG, ' danger') + '</div>';
+    return row + '</div>';
+  }).join('');
+  return h;
+}
+function renderHistory() {
+  let h = sectionHead('Histórico', mode === 'server' ? 'refresh-history' : '', 'Atualizar');
+  if (!state.history.length)
+    return h + emptyBox('Nada acionado ainda por aqui. Quando um comando, cena ou rotina rodar, fica registrado quem acionou, o quê e se deu certo.');
+  const origens = { manual: 'manual', cena: 'cena', rotina: 'rotina', teste: 'teste' };
+  h += state.history.slice(0, 100).map(item => {
+    let r = '<div class="list-row"><div class="row-body">';
+    r += '<b class="title">' + esc(item.command_name || 'Comando') +
+      (item.device_name ? ' <span class="muted">· ' + esc(item.device_name) + '</span>' : '') + '</b>';
+    r += '<span class="' + (item.success ? 'hist-ok' : 'hist-fail') + '">' +
+      (item.success ? 'Deu certo' : 'Falhou') + '</span> ' +
+      '<span class="muted">' + esc(autoFmtBR(item.created_at)) +
+      (item.actor_name ? ' · ' + esc(item.actor_name) : '') +
+      ' · origem ' + esc(origens[item.origin] || item.origin) + '</span>';
+    if (item.message) r += '<br><span class="muted">' + esc(item.message) + '</span>';
+    return r + '</div></div>';
+  }).join('');
+  return h;
+}
+function renderAll() {
+  renderBanner();
+  renderFavorites();
+  $('tabs').innerHTML = TABS.map(([key, label]) =>
+    '<button type="button" class="filter-chip' + (activeTab === key ? ' is-on' : '') +
+    '" data-act="tab" data-id="' + key + '" aria-pressed="' + (activeTab === key) + '">' +
+    label + '</button>').join('');
+  $('panel').innerHTML =
+    activeTab === 'comodos' ? renderRooms() :
+    activeTab === 'comandos' ? renderCommands() :
+    activeTab === 'cenas' ? renderScenes() :
+    activeTab === 'rotinas' ? renderRoutines() :
+    activeTab === 'historico' ? renderHistory() : renderDevices();
+}
+
+// ---------- Modais ----------
+function openModal(title, bodyHtml, footHtml, stack) {
+  if (!stack) closeModal(true);
+  const root = $('modalRoot');
+  const holder = document.createElement('div');
+  holder.innerHTML = '<div class="modal-backdrop" data-modal-backdrop role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+    '<section class="modal-card"><div class="modal-head"><h2>' + esc(title) + '</h2>' +
+    '<button type="button" class="icon-btn" data-act="close-modal" aria-label="Fechar">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+    '<div class="modal-body">' + bodyHtml + '</div>' +
+    '<div class="modal-foot">' + (footHtml ||
+      '<button type="button" class="btn ghost" data-act="close-modal">Fechar</button>') +
+    '</div></section></div>';
+  const backdrop = holder.firstChild;
+  root.appendChild(backdrop);
+  const first = backdrop.querySelector('input:not([type="hidden"]), select, textarea');
+  if (first) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (e) {} }, 60);
+  return backdrop.querySelector('.modal-card');
+}
+function closeModal(silent) {
+  const root = $('modalRoot');
+  const backdrop = root.lastElementChild;
+  if (!backdrop) return;
+  const onClose = backdrop._onClose;
+  backdrop.remove();
+  if (!silent && onClose) onClose();
+}
+function confirmModal(title, text, confirmLabel) {
+  return new Promise(resolve => {
+    const card = openModal(title, '<p>' + esc(text) + '</p>',
+      '<button type="button" class="btn ghost" data-confirm="0">Cancelar</button>' +
+      '<button type="button" class="btn danger" data-confirm="1">' + esc(confirmLabel || 'Excluir') + '</button>',
+      true);
+    card.closest('[data-modal-backdrop]')._onClose = () => resolve(false);
+    card.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', () => {
+      const yes = b.getAttribute('data-confirm') === '1';
+      closeModal(true);
+      resolve(yes);
+    }));
+  });
+}
+function iconPickerHtml(fieldName, current) {
+  const cur = autoIcon(current, 'cpu');
+  let h = '<details class="icon-picker" data-icon-picker>';
+  h += '<summary><span class="ico" data-icon-current>' + iconSvg(cur) + '</span>' +
+    '<span>Ícone: <span data-icon-label>' + esc(AUTO_ICONS[cur]) + '</span></span></summary>';
+  h += '<input type="hidden" data-field="' + esc(fieldName) + '" value="' + esc(cur) + '">';
+  h += '<div class="icon-grid">' + Object.keys(AUTO_ICONS).map(k =>
+    '<button type="button" class="icon-opt" data-icon-opt="' + k + '" aria-pressed="' +
+    (k === cur) + '">' + iconSvg(k) + '<span>' + esc(AUTO_ICONS[k]) + '</span></button>').join('') + '</div>';
+  return h + '</details>';
+}
+function fieldVal(scope, name) {
+  const el = scope.querySelector('[data-field="' + name + '"]');
+  return el ? el.value : '';
+}
+function fieldChecked(scope, name) {
+  const el = scope.querySelector('[data-field="' + name + '"]');
+  return !!(el && el.checked);
+}
+function saveFoot(label) {
+  return '<button type="button" class="btn ghost" data-act="close-modal">Fechar</button>' +
+    '<button type="button" class="btn" data-save>' + esc(label || 'Salvar') + '</button>';
+}
+async function withBusy(card, fn) {
+  const btn = card.querySelector('[data-save]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Salvando…'; }
+  try { await fn(); }
+  catch (e) {
+    toast('Não consegui salvar: ' + (e.message || 'erro inesperado'));
+    if (btn) { btn.disabled = false; btn.textContent = 'Salvar'; }
+  }
+}
+
+// ---------- Formulário de cômodo ----------
+function openRoomForm(room) {
+  const isNew = !room;
+  const card = openModal(isNew ? 'Novo cômodo' : 'Editar cômodo',
+    '<label>Nome do cômodo</label>' +
+    '<input type="text" data-field="name" maxlength="120" placeholder="Ex.: Cozinha/sala" value="' + esc(room ? room.name : '') + '">' +
+    '<label>Ícone</label>' + iconPickerHtml('icon', room ? room.icon : 'casa'),
+    saveFoot());
+  card.querySelector('[data-save]').addEventListener('click', () => withBusy(card, async () => {
+    const name = fieldVal(card, 'name').trim();
+    if (!name) { toast('Informe o nome do cômodo.'); return; }
+    const row = { id: room ? room.id : autoUid(), name,
+      icon: fieldVal(card, 'icon') || 'casa',
+      sort: room ? room.sort : state.rooms.length * 10 };
+    await persistRow('rooms', row, isNew);
+    autoUpsert(state.rooms, row);
+    closeModal(true); afterChange();
+    toast(isNew ? 'Cômodo adicionado.' : 'Cômodo atualizado.');
   }));
 }
-$('addRoomBtn').addEventListener('click',()=>{
-  const name=$('roomName').value.trim();if(!name)return toast('Informe o nome do cômodo.');
-  const a=load();if(a.rooms.some(r=>r.toLowerCase()===name.toLowerCase()))return toast('Esse cômodo já existe.');
-  a.rooms.push(name);save(a);$('roomName').value='';render();toast('Cômodo adicionado.');
+
+// ---------- Formulário de comando (dentro do dispositivo ou avulso) ----------
+function commandFormHtml(cmd) {
+  const c = cmd || { id: '', name: '', description: '', icon: 'power',
+    method: 'GET', favorite: false, has_secret: false };
+  const local = mode !== 'server';
+  let h = '<div class="cmd-form" data-cmd-form data-cmd-id="' + esc(c.id) + '" data-has-secret="' + !!c.has_secret + '">';
+  h += '<div class="cmd-form-head"><b>' + (c.id ? 'Comando' : 'Novo comando') + '</b>' +
+    '<button type="button" class="tool-btn danger" data-remove-cmd-form>Remover</button></div>';
+  h += '<label>Nome do comando</label>' +
+    '<input type="text" data-field="cmd-name" maxlength="120" placeholder="Ex.: Ligar" value="' + esc(c.name) + '">';
+  h += '<label>Descrição (opcional)</label>' +
+    '<input type="text" data-field="cmd-description" maxlength="500" placeholder="Ex.: Liga o ar no modo frio" value="' + esc(c.description) + '">';
+  h += '<label>Ícone</label>' + iconPickerHtml('cmd-icon', c.icon);
+  h += '<div class="f-row"><div><label>Método</label>' +
+    '<select data-field="cmd-method"><option value="GET"' + (c.method === 'GET' ? ' selected' : '') + '>GET</option>' +
+    '<option value="POST"' + (c.method === 'POST' ? ' selected' : '') + '>POST</option></select></div>';
+  h += '<div><label class="checkline"><input type="checkbox" data-field="cmd-favorite"' +
+    (c.favorite ? ' checked' : '') + '> Favorito</label></div></div>';
+  h += '<label>Webhook (segredo — fica só no cofre)</label>' +
+    '<input type="password" data-field="cmd-url" autocomplete="off" ' +
+    (local ? 'disabled placeholder="Disponível com o cofre ativo"'
+      : 'placeholder="' + (c.has_secret ? 'configurado — cole para trocar' : 'Cole o endereço do webhook') + '"') + '>';
+  h += '<p class="hint">' + (local
+    ? 'No modo local o webhook não é guardado neste aparelho. Ative o cofre para configurar e acionar.'
+    : (c.has_secret
+      ? 'Já existe um webhook guardado no cofre; ele nunca é mostrado aqui. Deixe vazio para manter, ou cole outro para trocar.'
+      : 'O endereço vai direto para o cofre no servidor e nunca volta para esta tela.')) + '</p>';
+  h += '<div data-cmd-body-wrap class="' + (c.method === 'POST' ? '' : 'hidden') + '">' +
+    '<label>Corpo do POST (opcional, segredo)</label>' +
+    '<textarea data-field="cmd-body" autocomplete="off"' + (local ? ' disabled' : '') + ' placeholder="Ex.: {&quot;ligar&quot;: true}"></textarea>' +
+    '<p class="hint">Também fica só no cofre. Ao trocar o webhook, cole o corpo de novo se ele mudar.</p></div>';
+  if (c.has_secret && !local) {
+    h += '<label class="checkline"><input type="checkbox" data-field="cmd-remove-secret"> Remover o webhook do cofre</label>';
+  }
+  h += '<p><button type="button" class="btn ghost" data-test-cmd' + (local ? ' disabled' : '') +
+    '>Testar</button> <span class="hint" data-test-result role="status"></span></p>';
+  return h + '</div>';
+}
+function collectCommandForm(el) {
+  return {
+    id: el.getAttribute('data-cmd-id') || '',
+    has_secret: el.getAttribute('data-has-secret') === 'true',
+    name: fieldVal(el, 'cmd-name').trim(),
+    description: fieldVal(el, 'cmd-description').trim(),
+    icon: fieldVal(el, 'cmd-icon') || 'power',
+    method: fieldVal(el, 'cmd-method') === 'POST' ? 'POST' : 'GET',
+    favorite: fieldChecked(el, 'cmd-favorite'),
+    url: fieldVal(el, 'cmd-url').trim(),
+    body: fieldVal(el, 'cmd-body'),
+    removeSecret: fieldChecked(el, 'cmd-remove-secret')
+  };
+}
+// Salva um comando (linha + segredo). O segredo digitado vai só para a
+// função do cofre e é apagado do campo em seguida; nunca entra no estado.
+async function saveCommandData(deviceId, data, sort) {
+  const isNew = !data.id;
+  const row = { id: data.id || autoUid(), device_id: deviceId, name: data.name,
+    description: data.description, icon: data.icon, method: data.method,
+    favorite: data.favorite, sort, has_secret: data.has_secret };
+  await persistRow('commands', row, isNew);
+  if (mode === 'server' && data.url) {
+    await callFunction({ action: 'set_secret', command_id: row.id, url: data.url,
+      method: data.method, body: data.method === 'POST' ? data.body : '' });
+    row.has_secret = true;
+    await persistRow('commands', row, false);
+  } else if (mode === 'server' && data.removeSecret && row.has_secret) {
+    await callFunction({ action: 'delete_secret', command_id: row.id });
+    row.has_secret = false;
+    await persistRow('commands', row, false);
+  }
+  autoUpsert(state.commands, autoSanitizeCommand(row));
+  return row;
+}
+async function deleteCommandEverywhere(cmd) {
+  // Passos de cena que usam o comando e o segredo saem junto.
+  const stepIds = state.sceneSteps.filter(s => s.command_id === cmd.id).map(s => s.id);
+  for (const sid of stepIds) await deleteRow('sceneSteps', sid);
+  state.sceneSteps = state.sceneSteps.filter(s => s.command_id !== cmd.id);
+  if (mode === 'server' && cmd.has_secret) {
+    try { await callFunction({ action: 'delete_secret', command_id: cmd.id }); } catch (e) {}
+  }
+  await deleteRow('commands', cmd.id);
+  autoRemoveById(state.commands, cmd.id);
+}
+function wireCommandFormEvents(card) {
+  card.addEventListener('change', ev => {
+    const sel = ev.target.closest ? ev.target.closest('[data-field="cmd-method"]') : null;
+    if (!sel) return;
+    const form = sel.closest('[data-cmd-form]');
+    const wrap = form && form.querySelector('[data-cmd-body-wrap]');
+    if (wrap) wrap.classList.toggle('hidden', sel.value !== 'POST');
+  });
+  card.addEventListener('click', async ev => {
+    const rm = ev.target.closest ? ev.target.closest('[data-remove-cmd-form]') : null;
+    if (rm) { rm.closest('[data-cmd-form]').remove(); return; }
+    const testBtn = ev.target.closest ? ev.target.closest('[data-test-cmd]') : null;
+    if (!testBtn) return;
+    const form = testBtn.closest('[data-cmd-form]');
+    const data = collectCommandForm(form);
+    const result = form.querySelector('[data-test-result]');
+    if (mode !== 'server') { result.textContent = 'Teste disponível com o cofre ativo.'; return; }
+    testBtn.disabled = true;
+    result.textContent = 'Testando…';
+    try {
+      let res;
+      if (data.url) {
+        const payload = { action: 'test', url: data.url, method: data.method,
+          body: data.method === 'POST' ? data.body : '' };
+        if (data.id) payload.command_id = data.id;
+        res = await callFunction(payload);
+      } else if (data.id && data.has_secret) {
+        res = await callFunction({ action: 'test', command_id: data.id });
+      } else {
+        result.textContent = 'Cole o webhook para testar, ou salve um primeiro.';
+        testBtn.disabled = false;
+        return;
+      }
+      result.textContent = res.success
+        ? 'Deu certo' + (res.status ? ' (HTTP ' + res.status + ')' : '') + (res.message ? ' — ' + res.message : '')
+        : 'Falhou' + (res.status ? ' (HTTP ' + res.status + ')' : '') + (res.message ? ' — ' + res.message : '');
+      if (data.id) { await refreshHistoryAndDevices(); renderAll(); }
+    } catch (e) {
+      result.textContent = 'Falhou — ' + (e.message || 'erro inesperado');
+    }
+    testBtn.disabled = false;
+  });
+}
+
+// ---------- Formulário de dispositivo (com comandos) ----------
+function openDeviceForm(dev, focusNewCommand) {
+  const isNew = !dev;
+  const myRooms = dev ? deviceRoomsOf(dev.id).map(r => r.id) : [];
+  const myCmds = dev ? commandsOf(dev.id) : [];
+  let body = '<label>Nome</label>' +
+    '<input type="text" data-field="name" maxlength="120" placeholder="Ex.: Ar-condicionado" value="' + esc(dev ? dev.name : '') + '">';
+  body += '<label>Ícone</label>' + iconPickerHtml('icon', dev ? dev.icon : 'cpu');
+  body += '<div class="f-row"><div><label>Categoria</label><select data-field="category">' +
+    AUTO_CATEGORIES.map(c => '<option' + (dev && dev.category === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') +
+    '</select></div>';
+  body += '<div><label class="checkline"><input type="checkbox" data-field="favorite"' +
+    (dev && dev.favorite ? ' checked' : '') + '> Favorito</label></div></div>';
+  body += '<label>Cômodos (pode ser mais de um)</label>';
+  body += state.rooms.length
+    ? '<div class="check-grid">' + state.rooms.map(r =>
+        '<label class="checkline"><input type="checkbox" data-room-check value="' + esc(r.id) + '"' +
+        (myRooms.includes(r.id) ? ' checked' : '') + '> ' + esc(r.name) + '</label>').join('') + '</div>'
+    : '<p class="hint">Nenhum cômodo cadastrado ainda — dá para salvar sem cômodo e ligar depois.</p>';
+  body += '<h3>Comandos</h3><div data-cmd-list>' +
+    (myCmds.length || focusNewCommand
+      ? myCmds.map(commandFormHtml).join('') + (focusNewCommand ? commandFormHtml(null) : '')
+      : commandFormHtml(null)) + '</div>';
+  body += '<p><button type="button" class="btn ghost" data-add-cmd-form>+ Adicionar outro comando</button></p>';
+  const card = openModal(isNew ? 'Novo dispositivo' : 'Editar dispositivo', body, saveFoot());
+  wireCommandFormEvents(card);
+  card.querySelector('[data-add-cmd-form]').addEventListener('click', () => {
+    const list = card.querySelector('[data-cmd-list]');
+    const tmp = document.createElement('div');
+    tmp.innerHTML = commandFormHtml(null);
+    list.appendChild(tmp.firstChild);
+    const input = list.lastChild.querySelector('[data-field="cmd-name"]');
+    if (input) input.focus();
+  });
+  const initialCmdIds = myCmds.map(c => c.id);
+  card.querySelector('[data-save]').addEventListener('click', () => withBusy(card, async () => {
+    const name = fieldVal(card, 'name').trim();
+    if (!name) { toast('Informe o nome do dispositivo.'); return; }
+    const cmdForms = Array.from(card.querySelectorAll('[data-cmd-form]'))
+      .map(collectCommandForm).filter(d => d.name || d.id);
+    const unnamed = cmdForms.find(d => !d.name);
+    if (unnamed) { toast('Dê um nome a cada comando, ou remova o espaço vazio.'); return; }
+    const removedIds = initialCmdIds.filter(id => !cmdForms.some(d => d.id === id));
+    if (removedIds.length) {
+      const names = removedIds.map(id => (byId(state.commands, id) || {}).name).filter(Boolean);
+      const ok = await confirmModal('Excluir comandos?',
+        'Estes comandos serão excluídos de vez (inclusive o webhook do cofre): ' + names.join(', ') + '.',
+        'Excluir comandos');
+      if (!ok) return;
+    }
+    const row = { id: dev ? dev.id : autoUid(), name,
+      icon: fieldVal(card, 'icon') || 'cpu', category: fieldVal(card, 'category'),
+      favorite: fieldChecked(card, 'favorite'),
+      sort: dev ? dev.sort : state.devices.length * 10,
+      last_command_name: dev ? dev.last_command_name : null,
+      last_status: dev ? dev.last_status : null,
+      last_at: dev ? dev.last_at : null, last_by: dev ? dev.last_by : null };
+    const roomIds = Array.from(card.querySelectorAll('[data-room-check]:checked'))
+      .map(el => el.value);
+    await persistRow('devices', row, isNew);
+    autoUpsert(state.devices, row);
+    await replaceDeviceRooms(row.id, roomIds);
+    for (const id of removedIds) {
+      const cmd = byId(state.commands, id);
+      if (cmd) await deleteCommandEverywhere(cmd);
+    }
+    for (let i = 0; i < cmdForms.length; i++)
+      await saveCommandData(row.id, cmdForms[i], i * 10);
+    closeModal(true); afterChange();
+    toast(isNew ? 'Dispositivo adicionado.' : 'Dispositivo atualizado.');
+  }));
+}
+// Comando avulso (aba Comandos / botão + Comando do cartão)
+function openCommandForm(cmd, presetDeviceId) {
+  if (!state.devices.length) { toast('Cadastre um dispositivo primeiro.'); return; }
+  const deviceId = cmd ? cmd.device_id : (presetDeviceId || state.devices[0].id);
+  const body = '<label>Dispositivo</label><select data-field="device">' +
+    state.devices.map(d => '<option value="' + esc(d.id) + '"' +
+      (d.id === deviceId ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('') +
+    '</select>' + commandFormHtml(cmd);
+  const card = openModal(cmd ? 'Editar comando' : 'Novo comando', body, saveFoot());
+  wireCommandFormEvents(card);
+  card.querySelector('[data-save]').addEventListener('click', () => withBusy(card, async () => {
+    const data = collectCommandForm(card.querySelector('[data-cmd-form]'));
+    if (!data.name) { toast('Informe o nome do comando.'); return; }
+    const devId = fieldVal(card, 'device');
+    const sort = cmd ? cmd.sort : commandsOf(devId).length * 10;
+    await saveCommandData(devId, data, sort);
+    closeModal(true); afterChange();
+    toast(cmd ? 'Comando atualizado.' : 'Comando adicionado.');
+  }));
+}
+
+// ---------- Formulário de cena ----------
+function commandLabel(cmd) {
+  const dev = byId(state.devices, cmd.device_id);
+  return (dev ? dev.name + ' — ' : '') + cmd.name;
+}
+function openSceneForm(scene) {
+  const isNew = !scene;
+  const steps = scene ? stepsOf(scene.id) : [];
+  let body = '<label>Nome da cena</label>' +
+    '<input type="text" data-field="name" maxlength="120" placeholder="Ex.: Hora de dormir" value="' + esc(scene ? scene.name : '') + '">';
+  body += '<label>Ícone</label>' + iconPickerHtml('icon', scene ? scene.icon : 'play');
+  body += '<div class="f-row"><div><label>Intervalo entre passos (segundos)</label>' +
+    '<input type="number" data-field="interval" min="0" max="3600" step="1" value="' +
+    (scene ? scene.interval_seconds : 2) + '"></div>';
+  body += '<div><label class="checkline"><input type="checkbox" data-field="favorite"' +
+    (scene && scene.favorite ? ' checked' : '') + '> Favorita</label></div></div>';
+  body += '<h3>Passos, nesta ordem</h3><div data-step-list>';
+  body += steps.map(s => {
+    const cmd = byId(state.commands, s.command_id);
+    return cmd ? stepRowHtml(cmd) : '';
+  }).join('');
+  body += '</div>';
+  if (state.commands.length) {
+    body += '<label>Adicionar comando</label><div class="f-row">' +
+      '<select data-field="add-step">' + state.commands.map(c =>
+        '<option value="' + esc(c.id) + '">' + esc(commandLabel(c)) + '</option>').join('') + '</select>' +
+      '<button type="button" class="btn ghost" data-add-step>Adicionar passo</button></div>';
+  } else {
+    body += '<p class="hint">Cadastre comandos nos dispositivos para montar a cena.</p>';
+  }
+  const card = openModal(isNew ? 'Nova cena' : 'Editar cena', body, saveFoot());
+  const list = card.querySelector('[data-step-list]');
+  const addBtn = card.querySelector('[data-add-step]');
+  if (addBtn) addBtn.addEventListener('click', () => {
+    const cmd = byId(state.commands, fieldVal(card, 'add-step'));
+    if (!cmd) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = stepRowHtml(cmd);
+    list.appendChild(tmp.firstChild);
+  });
+  list.addEventListener('click', ev => {
+    const btn = ev.target.closest ? ev.target.closest('[data-step-move],[data-step-remove]') : null;
+    if (!btn) return;
+    const row = btn.closest('[data-step-row]');
+    if (btn.hasAttribute('data-step-remove')) { row.remove(); return; }
+    const dir = Number(btn.getAttribute('data-step-move'));
+    if (dir < 0 && row.previousElementSibling)
+      list.insertBefore(row, row.previousElementSibling);
+    if (dir > 0 && row.nextElementSibling)
+      list.insertBefore(row.nextElementSibling, row);
+  });
+  card.querySelector('[data-save]').addEventListener('click', () => withBusy(card, async () => {
+    const name = fieldVal(card, 'name').trim();
+    if (!name) { toast('Informe o nome da cena.'); return; }
+    const commandIds = Array.from(list.querySelectorAll('[data-step-row]'))
+      .map(el => el.getAttribute('data-command-id'));
+    const row = { id: scene ? scene.id : autoUid(), name,
+      icon: fieldVal(card, 'icon') || 'play',
+      favorite: fieldChecked(card, 'favorite'),
+      sort: scene ? scene.sort : state.scenes.length * 10,
+      interval_seconds: Math.max(0, Math.min(3600, parseInt(fieldVal(card, 'interval'), 10) || 0)) };
+    await persistRow('scenes', row, isNew);
+    autoUpsert(state.scenes, row);
+    await replaceSceneSteps(row.id, commandIds);
+    closeModal(true); afterChange();
+    toast(isNew ? 'Cena adicionada.' : 'Cena atualizada.');
+  }));
+}
+function stepRowHtml(cmd) {
+  return '<div class="step-row" data-step-row data-command-id="' + esc(cmd.id) + '">' +
+    '<span class="ico" style="width:36px;height:36px;border-radius:11px;background:var(--brand-soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;flex:none">' +
+    iconSvg(cmd.icon) + '</span>' +
+    '<span class="step-name">' + esc(commandLabel(cmd)) + '</span>' +
+    '<button type="button" class="tool-btn" data-step-move="-1" aria-label="Subir passo">↑</button>' +
+    '<button type="button" class="tool-btn" data-step-move="1" aria-label="Descer passo">↓</button>' +
+    '<button type="button" class="tool-btn danger" data-step-remove aria-label="Remover passo">Remover</button></div>';
+}
+
+// ---------- Formulário de rotina ----------
+function isoToSpInput(iso) {
+  if (!iso) return '';
+  const p = autoSpParts(new Date(iso));
+  const z = n => String(n).padStart(2, '0');
+  return p.y + '-' + z(p.mo) + '-' + z(p.d) + 'T' + z(p.h) + ':' + z(p.mi) + ':' + z(p.s);
+}
+function spInputToIso(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value || '');
+  if (!m) return null;
+  return autoSpToUtc(+m[1], +m[2], +m[3], +m[4], +m[5], +(m[6] || 0)).toISOString();
+}
+function openRoutineForm(routine) {
+  const isNew = !routine;
+  const r = routine || { name: '', icon: 'relogio', enabled: true,
+    target_type: state.commands.length ? 'command' : 'scene',
+    target_id: null, schedule: { type: 'once' },
+    runs_done: 0, max_runs: null };
+  const sch = r.schedule || { type: 'once' };
+  if (!state.commands.length && !state.scenes.length) {
+    toast('Cadastre um comando ou uma cena primeiro.'); return;
+  }
+  const dias = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  let body = '<label>Nome da rotina</label>' +
+    '<input type="text" data-field="name" maxlength="120" placeholder="Ex.: Ligar o ar ao acordar" value="' + esc(r.name) + '">';
+  body += '<label>Ícone</label>' + iconPickerHtml('icon', r.icon);
+  body += '<div class="f-row"><div><label>Acionar</label>' +
+    '<select data-field="target-type">' +
+    '<option value="command"' + (r.target_type === 'command' ? ' selected' : '') + '>Um comando</option>' +
+    '<option value="scene"' + (r.target_type === 'scene' ? ' selected' : '') + '>Uma cena</option></select></div>';
+  body += '<div><label>Qual</label><select data-field="target-id"></select></div></div>';
+  body += '<label>Agendamento</label><select data-field="sch-type">' +
+    '<option value="once"' + (sch.type === 'once' ? ' selected' : '') + '>Uma vez, em data e hora</option>' +
+    '<option value="weekly"' + (sch.type === 'weekly' ? ' selected' : '') + '>Dias da semana, num horário</option>' +
+    '<option value="interval"' + (sch.type === 'interval' ? ' selected' : '') + '>A cada X horas ou dias</option></select>';
+  body += '<div data-sch="once"><label>Data e hora (horário de São Paulo)</label>' +
+    '<input type="datetime-local" step="1" data-field="sch-at" value="' + esc(isoToSpInput(sch.at)) + '"></div>';
+  body += '<div data-sch="weekly" class="hidden"><label>Dias da semana</label><div class="day-grid">' +
+    dias.map((d, i) => '<label><input type="checkbox" data-day value="' + i + '"' +
+      ((sch.days || []).includes(i) ? ' checked' : '') + '>' + d + '</label>').join('') + '</div>' +
+    '<label>Horário</label><input type="time" step="1" data-field="sch-time" value="' +
+    esc(sch.time || '07:00:00') + '"></div>';
+  body += '<div data-sch="interval" class="hidden"><div class="f-row">' +
+    '<div><label>A cada</label><input type="number" data-field="sch-every" min="1" max="10000" value="' +
+    esc(sch.every || 12) + '"></div>' +
+    '<div><label>Unidade</label><select data-field="sch-unit">' +
+    '<option value="hours"' + (sch.unit !== 'days' ? ' selected' : '') + '>horas</option>' +
+    '<option value="days"' + (sch.unit === 'days' ? ' selected' : '') + '>dias</option></select></div></div>' +
+    '<label>Começando em</label><input type="datetime-local" step="1" data-field="sch-start" value="' +
+    esc(isoToSpInput(sch.start)) + '"></div>';
+  body += '<div class="f-row"><div><label>Período: de (opcional)</label>' +
+    '<input type="date" data-field="sch-from" value="' + esc(sch.from || '') + '"></div>' +
+    '<div><label>até (opcional)</label>' +
+    '<input type="date" data-field="sch-to" value="' + esc(sch.to || '') + '"></div></div>';
+  body += '<div class="f-row"><div><label>Executar no máximo (vezes, opcional)</label>' +
+    '<input type="number" data-field="max-runs" min="1" max="100000" placeholder="Sem limite" value="' +
+    esc(r.max_runs == null ? '' : r.max_runs) + '"></div>';
+  body += '<div><label class="checkline"><input type="checkbox" data-field="enabled"' +
+    (r.enabled ? ' checked' : '') + '> Ativada</label></div></div>';
+  body += '<p class="hint" data-next-preview role="status"></p>';
+  body += '<p class="hint">A rotina executa no servidor após a ativação do cofre/cron; horários são de São Paulo (America/Sao_Paulo).</p>';
+  const card = openModal(isNew ? 'Nova rotina' : 'Editar rotina', body, saveFoot());
+  const targetSel = card.querySelector('[data-field="target-id"]');
+  function fillTargets() {
+    const type = fieldVal(card, 'target-type');
+    const items = type === 'scene' ? state.scenes : state.commands;
+    targetSel.innerHTML = items.length
+      ? items.map(it => '<option value="' + esc(it.id) + '"' +
+          (it.id === r.target_id ? ' selected' : '') + '>' +
+          esc(type === 'scene' ? it.name : commandLabel(it)) + '</option>').join('')
+      : '<option value="">Nenhum cadastrado</option>';
+  }
+  function collectSchedule() {
+    const type = fieldVal(card, 'sch-type');
+    const out = { type };
+    if (type === 'once') out.at = spInputToIso(fieldVal(card, 'sch-at'));
+    if (type === 'weekly') {
+      out.days = Array.from(card.querySelectorAll('[data-day]:checked')).map(el => Number(el.value));
+      out.time = fieldVal(card, 'sch-time') || '07:00:00';
+      if (/^\d{2}:\d{2}$/.test(out.time)) out.time += ':00';
+    }
+    if (type === 'interval') {
+      out.every = Math.max(1, parseInt(fieldVal(card, 'sch-every'), 10) || 1);
+      out.unit = fieldVal(card, 'sch-unit') === 'days' ? 'days' : 'hours';
+      out.start = spInputToIso(fieldVal(card, 'sch-start'));
+    }
+    const from = fieldVal(card, 'sch-from'), to = fieldVal(card, 'sch-to');
+    if (from) out.from = from;
+    if (to) out.to = to;
+    return out;
+  }
+  function refresh() {
+    const type = fieldVal(card, 'sch-type');
+    card.querySelectorAll('[data-sch]').forEach(el =>
+      el.classList.toggle('hidden', el.getAttribute('data-sch') !== type));
+    const maxRunsRaw = fieldVal(card, 'max-runs');
+    const preview = autoComputeNextRun({
+      enabled: true, schedule: collectSchedule(),
+      runs_done: r.runs_done || 0,
+      max_runs: maxRunsRaw === '' ? null : Math.max(1, parseInt(maxRunsRaw, 10) || 1)
+    });
+    card.querySelector('[data-next-preview]').textContent = preview
+      ? 'Próxima execução: ' + autoFmtBR(preview) + ' (horário de São Paulo).'
+      : 'Sem próxima execução com esse agendamento (confira data, dias, período e limite de vezes).';
+  }
+  fillTargets();
+  refresh();
+  card.addEventListener('change', ev => {
+    if (ev.target.closest && ev.target.closest('[data-field="target-type"]')) fillTargets();
+    refresh();
+  });
+  card.addEventListener('input', refresh);
+  card.querySelector('[data-save]').addEventListener('click', () => withBusy(card, async () => {
+    const name = fieldVal(card, 'name').trim();
+    if (!name) { toast('Informe o nome da rotina.'); return; }
+    const targetId = fieldVal(card, 'target-id');
+    if (!targetId) { toast('Escolha o comando ou a cena da rotina.'); return; }
+    const schedule = collectSchedule();
+    if (schedule.type === 'once' && !schedule.at) { toast('Informe a data e a hora.'); return; }
+    if (schedule.type === 'weekly' && !schedule.days.length) { toast('Marque ao menos um dia da semana.'); return; }
+    if (schedule.type === 'interval' && !schedule.start) { toast('Informe quando a repetição começa.'); return; }
+    if (schedule.from && schedule.to && schedule.from > schedule.to) {
+      toast('O período está invertido: “de” precisa vir antes de “até”.'); return;
+    }
+    const maxRunsRaw = fieldVal(card, 'max-runs');
+    const row = { id: routine ? routine.id : autoUid(), name,
+      icon: fieldVal(card, 'icon') || 'relogio',
+      enabled: fieldChecked(card, 'enabled'),
+      target_type: fieldVal(card, 'target-type') === 'scene' ? 'scene' : 'command',
+      target_id: targetId, schedule,
+      runs_done: routine ? routine.runs_done : 0,
+      max_runs: maxRunsRaw === '' ? null : Math.max(1, parseInt(maxRunsRaw, 10) || 1),
+      last_run_at: routine ? routine.last_run_at : null,
+      sort: routine ? routine.sort : state.routines.length * 10,
+      next_run_at: null };
+    row.next_run_at = autoComputeNextRun(row);
+    await persistRow('routines', row, isNew);
+    autoUpsert(state.routines, row);
+    closeModal(true); afterChange();
+    toast(isNew ? 'Rotina adicionada.' : 'Rotina atualizada.');
+  }));
+}
+
+// ---------- Execução (só pelo cofre, nunca direto do navegador) ----------
+async function executeCommandCore(cmd, origin) {
+  if (mode !== 'server')
+    return { success: false, message: 'Acionamento disponível com o cofre ativo.' };
+  if (!cmd.has_secret)
+    return { success: false, message: 'Sem webhook — configure o comando primeiro.' };
+  executing.add(cmd.id);
+  renderAll();
+  try {
+    const res = await callFunction({ action: 'execute', command_id: cmd.id, origin: origin || 'manual' });
+    return { success: !!res.success, status: res.status,
+      message: res.message || (res.success ? 'Deu certo.' : 'Falhou.') };
+  } catch (e) {
+    return { success: false, message: e.message || 'Falha ao executar.' };
+  } finally {
+    executing.delete(cmd.id);
+  }
+}
+async function executeCommand(cmd) {
+  if (executing.has(cmd.id)) return;
+  const res = await executeCommandCore(cmd, 'manual');
+  cmdFeedback.set(cmd.id, { kind: res.success ? 'ok' : 'fail',
+    text: res.success ? 'Deu certo' : 'Falhou' });
+  toast((res.success ? 'Deu certo: ' : 'Falhou: ') + cmd.name +
+    (res.message && res.message !== 'Deu certo.' ? ' — ' + res.message : ''));
+  await refreshHistoryAndDevices();
+  renderAll();
+  setTimeout(() => { cmdFeedback.delete(cmd.id); renderAll(); }, 4000);
+}
+async function runScene(scene) {
+  const steps = stepsOf(scene.id)
+    .map(s => byId(state.commands, s.command_id)).filter(Boolean);
+  if (!steps.length) { toast('Esta cena não tem passos.'); return; }
+  if (mode !== 'server') {
+    toast('Cenas acionam com o cofre ativo.'); return;
+  }
+  let cancelled = false;
+  const body = '<div data-run-list>' + steps.map((cmd, i) =>
+    '<div class="run-step" data-run-step="' + i + '"><span class="run-mark">' + (i + 1) + '</span>' +
+    '<div><b>' + esc(commandLabel(cmd)) + '</b><br><span class="muted" data-run-status>Aguardando…</span></div></div>'
+  ).join('') + '</div><p class="hint" data-run-report role="status"></p>';
+  const card = openModal('Executando: ' + scene.name, body,
+    '<button type="button" class="btn ghost" data-run-cancel>Cancelar</button>' +
+    '<button type="button" class="btn" data-act="close-modal" data-run-close disabled>Fechar</button>');
+  card.closest('[data-modal-backdrop]')._onClose = () => { cancelled = true; };
+  card.querySelector('[data-run-cancel]').addEventListener('click', ev => {
+    cancelled = true;
+    ev.target.disabled = true;
+    ev.target.textContent = 'Cancelando…';
+  });
+  const setStep = (i, mark, cls, text) => {
+    const row = card.querySelector('[data-run-step="' + i + '"]');
+    if (!row) return;
+    const m = row.querySelector('.run-mark');
+    m.textContent = mark;
+    m.className = 'run-mark' + (cls ? ' ' + cls : '');
+    row.querySelector('[data-run-status]').textContent = text;
+  };
+  const report = await autoRunSceneSteps(steps, {
+    intervalMs: (scene.interval_seconds || 0) * 1000,
+    isCancelled: () => cancelled,
+    sleep: ms => new Promise(resolve => {
+      const t0 = Date.now();
+      const tick = () => {
+        if (cancelled || Date.now() - t0 >= ms) resolve();
+        else setTimeout(tick, Math.min(120, ms));
+      };
+      tick();
+    }),
+    execute: cmd => executeCommandCore(cmd, 'cena'),
+    onProgress: p => {
+      if (p.phase === 'running') setStep(p.index, '…', '', 'Executando…');
+      else setStep(p.index, p.entry.success ? '✓' : '✕',
+        p.entry.success ? 'ok' : 'fail',
+        (p.entry.success ? 'Deu certo' : 'Falhou') +
+        (p.entry.message ? ' — ' + p.entry.message : ''));
+    }
+  });
+  steps.forEach((cmd, i) => {
+    if (i >= report.done) setStep(i, '–', '', report.cancelled ? 'Cancelado.' : 'Não executado.');
+  });
+  const failedNames = report.failed.map(f => commandLabel(f.step));
+  card.querySelector('[data-run-report]').textContent =
+    (report.cancelled ? 'Cena cancelada. ' : 'Cena concluída. ') +
+    report.ok + ' de ' + report.total + ' passos deram certo.' +
+    (failedNames.length ? ' Falharam: ' + failedNames.join(', ') + '.' : '');
+  const cancelBtn = card.querySelector('[data-run-cancel]');
+  cancelBtn.disabled = true;
+  cancelBtn.textContent = 'Cancelar';
+  card.querySelector('[data-run-close]').disabled = false;
+  card.closest('[data-modal-backdrop]')._onClose = null;
+  await refreshHistoryAndDevices();
+  renderAll();
+}
+
+// ---------- Ações de CRUD ----------
+const KIND_LABEL = { rooms: 'cômodo', devices: 'dispositivo', commands: 'comando',
+  scenes: 'cena', routines: 'rotina' };
+async function reorderKind(kind, subsetIdsInOrder) {
+  const list = state[kind];
+  const fullIds = list.map(x => x.id);
+  const subset = new Set(subsetIdsInOrder);
+  let i = 0;
+  const newFull = fullIds.map(id => subset.has(id) ? subsetIdsInOrder[i++] : id);
+  const changed = autoApplyOrder(list, newFull);
+  if (mode === 'server') {
+    for (const item of changed) await persistRow(kind, item, false);
+  }
+  afterChange();
+}
+async function toggleFavorite(kind, item) {
+  item.favorite = !item.favorite;
+  try { await persistRow(kind, item, false); }
+  catch (e) { item.favorite = !item.favorite; toast('Não consegui salvar: ' + e.message); }
+  afterChange();
+}
+async function deleteEntity(kind, item) {
+  const extra = {
+    rooms: ' Os dispositivos continuam existindo, só saem deste cômodo.',
+    devices: ' Os comandos dele também serão excluídos, inclusive os webhooks do cofre.',
+    commands: ' O webhook dele sai do cofre e ele sai das cenas que o usam.',
+    scenes: ' Os comandos continuam existindo.',
+    routines: ''
+  }[kind] || '';
+  const ok = await confirmModal('Excluir ' + KIND_LABEL[kind] + '?',
+    'Excluir “' + item.name + '” de vez?' + extra, 'Excluir');
+  if (!ok) return;
+  try {
+    if (kind === 'rooms') {
+      await deleteWhere('deviceRooms', 'room_id=eq.' + encodeURIComponent(item.id));
+      state.deviceRooms = state.deviceRooms.filter(l => l.room_id !== item.id);
+      await deleteRow('rooms', item.id);
+      autoRemoveById(state.rooms, item.id);
+    } else if (kind === 'devices') {
+      for (const cmd of commandsOf(item.id).slice()) await deleteCommandEverywhere(cmd);
+      await deleteWhere('deviceRooms', 'device_id=eq.' + encodeURIComponent(item.id));
+      state.deviceRooms = state.deviceRooms.filter(l => l.device_id !== item.id);
+      await deleteRow('devices', item.id);
+      autoRemoveById(state.devices, item.id);
+    } else if (kind === 'commands') {
+      await deleteCommandEverywhere(item);
+    } else if (kind === 'scenes') {
+      await deleteWhere('sceneSteps', 'scene_id=eq.' + encodeURIComponent(item.id));
+      state.sceneSteps = state.sceneSteps.filter(s => s.scene_id !== item.id);
+      await deleteRow('scenes', item.id);
+      autoRemoveById(state.scenes, item.id);
+    } else if (kind === 'routines') {
+      await deleteRow('routines', item.id);
+      autoRemoveById(state.routines, item.id);
+    }
+    afterChange();
+    toast('Excluído: ' + item.name);
+  } catch (e) {
+    toast('Não consegui excluir: ' + (e.message || 'erro inesperado'));
+    renderAll();
+  }
+}
+async function duplicateEntity(kind, item) {
+  try {
+    if (kind === 'devices') {
+      const copy = { ...item, id: autoUid(), name: item.name + ' (cópia)',
+        sort: state.devices.length * 10, last_command_name: null,
+        last_status: null, last_at: null, last_by: null };
+      await persistRow('devices', copy, true);
+      autoUpsert(state.devices, copy);
+      await replaceDeviceRooms(copy.id, deviceRoomsOf(item.id).map(r => r.id));
+      const cmds = commandsOf(item.id);
+      for (let i = 0; i < cmds.length; i++) {
+        const c = { ...cmds[i], id: autoUid(), device_id: copy.id,
+          has_secret: false, sort: i * 10 };
+        await persistRow('commands', c, true);
+        autoUpsert(state.commands, autoSanitizeCommand(c));
+      }
+      afterChange();
+      toast('Dispositivo duplicado. Os comandos da cópia ficam sem webhook — configure cada um.');
+    } else if (kind === 'scenes') {
+      const copy = { ...item, id: autoUid(), name: item.name + ' (cópia)',
+        sort: state.scenes.length * 10 };
+      await persistRow('scenes', copy, true);
+      autoUpsert(state.scenes, copy);
+      await replaceSceneSteps(copy.id, stepsOf(item.id).map(s => s.command_id));
+      afterChange();
+      toast('Cena duplicada.');
+    } else if (kind === 'routines') {
+      const copy = { ...item, id: autoUid(), name: item.name + ' (cópia)',
+        enabled: false, runs_done: 0, last_run_at: null, next_run_at: null,
+        sort: state.routines.length * 10 };
+      await persistRow('routines', copy, true);
+      autoUpsert(state.routines, copy);
+      afterChange();
+      toast('Rotina duplicada (desativada, para você revisar antes).');
+    }
+  } catch (e) {
+    toast('Não consegui duplicar: ' + (e.message || 'erro inesperado'));
+    renderAll();
+  }
+}
+function openEditor(kind, item) {
+  if (kind === 'rooms') openRoomForm(item);
+  else if (kind === 'devices') openDeviceForm(item);
+  else if (kind === 'commands') openCommandForm(item);
+  else if (kind === 'scenes') openSceneForm(item);
+  else if (kind === 'routines') openRoutineForm(item);
+}
+
+// ---------- Exportar / importar / migração local -> servidor ----------
+async function insertRows(kind, rows) {
+  if (!rows.length) return;
+  await rest('/rest/v1/' + TABLES[kind], { method: 'POST',
+    headers: authHeaders({ Prefer: 'return=minimal' }),
+    body: JSON.stringify(rows.map(r => Object.assign({}, r, { house_id: houseId }))) });
+}
+async function uploadEntities(add) {
+  await insertRows('rooms', add.rooms);
+  await insertRows('devices', add.devices);
+  await insertRows('deviceRooms', add.deviceRooms);
+  await insertRows('commands', add.commands.map(c => ({ ...c, has_secret: false })));
+  await insertRows('scenes', add.scenes);
+  await insertRows('sceneSteps', add.sceneSteps);
+  await insertRows('routines', add.routines.map(r => {
+    const row = { ...r };
+    delete row.sort;
+    row.next_run_at = autoComputeNextRun(row);
+    return row;
+  }));
+}
+function appendAdditions(add) {
+  ['rooms', 'devices', 'deviceRooms', 'commands', 'scenes', 'sceneSteps', 'routines']
+    .forEach(k => { state[k] = state[k].concat(add[k]); });
+  state = autoSanitizeState(state);
+}
+function exportJson() {
+  const data = autoExportData(state);
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'emohouse-automacoes.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Exportado sem nenhum webhook.');
+}
+async function importJsonFile(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); }
+  catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
+  const result = autoImportData(state, data);
+  if (result.error) { toast(result.error); return; }
+  const add = result.additions;
+  const total = add.rooms.length + add.devices.length + add.commands.length +
+    add.scenes.length + add.routines.length;
+  if (!total) { toast('Nada para importar nesse arquivo.'); return; }
+  const ok = await confirmModal('Importar cópias?',
+    'Entram ' + add.rooms.length + ' cômodo(s), ' + add.devices.length +
+    ' dispositivo(s), ' + add.commands.length + ' comando(s), ' + add.scenes.length +
+    ' cena(s) e ' + add.routines.length + ' rotina(s), como cópias. ' +
+    'Comandos ficam sem webhook — configure cada um. Rotinas entram desativadas.',
+    'Importar');
+  if (!ok) return;
+  try {
+    if (mode === 'server') await uploadEntities(add);
+    appendAdditions(add);
+    afterChange();
+    toast('Importado. Configure os webhooks dos comandos novos.');
+  } catch (e) {
+    toast('Não consegui importar: ' + (e.message || 'erro inesperado'));
+  }
+}
+async function migrateLocalToServer() {
+  try {
+    toast('Enviando seu cadastro para o servidor…');
+    await uploadEntities(autoSanitizeState(localState));
+    state = await fetchServerState();
+    mode = 'server';
+    serverEmpty = false;
+    renderAll();
+    toast('Cadastro sincronizado. Agora configure o webhook de cada comando.');
+  } catch (e) {
+    toast('Não consegui enviar: ' + (e.message || 'erro inesperado'));
+    renderAll();
+  }
+}
+
+// ---------- Arrastar para reordenar (segurar e arrastar) ----------
+let dragPending = null, dragActive = null, suppressClickUntil = 0;
+function endDrag(commit) {
+  if (dragPending) { clearTimeout(dragPending.timer); dragPending = null; }
+  if (!dragActive) return;
+  const { card, grid, kind } = dragActive;
+  card.classList.remove('dragging');
+  card.style.transform = '';
+  card.style.touchAction = '';
+  document.body.classList.remove('dragging-auto');
+  dragActive = null;
+  suppressClickUntil = Date.now() + 350;
+  if (commit) {
+    const ids = Array.from(grid.querySelectorAll('[data-drag-id]'))
+      .map(el => el.getAttribute('data-drag-id'));
+    reorderKind(kind, ids).catch(e => toast('Não consegui salvar a ordem: ' + e.message));
+  } else renderAll();
+}
+document.addEventListener('pointerdown', ev => {
+  if (dragActive || dragPending) return;
+  const card = ev.target.closest ? ev.target.closest('[data-drag-id]') : null;
+  if (!card) return;
+  if (ev.target.closest('button, a, input, select, textarea, label, details')) return;
+  const grid = card.closest('[data-drag-kind]');
+  if (!grid) return;
+  const startX = ev.clientX, startY = ev.clientY, pointerId = ev.pointerId;
+  const timer = setTimeout(() => {
+    dragPending = null;
+    dragActive = { card, grid, kind: grid.getAttribute('data-drag-kind'),
+      pointerId, startX, startY };
+    card.classList.add('dragging');
+    card.style.touchAction = 'none';
+    document.body.classList.add('dragging-auto');
+    try { card.setPointerCapture(pointerId); } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate(15);
+  }, 380);
+  dragPending = { timer, startX, startY, pointerId };
 });
-$('addDevBtn').addEventListener('click',()=>{
-  const name=$('devName').value.trim(),room=$('devRoom').value;
-  if(!name)return toast('Informe o nome do dispositivo.');
-  if(!room)return toast('Cadastre um cômodo primeiro.');
-  const a=load();
-  a.devices.push({id:Date.now(),name,room,category:$('devCat').value,favorite:$('devFav').checked});
-  save(a);$('devName').value='';$('devFav').checked=false;render();toast('Dispositivo adicionado.');
+document.addEventListener('pointermove', ev => {
+  if (dragPending && ev.pointerId === dragPending.pointerId) {
+    if (Math.hypot(ev.clientX - dragPending.startX, ev.clientY - dragPending.startY) > 12) {
+      clearTimeout(dragPending.timer); dragPending = null; // era rolagem/toque
+    }
+    return;
+  }
+  if (!dragActive || ev.pointerId !== dragActive.pointerId) return;
+  ev.preventDefault();
+  const { card, grid } = dragActive;
+  const siblings = Array.from(grid.querySelectorAll('[data-drag-id]'))
+    .filter(el => el !== card);
+  for (const sib of siblings) {
+    const r = sib.getBoundingClientRect();
+    if (ev.clientX >= r.left && ev.clientX <= r.right &&
+        ev.clientY >= r.top && ev.clientY <= r.bottom) {
+      const before = (ev.clientY < r.top + r.height / 2) ||
+        (Math.abs(ev.clientY - (r.top + r.height / 2)) < r.height / 2 &&
+         ev.clientX < r.left + r.width / 2);
+      const oldLeft = card.offsetLeft, oldTop = card.offsetTop;
+      if (before) grid.insertBefore(card, sib);
+      else grid.insertBefore(card, sib.nextSibling);
+      dragActive.startX += card.offsetLeft - oldLeft;
+      dragActive.startY += card.offsetTop - oldTop;
+      break;
+    }
+  }
+  const dx = ev.clientX - dragActive.startX;
+  const dy = ev.clientY - dragActive.startY;
+  card.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.03) rotate(-1deg)';
 });
-if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
-render();
+document.addEventListener('pointerup', ev => {
+  if (dragPending && ev.pointerId === dragPending.pointerId) {
+    clearTimeout(dragPending.timer); dragPending = null;
+  }
+  if (dragActive && ev.pointerId === dragActive.pointerId) endDrag(true);
+});
+document.addEventListener('pointercancel', ev => {
+  if (dragPending && ev.pointerId === dragPending.pointerId) {
+    clearTimeout(dragPending.timer); dragPending = null;
+  }
+  if (dragActive && ev.pointerId === dragActive.pointerId) endDrag(false);
+});
+document.addEventListener('contextmenu', ev => {
+  if (dragActive || dragPending) ev.preventDefault();
+});
+
+// ---------- Cliques (delegação) ----------
+document.addEventListener('click', ev => {
+  if (Date.now() < suppressClickUntil && ev.target.closest &&
+      ev.target.closest('[data-drag-id]')) { ev.preventDefault(); return; }
+  const iconOpt = ev.target.closest ? ev.target.closest('[data-icon-opt]') : null;
+  if (iconOpt) {
+    const picker = iconOpt.closest('[data-icon-picker]');
+    const key = iconOpt.getAttribute('data-icon-opt');
+    picker.querySelector('input[type="hidden"]').value = key;
+    picker.querySelector('[data-icon-current]').innerHTML = iconSvg(key);
+    picker.querySelector('[data-icon-label]').textContent = AUTO_ICONS[key];
+    picker.querySelectorAll('[data-icon-opt]').forEach(b =>
+      b.setAttribute('aria-pressed', String(b === iconOpt)));
+    return;
+  }
+  const backdrop = ev.target.closest ? ev.target.closest('[data-modal-backdrop]') : null;
+  if (backdrop && ev.target === backdrop) { closeModal(); return; }
+  const btn = ev.target.closest ? ev.target.closest('[data-act]') : null;
+  if (!btn) return;
+  const act = btn.getAttribute('data-act');
+  const kind = btn.getAttribute('data-kind');
+  const id = btn.getAttribute('data-id');
+  if (act === 'close-modal') { if (!btn.disabled) closeModal(); return; }
+  if (act === 'tab') { activeTab = id; renderAll(); return; }
+  if (act === 'migrate-server') { migrateLocalToServer(); return; }
+  if (act === 'add-room') { openRoomForm(null); return; }
+  if (act === 'add-device') { openDeviceForm(null); return; }
+  if (act === 'add-command') { openCommandForm(null); return; }
+  if (act === 'add-cmd') {
+    const dev = byId(state.devices, id);
+    if (dev) openDeviceForm(dev, true);
+    return;
+  }
+  if (act === 'add-scene') { openSceneForm(null); return; }
+  if (act === 'add-routine') { openRoutineForm(null); return; }
+  if (act === 'exec') {
+    const cmd = byId(state.commands, id);
+    if (cmd) executeCommand(cmd);
+    return;
+  }
+  if (act === 'run-scene') {
+    const scene = byId(state.scenes, id);
+    if (scene) runScene(scene);
+    return;
+  }
+  if (act === 'refresh-history') {
+    refreshHistoryAndDevices().then(renderAll);
+    return;
+  }
+  if (act === 'toggle-routine') {
+    const r = byId(state.routines, id);
+    if (!r) return;
+    r.enabled = !r.enabled;
+    r.next_run_at = autoComputeNextRun(r);
+    persistRow('routines', r, false)
+      .then(() => { afterChange(); toast(r.enabled
+        ? 'Rotina ativada. Próxima: ' + (r.next_run_at ? autoFmtBR(r.next_run_at) : 'sem próxima execução')
+        : 'Rotina desativada.'); })
+      .catch(e => { r.enabled = !r.enabled; r.next_run_at = autoComputeNextRun(r);
+        toast('Não consegui salvar: ' + e.message); renderAll(); });
+    return;
+  }
+  if (!kind || !state[kind]) return;
+  const item = byId(state[kind], id);
+  if (!item) return;
+  if (act === 'fav') toggleFavorite(kind, item);
+  else if (act === 'edit') openEditor(kind, item);
+  else if (act === 'dup') duplicateEntity(kind, item);
+  else if (act === 'del') deleteEntity(kind, item);
+  else if (act === 'move') {
+    const dir = Number(btn.getAttribute('data-dir')) || 1;
+    const grid = btn.closest('[data-drag-kind]');
+    const subsetIds = grid
+      ? Array.from(grid.querySelectorAll('[data-drag-id]')).map(el => el.getAttribute('data-drag-id'))
+      : state[kind].map(x => x.id);
+    const i = subsetIds.indexOf(id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= subsetIds.length) return;
+    [subsetIds[i], subsetIds[j]] = [subsetIds[j], subsetIds[i]];
+    reorderKind(kind, subsetIds)
+      .catch(e => toast('Não consegui salvar a ordem: ' + e.message));
+  }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && $('modalRoot').firstChild) closeModal();
+});
+$('exportBtn').addEventListener('click', exportJson);
+$('importFile').addEventListener('change', ev => {
+  const file = ev.target.files && ev.target.files[0];
+  $('importName').textContent = file ? file.name : 'Nenhum arquivo escolhido';
+  if (file) importJsonFile(file);
+  ev.target.value = '';
+});
+
+// ---------- Ligação com o servidor / degradação elegante ----------
+async function connectServer() {
+  if (window.EMOHOUSE_GUEST) { localReason = 'convidado'; renderAll(); return; }
+  if (!navigator.onLine) { localReason = 'offline'; renderAll(); return; }
+  try {
+    if (!(await ensureSession())) { localReason = 'semlogin'; renderAll(); return; }
+    if (!(await loadHouse())) { localReason = 'semcasa'; renderAll(); return; }
+    const serverState = await fetchServerState();
+    serverReady = true;
+    if (autoStateHasContent(serverState)) {
+      mode = 'server';
+      serverEmpty = false;
+      state = serverState;
+    } else {
+      serverEmpty = true;
+      if (autoStateHasContent(localState)) {
+        mode = 'local'; // espera a pessoa enviar o cadastro (banner)
+        state = autoSanitizeState(localState);
+      } else {
+        mode = 'server';
+        state = serverState;
+      }
+    }
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
+  } catch (e) {
+    mode = 'local';
+    state = autoSanitizeState(localState);
+    localReason = tableMissing(e) ? 'semtabelas'
+      : (!navigator.onLine ? 'offline' : 'erro');
+  }
+  renderAll();
+}
+window.addEventListener('online', () => { if (mode !== 'server') connectServer(); });
+loadLocal();
+state = autoSanitizeState(localState);
+renderAll();
+connectServer();
+if ('serviceWorker' in navigator)
+  navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
 </script>
 </body>
 </html>

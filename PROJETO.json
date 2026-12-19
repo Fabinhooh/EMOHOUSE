@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T07:55:52-03:00",
+  "atualizadoEm": "2026-12-19T08:16:00-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.20",
+  "versaoHub": "3.21",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -100,10 +100,10 @@
       "id": "automacoes",
       "nome": "Automações",
       "caminho": "automacoes/index.html",
-      "versao": "cadastro",
-      "estado": "cadastro pronto; comando real pendente de etapa protegida",
-      "sincronizacao": "local neste aparelho (emohouse_automacoes)",
-      "resumo": "Cômodos, dispositivos, categorias e favoritos. Webhook é segredo e não vive no frontend; pelo chat o Dollinho comanda o ar cozinha/sala via SEQUEmatic."
+      "versao": "3.21",
+      "estado": "completa (fases 1+2+3); ativação do cofre no Supabase pendente",
+      "sincronizacao": "tabelas automation_* com RLS de membros; segredos só service_role via Edge Function; modo local até ativar",
+      "resumo": "Cômodos, dispositivos em vários cômodos, comandos GET/POST com ícones, grade Dispositivos/Cômodos/Comandos, favoritos, Cenas em sequência, Rotinas no servidor, histórico com segundos, último estado conhecido, exportação sem segredos. Webhook no cofre do servidor, nunca no frontend."
     },
     {
       "id": "mais",
@@ -381,6 +381,11 @@
       "data": "2026-12-19",
       "versao": "Hub 3.20",
       "resumo": "X de fechar único no comprovante das Finanças (e modais com X duplicado); Cronograma Diário e Lembretes: lápis/lixeira no Histórico de Tarefas e lápis nos Lembretes Avulsos, edição inline sincronizando sem duplicar."
+    },
+    {
+      "data": "2026-12-19",
+      "versao": "Hub 3.21",
+      "resumo": "Automações completas fases 1+2+3: comandos via cofre no servidor (SQL + Edge Function + ativação), Cenas, Rotinas, histórico, favoritos, exportação sem segredos. Pendência: ativar no Supabase."
     }
   ]
 }

@@ -1962,9 +1962,11 @@ async function casaCabeloTile() {
 }
 function casaAutomacoesTile() {
   let a = {};
-  try { a = JSON.parse(localStorage.getItem('emohouse_automacoes') || '{}'); } catch(e) {}
+  try { a = JSON.parse(localStorage.getItem('emohouse_automacoes_v2') || 'null') || JSON.parse(localStorage.getItem('emohouse_automacoes') || '{}'); } catch(e) {}
   const devices = Array.isArray(a.devices) ? a.devices : [];
-  const favs = devices.filter(d => d.favorite);
+  const favs = devices.filter(d => d.favorite)
+    .concat((Array.isArray(a.commands) ? a.commands : []).filter(c => c.favorite))
+    .concat((Array.isArray(a.scenes) ? a.scenes : []).filter(s => s.favorite));
   const names = favs.slice(0, 3).map(d => d.name).filter(Boolean).join(', ');
   return casaTile('automacoes','Automações',
     favs.length ? favs.length + (favs.length === 1 ? ' favorito' : ' favoritos') : 'Sem favoritos ainda',
