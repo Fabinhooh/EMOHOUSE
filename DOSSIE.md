@@ -531,3 +531,17 @@ padrão e escolhas lembradas por pessoa neste aparelho, como antes.
   feito como convidado, sem perder o local.
 - Cronograma ganhou a seta flutuante igual à do Cabelo da Bruna para
   ir direto ao mês/data atual, com o mês atual destacado.
+
+## Hub 3.12 — Cronograma acompanha o ano atual (19/12/2026)
+
+- Ao abrir, o Cronograma nasce no ano/mês atuais; se a página ficar
+  aberta na virada do ano, vira sozinho para o novo ano. Ano digitado
+  manualmente para consultar continua respeitado.
+
+## Hub 3.13 — Loading de 1s ao digitar o ano no Cronograma (19/12/2026)
+
+- Digitar um ano válido no Cronograma mostra a mesma rodinha do
+  Calendário da Bruna: overlay no meio da tela com “Carregando
+  datas…” por 1 segundo antes de mostrar o novo ano. Ano incompleto
+  ou inválido não recarrega; ano atual automático, seta de data
+  atual, acesso e sincronização preservados.
