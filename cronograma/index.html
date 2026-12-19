@@ -11,18 +11,7 @@
     <link rel="stylesheet" href="../shared/hub.css">
     <script src="../shared/theme.js"></script>
     <script src="../shared/session-bridge.js"></script>
-    <script>
-    // Acesso direto fora do hub: sem sessão neste domínio, não mostra os
-    // dados locais do aparelho — volta ao login do hub, que devolve para cá
-    // depois de entrar (e-mail/senha + PIN). Com sessão, abre direto e
-    // sincroniza; offline com sessão, abre local e sincroniza ao voltar.
-    // Recuperação de senha é só pelo hub: nenhum Redirect URL daqui.
-    (function () {
-        var s = null;
-        try { s = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); } catch (e) {}
-        if (!s || !s.refresh_token) location.replace('../?voltar=cronograma');
-    })();
-    </script>
+    <script src="../shared/guest-gate.js" data-area="cronograma" data-keys="fabio_,emohouse_cronograma_"></script>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,6 +85,9 @@
             transition: all 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
         }
         .icon-btn:active { transform: scale(0.9); }
+        .fab-month { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: 56px; height: 56px; border-radius: 50%; border: 0; background: #4f46e5; color: #fff; cursor: pointer; box-shadow: 0 10px 26px rgba(79,70,229,.4); display: inline-flex; align-items: center; justify-content: center; }
+        .fab-month svg { width: 26px; height: 26px; }
+        .mes-card.mes-atual { border: 3px solid var(--brand); box-shadow: 0 10px 28px rgba(79,70,229,.22); }
         .icon-btn svg { width: 20px; height: 20px; }
 
         .controles { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 10px; width: 100%; align-items: center; }
@@ -250,6 +242,7 @@
     </div>
 
     <div id="calendarioContainer" class="grid-meses"></div>
+<button class="fab-month" id="goCurrentBtn" type="button" aria-label="Ir para a data atual" title="Data atual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m0 0-6-6m6 6-6 6"/></svg></button>
 </div>
 
 <div id="modal" onclick="closeModal()">
@@ -487,7 +480,7 @@
 
         for(let m=0; m<12; m++) {
             const card = document.createElement('div');
-            card.className = 'mes-card'; card.style.animationDelay = `${m * 0.05}s`; 
+            card.className = 'mes-card' + (ano === HOJE.getFullYear() && m === HOJE.getMonth() ? ' mes-atual' : ''); card.id = 'mes-' + ano + '-' + m; card.style.animationDelay = `${m * 0.05}s`; 
             const nomeMes = new Date(ano, m, 1).toLocaleString('pt-br', {month:'long'});
             let html = `<div class="mes-titulo">${nomeMes}</div>`;
 
@@ -1273,7 +1266,32 @@
         cronHouseId = mine && mine[0] ? mine[0].house_id : null;
         return cronHouseId;
     }
+    // Dados feitos como convidado (chaves convidado_*) entram mesclados
+    // quando a pessoa entra de verdade: nada do local se perde.
+    function mergeGuestCron() {
+        try {
+            const g = k => localStorage.getItem('convidado_' + k);
+            if (!g('fabio_completed_tasks') && !g('fabio_custom_tasks') && !g('fabio_general_reminders')) return;
+            const meta = JSON.parse(g('emohouse_cronograma_sync') || '{}');
+            const guestState = sanitizeCronState({
+                useChecklist: g('fabio_use_checklist') !== 'false',
+                useChecklistAt: meta.useChecklistAt || Date.now(),
+                completedTasks: JSON.parse(g('fabio_completed_tasks') || '{}'),
+                completedAt: meta.completedAt || {},
+                customTasks: JSON.parse(g('fabio_custom_tasks') || '[]'),
+                customAt: meta.customAt || {},
+                generalReminders: JSON.parse(g('fabio_general_reminders') || '[]'),
+                remindersAt: meta.remindersAt || {}
+            });
+            if (!cronStateHasContent(guestState)) return;
+            applyCronState(mergeCronStates(collectCronState(), guestState));
+            ['fabio_completed_tasks','fabio_custom_tasks','fabio_general_reminders','fabio_use_checklist','emohouse_cronograma_sync']
+                .forEach(k => localStorage.removeItem('convidado_' + k));
+            toast('O que você fez como convidado foi mesclado ao seu Cronograma.');
+        } catch(e) {}
+    }
     async function syncCronNow() {
+        if (window.EMOHOUSE_GUEST) { setCronSyncStatus('Modo convidado neste aparelho — não está sincronizando'); return; }
         if (!navigator.onLine) { setCronSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
         if (!(await ensureCronSession())) {
             // Sessão inválida: volta ao login do hub e retorna para cá.
@@ -1285,6 +1303,7 @@
                 setCronSyncStatus('Neste aparelho — conta ainda não ligada à casa');
                 return;
             }
+            mergeGuestCron();
             setCronSyncStatus('Sincronizando o seu Cronograma…');
             const uid = cronSession.user && cronSession.user.id;
             const rows = await cronApi('/rest/v1/schedule_state?select=data,updated_at&house_id=eq.' +
@@ -1330,12 +1349,23 @@
         }
     }
     function scheduleCronSync() {
+        if (window.EMOHOUSE_GUEST) { setCronSyncStatus('Modo convidado neste aparelho — não está sincronizando'); return; }
         setCronSyncStatus(navigator.onLine ? 'Sincronizando o seu Cronograma…' :
             'Offline — vale neste aparelho e sincroniza quando a internet voltar');
         clearTimeout(cronSyncTimer);
         cronSyncTimer = setTimeout(syncCronNow, 1200);
     }
     window.addEventListener('online', () => syncCronNow());
+    window.addEventListener('offline', () => setCronSyncStatus(window.EMOHOUSE_GUEST
+        ? 'Modo convidado neste aparelho — não está sincronizando'
+        : 'Offline — vale neste aparelho e sincroniza quando a internet voltar'));
+    document.getElementById('goCurrentBtn').addEventListener('click', () => {
+        const now = new Date();
+        document.getElementById('anoInput').value = now.getFullYear();
+        render();
+        const el = document.getElementById('mes-' + now.getFullYear() + '-' + now.getMonth());
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
 
     function closeModal() { document.getElementById('modal').style.display = 'none'; }
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });

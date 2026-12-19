@@ -515,3 +515,19 @@ padrão e escolhas lembradas por pessoa neste aparelho, como antes.
   Cronograma; **offline com sessão** abre local e sincroniza quando a
   internet voltar. Recuperação de senha continua só pelo hub, sem
   Redirect URL do Cronograma.
+
+## Hub 3.11 — Acesso completo e convidado nas áreas diretas (19/12/2026)
+
+- Abrir uma área direto sem login (Cronograma, Cabelo, Automações, Mais;
+  Finanças/Estoque já tinham portão próprio) mostra a tela de acesso
+  completa do hub: PIN de quem já tem sessão/pessoa, e-mail e senha,
+  criar conta com convite, pedir acesso, esqueci minha senha, outro
+  usuário e **entrar como convidado**. Depois de entrar, volta direto
+  para a área pedida.
+- Convidado/offline sem conta: abre só neste aparelho, com aviso
+  permanente “não está sincronizando”, dados isolados em chaves
+  `convidado_*` (não vê dados sincronizados de outra pessoa e nada
+  sincroniza). Ao entrar de verdade, o Cronograma mescla o que foi
+  feito como convidado, sem perder o local.
+- Cronograma ganhou a seta flutuante igual à do Cabelo da Bruna para
+  ir direto ao mês/data atual, com o mês atual destacado.

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
-<link rel="stylesheet" href="shared/hub.css?v=3.10">
+<link rel="stylesheet" href="shared/hub.css?v=3.11">
 <style>
 /* Controles da inicial: estilo crítico embutido para nunca aparecerem crus,
    mesmo se o hub.css em cache estiver atrasado em relação ao HTML. */
@@ -85,7 +85,8 @@
     <p><button class="btn ghost" id="forgotBtn" type="button">Esqueci minha senha</button></p>
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <button class="btn ghost" id="createAccountBtn" type="button" style="width:100%;justify-content:center">Criar conta</button>
-    <p class="muted">Mesma conta das Finanças e do Estoque. Pessoa nova entra com convite de quem já é da casa ou pede acesso e aguarda aprovação. Sem internet e nunca entrou neste aparelho? Abra uma área pelo endereço antigo ou aguarde a conexão — o hub precisa da primeira entrada online.</p>
+    <p><button class="btn ghost" id="guestBtn" type="button" style="width:100%;justify-content:center">Entrar como convidado</button></p>
+    <p class="muted">Mesma conta das Finanças e do Estoque. Pessoa nova entra com convite de quem já é da casa ou pede acesso e aguarda aprovação. Como convidado (ou sem internet, sem nunca ter entrado), você usa só neste aparelho, sem sincronizar e sem ver os dados de outra pessoa; ao entrar de verdade depois, o que fez como convidado é mesclado sem perder nada.</p>
   </section>
 
   <!-- Conta criada/logada, ainda fora da casa -->
@@ -126,6 +127,7 @@
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <button class="btn ghost" id="otherUserBtn" type="button" style="width:100%;justify-content:center">Outro usuário</button>
     <p><button class="btn ghost" id="emailLoginBtn" type="button" style="width:100%;justify-content:center">Entrar com e-mail e senha</button></p>
+    <p><button class="btn ghost" id="guestPinBtn" type="button" style="width:100%;justify-content:center">Entrar como convidado</button></p>
   </section>
 
   <!-- Casa + escolha de área (sempre) -->
@@ -597,6 +599,18 @@ $('pinCreateBtn').addEventListener('click', async () => {
 });
 
 $('otherUserBtn').addEventListener('click', () => { show('loginBox'); $('email').focus(); });
+// Convidado: sem conta, só neste aparelho, sem sincronizar. Vindo de uma
+// área direta, volta para ela; do hub, escolhe a área na inicial.
+async function enterAsGuest() {
+  const voltar = voltarArea();
+  try { sessionStorage.setItem('emohouse_guest', voltar || 'hub'); } catch(e) {}
+  if (voltar) { location.href = voltar + '/?convidado=1'; return; }
+  myName = 'Convidado';
+  await enterHome();
+  $('syncState').textContent = 'Modo convidado neste aparelho — não está sincronizando';
+}
+$('guestBtn').addEventListener('click', enterAsGuest);
+$('guestPinBtn').addEventListener('click', enterAsGuest);
 $('emailLoginBtn').addEventListener('click', () => { show('loginBox'); $('email').focus(); });
 
 // ---------- Login / recuperação ----------
