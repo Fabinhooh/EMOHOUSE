@@ -284,20 +284,30 @@ para criar arquivos de automação); parte 3, segredo do relógio
 Passwords do Fábio (Bitwarden adiado por decisão dele, testar outra hora);
 parte 4, Cron de 1 em 1 minuto salvo e ativo (timeout máximo do painel:
 5000 ms). As cópias dos arquivos com o segredo do lado do Dollinho foram
-apagadas sem leitura. **Falta o teste real do ar pela tela** (cadastrar
-Cozinha/Sala e Ar, Ligar/Desligar GET, Testar, ouvir o apito). Pelo chat, o
-Dollinho segue comandando o ar da cozinha/sala via SEQUEmatic.
+apagadas sem leitura. **Fase 1 provada no aparelho em 2026-12-19**:
+Ligar/Desligar ar pela tela apitou e rotina por horário apitou com o app
+fechado. Pelo chat, o Dollinho segue comandando o ar da cozinha/sala via
+SEQUEmatic.
+
+**Fase 2 (Hub 3.25):** dispositivo com papel acionador, exibidor ou
+ambos; leituras de temperatura (ºC), umidade (%), luminosidade (lux) e
+estado, com último valor conhecido manual, data/hora e aviso de leitura
+velha/offline no cartão (sensor contando sozinho é a fase 4). Microfone
+bem visível nas Automações: reconhecimento pt-BR do navegador, casa o
+nome falado com comando/cena, só executa com correspondência única e
+razoável, ambíguo mostra opções sem executar, histórico com origem
+“voz”, sem gravar nem enviar áudio por nós. Papel/leituras sincronizam
+pelas colunas novas de `schema-supabase-automacoes-fase2.sql`
+(idempotente, rodar uma vez no SQL Editor); antes dele o app guarda
+papel/leituras no aparelho, avisa na tela e sobe sozinho depois.
 
 **Plano unido das Automações, aprovado pelo Fábio em 2026-12-19 às 10:36**
 (nesta ordem, parte por parte):
 
-- **Fase 1 — provar o que existe:** 1) testar o ar pela tela (Cozinha/Sala,
-  Ar, Ligar/Desligar GET, Testar, apito); 2) rotina por horário de teste
-  para provar o relógio do servidor.
-- **Fase 2 — dispositivo com papel duplo:** 3) cada dispositivo pode ser
-  acionador, exibidor de informações (temperatura, umidade, luz, estado,
-  com unidade) ou os dois; 4) cartão na grade com última leitura, data e
-  hora, e aviso de leitura velha ou sensor offline.
+- **Fase 1 — provar o que existe: feita** (2026-12-19, apito pela tela e
+  por rotina).
+- **Fase 2 — dispositivo com papel duplo + microfone: feita na Hub 3.25**
+  (pendente rodar o SQL da fase 2 e o teste de voz no aparelho).
 - **Fase 3 — controle total dos dados:** 5) histórico de alterações de
   cadastro (quem criou/editou/apagou cômodo, dispositivo, comando, cena e
   rotina, com data e hora com segundos; endereço secreto nunca aparece, só
@@ -659,3 +669,4 @@ acréscimos a partir da reescrita.
 - **2026-12-19 — pedido do Fábio (10:46), a fazer:** microfone nas Automações — ícone de microfone que, ao falar o nome do comando, executa o comando. Etapa do plano unido após provar o básico (fase 2), ainda não implementado.
 - **2026-12-19 — Hub 3.23:** correção de desencontro de schema nas Automações. A tela pedia `automation_scenes.sort`, coluna que não existe no schema aplicado (cenas e rotinas não têm `sort`), e caía em modo local com o erro no aviso. Leitura de cenas/rotinas agora ordena por `created_at`; gravações passam por lista branca de colunas do schema (`SERVER_COLUMNS`), então campo só local nunca vai ao servidor; intervalo de cena alinhado ao limite do banco (600 s). Sem SQL novo.
 - **2026-12-19 — Hub 3.24:** correção da falha ao salvar comando com webhook ("Falha ao acessar o banco de dados" ao clicar Salvar). Causa provável: projeto com chaves novas do Supabase (`sb_secret_`, que não é JWT) e a Edge Function mandando a chave de serviço também em `Authorization: Bearer`, que a plataforma recusa. A função agora lê `SUPABASE_SECRET_KEYS`/`SUPABASE_PUBLISHABLE_KEYS` (JSON) com fallback para as chaves antigas, manda chave nova só no `apikey`, confere o vínculo com o JWT do próprio usuário, upsert do segredo com `on_conflict=command_id` e erro do banco com código/mensagem. Na tela: PATCH que não acha a linha insere (e POST duplicado atualiza), corrigido `kind` indefinido ao salvar passos de cena, migração/importação com lista branca de colunas e erro com código. Sem SQL novo.
+- **2026-12-19 — Hub 3.25 (fase 2 do plano unido):** fase 1 provada no aparelho (Ligar/Desligar ar pela tela e rotina por horário apitaram). Dispositivo acionador/exibidor/ambos com leituras temperatura ºC, umidade %, luminosidade lux e estado, último valor manual com data/hora e aviso de leitura velha/offline no cartão; migração mantém Ar acionador. Microfone pt-BR (Web Speech API): casa nome falado com comando/cena/dispositivo+comando, mostra o que entendeu, executa pelo cofre, ambíguo/desconhecido não executa e mostra opções, histórico origem “voz” (Edge Function aceita `voz`), sem gravar/enviar áudio. SQL idempotente `schema-supabase-automacoes-fase2.sql` (colunas `role`/`readings` + origem `voz`) para Fábio rodar uma vez; antes dele papel/leituras ficam no aparelho com aviso e sobem sozinhos depois. Fases 3/4 não adiantadas.

@@ -113,6 +113,25 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 input[type="checkbox"]{accent-color:#4f46e5}
 input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .hint{font-size:13px;color:var(--muted);line-height:1.45;margin:4px 0 12px}
+.voice-bar{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:14px;margin:14px 0;box-shadow:var(--shadow)}
+.voice-btn{appearance:none;-webkit-appearance:none;flex:none;width:64px;height:64px;border-radius:50%;border:0;background:#4f46e5;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(79,70,229,.35)}
+.voice-btn svg{width:30px;height:30px}
+.voice-btn:active{transform:scale(.96)}
+.voice-btn.listening{background:#b91c1c;animation:voice-pulse 1.2s ease-in-out infinite}
+@keyframes voice-pulse{0%,100%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}50%{box-shadow:0 0 0 14px rgba(185,28,28,0)}}
+.voice-text{flex:1;min-width:0}
+.voice-text b{display:block;font-size:16.5px}
+.voice-text span{display:block;color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.voice-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.reading-list{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}
+.reading-row{display:flex;align-items:baseline;gap:8px;font-size:14px;overflow-wrap:anywhere}
+.reading-row .r-label{color:var(--muted);flex:1;min-width:0}
+.reading-row .r-value{font-weight:800;font-size:16px}
+.reading-meta{font-size:12.5px;color:var(--muted);line-height:1.4}
+.reading-meta.warn{color:#b45309;font-weight:700}
+html[data-theme="dark"] .reading-meta.warn{color:#fbbf24}
+.reading-form{border:1px solid var(--line);border-radius:1.25rem;padding:12px 14px;margin:10px 0;background:var(--card)}
+.reading-form .f-row{margin-top:8px}
 .drag-hint-auto{font-size:13px;text-align:center;color:var(--muted);margin:8px 0 0}
 .step-row .ico svg{width:20px;height:20px}
 .day-grid label:has(input:checked){border-color:#4f46e5;background:var(--brand-soft);color:var(--brand)}
@@ -131,6 +150,17 @@ html[data-theme="dark"]{color-scheme:dark}
   <h1>Automações</h1>
   <div id="banner"></div>
   <p class="auto-status" id="syncStatus" role="status">Carregando…</p>
+
+  <section class="voice-bar" aria-label="Executar por voz">
+    <button class="voice-btn" type="button" id="voiceBtn" aria-label="Falar um comando" title="Falar um comando">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+    </button>
+    <div class="voice-text">
+      <b>Executar falando</b>
+      <span id="voiceStatus" role="status">Toque no microfone e fale o nome do comando ou da cena, por exemplo “ligar ar”.</span>
+      <div class="voice-options" id="voiceOptions"></div>
+    </div>
+  </section>
 
   <section id="favSection" aria-label="Favoritos"></section>
 
@@ -174,6 +204,44 @@ html[data-theme="dark"]{color-scheme:dark}
 const AUTO_TZ = 'America/Sao_Paulo';
 const AUTO_CATEGORIES = ['Clima', 'Iluminação', 'Tomadas e energia', 'Segurança',
   'Sensores', 'Eletrodomésticos', 'Áudio e vídeo', 'Rede', 'Cenas', 'Outro'];
+const AUTO_DEVICE_ROLES = {
+  acionador: 'Acionador', exibidor: 'Exibidor de informações', ambos: 'Acionador e exibidor'
+};
+const AUTO_READING_TYPES = {
+  temperatura: { label: 'Temperatura', unit: 'ºC' },
+  umidade: { label: 'Umidade', unit: '%' },
+  luminosidade: { label: 'Luminosidade', unit: 'lux' },
+  estado: { label: 'Estado', unit: '' }
+};
+function autoDeviceRole(v) {
+  return Object.prototype.hasOwnProperty.call(AUTO_DEVICE_ROLES, v) ? v : 'acionador';
+}
+function autoSanitizeReadings(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set(); const out = [];
+  raw.forEach(r => {
+    if (!r || typeof r !== 'object') return;
+    const type = Object.prototype.hasOwnProperty.call(AUTO_READING_TYPES, r.type) ? r.type : null;
+    if (!type || seen.has(type)) return;
+    seen.add(type);
+    const def = AUTO_READING_TYPES[type];
+    let value = r.value == null ? null : autoStr(r.value, 80).trim();
+    if (value === '') value = null;
+    out.push({ type, label: autoStr(r.label, 60).trim() || def.label,
+      unit: autoStr(r.unit, 12).trim() || def.unit, value,
+      updated_at: value && r.updated_at ? String(r.updated_at) : null,
+      source: r.source === 'sensor' ? 'sensor' : 'manual' });
+  });
+  return out.slice(0, 8);
+}
+// Leitura velha: sem valor, ou valor com mais de 1 hora. Sensor de
+// verdade contando ao servidor é a fase 4; até lá o valor é manual.
+function autoReadingStale(reading, nowMs) {
+  if (!reading || reading.value == null) return true;
+  const t = Date.parse(reading.updated_at || '');
+  if (isNaN(t)) return true;
+  return ((nowMs || Date.now()) - t) > 60 * 60 * 1000;
+}
 const AUTO_ICONS = {
   casa: 'Casa', sala: 'Sala', quarto: 'Quarto', cozinha: 'Cozinha',
   banheiro: 'Banheiro', clima: 'Ar/clima', luz: 'Luz', tv: 'TV',
@@ -246,6 +314,7 @@ function autoSanitizeState(raw) {
       icon: autoIcon(d.icon, 'cpu'),
       category: AUTO_CATEGORIES.includes(d.category) ? d.category : 'Outro',
       favorite: !!d.favorite, sort: autoSortNum(d.sort, i),
+      role: autoDeviceRole(d.role), readings: autoSanitizeReadings(d.readings),
       last_command_name: autoStr(d.last_command_name, 120) || null,
       last_status: autoStr(d.last_status, 300) || null,
       last_at: d.last_at || null, last_by: autoStr(d.last_by, 120) || null }));
@@ -282,7 +351,7 @@ function autoSanitizeState(raw) {
       command_id: h.command_id == null ? null : String(h.command_id),
       device_name: autoStr(h.device_name, 120), command_name: autoStr(h.command_name, 120),
       actor_name: autoStr(h.actor_name, 120),
-      origin: ['manual', 'cena', 'rotina', 'teste'].includes(h.origin) ? h.origin : 'manual',
+      origin: ['manual', 'cena', 'rotina', 'teste', 'voz'].includes(h.origin) ? h.origin : 'manual',
       success: !!h.success, message: autoStr(h.message, 500),
       created_at: h.created_at || null }));
   const bySort = (a, b) => (a.sort - b.sort) || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
@@ -317,7 +386,7 @@ function autoMigrateOld(old, idGen) {
     }
     const dev = { id: gen(), name: autoStr(d.name, 120).trim(), icon: 'cpu',
       category: AUTO_CATEGORIES.includes(d.category) ? d.category : 'Outro',
-      favorite: !!d.favorite, sort: i * 10,
+      favorite: !!d.favorite, sort: i * 10, role: 'acionador', readings: [],
       last_command_name: null, last_status: null, last_at: null, last_by: null };
     out.devices.push(dev);
     if (room) out.deviceRooms.push({ device_id: dev.id, room_id: room.id });
@@ -338,7 +407,8 @@ function autoExportData(state, nowIso) {
     exported_at: nowIso || new Date().toISOString(),
     rooms: s.rooms, deviceRooms: s.deviceRooms,
     devices: s.devices.map(d => ({ id: d.id, name: d.name, icon: d.icon,
-      category: d.category, favorite: d.favorite, sort: d.sort })),
+      category: d.category, favorite: d.favorite, sort: d.sort,
+      role: d.role, readings: d.readings })),
     commands: s.commands.map(c => ({ id: c.id, device_id: c.device_id,
       name: c.name, description: c.description, icon: c.icon, method: c.method,
       favorite: c.favorite, sort: c.sort, has_secret: false })),
@@ -382,6 +452,7 @@ function autoImportData(current, data, idGen) {
   inc.devices.forEach(d => {
     const copy = { ...d, id: gen(), name: uniqName('devices', d.name),
       sort: (cur.devices.length + add.devices.length) * 10,
+      readings: (d.readings || []).map(r => ({ ...r, value: null, updated_at: null })),
       last_command_name: null, last_status: null, last_at: null, last_by: null };
     devMap.set(d.id, copy.id); add.devices.push(copy);
   });
@@ -566,6 +637,76 @@ function autoApplyOrder(list, idsInOrder) {
   list.sort((a, b) => a.sort - b.sort);
   return changed;
 }
+// --- Voz: casamento do nome falado com comando/cena ---
+// Só executa com correspondência razoável e única; ambíguo devolve
+// opções próximas e nada é executado.
+function autoNormalizeVoice(text) {
+  return String(text == null ? '' : text).toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function autoVoicePhrase(text) {
+  let t = autoNormalizeVoice(text);
+  t = t.replace(/^(por favor|dollinho|emohouse)\s+/, '');
+  t = t.replace(/^(executar|acionar|rodar|ativar)\s+(a\s+|o\s+)?(cena\s+)?/, '');
+  t = t.replace(/^cena\s+/, '');
+  return t.trim();
+}
+function autoVoiceCandidates(state) {
+  const s = autoSanitizeState(state);
+  const byKey = new Map();
+  const add = (kind, id, label, phrases) => {
+    const key = kind + ':' + id;
+    const clean = [...new Set(phrases.map(autoVoicePhrase).filter(Boolean))];
+    if (!clean.length) return;
+    if (byKey.has(key)) {
+      const cur = byKey.get(key);
+      cur.phrases = [...new Set(cur.phrases.concat(clean))];
+    } else byKey.set(key, { kind, id: String(id), label, phrases: clean });
+  };
+  s.commands.forEach(cmd => {
+    const dev = s.devices.find(d => d.id === cmd.device_id);
+    if (dev && dev.role === 'exibidor') return;
+    const devName = dev ? dev.name : '';
+    add('command', cmd.id, (devName ? devName + ' — ' : '') + cmd.name,
+      [cmd.name, devName + ' ' + cmd.name, cmd.name + ' ' + devName,
+       cmd.name + ' do ' + devName, cmd.name + ' da ' + devName]);
+  });
+  s.scenes.forEach(scene => add('scene', scene.id, 'Cena: ' + scene.name,
+    [scene.name, 'cena ' + scene.name]));
+  return [...byKey.values()];
+}
+function autoVoiceScore(heard, phrase) {
+  if (!heard || !phrase) return 0;
+  if (heard === phrase) return 100;
+  const h = heard.split(' '), p = phrase.split(' ');
+  const hSet = new Set(h), pSet = new Set(p);
+  const common = p.filter(w => hSet.has(w)).length;
+  if (!common) return 0;
+  // Todas as palavras do nome foram faladas (pode ter palavra a mais).
+  if (common === p.length) return 90 - Math.min(10, (h.length - p.length) * 2);
+  // Falou parte do nome: só vale se cobrir a maior parte dele.
+  const cover = common / p.length;
+  if (cover >= 0.66 && common >= 2) return Math.round(70 * cover);
+  return 0;
+}
+function autoMatchVoice(text, state) {
+  const heardRaw = String(text == null ? '' : text).trim();
+  const heard = autoVoicePhrase(heardRaw);
+  const scored = autoVoiceCandidates(state).map(c => ({
+    ...c, score: Math.max(...c.phrases.map(ph => autoVoiceScore(heard, ph)), 0)
+  })).filter(c => c.score > 0).sort((a, b) => b.score - a.score);
+  if (!heard || !scored.length)
+    return { status: 'none', heard: heardRaw, match: null, options: [] };
+  const top = scored[0];
+  const tied = scored.filter(c => c.score === top.score);
+  if (top.score >= 80 && tied.length === 1)
+    return { status: 'ok', heard: heardRaw, match: top, options: [] };
+  const options = scored.filter(c => c.score >= 45).slice(0, 4);
+  if (options.length)
+    return { status: 'ambiguous', heard: heardRaw, match: null, options };
+  return { status: 'none', heard: heardRaw, match: null, options: [] };
+}
 // === AUTOMACOES PURE END ===
 
 // ---------- Ícones SVG inline (chave guardada, nunca emoji) ----------
@@ -625,6 +766,8 @@ let mode = 'local';                 // 'local' | 'server'
 let serverReady = false;            // servidor respondeu (tabelas existem)
 let serverEmpty = false;            // servidor respondeu vazio
 let localReason = 'carregando';
+let phase2Columns = null;
+let phase2UploadIds = []; // papel/leituras locais esperando as colunas // null=desconhecido, true=SQL fase 2 rodado, false=falta rodar
 let localError = '';
 let activeTab = 'dispositivos';
 const executing = new Set();        // command_ids em execução
@@ -655,8 +798,47 @@ function saveLocal() {
 // Depois de cada alteração: no modo local, grava neste aparelho; no modo
 // servidor, o estado da tela já foi persistido via PostgREST e o cadastro
 // local fica intocado (é a cópia de antes da sincronização).
+// Papel/leituras (fase 2) antes do SQL no servidor: ficam guardados
+// neste aparelho e sobem quando as colunas existirem. Nada se perde.
+const PHASE2_KEY = 'emohouse_automacoes_fase2_local';
+function loadPhase2Overlay() {
+  try { return JSON.parse(localStorage.getItem(PHASE2_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function savePhase2Overlay() {
+  try {
+    if (phase2Columns === true) { localStorage.removeItem(PHASE2_KEY); return; }
+    const out = {};
+    state.devices.forEach(d => {
+      if (d.role !== 'acionador' || (d.readings && d.readings.length))
+        out[d.id] = { role: d.role, readings: d.readings };
+    });
+    localStorage.setItem(PHASE2_KEY, JSON.stringify(out));
+  } catch (e) {}
+}
+function mergePhase2Overlay(rawDevices) {
+  const overlay = loadPhase2Overlay();
+  return (rawDevices || []).map(d => {
+    if (d && Object.prototype.hasOwnProperty.call(d, 'role')) {
+      phase2Columns = true;
+      const o = overlay[String(d.id)];
+      const serverEmpty = autoDeviceRole(d.role) === 'acionador' &&
+        !(Array.isArray(d.readings) && d.readings.length);
+      if (o && serverEmpty && (o.role !== 'acionador' ||
+          (o.readings && o.readings.length))) {
+        if (!phase2UploadIds.includes(String(d.id))) phase2UploadIds.push(String(d.id));
+        return { ...d, role: o.role, readings: o.readings };
+      }
+      return d;
+    }
+    phase2Columns = false;
+    const o = d && overlay[String(d.id)];
+    return o ? { ...d, role: o.role, readings: o.readings } : d;
+  });
+}
 function afterChange() {
   if (mode === 'local') { localState = autoSanitizeState(state); saveLocal(); }
+  savePhase2Overlay();
   renderAll();
 }
 const byId = (list, id) => list.find(x => String(x.id) === String(id));
@@ -746,8 +928,8 @@ async function fetchServerState() {
       rest(q(TABLES.routines) + '&order=created_at.asc'),
       rest(q(TABLES.history) + '&order=created_at.desc&limit=100')
     ]);
-  return autoSanitizeState({ rooms, devices, deviceRooms, commands, scenes,
-    sceneSteps, routines, history });
+  return autoSanitizeState({ rooms, devices: mergePhase2Overlay(devices),
+    deviceRooms, commands, scenes, sceneSteps, routines, history });
 }
 async function refreshHistoryAndDevices() {
   if (mode !== 'server') return;
@@ -757,7 +939,7 @@ async function refreshHistoryAndDevices() {
       rest(q(TABLES.devices) + '&order=sort.asc'),
       rest(q(TABLES.history) + '&order=created_at.desc&limit=100')
     ]);
-    const clean = autoSanitizeState({ devices, history });
+    const clean = autoSanitizeState({ devices: mergePhase2Overlay(devices), history });
     state.devices = clean.devices;
     state.history = clean.history;
   } catch (e) { /* mantém o que está na tela */ }
@@ -771,6 +953,7 @@ async function refreshHistoryAndDevices() {
 const SERVER_COLUMNS = {
   rooms: ['id', 'house_id', 'name', 'icon', 'sort'],
   devices: ['id', 'house_id', 'name', 'icon', 'category', 'favorite', 'sort',
+    'role', 'readings',
     'last_command_name', 'last_status', 'last_at', 'last_by'],
   deviceRooms: ['device_id', 'room_id', 'house_id'],
   commands: ['id', 'house_id', 'device_id', 'name', 'description', 'icon',
@@ -789,9 +972,16 @@ function serverPayload(kind, row) {
   payload.house_id = houseId;
   return payload;
 }
+function phase2ColumnError(e) {
+  return e && (e.code === '42703' || e.code === 'PGRST204') &&
+    /role|readings/.test(e.message || '');
+}
 async function persistRow(kind, row, isNew) {
   if (mode === 'server') {
-    const payload = serverPayload(kind, row);
+    let payload = serverPayload(kind, row);
+    if (kind === 'devices' && phase2Columns === false) {
+      payload = { ...payload }; delete payload.role; delete payload.readings;
+    }
     const insert = () => rest('/rest/v1/' + TABLES[kind], { method: 'POST',
       headers: authHeaders({ Prefer: 'return=minimal' }),
       body: JSON.stringify(payload) });
@@ -799,18 +989,31 @@ async function persistRow(kind, row, isNew) {
       '/rest/v1/' + TABLES[kind] + '?id=eq.' + encodeURIComponent(row.id),
       { method: 'PATCH', headers: authHeaders({ Prefer: 'return=representation' }),
         body: JSON.stringify(payload) });
-    if (isNew) {
-      try { await insert(); }
-      catch (e) {
-        // Já existe no servidor (ex.: subiu na migração): atualiza.
-        if (e.code === '23505' || e.status === 409) await update();
-        else throw e;
+    const run = async () => {
+      if (isNew) {
+        try { await insert(); }
+        catch (e) {
+          // Já existe no servidor (ex.: subiu na migração): atualiza.
+          if (e.code === '23505' || e.status === 409) await update();
+          else throw e;
+        }
+      } else {
+        const updated = await update();
+        // PATCH em linha que ainda não existe no servidor não grava nada e
+        // não dá erro; sem esta conferência o segredo falharia depois.
+        if (!Array.isArray(updated) || !updated.length) await insert();
       }
-    } else {
-      const updated = await update();
-      // PATCH em linha que ainda não existe no servidor não grava nada e
-      // não dá erro; sem esta conferência o segredo falharia depois.
-      if (!Array.isArray(updated) || !updated.length) await insert();
+    };
+    try { await run(); }
+    catch (e) {
+      // SQL da fase 2 ainda não rodado: grava sem papel/leituras (eles
+      // ficam neste aparelho) em vez de travar o cadastro inteiro.
+      if (kind === 'devices' && phase2ColumnError(e) &&
+          ('role' in payload || 'readings' in payload)) {
+        phase2Columns = false;
+        payload = { ...payload }; delete payload.role; delete payload.readings;
+        await run();
+      } else throw e;
     }
   }
   return row;
@@ -888,7 +1091,13 @@ function renderBanner() {
   const box = $('banner');
   const status = $('syncStatus');
   if (mode === 'server') {
-    box.innerHTML = '';
+    box.innerHTML = phase2Columns === false
+      ? '<div class="auto-banner"><b>Falta um SQL curtinho da fase 2.</b>' +
+        'Papel e leituras dos dispositivos estão guardados neste aparelho. ' +
+        'Para sincronizar entre aparelhos, rode no SQL Editor do Supabase o arquivo ' +
+        '<b>schema-supabase-automacoes-fase2.sql</b> do repositório EMOHOUSE e toque em verificar de novo.' +
+        '<br><button class="btn" type="button" data-act="retry-server">Verificar de novo</button></div>'
+      : '';
     status.textContent = 'Sincronizado — comandos acionam pelo cofre no servidor, sem o endereço sair de lá.';
     return;
   }
@@ -958,20 +1167,39 @@ function commandButton(cmd, devName) {
     '" data-exec-id="' + esc(cmd.id) + '" title="' + esc(title) + '"' +
     (disabled ? ' disabled' : '') + '>' + inner + '</button>';
 }
+function readingsHtml(dev) {
+  if (!dev.readings || !dev.readings.length) return '';
+  let h = '<div class="reading-list">';
+  dev.readings.forEach(r => {
+    const stale = autoReadingStale(r);
+    h += '<div class="reading-row"><span class="r-label">' + esc(r.label) + '</span>' +
+      '<span class="r-value">' + (r.value == null ? '—' :
+        esc(r.value) + (r.unit ? ' ' + esc(r.unit) : '')) + '</span></div>';
+    h += '<span class="reading-meta' + (stale ? ' warn' : '') + '">' +
+      (r.value == null
+        ? 'Sem leitura ainda — sensor contando sozinho entra na fase 4; valor manual em Editar.'
+        : (stale ? 'Leitura velha/offline · ' : '') +
+          esc(autoFmtBR(r.updated_at)) + ' · ' +
+          (r.source === 'sensor' ? 'sensor' : 'manual')) + '</span>';
+  });
+  return h + '</div>';
+}
 function deviceCard(dev) {
   const rooms = deviceRoomsOf(dev.id).map(r => r.name).join(' · ');
-  const cmds = commandsOf(dev.id);
+  const cmds = dev.role === 'exibidor' ? [] : commandsOf(dev.id);
   let h = '<article class="auto-card" data-drag-id="' + esc(dev.id) + '">';
   h += favStar('devices', dev);
   h += '<span class="ico">' + iconSvg(dev.icon) + '</span>';
   h += '<b class="title">' + esc(dev.name) + '</b>';
   h += '<span class="sub">' + esc([rooms, dev.category].filter(Boolean).join(' · ') || dev.category) + '</span>';
+  h += '<span class="pill">' + esc(AUTO_DEVICE_ROLES[dev.role] || AUTO_DEVICE_ROLES.acionador) + '</span>';
+  h += readingsHtml(dev);
   if (cmds.length) {
     h += '<div class="cmd-row">' + cmds.map(c => commandButton(c, dev.name)).join('') + '</div>';
     const semHook = cmds.filter(c => !c.has_secret).length;
     if (semHook) h += '<span class="pill warn">' + semHook + ' sem webhook — configure</span>';
     if (mode !== 'server') h += '<span class="pill off">acionamento com o cofre ativo</span>';
-  } else {
+  } else if (dev.role !== 'exibidor') {
     h += '<p class="hint" style="margin-top:10px">Sem comandos ainda.</p>';
   }
   if (dev.last_at || dev.last_command_name) {
@@ -982,8 +1210,9 @@ function deviceCard(dev) {
       (dev.last_at ? '<br><span class="muted">' + esc(autoFmtBR(dev.last_at)) +
         (dev.last_by ? ' · ' + esc(dev.last_by) : '') + '</span>' : '') + '</div>';
   }
-  h += '<div class="card-tools">' +
-    '<button type="button" class="tool-btn" data-act="add-cmd" data-id="' + esc(dev.id) + '">+ Comando</button></div>';
+  if (dev.role !== 'exibidor')
+    h += '<div class="card-tools">' +
+      '<button type="button" class="tool-btn" data-act="add-cmd" data-id="' + esc(dev.id) + '">+ Comando</button></div>';
   h += cardTools('devices', dev, { duplicate: true });
   return h + '</article>';
 }
@@ -1149,7 +1378,7 @@ function renderHistory() {
   let h = sectionHead('Histórico', mode === 'server' ? 'refresh-history' : '', 'Atualizar');
   if (!state.history.length)
     return h + emptyBox('Nada acionado ainda por aqui. Quando um comando, cena ou rotina rodar, fica registrado quem acionou, o quê e se deu certo.');
-  const origens = { manual: 'manual', cena: 'cena', rotina: 'rotina', teste: 'teste' };
+  const origens = { manual: 'manual', cena: 'cena', rotina: 'rotina', teste: 'teste', voz: 'voz' };
   h += state.history.slice(0, 100).map(item => {
     let r = '<div class="list-row"><div class="row-body">';
     r += '<b class="title">' + esc(item.command_name || 'Comando') +
@@ -1415,19 +1644,49 @@ function openDeviceForm(dev, focusNewCommand) {
     '</select></div>';
   body += '<div><label class="checkline"><input type="checkbox" data-field="favorite"' +
     (dev && dev.favorite ? ' checked' : '') + '> Favorito</label></div></div>';
+  const role = dev ? dev.role : 'acionador';
+  body += '<label>Papel do dispositivo</label><select data-field="role">' +
+    Object.keys(AUTO_DEVICE_ROLES).map(k =>
+      '<option value="' + k + '"' + (role === k ? ' selected' : '') + '>' +
+      esc(AUTO_DEVICE_ROLES[k]) + '</option>').join('') + '</select>';
+  body += '<p class="hint">Acionador executa comandos. Exibidor mostra informações (temperatura, umidade, luz, estado). Sensor contando sozinho ao servidor entra na fase 4 — por enquanto o valor da leitura é manual, como último valor conhecido.</p>';
+  body += '<div data-readings-box><h3>Leituras exibidas</h3>' +
+    Object.keys(AUTO_READING_TYPES).map(type => {
+      const def = AUTO_READING_TYPES[type];
+      const cur = dev ? (dev.readings || []).find(r => r.type === type) : null;
+      return '<div class="reading-form"><label class="checkline">' +
+        '<input type="checkbox" data-reading-check value="' + type + '"' +
+        (cur ? ' checked' : '') + '> ' + esc(def.label) +
+        (def.unit ? ' (' + esc(def.unit) + ')' : '') + '</label>' +
+        '<div class="f-row"><div><label>Nome na tela</label>' +
+        '<input type="text" data-reading-label="' + type + '" maxlength="60" value="' +
+        esc(cur ? cur.label : def.label) + '"></div>' +
+        '<div><label>Último valor conhecido (opcional)</label>' +
+        '<input type="text" data-reading-value="' + type + '" maxlength="80" ' +
+        (type === 'estado' ? '' : 'inputmode="decimal" ') +
+        'placeholder="' + (type === 'estado' ? 'Ex.: fechada' : 'Ex.: 24,5') + '" value="' +
+        esc(cur && cur.value != null ? cur.value : '') + '"></div></div></div>';
+    }).join('') + '</div>';
   body += '<label>Cômodos (pode ser mais de um)</label>';
   body += state.rooms.length
     ? '<div class="check-grid">' + state.rooms.map(r =>
         '<label class="checkline"><input type="checkbox" data-room-check value="' + esc(r.id) + '"' +
         (myRooms.includes(r.id) ? ' checked' : '') + '> ' + esc(r.name) + '</label>').join('') + '</div>'
     : '<p class="hint">Nenhum cômodo cadastrado ainda — dá para salvar sem cômodo e ligar depois.</p>';
-  body += '<h3>Comandos</h3><div data-cmd-list>' +
+  body += '<div data-commands-box><h3>Comandos</h3><div data-cmd-list>' +
     (myCmds.length || focusNewCommand
       ? myCmds.map(commandFormHtml).join('') + (focusNewCommand ? commandFormHtml(null) : '')
       : commandFormHtml(null)) + '</div>';
-  body += '<p><button type="button" class="btn ghost" data-add-cmd-form>+ Adicionar outro comando</button></p>';
+  body += '<p><button type="button" class="btn ghost" data-add-cmd-form>+ Adicionar outro comando</button></p></div>';
   const card = openModal(isNew ? 'Novo dispositivo' : 'Editar dispositivo', body, saveFoot());
   wireCommandFormEvents(card);
+  const syncRoleBoxes = () => {
+    const r = fieldVal(card, 'role');
+    card.querySelector('[data-readings-box]').classList.toggle('hidden', r === 'acionador');
+    card.querySelector('[data-commands-box]').classList.toggle('hidden', r === 'exibidor');
+  };
+  card.querySelector('[data-field="role"]').addEventListener('change', syncRoleBoxes);
+  syncRoleBoxes();
   card.querySelector('[data-add-cmd-form]').addEventListener('click', () => {
     const list = card.querySelector('[data-cmd-list]');
     const tmp = document.createElement('div');
@@ -1444,6 +1703,23 @@ function openDeviceForm(dev, focusNewCommand) {
       .map(collectCommandForm).filter(d => d.name || d.id);
     const unnamed = cmdForms.find(d => !d.name);
     if (unnamed) { toast('Dê um nome a cada comando, ou remova o espaço vazio.'); return; }
+    const role = autoDeviceRole(fieldVal(card, 'role'));
+    const readings = Array.from(card.querySelectorAll('[data-reading-check]:checked'))
+      .map(el => {
+        const type = el.value;
+        const value = card.querySelector('[data-reading-value="' + type + '"]').value.trim();
+        const prev = dev ? (dev.readings || []).find(r => r.type === type) : null;
+        const same = prev && String(prev.value == null ? '' : prev.value) === value;
+        return { type,
+          label: card.querySelector('[data-reading-label="' + type + '"]').value.trim(),
+          unit: AUTO_READING_TYPES[type].unit,
+          value: value || null,
+          updated_at: value ? (same && prev.updated_at ? prev.updated_at : new Date().toISOString()) : null,
+          source: same && prev.source ? prev.source : 'manual' };
+      });
+    if (role !== 'acionador' && !readings.length) {
+      toast('Marque ao menos uma leitura para o dispositivo exibidor.'); return;
+    }
     const removedIds = initialCmdIds.filter(id => !cmdForms.some(d => d.id === id));
     if (removedIds.length) {
       const names = removedIds.map(id => (byId(state.commands, id) || {}).name).filter(Boolean);
@@ -1455,6 +1731,7 @@ function openDeviceForm(dev, focusNewCommand) {
     const row = { id: dev ? dev.id : autoUid(), name,
       icon: fieldVal(card, 'icon') || 'cpu', category: fieldVal(card, 'category'),
       favorite: fieldChecked(card, 'favorite'),
+      role, readings: role === 'acionador' ? [] : autoSanitizeReadings(readings),
       sort: dev ? dev.sort : state.devices.length * 10,
       last_command_name: dev ? dev.last_command_name : null,
       last_status: dev ? dev.last_status : null,
@@ -1734,9 +2011,9 @@ async function executeCommandCore(cmd, origin) {
     executing.delete(cmd.id);
   }
 }
-async function executeCommand(cmd) {
+async function executeCommand(cmd, origin) {
   if (executing.has(cmd.id)) return;
-  const res = await executeCommandCore(cmd, 'manual');
+  const res = await executeCommandCore(cmd, origin || 'manual');
   cmdFeedback.set(cmd.id, { kind: res.success ? 'ok' : 'fail',
     text: res.success ? 'Deu certo' : 'Falhou' });
   toast((res.success ? 'Deu certo: ' : 'Falhou: ') + cmd.name +
@@ -1745,7 +2022,7 @@ async function executeCommand(cmd) {
   renderAll();
   setTimeout(() => { cmdFeedback.delete(cmd.id); renderAll(); }, 4000);
 }
-async function runScene(scene) {
+async function runScene(scene, origin) {
   const steps = stepsOf(scene.id)
     .map(s => byId(state.commands, s.command_id)).filter(Boolean);
   if (!steps.length) { toast('Esta cena não tem passos.'); return; }
@@ -1785,7 +2062,7 @@ async function runScene(scene) {
       };
       tick();
     }),
-    execute: cmd => executeCommandCore(cmd, 'cena'),
+    execute: cmd => executeCommandCore(cmd, origin || 'cena'),
     onProgress: p => {
       if (p.phase === 'running') setStep(p.index, '…', '', 'Executando…');
       else setStep(p.index, p.entry.success ? '✓' : '✕',
@@ -1810,6 +2087,139 @@ async function runScene(scene) {
   await refreshHistoryAndDevices();
   renderAll();
 }
+
+// ---------- Voz (microfone) ----------
+// Reconhecimento é do próprio navegador (Web Speech API, pt-BR):
+// nenhum áudio é gravado nem enviado por nós. Só executa com
+// correspondência única e razoável; ambíguo mostra opções.
+let voiceListening = false;
+let voicePendingOptions = [];
+function voiceStatus(text) { $('voiceStatus').textContent = text; }
+function voiceClearOptions() {
+  voicePendingOptions = [];
+  $('voiceOptions').innerHTML = '';
+}
+function voiceShowOptions(options) {
+  voicePendingOptions = options;
+  $('voiceOptions').innerHTML = options.map((o, i) =>
+    '<button type="button" class="cmd-btn" data-voice-option="' + i + '">' +
+    '<span>' + esc(o.label) + '</span></button>').join('');
+}
+async function voiceExecute(match, heard) {
+  voiceClearOptions();
+  if (match.kind === 'scene') {
+    const scene = byId(state.scenes, match.id);
+    if (!scene) { voiceStatus('Entendi “' + heard + '”, mas a cena não existe mais.'); return; }
+    voiceStatus('Entendi “' + heard + '” — executando a cena ' + scene.name + '…');
+    await runScene(scene, 'voz');
+    voiceStatus('Cena ' + scene.name + ' executada por voz. Confira o relatório e o histórico.');
+    return;
+  }
+  const cmd = byId(state.commands, match.id);
+  if (!cmd) { voiceStatus('Entendi “' + heard + '”, mas o comando não existe mais.'); return; }
+  if (mode !== 'server') {
+    voiceStatus('Entendi “' + heard + '” (' + match.label + '), mas o acionamento precisa do cofre ativo.');
+    return;
+  }
+  if (!cmd.has_secret) {
+    voiceStatus('Entendi “' + heard + '” (' + match.label + '), mas esse comando ainda está sem webhook — configure no comando.');
+    return;
+  }
+  voiceStatus('Entendi “' + heard + '” — executando ' + match.label + '…');
+  const res = await executeCommandCore(cmd, 'voz');
+  cmdFeedback.set(cmd.id, { kind: res.success ? 'ok' : 'fail',
+    text: res.success ? 'Deu certo' : 'Falhou' });
+  voiceStatus((res.success ? 'Deu certo: ' : 'Falhou: ') + match.label +
+    (res.message && res.message !== 'Deu certo.' ? ' — ' + res.message : '') +
+    ' Registrado no histórico como origem voz.');
+  toast((res.success ? 'Deu certo: ' : 'Falhou: ') + cmd.name);
+  await refreshHistoryAndDevices();
+  renderAll();
+  setTimeout(() => { cmdFeedback.delete(cmd.id); renderAll(); }, 4000);
+}
+function voiceHandleHeard(heard) {
+  const result = autoMatchVoice(heard, state);
+  if (result.status === 'ok') { voiceExecute(result.match, heard); return; }
+  if (result.status === 'ambiguous') {
+    voiceStatus('Entendi “' + heard + '”, mas pode ser mais de um. Toque no certo — nada foi executado ainda:');
+    voiceShowOptions(result.options);
+    return;
+  }
+  voiceClearOptions();
+  voiceStatus('Entendi “' + heard + '”, mas não reconheci nenhum comando ou cena com esse nome. Nada foi executado. Tente falar o nome exato, como “ligar ar”.');
+}
+function startVoice() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    voiceStatus('Este navegador não tem reconhecimento de voz. Tente no Chrome do Android, ou acione pelo toque nos cartões.');
+    toast('Reconhecimento de voz não disponível neste navegador.');
+    return;
+  }
+  if (voiceListening) return;
+  voiceClearOptions();
+  let rec;
+  try { rec = new Recognition(); }
+  catch (e) {
+    voiceStatus('Não consegui abrir o microfone neste navegador. Acione pelo toque nos cartões.');
+    return;
+  }
+  rec.lang = 'pt-BR';
+  rec.interimResults = false;
+  rec.maxAlternatives = 3;
+  voiceListening = true;
+  $('voiceBtn').classList.add('listening');
+  voiceStatus('Ouvindo… fale o nome do comando ou da cena.');
+  const stop = () => {
+    voiceListening = false;
+    $('voiceBtn').classList.remove('listening');
+  };
+  rec.onresult = ev => {
+    stop();
+    const alternatives = [];
+    try {
+      const res = ev.results && ev.results[0];
+      for (let i = 0; res && i < res.length; i++)
+        if (res[i] && res[i].transcript) alternatives.push(res[i].transcript.trim());
+    } catch (e) {}
+    if (!alternatives.length) {
+      voiceStatus('Não ouvi nada. Toque no microfone e tente de novo.');
+      return;
+    }
+    // Se alguma alternativa casa de forma única, usa ela; senão mostra
+    // o que a primeira ouviu, com opções se houver.
+    for (const alt of alternatives) {
+      if (autoMatchVoice(alt, state).status === 'ok') { voiceHandleHeard(alt); return; }
+    }
+    voiceHandleHeard(alternatives[0]);
+  };
+  rec.onerror = ev => {
+    stop();
+    const err = ev && ev.error;
+    if (err === 'not-allowed' || err === 'service-not-allowed')
+      voiceStatus('Permissão do microfone negada. Libere o microfone para este site nas configurações do navegador e tente de novo.');
+    else if (err === 'no-speech')
+      voiceStatus('Não ouvi nada. Toque no microfone e fale o nome do comando.');
+    else if (err === 'audio-capture')
+      voiceStatus('Nenhum microfone encontrado neste aparelho.');
+    else if (err === 'network')
+      voiceStatus('O reconhecimento de voz precisa de internet neste navegador e ela falhou agora. Tente de novo.');
+    else
+      voiceStatus('O reconhecimento de voz falhou (' + (err || 'erro') + '). Tente de novo ou acione pelo toque.');
+  };
+  rec.onend = stop;
+  try { rec.start(); }
+  catch (e) {
+    stop();
+    voiceStatus('Não consegui começar a ouvir. Tente de novo.');
+  }
+}
+$('voiceBtn').addEventListener('click', startVoice);
+$('voiceOptions').addEventListener('click', ev => {
+  const btn = ev.target.closest ? ev.target.closest('[data-voice-option]') : null;
+  if (!btn) return;
+  const match = voicePendingOptions[Number(btn.getAttribute('data-voice-option'))];
+  if (match) voiceExecute(match, match.label);
+});
 
 // ---------- Ações de CRUD ----------
 const KIND_LABEL = { rooms: 'cômodo', devices: 'dispositivo', commands: 'comando',
@@ -1877,6 +2287,7 @@ async function duplicateEntity(kind, item) {
   try {
     if (kind === 'devices') {
       const copy = { ...item, id: autoUid(), name: item.name + ' (cópia)',
+        readings: (item.readings || []).map(r => ({ ...r, value: null, updated_at: null })),
         sort: state.devices.length * 10, last_command_name: null,
         last_status: null, last_at: null, last_by: null };
       await persistRow('devices', copy, true);
@@ -1924,9 +2335,21 @@ function openEditor(kind, item) {
 // ---------- Exportar / importar / migração local -> servidor ----------
 async function insertRows(kind, rows) {
   if (!rows.length) return;
-  await rest('/rest/v1/' + TABLES[kind], { method: 'POST',
+  const post = payloadRows => rest('/rest/v1/' + TABLES[kind], { method: 'POST',
     headers: authHeaders({ Prefer: 'return=minimal' }),
-    body: JSON.stringify(rows.map(r => serverPayload(kind, r))) });
+    body: JSON.stringify(payloadRows) });
+  let payloadRows = rows.map(r => serverPayload(kind, r));
+  if (kind === 'devices' && phase2Columns === false)
+    payloadRows = payloadRows.map(r => { const c = { ...r };
+      delete c.role; delete c.readings; return c; });
+  try { await post(payloadRows); }
+  catch (e) {
+    if (kind === 'devices' && phase2ColumnError(e)) {
+      phase2Columns = false;
+      await post(payloadRows.map(r => { const c = { ...r };
+        delete c.role; delete c.readings; return c; }));
+    } else throw e;
+  }
 }
 async function uploadEntities(add) {
   await insertRows('rooms', add.rooms);
@@ -2213,6 +2636,15 @@ async function connectServer() {
         mode = 'server';
         state = serverState;
       }
+    }
+    if (mode === 'server' && phase2UploadIds.length) {
+      const ids = phase2UploadIds; phase2UploadIds = [];
+      for (const id of ids) {
+        const dev = byId(state.devices, id);
+        if (dev) { try { await persistRow('devices', dev, false); } catch (e) {} }
+      }
+      try { localStorage.removeItem(PHASE2_KEY); } catch (e) {}
+      setTimeout(() => toast('Papel e leituras sincronizados com o servidor.'), 300);
     }
     if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
   } catch (e) {

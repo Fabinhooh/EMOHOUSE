@@ -32,6 +32,9 @@ create table if not exists public.automation_devices (
   category text,
   favorite boolean not null default false,
   sort int not null default 0,
+  role text not null default 'acionador'
+    check (role in ('acionador', 'exibidor', 'ambos')),
+  readings jsonb not null default '[]'::jsonb,
   last_command_name text,
   last_status text,
   last_at timestamptz,
@@ -141,7 +144,7 @@ create table if not exists public.automation_history (
   device_name text,
   command_name text,
   actor_name text,
-  origin text not null check (origin in ('manual', 'cena', 'rotina', 'teste')),
+  origin text not null check (origin in ('manual', 'cena', 'rotina', 'teste', 'voz')),
   success boolean not null default false,
   message text,
   created_at timestamptz not null default now()

@@ -1242,7 +1242,7 @@ async function actionExecute(
   }
   const commandId = requireUuid(payload.command_id, "Comando");
   const origin = payload.origin === undefined ? "manual" : payload.origin;
-  if (origin !== "manual" && origin !== "cena") {
+  if (origin !== "manual" && origin !== "cena" && origin !== "voz") {
     throw new HttpError(400, "Origem inválida.");
   }
   const command = await getCommand(commandId);

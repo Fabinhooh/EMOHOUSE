@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T10:53-03:00",
+  "atualizadoEm": "2026-12-19T11:09-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.24",
+  "versaoHub": "3.25",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -101,9 +101,10 @@
       "nome": "Automações",
       "caminho": "automacoes/index.html",
       "versao": "3.21",
-      "estado": "completa (fases 1+2+3); cofre ativado em 2026-12-19, falta teste real do ar pela tela",
+      "estado": "Hub 3.25, fase 2 do plano unido: papel acionador/exibidor/ambos com leituras e microfone pt-BR; fase 1 provada no aparelho; pendente SQL da fase 2 e teste de voz",
       "sincronizacao": "tabelas automation_* com RLS de membros; segredos só service_role via Edge Function emohouse-automacoes (publicada via GitHub Actions); Cron de 1 em 1 minuto ativo",
-      "resumo": "Cômodos, dispositivos em vários cômodos, comandos GET/POST com ícones, grade Dispositivos/Cômodos/Comandos, favoritos, Cenas em sequência, Rotinas no servidor, histórico com segundos, último estado conhecido, exportação sem segredos. Webhook no cofre do servidor, nunca no frontend."
+      "resumo": "Cômodos, dispositivos em vários cômodos, comandos GET/POST com ícones, grade Dispositivos/Cômodos/Comandos, favoritos, Cenas em sequência, Rotinas no servidor, histórico com segundos, último estado conhecido, exportação sem segredos. Webhook no cofre do servidor, nunca no frontend.",
+      "detalhe": "Cofre no servidor ativado; Ligar/Desligar ar pela tela e rotina apitaram. Leituras manuais com data/hora e aviso de velha/offline; sensor automático é fase 4. Voz só executa com correspondência única, histórico origem voz."
     },
     {
       "id": "mais",
@@ -313,18 +314,16 @@
       "estado": "desenho anotado para lembrar, não implementado"
     },
     {
-      "item": "Teste real do ar pela tela das Automações (Cozinha/Sala, Ar, Ligar/Desligar GET, Testar, apito) e rotina por horário de teste",
-      "estado": "aguardando — fase 1 do plano unido aprovado em 2026-12-19"
+      "item": "Rodar schema-supabase-automacoes-fase2.sql no SQL Editor e testar microfone falando “ligar ar”",
+      "estado": "aguardando Fábio — Hub 3.25 publicada, app tolera antes do SQL"
     },
     {
-      "item": "Plano unido das Automações, fases 2 a 4",
+      "item": "Plano unido das Automações, fases 3 e 4",
       "estado": "aprovado em 2026-12-19, não implementado",
-      "detalhe": "Fase 2 papel duplo do dispositivo com última leitura; fase 3 histórico de alterações, zerar padrão Finanças/Estoque e backup JSON completo; fase 4 gatilhos de clima e por leitura de sensor"
+      "detalhe": "Fase 3 histórico de alterações, zerar padrão Finanças/Estoque e backup JSON completo; fase 4 gatilhos de clima e por leitura de sensor"
     }
   ],
   "futuro": [
-    "Automações, plano unido aprovado em 2026-12-19 — Fase 1: testar o ar pela tela (Cozinha/Sala, Ar, Ligar/Desligar GET, Testar, apito) e rotina por horário de teste para provar o relógio.",
-    "Automações, Fase 2: dispositivo acionador, exibidor de informações (temperatura/umidade/luz/estado com unidade) ou ambos; cartão com última leitura, data/hora e aviso de leitura velha/offline.",
     "Automações, Fase 3: histórico de alterações de cadastro com quem/data/hora com segundos (endereço secreto nunca aparece); zerar dados padrão Finanças/Estoque (checkbox desmarcado, Selecionar tudo, data de-até, digitar ZERAR, confirmação com período ou TODO o tempo, apagar comando apaga segredo no cofre, sem ressurreição); backup JSON manual exportar/importar tudo com prévia, juntar ou substituir e duplicados, endereço secreto fora da exportação comum e opção protegida por senha com endereços criptografados.",
     "Automações, Fase 4: gatilho de clima da cidade (Palhoça); gatilho por leitura de dispositivo exibidor cruzando valor, com faixa de folga, intervalo mínimo, confirmação em leituras seguidas e disparo no histórico; sensor/termostato quando a Alexa chegar, ponte SEQUEmatic/Tuya, ESP32 ou Home Assistant futuro.",
     "Aprimorar o Cronograma com as sugestões do Fábio.",
@@ -335,7 +334,7 @@
       "item": "Microfone nas Automações: ícone de microfone que executa o comando ao falar o nome dele",
       "origem": "pedido de Fábio em 2026-12-19 às 10:46",
       "etapa": "plano unido, fase 2, após provar o básico",
-      "estado": "a fazer"
+      "estado": "feito na Hub 3.25, aguardando teste no aparelho"
     }
   ],
   "regras": [
@@ -434,6 +433,11 @@
       "versao": "3.24",
       "data": "2026-12-19",
       "resumo": "Automações: corrigida falha ao salvar comando com webhook. Edge Function lê chaves novas do Supabase (SUPABASE_SECRET_KEYS/PUBLISHABLE_KEYS, JSON) com fallback legado e manda sb_secret_ só no apikey (nunca Bearer); vínculo conferido com JWT do usuário; upsert do segredo com on_conflict; erros com código. Tela: PATCH sem linha insere, POST duplicado atualiza, kind indefinido em passos de cena corrigido, migração/importação com lista branca. Sem SQL novo."
+    },
+    {
+      "versao": "3.25",
+      "data": "2026-12-19",
+      "resumo": "Automações fase 2 do plano unido (fase 1 provada: ar pela tela e rotina apitaram): dispositivo acionador/exibidor/ambos, leituras temperatura/umidade/luminosidade/estado com último valor manual, data/hora e aviso de leitura velha/offline; microfone pt-BR casando nome falado com comando/cena, só executa com correspondência única, ambíguo mostra opções, histórico origem voz. SQL idempotente schema-supabase-automacoes-fase2.sql para rodar uma vez; antes dele papel/leituras ficam no aparelho e sobem depois."
     }
   ]
 }
