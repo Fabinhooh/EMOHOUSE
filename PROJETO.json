@@ -1,0 +1,354 @@
+{
+  "nome": "EMOHOUSE",
+  "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
+  "mantra": "Qualidade de vida",
+  "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
+  "atualizadoEm": "2026-12-19T02:39:00-03:00",
+  "fusoHorario": "America/Sao_Paulo",
+  "versaoHub": "3.13",
+  "formato": {
+    "versao": 1,
+    "extensivel": true,
+    "instrucao": "Arrays areas/decisoes/pendencias/futuro/historico aceitam itens novos no fim, sem renomear chaves existentes. Atualizar junto do DOSSIE.md a cada entrega grande. Nunca registrar segredo."
+  },
+  "repositorios": [
+    {
+      "nome": "Fabinhooh/EMOHOUSE",
+      "endereco": "https://fabinhooh.github.io/EMOHOUSE/",
+      "papel": "hub unificado atual"
+    },
+    {
+      "nome": "Fabinhooh/Estoque_EMOHOUSE",
+      "endereco": "https://fabinhooh.github.io/Estoque_EMOHOUSE/",
+      "papel": "origem/reserva do Estoque, intacto"
+    },
+    {
+      "nome": "Fabinhooh/Soberania-Financeira",
+      "endereco": "https://fabinhooh.github.io/Soberania-Financeira/",
+      "papel": "origem/reserva das Finanças, intacto"
+    },
+    {
+      "nome": "Fabinhooh/Calendario-do-Cabelo",
+      "endereco": null,
+      "papel": "origem do Cabelo da Bruna, intacto"
+    },
+    {
+      "nome": "Fabinhooh/Cronograma-do-Fabio",
+      "endereco": null,
+      "papel": "origem do Cronograma do Fábio, intacto"
+    }
+  ],
+  "arquitetura": {
+    "tipo": "multi-arquivo por área",
+    "hospedagem": "GitHub Pages",
+    "estrutura": [
+      "index.html (Casa/hub)",
+      "financas/index.html",
+      "estoque/index.html",
+      "automacoes/index.html",
+      "mais/index.html",
+      "cabelo/index.html",
+      "cronograma/index.html",
+      "shared/hub.css",
+      "shared/theme.js",
+      "shared/session-bridge.js",
+      "shared/guest-gate.js",
+      "sw.js (VERSION 3.13)",
+      "manifest.webmanifest",
+      "emohouse-nfce.user.js",
+      "schema-supabase-cabelo.sql",
+      "schema-supabase-cronograma.sql",
+      "schema-supabase-solicitacoes-acesso.sql",
+      "PLANO.md",
+      "DOSSIE.md",
+      "PROJETO.json"
+    ],
+    "pwaOffline": true,
+    "supabaseCacheado": false,
+    "segredosNoFrontend": false
+  },
+  "areas": [
+    {
+      "id": "casa",
+      "nome": "Casa (hub)",
+      "caminho": "index.html",
+      "versao": "Hub 3.13",
+      "estado": "publicado",
+      "sincronizacao": "sessão/PIN espelhados entre áreas na mesma origem",
+      "resumo": "Inicial minimalista, escolha de área sempre, grade arrastável/redimensionável tipo widget Android, favoritos e pin separados, Editar Áreas em grade, Informações importantes desligado por padrão e configurável, modais empilhados, instalar app."
+    },
+    {
+      "id": "financas",
+      "nome": "Finanças",
+      "caminho": "financas/index.html",
+      "versao": "1.4",
+      "estado": "publicado",
+      "sincronizacao": "gaveta finance_state, membros da casa",
+      "resumo": "Orçamento por ciclo, compromissos sem dupla contagem, parcelas, caixinhas, categorias nome+cor, âmbito casa/pessoal, lançamento rápido texto/voz, cupons só aqui com destino Finanças/Estoque/Ambos, vouchers, relatórios com filtros, CSV de fatura, histórico de alterações, Detalhes e Ferramentas recolhidos."
+    },
+    {
+      "id": "estoque",
+      "nome": "Estoque",
+      "nomeAlternativoEmDuvida": "Mantimentos",
+      "caminho": "estoque/index.html",
+      "versao": "1.x (1.0 na unificação)",
+      "estado": "publicado",
+      "sincronizacao": "gaveta house_state, membros da casa",
+      "resumo": "Despensa com código de barras, três portas de cupom Manual/Automatizado/Rapidamente, Visualização rápida e modo mercado, notas do produto com gráfico de preço, preço sob vigilância, validade opcional, desfazer, busca por voz, Resumo do mês, lista de compras para WhatsApp."
+    },
+    {
+      "id": "automacoes",
+      "nome": "Automações",
+      "caminho": "automacoes/index.html",
+      "versao": "cadastro",
+      "estado": "cadastro pronto; comando real pendente de etapa protegida",
+      "sincronizacao": "local neste aparelho (emohouse_automacoes)",
+      "resumo": "Cômodos, dispositivos, categorias e favoritos. Webhook é segredo e não vive no frontend; pelo chat o Dollinho comanda o ar cozinha/sala via SEQUEmatic."
+    },
+    {
+      "id": "mais",
+      "nome": "Mais (+)",
+      "caminho": "mais/index.html",
+      "versao": "porta",
+      "estado": "publicado",
+      "sincronizacao": "—",
+      "resumo": "Áreas secundárias e futuras; vouchers moram só nas Finanças."
+    },
+    {
+      "id": "cabelo",
+      "nome": "Calendário do Cabelo da Bruna",
+      "caminho": "cabelo/index.html",
+      "versao": "integrado",
+      "estado": "publicado; sincronização depende de SQL sem confirmação",
+      "sincronizacao": "gaveta hair_state, todos os membros",
+      "resumo": "Lavagem a cada 4 dias (âncora 04/10/2025, configurável), seleção de data, observações, importar/exportar JSON, relatório CSV/PDF, rodinha de 1s ao trocar o ano."
+    },
+    {
+      "id": "cronograma",
+      "nome": "Cronograma do Fábio",
+      "caminho": "cronograma/index.html",
+      "versao": "integrado (Hub 3.9–3.13)",
+      "estado": "publicado; sincronização depende de SQL sem confirmação",
+      "sincronizacao": "gaveta schedule_state, por usuário",
+      "resumo": "Rotina a cada 4 dias do marco 13/02/2026, checklist, tarefas extras, diário/lembretes, JSON local mantido com importar/exportar, acesso direto com convidado isolado e mescla, ano atual automático, rodinha de 1s ao digitar o ano."
+    }
+  ],
+  "autenticacao": {
+    "loginUnico": true,
+    "hubSempreMostraEscolhaDeArea": true,
+    "pinPorPessoa": {
+      "localDoAparelho": true,
+      "sincroniza": false,
+      "hashComSalt": true,
+      "memorizarPinGuardaSoONome": true
+    },
+    "fotoUnicaDaCasa": "256x256 reduzida no aparelho; original não guardada",
+    "convite": "7 dias, uso único, RPCs create/redeem_house_invite",
+    "solicitacaoDeAcesso": "pedir acesso com código de acompanhamento; membro aprova em Ajustes > Pessoas e acesso; depende de SQL sem confirmação",
+    "convidado": "só neste aparelho, faixa 'não está sincronizando', dados isolados convidado_*, mescla ao entrar de verdade no Cronograma; limites ainda a definir",
+    "acessoDireto": "área direta sem sessão mostra tela de acesso completa do hub e volta para a área pedida; offline com sessão abre local avisando",
+    "hierarquiaDefinidaNaoImplementada": {
+      "admsSupremos": [
+        "Fábio",
+        "Bruna"
+      ],
+      "admSegundoNivel": [
+        "Dollinho"
+      ],
+      "abaixo": [
+        "moderadores",
+        "usuários comuns",
+        "convidados"
+      ],
+      "regras": [
+        "supremos não removem um ao outro",
+        "Dollinho não remove Fábio nem Bruna",
+        "Fábio e Bruna podem remover Dollinho",
+        "ADM não remove outro ADM",
+        "moderador não remove outro moderador"
+      ]
+    }
+  },
+  "supabase": {
+    "mesmoProjetoMesmaCasaMesmosUsuarios": true,
+    "casa": "EMOHOUSE",
+    "usuarios": [
+      "Fábio",
+      "Bruna",
+      "Dollinho (dollinho@emohouse.local, senha só no cofre)"
+    ],
+    "segredosRegistrados": false,
+    "gavetas": [
+      {
+        "tabela": "house_state",
+        "area": "estoque",
+        "visibilidade": "membros"
+      },
+      {
+        "tabela": "finance_state",
+        "area": "financas",
+        "visibilidade": "membros"
+      },
+      {
+        "tabela": "hair_state",
+        "area": "cabelo",
+        "visibilidade": "membros"
+      },
+      {
+        "tabela": "schedule_state",
+        "area": "cronograma",
+        "visibilidade": "só o dono"
+      },
+      {
+        "tabela": "house_members",
+        "area": "perfil",
+        "visibilidade": "membros"
+      },
+      {
+        "tabela": "house_invites",
+        "area": "convites",
+        "visibilidade": "RPCs"
+      },
+      {
+        "tabela": "house_access_requests",
+        "area": "solicitações de acesso",
+        "visibilidade": "membros leem; RPCs"
+      }
+    ],
+    "rls": true,
+    "sqlsDeAtivacaoSemConfirmacao": [
+      "schema-supabase-cabelo.sql",
+      "schema-supabase-cronograma.sql",
+      "schema-supabase-solicitacoes-acesso.sql"
+    ],
+    "redirectUrlsDoHubSemConfirmacao": [
+      "https://fabinhooh.github.io/EMOHOUSE/",
+      "https://fabinhooh.github.io/EMOHOUSE/index.html"
+    ]
+  },
+  "estetica": {
+    "identidade": "doméstica minimalista, índigo/creme, cartões arredondados, ícones SVG",
+    "temaUnico": [
+      "Claro",
+      "Escuro"
+    ],
+    "temaPadrao": "Claro, antes da primeira seleção",
+    "regraPermanente": "nunca controle cru/branco; HTML e CSS novos juntos com quebra de cache, conferidos nos dois temas"
+  },
+  "backup": {
+    "completoJson": "Ajustes > Backup completo; gavetas + configurações do aparelho; nunca senha/PIN/token/segredo; restaurar com prévia, escolha por área e cópia de segurança antes",
+    "tampermonkey": "emohouse-nfce.user.js: lê a consulta NFC-e aberta, monta o bloco Colar cupom inteiro, não resolve captcha"
+  },
+  "rotinasAgendadas": [
+    {
+      "nome": "Pulso anti-pausa + backup do Estoque",
+      "quando": "segundas de manhã",
+      "detalhe": "confirma sincronização e guarda backup JSON mantendo os 8 recentes; silêncio se der certo"
+    },
+    {
+      "nome": "Alertas do Estoque",
+      "quando": "diário de manhã",
+      "detalhe": "validade ≤7 dias ou estoque crítico, sem repetir o mesmo alerta"
+    },
+    {
+      "nome": "Alertas das Finanças",
+      "quando": "diário de manhã",
+      "detalhe": "vencimentos, vouchers e orçamento em atenção, sem repetição"
+    },
+    {
+      "nome": "Relatório mensal da casa",
+      "quando": "dia 13 de manhã",
+      "detalhe": "história do ciclo fechado no chat, respeitando interruptores; era dia 1, trocado pelo Fábio para dia 13"
+    },
+    {
+      "nome": "Dossiê vivo + backup completo",
+      "quando": "segundas de manhã",
+      "detalhe": "atualizar dossiê/JSON e gerar backup novo, em silêncio se der certo"
+    }
+  ],
+  "decisoes": [
+    "Um projeto por vez, por partes, com teste e aprovação do Fábio.",
+    "Hub sempre mostra a escolha de área ao entrar.",
+    "Cupons só dentro de Finanças; em Mais, por enquanto, só a porta + (vouchers nas Finanças).",
+    "Nome da área de mantimentos em dúvida entre Estoque e Mantimentos, pendendo para Estoque.",
+    "Foto de cupom opcional/temporária; chave de acesso de 44 dígitos é o registro.",
+    "Supabase agora (código aberto, migrável); mini servidor caseiro depois; exportação JSON/CSV como rede de segurança.",
+    "Validade opcional: padrão ignorar, pergunta única ao lançar, preferência da casa.",
+    "Alexa para versão futura; controle termostático por sensor só com decisão expressa.",
+    "Automações e próximos webhooks para outro momento.",
+    "Primeiro resolver pendências, depois hierarquia/permissões; na anotação era só conversa.",
+    "Relatório mensal no dia 13 (trocado do dia 1 pelo Fábio)."
+  ],
+  "pendencias": [
+    {
+      "item": "Rodar SQLs de ativação se ainda não rodados",
+      "detalhe": "cabelo, cronograma e solicitações de acesso; sem confirmação registrada",
+      "estado": "sem confirmação"
+    },
+    {
+      "item": "Adicionar Redirect URLs do hub no Supabase sem apagar as antigas",
+      "estado": "sem confirmação"
+    },
+    {
+      "item": "Teste real nos aparelhos de Fábio e Bruna",
+      "detalhe": "login/PIN, sincronização, arrastar/redimensionar, PWA, primeira nota real no Tampermonkey",
+      "estado": "aguardando"
+    },
+    {
+      "item": "Seta de data atual do Cabelo nos modos lista e tabela",
+      "estado": "anotado pelo Fábio, não corrigido"
+    },
+    {
+      "item": "Limites do convidado, controles de administrador e permissões por papel",
+      "estado": "definido em conversa, não implementado"
+    },
+    {
+      "item": "Remover membro com caminho seguro",
+      "estado": "não implementado"
+    },
+    {
+      "item": "Migração de ADM/Dono",
+      "estado": "desenho anotado para lembrar, não implementado"
+    }
+  ],
+  "futuro": [
+    "Automações com comandos reais protegidos, próximos webhooks, cenas e histórico de comandos.",
+    "Alexa integrada e controle termostático por sensor, quando o Fábio decidir.",
+    "Aprimorar o Cronograma com as sugestões do Fábio.",
+    "Áreas futuras: Lembretes, Listas, rastreio de pedidos, Investimentos, sites/favoritos, pesquisa de preço em supermercados, cofre de documentos, saúde/manutenção da casa, Jogos, Homepage, Projetos e Sobre.",
+    "Mini servidor caseiro com Home Assistant; ESP32, ZigBee, Wi-Fi e rede cabeada.",
+    "Migrar o Supabase para dentro de casa no mesmo desenho; IA local mais adiante."
+  ],
+  "regras": [
+    "Uma coisa de cada vez, por partes, com teste e aprovação.",
+    "Nada de pendência vaga: passo de painel clique a clique.",
+    "Dados da casa são da casa: exportação sempre disponível.",
+    "Segredo nunca no frontend, no chat, no dossiê, no JSON nem no backup.",
+    "Área nova nasce com gaveta própria e interruptores para comportamento opinativo.",
+    "Nunca controle cru/branco; padrão EMOHOUSE nos dois temas.",
+    "Modal novo abre pela pilha; Esc/X fecha só o topo.",
+    "Atualizar DOSSIE.md e PROJETO.json juntos a cada entrega grande."
+  ],
+  "historico": [
+    {
+      "data": "2026-12-18",
+      "versao": "Estoque v3.0–v5.3",
+      "resumo": "Pré-lançamento do Estoque: sincronização Supabase, PIN por pessoa, chave inteligente, código de barras, colar cupom, visual doméstico, v4.0 enxuta, v5.0 casa inteligente, v5.3 cupons integrados."
+    },
+    {
+      "data": "2026-12-18/19",
+      "versao": "Finanças v1.1–v1.4 → 1.0",
+      "resumo": "Pré-lançamento do Soberania Financeira e Parte 4 completa como Finanças 1.0; 1.1–1.4 inicial enxuta, estética única e tema Claro/Escuro."
+    },
+    {
+      "data": "2026-12-19",
+      "versao": "Hub 1.0–3.13",
+      "resumo": "Unificação multi-arquivo, Cabelo e Cronograma integrados, acesso/convite/convidado, grade arrastável e redimensionável, Informações importantes, tema único; atual Hub 3.13."
+    },
+    {
+      "data": "2026-12-19",
+      "versao": "Hub 3.13",
+      "resumo": "Dossiê reescrito consolidado com seção final de acréscimos e PROJETO.json extensível criado; nenhum arquivo do app alterado."
+    }
+  ]
+}

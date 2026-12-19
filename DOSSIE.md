@@ -1,547 +1,492 @@
-# EMOHOUSE — Dossiê do hub unificado
+# EMOHOUSE — Dossiê consolidado do projeto
 
-## O que é
+> Atualizado em **19/12/2026, às 02:39 (America/Sao_Paulo)** · **Hub 3.13**
+> Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
+> Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
+> entram neste documento nem no JSON.
 
-Hub único da casa de Fábio e Bruna: **Casa · Finanças · Estoque · Automações · Mais**.
-Login único (Supabase, mesmo projeto/casa/usuários das áreas), PIN por pessoa,
-foto/inicial única, e o hub **sempre mostra a escolha de área ao entrar**.
+## 1. O que é
 
-## Estrutura
+O **EMOHOUSE** é o sistema único da casa de Fábio e Bruna: tudo o que a casa
+mais usa na vida real, num só lugar, com login único e escolha de área ao
+entrar. É a versão de hoje da homepage que o pai do Fábio fez no GeoCities no
+início dos anos 2000 com os sites que mais acessava — agora são as áreas da
+vida real da casa.
+
+**Mantra:** qualidade de vida.
+**Princípio do Fábio:** qualidade de vida = tempo livre + conforto = liberdade
+— tecnologia cuidando do trabalho pesado e essencial para as pessoas ficarem
+livres para fazer o que gostam, quando quiserem.
+
+Áreas atuais: **Casa (hub) · Finanças · Estoque · Automações · Mais ·
+Calendário do Cabelo da Bruna · Cronograma do Fábio**. O nome da área de
+mantimentos segue em dúvida entre **Estoque** e **Mantimentos**, pendendo para
+Estoque; no código e na tela ela é Estoque. Cupons ficam só dentro de
+Finanças (não em Casa nem em Mais); em Mais, por enquanto, só Vouchers —
+na prática, os vouchers moram nas Finanças e o Mais é a porta **+** para
+áreas secundárias e futuras.
+
+Chats de trabalho com o Dollinho: **EMOHOUSE** (hub, o todo), **Finanças**,
+**Mantimentos**, **Casa Inteligente (Automações)**, além da conversa principal.
+
+## 2. Repositórios e endereços
+
+| O quê | Repositório | Endereço | Papel |
+|---|---|---|---|
+| Hub unificado | `Fabinhooh/EMOHOUSE` | https://fabinhooh.github.io/EMOHOUSE/ | Sistema atual |
+| Estoque (reserva) | `Fabinhooh/Estoque_EMOHOUSE` | https://fabinhooh.github.io/Estoque_EMOHOUSE/ | Origem/reserva, intacto |
+| Finanças (reserva) | `Fabinhooh/Soberania-Financeira` | https://fabinhooh.github.io/Soberania-Financeira/ | Origem/reserva, intacto |
+| Cabelo (origem) | `Fabinhooh/Calendario-do-Cabelo` | — | Só origem, intacto |
+| Cronograma (origem) | `Fabinhooh/Cronograma-do-Fabio` | — | Só origem, intacto |
+
+Nada foi apagado dos repositórios antigos; eles seguem como segurança.
+O `dados.json` do Estoque antigo não é publicado no hub.
+
+## 3. Arquitetura
+
+**Multi-arquivo por área** (decisão registrada; não é um arquivo único gigante):
 
 ```
-index.html            hub/Casa (login, PIN, escolha de área, resumos)
-financas/index.html   Finanças 1.1 (antigo Soberania Financeira) — Cupons só aqui
-estoque/index.html    Estoque 1.0 (antigo Estoque_EMOHOUSE)
-automacoes/index.html cômodos/dispositivos/favoritos (comandos em etapa protegida)
-mais/index.html       Mais — Vouchers (dados nas Finanças) e Cabelo da Bruna
-cabelo/index.html     Calendário do Cabelo da Bruna (lavagem a cada 4 dias, sem registro)
-shared/hub.css        tema das telas novas do hub
-shared/session-bridge.js  espelha sessão/PINs entre hub e áreas (mesma origem)
-sw.js                 casca offline de todas as áreas; Supabase nunca cacheado
-manifest.webmanifest  PWA do hub
-emohouse-nfce.user.js script Tampermonkey (continua válido)
-PLANO.md              plano completo de evolução, por fases
+index.html                  Casa/hub: login, PIN, escolha de área, widgets
+financas/index.html         Finanças
+estoque/index.html          Estoque (mantimentos/despensa)
+automacoes/index.html       Automações (cadastro; comando real protegido)
+mais/index.html             Mais (+) — áreas secundárias/futuras
+cabelo/index.html           Calendário do Cabelo da Bruna
+cronograma/index.html       Cronograma do Fábio
+shared/hub.css              tema/estilo comum das telas do hub
+shared/theme.js             tema Claro/Escuro único
+shared/session-bridge.js    ponte de sessão e PINs entre hub e áreas
+shared/guest-gate.js        portão de acesso direto e modo convidado
+sw.js                       service worker único (VERSION 3.13), casca offline
+manifest.webmanifest        PWA do hub (standalone, pt-BR)
+icon-*.svg                  ícones any/maskable
+emohouse-nfce.user.js       script Tampermonkey de cupom NFC-e
+schema-supabase-*.sql       SQLs de ativação (cabelo, cronograma, solicitações)
+PLANO.md                    plano de evolução por fases
+DOSSIE.md / PROJETO.json    este dossiê e o estado estruturado
 ```
 
-Arquitetura multi-arquivo por decisão registrada em PLANO.md: GitHub Pages
-aceita muitos arquivos/pastas num repositório só.
+- GitHub Pages serve tudo de um repositório só; o navegador baixa a área aberta.
+- Mesma origem (`fabinhooh.github.io`) compartilha `localStorage`; a ponte de
+  sessão espelha login e PINs entre hub e áreas, então entrar pelo hub não
+  pede login de novo ao abrir uma área no mesmo aparelho.
+- **Uma gaveta de dados por área** no mesmo Supabase: nenhuma área sobrescreve
+  a outra. Futuramente, o mesmo desenho pode morar no mini servidor de casa,
+  mudando o endereço, não o sistema.
+- **Segredo fora do frontend, sempre:** endereço de webhook é segredo e nunca
+  entra no site público. Comando real só por função protegida ou Home Assistant.
+- PWA/offline: `sw.js` único guarda a casca das áreas; **Supabase nunca é
+  cacheado**. Exportação JSON/CSV continua como rede de segurança.
 
-## Dados
+## 4. Supabase e dados (sem segredos)
 
-- Mesmo projeto Supabase, casa `EMOHOUSE`, mesmos usuários.
-- Gavetas separadas: `house_state` (Estoque), `finance_state` (Finanças),
-  `house_members` (perfil/foto), `house_invites` (convites).
-- Automações, nesta etapa, guardam o cadastro no aparelho
-  (`emohouse_automacoes`); gaveta própria entra com os comandos protegidos.
-- `dados.json` do Estoque **não** é publicado aqui.
-- Repositórios antigos continuam no ar como segurança; nada foi apagado.
+- Mesmo projeto Supabase, mesma casa `EMOHOUSE`, mesmos usuários para todas as
+  áreas: Fábio, Bruna e Dollinho (`dollinho@emohouse.local`, senha só no cofre).
+  O nome de exibição do projeto apareceu como `Estoque_EMOHOUSE`; renomear para
+  EMOHOUSE é seguro e não muda endereço, chave, login nem dados — não há
+  confirmação de que já foi renomeado.
+- A chave publishable é pública por desenho (vive no app). Senha do banco e
+  `service_role` nunca foram compartilhadas e não entram em documento nenhum.
+- Gavetas/tabelas:
 
-## Sessão e PIN
+| Gaveta | Área | Quem vê |
+|---|---|---|
+| `house_state` | Estoque | membros da casa |
+| `finance_state` | Finanças | membros da casa |
+| `hair_state` | Cabelo da Bruna | todos os membros (calendário geral da casa) |
+| `schedule_state` | Cronograma | só o dono (house_id + user_id) |
+| `house_members` | perfil | membros (nome, foto `avatar_data`) |
+| `house_invites` | convites de 7 dias | RPCs `create_house_invite`/`redeem_house_invite` |
+| `house_access_requests` | solicitações de acesso | membros leem; RPCs de pedir/consultar/decidir |
 
-Mesma origem (`fabinhooh.github.io`) compartilha `localStorage`.
-`shared/session-bridge.js` espelha a sessão entre `emohouse_session`,
-`inv_sync_session` e `sf_sync_session`, e os PINs entre `emohouse_people`,
-`inv_people` e `sf_people` (hash com salt, nunca texto puro). Entrar pelo hub
-e abrir uma área não pede login de novo no mesmo aparelho. Sair pelo hub
-limpa sessão e PINs do aparelho, sem apagar dados da casa.
-
-## Passo do Fábio no Supabase (uma vez)
-
-Authentication → URL Configuration → **Redirect URLs**: adicionar, **sem
-apagar as antigas**:
+- **RLS ligada:** só membros da casa leem/escrevem as gavetas da casa; o
+  Cronograma é por usuário — cada pessoa tem o seu, ninguém vê o do outro.
+- Sincronização por área: Estoque e Finanças sincronizam a base da casa
+  (polling + ao focar, offline intacto, indicador de estado); Cabelo sincroniza
+  observações/seleções/configuração para todos, com mescla registro a registro;
+  Cronograma sincroniza por usuário com mescla, carimbos e lápides (exclusão
+  também sincroniza). Automações, nesta etapa, guardam o cadastro no aparelho.
+- Foto de cupom é opcional e temporária: o registro é a **chave de acesso de
+  44 dígitos** com link de consulta NFC-e do estado emissor.
+- SQLs de ativação no repositório: `schema-supabase-cabelo.sql`,
+  `schema-supabase-cronograma.sql` e
+  `schema-supabase-solicitacoes-acesso.sql`. Sem confirmação registrada de que
+  foram rodados; enquanto a tabela não existe, a área funciona neste aparelho
+  e avisa discretamente que a sincronização ainda não foi ativada.
+- Redirect URLs de recuperação de senha: as dos apps antigos foram
+  configuradas; adicionar as do hub **sem apagar as antigas** segue sem
+  confirmação registrada:
 
 ```
 https://fabinhooh.github.io/EMOHOUSE/
 https://fabinhooh.github.io/EMOHOUSE/index.html
 ```
 
-Isso faz o link de recuperação de senha voltar para o hub. A senha é a mesma
-para todas as áreas.
+## 5. Acesso: login, PIN, convite, convidado e acesso direto
 
-## Limitações honestas desta entrega
+- **Login único** e-mail/senha, sempre disponível como alternativa ao PIN.
+  Erro genérico (“usuário não encontrado ou senha incorreta”), sem revelar se
+  o e-mail existe. O hub **sempre mostra a escolha de área ao entrar** — nunca
+  volta direto à última área usada.
+- **PIN próprio por pessoa**, local do aparelho (hash com salt, nunca texto
+  puro, não sincroniza): “Quem está acessando?”, trocar de pessoa, “Outro
+  usuário”, alterar/remover PIN nos Ajustes. **Memorizar PIN** é interruptor
+  explícito que guarda só o nome da pessoa, nunca o PIN; com ele ligado, o
+  aparelho entra direto como aquela pessoa. Sair limpa sessão e PINs do
+  aparelho, sem apagar dados da casa.
+- **Foto/inicial única da casa:** foto quadrada 256×256 reduzida no aparelho
+  (original não guardada) ou inicial do nome; nome, foto, senha, PIN e tema
+  nos Ajustes ⚙️ do hub.
+- **Criar conta com convite:** nome/e-mail/senha/código; resgata o convite e
+  entra na casa. Conta logada ainda fora da casa vê “Quase lá: entrar na casa”.
+- **Pedir acesso:** nome/e-mail geram solicitação e código de acompanhamento
+  mostrado uma vez (no banco fica só o resumo). Membros aprovam/recusam em
+  Ajustes → **Pessoas e acesso**; aprovar gera convite de uso único (7 dias),
+  resgatado com o código em “Já pedi acesso”. Ninguém entra sem aprovação de
+  um membro; a lista de usuários nunca é exposta. Depende do SQL de
+  solicitações (seção 4).
+- **Acesso direto por link** (`/cronograma/`, `/cabelo/`, etc.): com sessão,
+  abre direto e sincroniza; sem sessão, mostra a tela de acesso completa do
+  hub (PIN, e-mail/senha, criar conta com convite, pedir acesso, esqueci minha
+  senha, outro usuário, entrar como convidado) e depois volta para a área
+  pedida; offline com sessão abre local avisando e sincroniza quando a
+  internet voltar. Recuperação de senha é pelo hub; o Cronograma não precisa
+  de Redirect URL própria.
+- **Convidado:** abre só neste aparelho, com faixa permanente “não está
+  sincronizando”, dados isolados em chaves `convidado_*` — não vê dados
+  sincronizados de outra pessoa e nada sincroniza. Ao entrar de verdade, o
+  Cronograma mescla o que foi feito como convidado, sem perder o local.
+  Limites do convidado ainda serão definidos (seção 10).
+- **Hierarquia definida, ainda não implementada:** Fábio e Bruna são ADMs
+  supremos e não podem remover um ao outro; Dollinho é ADM em segundo nível,
+  abaixo deles, e não pode remover Fábio nem Bruna; exceção confirmada:
+  Fábio e Bruna podem remover o Dollinho. Abaixo vêm moderadores, usuários
+  comuns e convidados. Um ADM não remove outro ADM; um moderador não remove
+  outro moderador. O procedimento de migração de ADM/Dono ficou só anotado
+  para lembrar (seção 10), sem implementar.
 
-- Automações ainda não comandam aparelhos pela tela: webhook é segredo e não
-  pode viver no site público. Comando real entra com função protegida ou
-  Home Assistant (PLANO.md, Fase 6). Pelo chat, o Dollinho já comanda o ar.
-- Resumos da Casa são somente leitura e aproximados (ciclo/orçamento das
-  Finanças; críticos/vencendo do Estoque); a verdade completa fica em cada área.
-- Testes automatizados com stubs; teste final é nos aparelhos reais.
+## 6. Áreas e estado de cada uma
 
-## Histórico
+### Casa (hub) — Hub 3.13
 
-- Finanças: Soberania Financeira v1.1–v1.4 (pré-lançamento) → Finanças 1.0 → 1.1 (tela inicial enxuta, foco em registrar, histórico de alterações 🕘; temas em Ajustes; blocos recolhidos lembram estado no aparelho).
-- Estoque: v3.0–v5.3 (pré-lançamento) → Estoque 1.0.
-- Hub EMOHOUSE 1.0: unificação das áreas neste repositório.
-- Calendário do Cabelo da Bruna integrado de `Fabinhooh/Calendario-do-Cabelo` (repositório original intacto): mesma lógica (âncora 04/10/2025, a cada 4 dias), estética EMOHOUSE, próxima lavagem em destaque, ano atual por padrão, sem login próprio nem dados guardados.
+Inicial minimalista só com botões das áreas, busca de áreas, saudação discreta
+com foto/nome, Ajustes ⚙️, lua/sol e instalar app. Sempre escolha de área.
 
-## Estética única EMOHOUSE (Finanças 1.2)
+- **Grade viva:** segurar e arrastar reordena áreas e widgets com transição
+  suave (toque longo no celular, mouse no computador, Alt + setas no teclado);
+  ordem lembrada por pessoa neste aparelho e incluída no backup.
+- **Favoritos × pin separados:** estrela marca favorita (filtro Todas/Favoritos);
+  alfinete fixa no topo. Arrastar desligado durante busca ou filtro Favoritos.
+- **Redimensionar tipo widget Android:** segurar e soltar abre moldura com
+  bolinhas; tamanhos 1×1, 2×1, 1×2, 2×2 e largura toda ×1/×2, com prévia e
+  encaixe na grade; lembrados por pessoa e no backup. Grade com linhas fixas:
+  nenhum widget estoura, empurra ou quebra a inicial.
+- **Editar Áreas em grade:** cartões iguais aos da inicial; tocar abre edição em
+  modal (mostrar/ocultar, nome, descrição, tamanho, Salvar/Cancelar), com
+  restaurar padrão. Escolhas por pessoa neste aparelho.
+- **Informações importantes** (ex-Casa hoje): **desativado por padrão** para a
+  inicial seguir minimalista. Configurável nos Ajustes e no Editar Áreas:
+  título/texto, quais informações aparecem (saudação/data, Finanças, Estoque,
+  Cabelo, Automações — sem cupons em Casa), rótulo de cada uma, fonte, blocos
+  separados ou tudo junto, cada informação podendo ser **widget separado**
+  próprio na grade ou unida no card. Resumos somente leitura e aproximados; a
+  verdade completa fica em cada área.
+- **Modais empilhados:** todo modal abre por cima dos abertos; Esc/X fecha só o
+  do topo. Tudo em modal/bottom-sheet com X e Fechar.
+- **Instalar app:** botão usa `beforeinstallprompt` quando o navegador oferece;
+  sem ele, instruções curtas (menu ⋮ no Android; Compartilhar → Adicionar à
+  Tela de Início no iPhone).
 
-Todas as áreas usam os mesmos tokens do Estoque: fundo gradiente
-índigo/creme (`#eef2ff → #f7f5ff → #faf9fc`), cartões brancos
-arredondados (1.5rem), índigo `#4f46e5` principal, fonte arredondada do
-sistema, botões/campos 1rem, modais bottom-sheet no celular, modo escuro
-índigo profundo. Hub/Automações/Mais compartilham `shared/hub.css`;
-Finanças aplica os mesmos tokens no seu CSS (verde só como acento
-financeiro discreto); Estoque é a referência e não regrediu.
-Regra de tela inicial: foco na ação principal e **um card minimizado**
-para detalhes/ferramentas, recolhido por padrão.
+### Finanças — linha 1.x (1.4 no hub)
 
-## Finanças 1.3 — temas corrigidos
+Antigo Soberania Financeira, focado em valores. Inicial enxuta com foco em
+registrar; **Detalhes** e **Ferramentas** em cards minimizados separados,
+recolhidos por padrão, estado lembrado no aparelho.
 
-Só três temas, sem falhas: **Claro** (primeiro, padrão, estética EMOHOUSE índigo/creme), **Azul** (variação azul clara coerente) e **Escuro** (fundo escuro com texto claro legível em cartões, botões, navegação, modais, campos e linhas recolhidas). O tema preto quebrado foi removido; quem estava nele (`bw`) migra automaticamente para o Escuro, e o antigo verde vira Claro. Escolha lembrada no aparelho (`sf_theme`).
+- Orçamento por ciclo configurável, entradas do ciclo, compromissos sem dupla
+  contagem (despesas fixas + parcelas de cartão/carnê/crediário + pagamentos
+  futuros), parcelamento com cada parcela pesando no ciclo em que vence.
+- Caixinhas/reserva com meta em R$ ou meses de compromissos e histórico;
+  categorias nome+cor; âmbito casa/pessoal (Casa/Fábio/Bruna) sem cobrança.
+- Lançamento rápido por texto e voz; fechamento de ciclo com comparativo;
+  simulador “posso comprar?”; detector de assinaturas; custo da despensa.
+- **Cupons só aqui:** chave NFC-e de 44 dígitos validada com link por UF,
+  foto opcional removível mantendo a chave, “Colar cupom inteiro” com
+  prévia/reconciliação e destino Só Finanças/Só Estoque/Ambos, chave barrando
+  duplicidade, Tampermonkey servindo às duas áreas.
+- Vouchers, lembretes, relatórios com filtros completos e exportação do
+  recorte, importação CSV de fatura com modelo baixável e prévia, histórico de
+  alterações 🕘 (quem fez, quando e o quê).
+- Tema Claro/Escuro único do hub (seção 7); as variações azul/verde/preto
+  foram aposentadas com migração automática.
 
-Na tela inicial, **Detalhes** e **Ferramentas** são dois cards minimizados separados, recolhidos por padrão e com estado lembrado no aparelho: Detalhes reúne resumo, compromissos, caixinhas, atenção, entradas, fechamentos, assinaturas e custo da despensa; Ferramentas reúne Consultar, Organizar e Ajustes (relatórios, CSV, simulador e histórico dentro).
+### Estoque (mantimentos/despensa) — linha 1.x
 
-## Refinamentos do hub (1.5)
+Antigo Estoque EMOHOUSE (v3.0–v5.3 de pré-lançamento → 1.0), focado em
+itens/categorias/códigos de barras.
 
-- **Acesso sempre com alternativa:** na tela de PIN há “Outro usuário” e
-  “Entrar com e-mail e senha”, sem apagar dados. **Memorizar PIN** é
-  interruptor explícito por aparelho: guarda só o nome da pessoa
-  (`emohouse_pin_remembered`), nunca o PIN; com ele ligado, o aparelho
-  entra direto como aquela pessoa. Desliga em Ajustes ou ao sair.
-- **Inicial minimalista:** saudação discreta com foto/nome, busca de
-  áreas, botões das áreas (📌 fixa favorito no topo, ordem lembrada por
-  pessoa neste aparelho), Mais como **+** e resumo “Casa hoje” recolhido.
-  Vouchers saíram do Mais e moram só nas Finanças.
-- **⚙️ Ajustes no hub:** nome de exibição e foto em `house_members`
-  (foto quadrada 256×256 reduzida no aparelho, original não guardada),
-  alterar senha da conta, alterar/remover PIN, memorizar PIN, tema e sair.
-- **Tema:** claro EMOHOUSE por padrão; lua/sol alterna claro/escuro no
-  hub e nas áreas, escolha lembrada (`emohouse_theme`) e sincronizada
-  com Finanças (`sf_theme`) e Estoque (`theme`). Escuro legível.
-- **Instalar app:** botão usa `beforeinstallprompt` quando o navegador
-  oferece; sem ele, mostra instruções curtas (menu ⋮ / Compartilhar).
-- **Cabelo da Bruna:** ano atual sempre por padrão (outro ano só nas
-  configurações); checkbox para selecionar mês/data nas três visões;
-  tocar numa data grava observação com balão de texto; meses passados
-  com opacidade reduzida; seta ➜ leva ao mês atual (grifado); próxima
-  lavagem diferenciada de hoje; ⚙️ altera intervalo e data de
-  referência, com restaurar padrão 4 dias/04-10-2025. Calendário
-  geral da casa: observações, seleções e configuração são de todos os
-  usuários e sincronizam na gaveta `hair_state` (rodar
-  `schema-supabase-cabelo.sql` uma vez; enquanto a tabela não existe,
-  funciona neste aparelho e avisa discretamente). Exportar/importar
-  JSON com prévia, mesclar ou substituir e desfazer. **Relatório por período:** de/até, total de lavagens,
-  observações e seleções; CSV com BOM e PDF via impressão formatada.
+- Inventário com semáforo de quantidade, categorias/subcategorias/tags,
+  filtros recolhidos, busca grande, resumo da casa em uma linha tocável.
+- Três portas de cupom: **Manual**, **Automatizado** (colar do Tampermonkey ou
+  lançamento por conversa com o Dollinho) e **Rapidamente** (sem nota, com
+  ditado por voz). Segundos no horário, categoria por item na criação,
+  associação por código de barras (código manda mais que o nome).
+- Visualização rápida somente leitura (olhinho no topo) com pesquisa, filtros
+  combináveis recolhidos e modo mercado; tocar no produto mostra as notas em
+  que ele aparece, com gráfico de preço; selecionar e compartilhar a lista do
+  que tem; lista de compras formatada para WhatsApp.
+- Preço sob vigilância, validade opcional de verdade (padrão ignorar, pergunta
+  única ao lançar, preferência nunca/perguntar/só perecíveis), desfazer com
+  toast, busca por voz, Resumo do mês — comportamentos opinativos com
+  interruptor em Configurações → Casa inteligente.
+- Login de verdade como única entrada (login local só no modo “Estou sem
+  internet”), convites, mescla no primeiro login, medidor de armazenamento,
+  recuperação de senha, foto de perfil única da casa, cupons integrados com
+  Finanças (destino e “Enviar despesa para Finanças” com selo).
 
-## Dossiê vivo — tudo configurado até 19/12/2026
+### Automações — cadastro pronto, comando protegido pendente
 
-> Documento vivo: atualizar a cada entrega e periodicamente, junto do
-> backup JSON completo (Ajustes ⚙️ → Backup completo). Sem segredos:
-> senha, PIN, token e webhook nunca entram aqui nem no backup.
+Cômodos, dispositivos por cômodo, categorias e favoritos cadastráveis,
+navegação por cômodos/categoria/favoritos; cadastro guardado neste aparelho
+(`emohouse_automacoes`), com backup JSON como ponte. **Comando real ainda não
+sai da tela:** webhook é segredo e não pode viver no site público; entra com
+função protegida ou Home Assistant, sem segredo no navegador. Pelo chat, o
+Dollinho já comanda o ar da cozinha/sala via SEQUEmatic (liga/desliga
+explícitos, testado; sem leitura de estado). Fábio decidiu deixar Automações e
+os próximos webhooks para outro momento.
 
-### Repositórios e endereços
+### Mais (+)
 
-| O quê | Repositório | Endereço |
+Porta para áreas secundárias e futuras. Vouchers moram só nas Finanças.
+Próximas áreas a pensar, anotadas para outro momento e parte por parte:
+Lembretes, Listas, rastreio de pedidos, Investimentos, sites/favoritos e
+salvos, pesquisa de preço em supermercados, cofre de documentos,
+saúde/manutenção da casa, Jogos de Fábio (SongGuess, MarketGuessr), Homepage
+de Fábio, Projetos de Fábio e Sobre (linha do tempo do EMOHOUSE).
+
+### Calendário do Cabelo da Bruna — integrado
+
+Origem `Fabinhooh/Calendario-do-Cabelo` (intacto). Lavagem a cada 4 dias a
+partir da âncora 04/10/2025 (intervalo e referência configuráveis, com
+restaurar padrão), próxima lavagem em destaque e diferenciada de hoje.
+
+- Ano atual por padrão, com busca “Digite o Ano” e rodinha de loading de
+  **1 segundo** no centro ao trocar de ano; meses/dias passados com opacidade
+  reduzida dia a dia.
+- Seleção de data específica (e por mês) com marcação destacada; barra com
+  Copiar/Compartilhar/Apagar seleção numa fileira; observação em botão
+  flutuante e modal transparente, sob demanda, sem aplicar a período.
+- Calendário geral da casa: observações, seleções e configuração são de todos
+  os usuários e sincronizam na gaveta `hair_state` (depende do SQL, seção 4);
+  importar/exportar JSON das observações e do Cabelo completo, com prévia,
+  mesclar/substituir e desfazer. Relatório por período com CSV (BOM) e PDF
+  pela impressão do navegador.
+- Pendência anotada pelo Fábio: a seta de ir à data atual só funciona no modo
+  calendário; nos modos lista e tabela, não. Lembrar de corrigir.
+
+### Cronograma do Fábio — integrado (Hub 3.9–3.13)
+
+Origem `Fabinhooh/Cronograma-do-Fabio` (intacto). Mesma lógica dele: rotina
+base a cada 4 dias do marco 13/02/2026, checklist de 3 estados com notas,
+tarefas extras, diário/lembretes, relatório CSV, modos lista/calendário.
+
+- Estética EMOHOUSE, tema do hub, botão Hub, usuário logado discreto, sem
+  diálogos nativos, texto do usuário escapado.
+- **Sincronização automática por usuário** na gaveta `schedule_state` (depende
+  do SQL, seção 4), com mescla registro a registro, carimbos e lápides.
+- **JSON local mantido:** mesmas chaves `fabio_*`, exportar no formato de
+  sempre, importar com prévia e Mesclar/Substituir tudo/Cancelar, com Desfazer
+  importação. Backup completo do hub inclui a gaveta do usuário e as chaves
+  locais, com prévia e escolha na restauração.
+- Acesso direto completo com convidado isolado e mescla ao entrar de verdade
+  (seção 5); setinha para a data atual; abre sempre no ano/mês atuais, vira
+  sozinho na virada do ano respeitando ano digitado; rodinha de 1 segundo ao
+  digitar o ano, igual ao Cabelo.
+- Aprimorar o Cronograma futuramente, com as sugestões do Fábio.
+
+## 7. Estética e tema
+
+Identidade única em todas as áreas: gradiente índigo/creme
+(`#eef2ff → #f7f5ff → #faf9fc`), cartões brancos arredondados, índigo
+`#4f46e5` principal, fonte arredondada do sistema (sem fonte externa, offline
+intacto), botões/campos arredondados, alvos de toque de 44px, modais
+bottom-sheet no celular, ícones SVG consistentes sem emoji como ícone de
+interface. Visual doméstico minimalista de app móvel — nada de cara de gestão
+empresarial. Regra de tela inicial: foco na ação principal, detalhes e
+ferramentas recolhidos, mínimo de informação até a pessoa pedir mais.
+
+**Tema único Claro/Escuro**, escolhido nas Configurações do perfil do hub e
+valendo para todas as áreas, inclusive Finanças. **Claro por padrão** antes da
+primeira seleção; só muda quando a pessoa escolher. Escolha lembrada no
+aparelho e espelhada nas chaves históricas sempre com o mesmo valor; lua/sol é
+atalho da mesma escolha. Escuro legível em cartões, botões, navegação, modais
+e campos. Migração: azul/verde/claro → Claro; escuro/preto → Escuro.
+
+**Regra permanente:** nunca entregar controle sem estilo ou quadrado branco
+cru. Todo controle novo nasce no padrão visual EMOHOUSE, conferido nos temas
+claro e escuro antes de publicar; HTML e CSS novos sobem juntos, com quebra
+de cache, para o aparelho nunca receber um sem o outro.
+
+## 8. Backup, PWA e script Tampermonkey
+
+- **Backup completo (JSON):** Ajustes ⚙️ → Backup completo baixa
+  `emohouse-backup-AAAA-MM-DD.json` com formato/versão, data, casa, gavetas
+  (`house_state`, `finance_state`, `hair_state`, `schedule_state` do usuário)
+  e configurações do aparelho (tema, ordem/tamanhos/favoritos/pin das áreas,
+  Informações importantes, pessoa memorizada, Cabelo, Cronograma, Automações).
+  **Nunca** senha, PIN, token ou segredo. Restaurar mostra prévia, escolha por
+  área, confirmação do que substitui e baixa cópia de segurança do estado
+  atual antes; arquivo inválido não altera nada. O arquivo contém dados da
+  casa: guardar com cuidado.
+- **PWA/offline:** manifest standalone pt-BR, ícones SVG any/maskable,
+  `sw.js` único (VERSION 3.13) com casca das áreas em cache e Supabase nunca
+  cacheado. Instalar pelo botão do hub ou pelo menu do navegador; no iPhone,
+  Safari → Compartilhar → Adicionar à Tela de Início.
+- **Tampermonkey** (`emohouse-nfce.user.js`, Lemur Browser): na página de
+  consulta da NFC-e já aberta e verificada pela pessoa, o botão
+  “🏠 Copiar cupom EMOHOUSE” lê a página, monta o bloco do “Colar cupom
+  inteiro” (cabeçalho `chave=valor` + linhas
+  `nome;código;qtd;preço;categoria;unidade`) e copia para colar em Finanças ou
+  Estoque. Só lê a página aberta: não resolve captcha, não envia nada. Testado
+  com páginas simuladas; a primeira nota real é o teste final.
+
+## 9. Rotinas agendadas do Dollinho
+
+Silêncio significa que está tudo em ordem; alerta não se repete sem mudança.
+
+| Rotina | Quando | O quê |
 |---|---|---|
-| Hub unificado | `Fabinhooh/EMOHOUSE` | https://fabinhooh.github.io/EMOHOUSE/ |
-| Finanças (reserva) | `Fabinhooh/Soberania-Financeira` | https://fabinhooh.github.io/Soberania-Financeira/ |
-| Estoque (reserva) | `Fabinhooh/Estoque_EMOHOUSE` | https://fabinhooh.github.io/Estoque_EMOHOUSE/ |
-| Cabelo (origem) | `Fabinhooh/Calendario-do-Cabelo` | intacto, só origem |
+| Pulso anti-pausa + backup do Estoque | segundas de manhã | Entra como membro, confirma sincronização (base não dorme), guarda backup JSON mantendo os 8 recentes |
+| Alertas do Estoque | diário de manhã | Validade ≤7 dias ou estoque crítico, sem repetir o mesmo alerta |
+| Alertas das Finanças | diário de manhã | Vencimentos próximos, vouchers vencendo, orçamento em atenção |
+| Relatório mensal da casa | **dia 13 de manhã** | História do ciclo fechado no chat, respeitando os interruptores (inclusive ignorar validade) |
+| Dossiê vivo + backup completo | segundas de manhã | Atualizar dossiê e gerar backup novo, em silêncio se der certo |
 
-Arquitetura multi-arquivo por área (hub na raiz, `financas/`, `estoque/`,
-`automacoes/`, `cabelo/`, `mais/`, `shared/`), PWA offline com `sw.js`
-único; Supabase nunca cacheado. Tampermonkey `emohouse-nfce.user.js`
-continua válido para colar cupom em Finanças/Estoque.
+O relatório mensal era dia 1 e foi trocado pelo Fábio para **dia 13**; vale o
+dia 13. Dollinho lança cupons/itens por conversa como membro da casa, com tudo
+registrado no nome dele nos logs.
 
-### Supabase (sem segredos)
+## 10. Decisões registradas, pendências e futuro
 
-- Mesmo projeto, casa `EMOHOUSE`, mesmos usuários para todas as áreas:
-  Fábio, Bruna e Dollinho (`dollinho@emohouse.local`, senha só no cofre).
-- Tabelas/gavetas: `house_state` (Estoque), `finance_state` (Finanças),
-  `house_members` (nome/foto `avatar_data`), `house_invites` (convites de
-  7 dias; RPCs `create_house_invite`/`redeem_house_invite`).
-- RLS: só membros da casa leem/escrevem as gavetas. Chave publishable é
-  pública por desenho; senha do banco e `service_role` nunca foram
-  compartilhadas.
-- Redirect URLs configuradas para Estoque e Finanças; adicionar as do hub
-  sem apagar as antigas (seção acima).
+### Decisões do Fábio
 
-### Acesso e perfil
+- Um projeto por vez, por partes, com teste e aprovação; nada de pendência vaga.
+- Hub sempre mostra a escolha de área; login único + PIN por pessoa + foto única.
+- Cupons só em Finanças; foto de cupom opcional/temporária, chave de 44 dígitos
+  é o registro; sem OCR como caminho principal (Dollinho lança por conversa e
+  script no navegador dele).
+- Supabase agora (código aberto, migrável), mini servidor caseiro depois;
+  exportação JSON/CSV sempre como rede de segurança, sem aprisionamento.
+- Validade opcional: padrão ignorar, pergunta única, preferência da casa.
+- Alexa e controle termostático por sensor: só quando ele decidir (Alexa ficou
+  para versão futura; termostato por enquanto só conversa).
+- Ordem combinada cumprida: Cabelo da Bruna → Cronograma do Fábio → organizar
+  a Casa; Automações e próximos webhooks para outro momento.
+- Primeiro resolver o que estava pendente, depois hierarquia/permissões —
+  naquele momento era só conversa, nada para implementar ainda.
 
-- Login único e-mail/senha sempre disponível; PIN por pessoa neste
-  aparelho (hash com salt, nunca texto puro, não sincroniza); “Quem está
-  acessando?” com “Outro usuário”; memorizar PIN é interruptor explícito
-  que guarda só o nome. Sair limpa sessão e PINs do aparelho.
-- Foto única da casa (256×256 reduzida, original não guardada) ou inicial
-  do nome; nome/foto/senha/PIN/tema nos Ajustes ⚙️ do hub.
-- Convites para novos usuários nas áreas; remover membro ainda não tem
-  caminho seguro implementado.
+### Pendências sem confirmação ou anotadas
 
-### Áreas
+- Rodar os SQLs de ativação, se ainda não rodados: `schema-supabase-cabelo.sql`,
+  `schema-supabase-cronograma.sql`, `schema-supabase-solicitacoes-acesso.sql`.
+- Adicionar as Redirect URLs do hub no Supabase, sem apagar as antigas.
+- Teste real nos aparelhos do Fábio e da Bruna (login/PIN, sincronização,
+  arrastar/redimensionar, instalação PWA, primeira nota real no Tampermonkey).
+- Corrigir a seta de data atual do Cabelo nos modos lista e tabela.
+- Definir limites da conta de convidado, controles de administrador e
+  permissões por papel (editar/alterar/adicionar/deletar), com a hierarquia da
+  seção 5. Remover membro ainda não tem caminho seguro implementado.
+- Migração de ADM/Dono só anotada para lembrar: só um ADM supremo inicia a
+  transferência do próprio posto, o outro supremo aprova, Dollinho não inicia
+  nem aprova sozinho (só executa após aprovação), conta conhecida, confirmação
+  forte com senha/PIN e nome do recebedor, prazo de segurança com avisos e
+  cancelamento, promover e testar o novo supremo antes de rebaixar quem
+  transferiu (nunca zero ADM supremo), registro permanente no histórico.
 
-- **Casa/hub:** inicial minimalista só com botões, busca, favoritos 📌,
-  saudação discreta, resumo “Casa hoje” recolhido, instalar app, tema
-  claro padrão com lua/sol. Sempre mostra a escolha de área.
-- **Finanças 1.3:** ciclo configurável, entradas, compromissos sem dupla
-  contagem (fixas + parcelas cartão/carnê + pagamentos futuros),
-  caixinhas, categorias nome+cor, âmbito casa/pessoal, lançamento
-  rápido texto/voz, cupons só aqui com destino Finanças/Estoque/Ambos e
-  chave de 44 dígitos barrando duplicidade, fechamento de ciclo,
-  simulador, detector de assinaturas, relatórios com filtros, CSV de
-  fatura com modelo, histórico 🕘, Detalhes e Ferramentas separados,
-  temas Claro/Azul/Escuro.
-- **Estoque 1.0:** despensa, código de barras, cupons, validade, preço
-  sob vigilância, lista de compras/modo mercado, visualização rápida,
-  notas do produto, voz, desfazer; `dados.json` do repositório antigo
-  intacto e não publicado no hub.
-- **Cabelo da Bruna:** lavagem a cada 4 dias (âncora 04/10/2025,
-  configurável), ano atual automático, checkbox mês/data, observação
-  com balão, meses passados com sombra, seta ao mês atual, relatório
-  PDF/CSV por período, observações/seleções/config sincronizadas na
-  gaveta `hair_state` para todos os usuários, JSON importar/exportar
-  com prévia/mescla/substituir/desfazer.
-- **Automações:** cômodos/dispositivos/categorias/favoritos neste
-  aparelho; comando real só em etapa protegida/Home Assistant (webhook
-  é segredo, fora do frontend). Pelo chat, Dollinho comanda o ar
-  cozinha/sala via SEQUEmatic (liga/desliga explícitos, testado).
-- **Mais (+):** entrada para áreas secundárias/futuras; Vouchers moram
-  só nas Finanças.
+### Futuro (PLANO.md, parte por parte)
 
-### Estética
+- Automações com comandos reais protegidos e próximos webhooks, cenas, estado
+  honesto do dispositivo e histórico de quem comandou.
+- Alexa integrada (rotinas, voz, lista) e controle termostático por sensor,
+  quando o Fábio decidir.
+- Aprimorar o Cronograma com as sugestões dele; organizar a página inicial com
+  todas as áreas futuras (seção 6, Mais).
+- Mini servidor caseiro com Home Assistant como cérebro local; ESP32, ZigBee,
+  Wi-Fi onde precisa de banda, rede cabeada na infraestrutura fixa.
+- Migrar o Supabase para dentro de casa no mesmo desenho, backups locais e,
+  mais adiante, IA local com os dados ficando em casa.
 
-Tokens do Estoque em tudo: gradiente índigo/creme, cartões brancos
-arredondados, índigo `#4f46e5`, fonte arredondada, modais bottom-sheet,
-escuro legível. Regra: foco na ação principal, detalhes recolhidos.
+## 11. Regras permanentes de continuidade
 
-### Alertas e rotinas agendadas conhecidas
+1. Uma coisa de cada vez, por partes, com teste e aprovação do Fábio.
+2. Nada de pendência vaga: passo de painel descrito clique a clique.
+3. Dados da casa são da casa: exportação sempre disponível, sem aprisionamento.
+4. Segredo nunca no frontend, no chat, no dossiê, no JSON nem no backup.
+5. Cada área nova nasce com gaveta própria, interruptores para comportamento
+   opinativo e entrada no plano.
+6. Nunca controle cru/branco: padrão visual EMOHOUSE nos dois temas, HTML e CSS
+   juntos com quebra de cache.
+7. Modal novo abre pela pilha (por cima dos abertos); Esc/X fecha só o topo.
+8. Atualizar este dossiê e o PROJETO.json a cada entrega grande e
+   periodicamente, junto do backup completo.
 
-- Alertas do Estoque: diário de manhã, validade ≤7 dias/estoque crítico,
-  silêncio se estiver tudo bem, sem repetir o mesmo alerta.
-- Pulso anti-pausa + backup JSON semanal do Estoque (segundas de manhã,
-  mantém 8, silêncio se der certo).
-- Relatório mensal da casa: dia 13 de manhã.
-- Alertas das Finanças: diário de manhã, vencimentos/vouchers/orçamento,
-  sem repetição. Silêncio significa que está tudo em ordem.
-- Backup completo do EMOHOUSE e este dossiê: atualizar periodicamente
-  (agendamento do agente principal) e a cada entrega grande.
+## 12. Histórico condensado de versões
 
-### Backup completo (JSON)
+- **Estoque (pré-lançamento v3.0→v5.3):** v3.0 cadastro rápido, cupons,
+  movimentações, ciclo de orçamento e validade; v3.1 offline/PWA; v3.2
+  sincronização Supabase; v3.3 PIN por pessoa; v3.3.1 recuperação de senha;
+  v3.3.2 modais padronizados; v3.4 chave de acesso inteligente; v3.5 código de
+  barras; v3.6 segundos, categoria no cupom e Colar cupom inteiro; v3.7
+  limpeza + visual doméstico; v3.8 Visualização rápida; v3.9 notas do produto
+  e selecionar/compartilhar; v3.9.1 filtros recolhidos; v3.9.2 modais
+  empilhados; v4.0 tela enxuta com três portas de cupom e modo mercado; v5.0
+  preço sob vigilância, validade opcional, desfazer, voz, Resumo do mês,
+  WhatsApp e PWA; v5.1 refinamentos por prints; v5.2 login de verdade,
+  convites e mescla; v5.3 foto única e cupons integrados com Finanças.
+  Renumerado para **Estoque 1.0** na unificação.
+- **Finanças (pré-lançamento v1.1→v1.4):** v1.1 fundação segura/acessível,
+  desfazer, PWA, chave NFC-e; v1.2 mesmo login/sincronização/PIN; v1.3 login de
+  verdade, convites e mescla; v1.4 foto única e cupons integrados. Parte 4
+  completa virou **Finanças 1.0**; 1.1 inicial enxuta e histórico; 1.2 estética
+  única; 1.3 Detalhes/Ferramentas separados; 1.4 tema Claro/Escuro único.
+- **Hub EMOHOUSE:** 1.0 unificação das áreas; Cabelo integrado; 1.5 acesso e
+  inicial minimalista; 1.9 convite e solicitação de acesso; 2.0 correção
+  visual; 2.1 arrastar áreas e Casa hoje configurável; 2.2 observação sob
+  demanda; 2.5 Editar Áreas; 2.8 seleção do Cabelo; 2.9 tema único
+  Claro/Escuro; 3.0 Editar Áreas em grade; 3.3 favoritos × pin e Informações
+  importantes; 3.4 nunca controle cru; 3.5 widget arrastável/redimensionável;
+  3.6 rodinha do Cabelo em 1s; 3.7 arrasto restaurado e redimensionar tipo
+  Android; 3.8 widgets separados e comportados; 3.9 Cronograma integrado;
+  3.10 acesso direto ao Cronograma; 3.11 acesso completo e convidado nas áreas
+  diretas; 3.12 Cronograma acompanha o ano; **3.13 rodinha de 1s ao digitar o
+  ano no Cronograma** (atual).
 
-Ajustes ⚙️ → **Backup completo**: baixa
-`emohouse-backup-AAAA-MM-DD.json` com formato/versão, data, casa,
-gavetas `house_state`/`finance_state`/`hair_state` e configurações do aparelho
-(tema, favoritos, pessoa memorizada, Cabelo, Automações). Nunca senha,
-PIN, token ou segredo. Restaurar mostra prévia, escolha por área,
-confirmação do que substitui e baixa cópia de segurança do estado atual
-antes; arquivo inválido não altera nada. O arquivo contém dados da
-casa: guardar com cuidado.
+## 13. Registro de atualizações — espaço para acréscimos futuros
 
-### Decisões de Fábio registradas
+Este dossiê foi reescrito de forma consolidada para crescer sem virar pilha de
+remendos. As seções 1–12 descrevem **o estado atual** e devem ser corrigidas
+no lugar quando algo mudar. Esta seção final é o **registro cronológico** dos
+acréscimos a partir da reescrita.
 
-- Mantra: qualidade de vida = tempo livre + conforto = liberdade.
-- Uma coisa de cada vez, por partes, com teste e aprovação.
-- Hub sempre escolha de área; nome Estoque pendendo confirmação final.
-- Cupons só nas Finanças; Mais só com + por enquanto.
-- Prioridade: Cabelo da Bruna → Cronograma do Fábio (JSON local +
-  sincronização na nuvem, importar/exportar JSON) → Automações →
-  organizar a Casa. Restante anotado no PLANO.md para outro momento.
-- Foto de cupom opcional/temporária; chave de 44 dígitos é o registro.
-- Alexa e termostato por sensor: só quando ele decidir.
+**Como acrescentar (toda entrega grande ou mudança de decisão):**
 
-### Limitações honestas
+1. Corrija as seções afetadas (1–12) para refletirem o estado novo — não deixe
+   o texto antigo contradizendo o novo.
+2. Acrescente uma entrada aqui embaixo, da mais nova para a mais antiga, no
+   formato: `AAAA-MM-DD · versão · o que mudou (1–3 linhas) · pendências que
+   nasceram ou morreram`.
+3. Atualize o **PROJETO.json** junto: `atualizadoEm`, versão da área/hub,
+   `areas`, `decisoes`, `pendencias`, `futuro` e uma entrada em `historico`
+   espelhando a daqui. Os arrays são extensíveis: item novo entra no fim do
+   array, sem renomear chaves existentes.
+4. Publique DOSSIE.md e PROJETO.json juntos e confirme a leitura de volta.
+5. Nunca registrar segredo (senha, PIN, token, webhook) em nenhum dos dois.
 
-- Testes automatizados com stubs; prova final nos aparelhos reais.
-- Automações ainda guardam cadastro neste aparelho (JSON é a ponte).
-- Cabelo sincroniza depois de rodar `schema-supabase-cabelo.sql` uma
-  vez; antes disso, fica neste aparelho com aviso discreto.
-- Resumos da Casa são somente leitura e aproximados.
-- PDF do Cabelo é a impressão do navegador (“Salvar como PDF”).
-- Memorizar PIN: quem pegar o aparelho desbloqueado entra como a pessoa.
+### Entradas
 
-- 19/12/2026: Cabelo enxugado a pedido de Fábio — sem emojis laranja/rosa/verde, paleta índigo/creme, seleção de data individual e por mês, observação e ajustes em modal, relatório como ícone discreto; tema claro/escuro corrigido com delegação de clique e service worker network-first para arquivos do hub.
-
-
-## Entrada: usuário existente, convite e solicitação de acesso (19/12/2026)
-
-- **Entrar com usuário já existente**: e-mail/senha no hub. Erro é genérico
-  (“usuário não encontrado ou senha incorreta”), sem revelar se o e-mail
-  existe. Entrando, volta para a seleção de pessoa/área (“Quem está
-  acessando?” → escolha de área), como sempre.
-- **Criar conta** (modal, duas vias):
-  - **Com convite**: nome/e-mail/senha/código; cria a conta e resgata o
-    convite (`redeem_house_invite`), entrando na casa. Com confirmação de
-    e-mail ligada, o convite fica guardado neste aparelho e é resgatado
-    logo após o login. Conta logada ainda fora da casa vê o painel
-    “Quase lá: entrar na casa” para usar o código.
-  - **Pedir acesso**: nome/e-mail geram uma solicitação e um código de
-    acompanhamento mostrado uma vez (salvo neste aparelho; no banco fica
-    só o resumo). Quem já é da casa vê as solicitações pendentes em
-    Ajustes ⚙️ → **Pessoas e acesso** e aprova/recusa. Aprovar gera um
-    convite de uso único (7 dias), que a pessoa pega em “Já pedi acesso”
-    com o código de acompanhamento e usa em “Com convite”. Ninguém entra
-    sem aprovação de um membro; a lista de usuários nunca é exposta.
-- Ajustes → Pessoas e acesso também gera convite direto
-  (`create_house_invite`) com texto pronto para copiar.
-- **Passo único do Fábio**: rodar `schema-supabase-solicitacoes-acesso.sql`
-  no Supabase (SQL Editor → Run). Requer convites já ativados. Enquanto
-  não rodar, solicitação/consulta/aprovação avisam que ainda não foram
-  ativadas, sem quebrar login, convite nem sincronização.
-- `sw.js` 1.9. Testes com stubs; prova final nos aparelhos reais.
-
-
-## Correção visual 2.0 (19/12/2026)
-
-Ícones de interface em SVG consistente (sem emoji), lua/sol e engrenagem circulares no topo direito, estrela de favorito dentro do cartão de área, cartões com hierarquia nos temas claro/escuro e **tudo em modal/bottom-sheet** com X e Fechar: ajustes do hub, configurações/observação/relatório do Cabelo, criar conta/pedir acesso e backup/restaurar. Campo de arquivo estilizado em português (“Escolher arquivo”).
-
-## Hub 2.1 — arrastar áreas e Casa hoje configurável
-
-- **Segurar e arrastar:** na inicial, segurar um cartão de área (toque
-  longo no celular, segurar com o mouse no computador) e arrastar
-  reordena a grade, com cartão elevado/sombra durante o arrasto e
-  vibração curta no celular. A ordem fica lembrada por pessoa neste
-  aparelho (`emohouse_hub_order_<nome>`); favoritos com estrela
-  continuam no topo sem apagar a ordem manual; buscar uma área não
-  muda a ordem guardada (arrastar fica desligado durante a busca).
-  Teclado: Alt + setas move o cartão focado. Ajustes → Ordem das
-  áreas restaura o padrão.
-- **Casa hoje:** card moderno de resumo na inicial, **desativado por
-  padrão** para a inicial seguir minimalista. Liga e escolhe os itens
-  em Ajustes ⚙️ → Casa hoje: saudação/data, Finanças (disponível e
-  compromissos do ciclo), Estoque (críticos e vencendo), Cabelo da
-  Bruna (próxima lavagem) e Automações (favoritos). Só busca/mostra o
-  que estiver ligado; falha de uma área vira um bloco “não consegui
-  ler agora” sem quebrar o card; sem cupons em Casa. Escolha lembrada
-  por pessoa neste aparelho (`emohouse_hub_casa_hoje_<nome>`) e
-  incluída no backup completo, junto da ordem das áreas.
-
-## Hub 2.2 — observação sob demanda e ícones certos (19/12/2026)
-
-- **Cabelo:** tocar numa data só seleciona; com data selecionada aparece
-  **Adicionar observação** (ou **Editar observação**) na barra de ações.
-  Modal de observação **centrado e responsivo**, sem “Aplicar a um
-  período” e sem “Ver outro ano” — sempre o ano atual.
-- **Ícones:** engrenagem é engrenagem (não sol); lua/sol é só tema.
-  Tema **claro por padrão**, seguindo o padrão do hub em todas as
-  áreas; alternar continua lembrado no aparelho.
-- **Importar/exportar JSON nos dois lugares:** observações sozinhas e
-  Cabelo completo, ambos com importar e exportar, prévia,
-  mesclar/substituir e desfazer.
-- **Quem está logado:** foto/inicial + nome discretos no topo do
-  Cabelo, Mais e Automações (hub já saúda; Finanças/Estoque já
-  mostram a pessoa).
-
-## Hub 2.9 — tema único Claro/Escuro (19/12/2026)
-
-- Escolha de tema nas **Configurações do perfil do hub**: **Tema
-  Claro** e **Tema Escuro**, valendo para todas as áreas (hub,
-  Finanças, Estoque, Cabelo, Automações e Mais).
-- **Claro por padrão** antes da primeira seleção; só muda quando a
-  pessoa escolher. Escolha lembrada no aparelho
-  (`emohouse_theme`, espelhada nas chaves históricas `theme` e
-  `sf_theme` sempre com o mesmo valor). Lua/sol continua como
-  atalho da mesma escolha, sem estado separado.
-- **Mesma paleta em tudo** (índigo/creme no claro, escuro legível):
-  as Finanças perderam as variações azul/verde/preto (Finanças 1.4).
-  Migração: azul/verde/claro → **Claro**; escuro/preto (`bw`/
-  `black`) → **Escuro**.
-
-## Hub 3.0 — Editar Áreas em grade (19/12/2026)
-
-Editar Áreas virou uma **grade de cartões iguais aos da inicial**
-(ícone, nome e descrição, selo “Oculta da inicial” quando oculta).
-Tocar num cartão abre a edição daquela área em modal
-(mostrar/ocultar, nome, descrição, Salvar/Cancelar). Restaurar
-padrão e escolhas lembradas por pessoa neste aparelho, como antes.
-
-## Hub 3.3 — favoritos × pin, modal por cima e Informações importantes (19/12/2026)
-
-- **Favoritos e Pin separados:** a **estrela** marca a área favorita e
-  o filtro **Todas / Favoritos** na inicial mostra só as favoritas; o
-  **alfinete** fixa a área no topo, independente de favoritar. Ordem
-  manual/arrastar continua valendo dentro de fixadas e não fixadas
-  (arrastar desligado durante busca ou filtro Favoritos). Escolhas
-  lembradas por pessoa neste aparelho
-  (`emohouse_hub_favorites_<nome>`, `emohouse_hub_pinned_<nome>`,
-  `emohouse_hub_fav_filter_<nome>`) e incluídas no backup completo
-  (exportar e restaurar). Migração: quem já tinha estrela — que antes
-  fixava no topo — nasce também fixado, para a inicial não mudar sem
-  a pessoa pedir; desfixar é tocar no alfinete.
-- **Pilha de modais:** todo modal abre por cima dos que já estão
-  abertos (z-index pela ordem de abertura). Editar Áreas a partir das
-  Configurações aparece **sobre** os Ajustes; fechar volta aos
-  Ajustes. Esc fecha só o modal do topo.
-- **“Casa hoje” virou “Informações importantes”** (título padrão novo,
-  editável), totalmente configurável em Ajustes: título e texto
-  pequeno, posição na inicial (topo/meio/fim), quais informações
-  aparecem com rótulo editável de cada uma, tamanho da fonte
-  (pequena/normal/grande) e cada informação em bloco separado ou tudo
-  junto. Continua **desativado por padrão**, sem cupons em Casa;
-  configuração antiga é aproveitada na mesma chave interna
-  (`emohouse_hub_casa_hoje_<nome>`), no backup como antes.
-- `sw.js` 3.3.
-
-## Hub 3.4 — nunca controle cru (19/12/2026)
-
-- Correção do print em que **Todas/Favoritos** e as **estrelas**
-  apareceram como quadradinhos brancos crus fora dos cartões: o HTML
-  novo chegou ao aparelho antes do `hub.css` novo (cache desencontrado).
-  Filtro virou pílulas modernas da paleta EMOHOUSE e estrela/alfinete
-  discretos dentro do cartão, alinhados, sem quebrar a grade — com o
-  estilo crítico desses controles também embutido no `index.html` e
-  `hub.css?v=3.4` para o cache não desencontrar de novo.
-- **Regra permanente (pedido de Fábio): nunca entregar controle sem
-  estilo ou quadrado branco cru.** Todo controle novo nasce no padrão
-  visual EMOHOUSE (paleta índigo/creme, cantos arredondados, ícones
-  SVG consistentes) e é conferido nos temas claro e escuro antes de
-  publicar. Se um controle depende de CSS novo, o HTML e o CSS sobem
-  juntos e com quebra de cache.
-- `sw.js` 3.4.
-
-## Hub 3.5 — widget arrastável e redimensionável (19/12/2026)
-
-- **Grade unificada:** “Informações importantes” entrou na mesma grade
-  das áreas. Segurar e arrastar move o widget entre os cartões com a
-  mesma transição suave das áreas; a posição fica lembrada por pessoa
-  neste aparelho na ordem unificada (`emohouse_hub_order_<nome>`, com
-  o item interno `informacoes`) e entra no backup completo. A escolha
-  antiga topo/meio/fim migra para a posição correspondente e continua
-  nos Ajustes como atalho para mover o widget.
-- **Redimensionar:** widget e áreas têm alça discreta no canto
-  (arrastar muda o tamanho com encaixe; tocar gira o tamanho) e opção
-  simples de tamanho — **pequeno** (1 coluna), **médio** (2 colunas)
-  ou **grande** (largura toda). Áreas nascem pequenas, o widget nasce
-  grande; tamanhos lembrados por pessoa neste aparelho
-  (`emohouse_hub_sizes_<nome>` para áreas e `size` na configuração do
-  card), incluídos no backup. Editar uma área também permite escolher
-  o tamanho dela em modal.
-- O widget também aparece como cartão no **Editar Áreas**, editável
-  por lá: mostrar/ocultar, título, descrição, tamanho, posição, fonte,
-  blocos e quais informações aparecem (rótulos seguem nos Ajustes).
-- Widget desligado continua fora da inicial; ligar mostra no lugar e
-  tamanho guardados. Durante busca ou filtro Favoritos, o widget fica
-  oculto e o arrastar desligado, como já valia para as áreas. Conteúdo
-  do card se adapta à largura sem estourar no celular.
-- Controle novo (alça) nasceu no padrão visual EMOHOUSE, com estilo
-  crítico embutido no `index.html` e `hub.css?v=3.5`, nos dois temas.
-- `sw.js` 3.5.
-
-## Hub 3.6 — rodinha do Cabelo em 1 segundo (19/12/2026)
-
-- Fábio adorou o Calendário da Bruna como está; só a rodinha de
-  loading ao trocar o ano encurtou de 2 para **1 segundo**, no meio
-  da tela, mantendo todo o resto.
-- `sw.js` 3.6.
-
-## Hub 3.7 — arrasto restaurado + redimensionar tipo Android (19/12/2026)
-
-- Retorno de Fábio: o drag and drop bugou depois do widget/tamanhos na
-  grade. Causa: o índice de inserção usava `getBoundingClientRect` dos
-  cartões em transição FLIP, oscilando com tamanhos variáveis; e a alça
-  de redimensionar sempre visível conflitada com o gesto de arrastar.
-- Arrasto de volta ao comportamento que funcionava perfeitamente:
-  segurar levanta, segue o dedo, outros trocam ao vivo com transição
-  suave, soltar guarda a ordem. Índice calculado por retângulos de
-  layout (offset), ignorando transform; widget participa sem quebrar.
-- Redimensionar tipo widget do Android: ao segurar e soltar aparece a
-  moldura com bolinhas na borda direita, embaixo e no canto; arrastar
-  escolhe largura/altura com encaixe na grade (1×1, 2×1, 1×2, 2×2,
-  largura toda ×1/×2), prévia ao vivo com rótulo do tamanho, soltar
-  guarda; **Pronto**/tocar fora/Esc fecha a moldura. Moldura aberta não
-  arrasta o cartão (gestos separados). Vale para áreas e widget,
-  tamanhos lembrados por pessoa neste aparelho e no backup; tamanhos
-  antigos migram (pequeno→1×1, médio→2×1, grande→largura toda ×1).
-- Sem controle cru/branco; moldura na paleta EMOHOUSE nos dois temas.
-- `sw.js` 3.7, `hub.css?v=3.7`.
-
-## Hub 3.8 — Informações importantes comportado, widgets separados (19/12/2026)
-
-- Retorno de Fábio: o card era tão grande que bugava a página inicial.
-  Causa: nascia largura toda e a grade crescia com o conteúdo
-  (`grid-auto-rows:minmax(150px,auto)`), empurrando a homepage.
-- Contenção verificada antes de publicar: grade com linhas fixas de
-  150px, card com altura máxima da célula e rolagem interna do que não
-  cabe; nenhum widget estoura, empurra ou quebra a grade no celular,
-  em qualquer tamanho (1×1 até largura toda ×2).
-- Cada categoria/informação (saudação, Finanças, Estoque, Cabelo,
-  Automações) pode ser um **widget separado** próprio na grade —
-  padrão novo, 1×1 comportado — ou **unida** no card Informações
-  importantes (padrão 2×1). Fábio escolhe quais juntar e quais
-  separar em Ajustes → Informações importantes e no Editar Áreas
-  (card do widget + um cartão por informação com o estado).
-- Widgets separados arrastam e redimensionam tipo Android como as
-  áreas, com ordem/tamanho lembrados por pessoa neste aparelho e no
-  backup (mesmas chaves de ordem/tamanhos/casa_hoje; agrupamento vai
-  dentro da configuração do card). Quem já tinha o card ligado migra
-  para informações separadas; unir de novo é uma escolha nos Ajustes.
-- Arrasto restaurado da 3.7 intacto; favoritos/pin/temas preservados;
-  sem controle cru (estilo crítico embutido + `hub.css?v=3.8`).
-- `sw.js` 3.8.
-
-## Hub 3.9 — Cronograma do Fábio no hub (19/12/2026)
-
-- Fábio aprovou a Hub 3.8 (“Ótimo!”) e pediu só isto agora; Automações
-  (e os próximos webhooks) ficam para outro momento.
-- Origem: `Fabinhooh/Cronograma-do-Fabio` (único candidato nas buscas
-  cronograma/agenda/rotina; repositório original intacto, só origem).
-  Nova área `cronograma/` com a mesma lógica dele: rotina base a cada
-  4 dias do marco 13/02/2026 (Banheiro/Barba alternando, Filtro Ar,
-  Umidificador, Secadora/Aspirador), checklist de 3 estados com notas,
-  tarefas extras, diário/lembretes, relatório CSV e modos lista/calendário.
-- No máximo sincronização + design, como combinado: estética EMOHOUSE
-  (índigo/creme, Claro padrão/Escuro pelo tema do hub, sem tema próprio),
-  botão Hub, usuário logado discreto, lua/sol, sem controle cru,
-  sem diálogos nativos (toast e excluir em dois toques), texto do
-  usuário escapado.
-- **Sincronização automática por usuário**: gaveta `schedule_state`
-  (house_id + user_id) no mesmo Supabase/casa — cada pessoa tem o seu
-  Cronograma, ninguém vê o do outro. SQL pronto em
-  `schema-supabase-cronograma.sql`, para Fábio rodar uma vez; enquanto a
-  tabela não existir, funciona neste aparelho e avisa honestamente.
-  Mescla registro a registro com carimbos e lápides (exclusão também
-  sincroniza); relê e mescla sobre o mais novo, como no Cabelo.
-- **JSON local mantido**: mesmas chaves `fabio_*` de sempre (dados de
-  quem já usava o app original neste aparelho são aproveitados),
-  exportar no mesmo formato de antes (com carimbos a mais, ignorados
-  pelo app original) e importar com prévia, **Mesclar / Substituir
-  tudo / Cancelar** e **Desfazer importação**. Arquivo antigo sem
-  carimbos vale pela data de exportação dele.
-- Cartão na inicial e no Editar Áreas (favoritar, fixar, arrastar,
-  redimensionar, ocultar/renomear como as outras áreas). Backup
-  completo inclui a gaveta `schedule_state` do usuário e as chaves
-  locais do Cronograma, com prévia e escolha na restauração.
-- `sw.js` 3.9 (área no cache offline; `unpkg.com` do Lucide no cache
-  de CDN), `hub.css?v=3.9`.
-- Melhorias futuras anotadas, sem implementar agora: aprimorar o
-  Cronograma (o que Fábio sugerir), depois Automações com os próximos
-  webhooks, e o restante do plano parte por parte.
-
-## Hub 3.10 — Acesso direto ao Cronograma (19/12/2026)
-
-- Abrir `/cronograma/` direto, fora do hub: **com sessão** no mesmo
-  domínio abre direto e sincroniza; **sem sessão** (ou sessão inválida)
-  não mostra os dados locais do aparelho — volta ao login do hub
-  (`?voltar=cronograma`) e, depois de e-mail/senha + PIN, retorna ao
-  Cronograma; **offline com sessão** abre local e sincroniza quando a
-  internet voltar. Recuperação de senha continua só pelo hub, sem
-  Redirect URL do Cronograma.
-
-## Hub 3.11 — Acesso completo e convidado nas áreas diretas (19/12/2026)
-
-- Abrir uma área direto sem login (Cronograma, Cabelo, Automações, Mais;
-  Finanças/Estoque já tinham portão próprio) mostra a tela de acesso
-  completa do hub: PIN de quem já tem sessão/pessoa, e-mail e senha,
-  criar conta com convite, pedir acesso, esqueci minha senha, outro
-  usuário e **entrar como convidado**. Depois de entrar, volta direto
-  para a área pedida.
-- Convidado/offline sem conta: abre só neste aparelho, com aviso
-  permanente “não está sincronizando”, dados isolados em chaves
-  `convidado_*` (não vê dados sincronizados de outra pessoa e nada
-  sincroniza). Ao entrar de verdade, o Cronograma mescla o que foi
-  feito como convidado, sem perder o local.
-- Cronograma ganhou a seta flutuante igual à do Cabelo da Bruna para
-  ir direto ao mês/data atual, com o mês atual destacado.
-
-## Hub 3.12 — Cronograma acompanha o ano atual (19/12/2026)
-
-- Ao abrir, o Cronograma nasce no ano/mês atuais; se a página ficar
-  aberta na virada do ano, vira sozinho para o novo ano. Ano digitado
-  manualmente para consultar continua respeitado.
-
-## Hub 3.13 — Loading de 1s ao digitar o ano no Cronograma (19/12/2026)
-
-- Digitar um ano válido no Cronograma mostra a mesma rodinha do
-  Calendário da Bruna: overlay no meio da tela com “Carregando
-  datas…” por 1 segundo antes de mostrar o novo ano. Ano incompleto
-  ou inválido não recarrega; ano atual automático, seta de data
-  atual, acesso e sincronização preservados.
+- **2026-12-19 · Hub 3.13 · Dossiê reescrito consolidado + PROJETO.json
+  criado.** O dossiê deixou de ser pilha de acréscimos e passou a descrever o
+  estado atual em seções fixas, com esta seção final para registros futuros.
+  O JSON espelha o dossiê em estrutura extensível. Nenhum arquivo do app foi
+  alterado nesta entrega. Pendências registradas na seção 10 seguem valendo.
