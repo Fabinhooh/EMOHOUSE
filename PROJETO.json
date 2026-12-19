@@ -3,7 +3,7 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T08:41:00-03:00",
+  "atualizadoEm": "2026-12-19T10:36:00-03:00",
   "fusoHorario": "America/Sao_Paulo",
   "versaoHub": "3.21",
   "formato": {
@@ -101,8 +101,8 @@
       "nome": "Automações",
       "caminho": "automacoes/index.html",
       "versao": "3.21",
-      "estado": "completa (fases 1+2+3); ativação do cofre no Supabase pendente",
-      "sincronizacao": "tabelas automation_* com RLS de membros; segredos só service_role via Edge Function; modo local até ativar",
+      "estado": "completa (fases 1+2+3); cofre ativado em 2026-12-19, falta teste real do ar pela tela",
+      "sincronizacao": "tabelas automation_* com RLS de membros; segredos só service_role via Edge Function emohouse-automacoes (publicada via GitHub Actions); Cron de 1 em 1 minuto ativo",
       "resumo": "Cômodos, dispositivos em vários cômodos, comandos GET/POST com ícones, grade Dispositivos/Cômodos/Comandos, favoritos, Cenas em sequência, Rotinas no servidor, histórico com segundos, último estado conhecido, exportação sem segredos. Webhook no cofre do servidor, nunca no frontend."
     },
     {
@@ -213,6 +213,11 @@
         "tabela": "house_access_requests",
         "area": "solicitações de acesso",
         "visibilidade": "membros leem; RPCs"
+      },
+      {
+        "area": "automações",
+        "tabela": "automation_* (rooms/devices/device_rooms/commands/command_secrets/scenes/scene_steps/routines/history)",
+        "visibilidade": "membros; command_secrets sem leitura do cliente, só Edge Function"
       }
     ],
     "rls": true,
@@ -277,7 +282,8 @@
     "Alexa para versão futura; controle termostático por sensor só com decisão expressa.",
     "Automações e próximos webhooks para outro momento.",
     "Primeiro resolver pendências, depois hierarquia/permissões; na anotação era só conversa.",
-    "Relatório mensal no dia 13 (trocado do dia 1 pelo Fábio)."
+    "Relatório mensal no dia 13 (trocado do dia 1 pelo Fábio).",
+    "Plano unido das Automações aprovado por Fábio em 2026-12-19 às 10:36, em 4 fases nesta ordem: provar o que existe; dispositivo acionador/exibidor; controle total dos dados; gatilhos."
   ],
   "pendencias": [
     {
@@ -305,11 +311,22 @@
     {
       "item": "Migração de ADM/Dono",
       "estado": "desenho anotado para lembrar, não implementado"
+    },
+    {
+      "item": "Teste real do ar pela tela das Automações (Cozinha/Sala, Ar, Ligar/Desligar GET, Testar, apito) e rotina por horário de teste",
+      "estado": "aguardando — fase 1 do plano unido aprovado em 2026-12-19"
+    },
+    {
+      "item": "Plano unido das Automações, fases 2 a 4",
+      "estado": "aprovado em 2026-12-19, não implementado",
+      "detalhe": "Fase 2 papel duplo do dispositivo com última leitura; fase 3 histórico de alterações, zerar padrão Finanças/Estoque e backup JSON completo; fase 4 gatilhos de clima e por leitura de sensor"
     }
   ],
   "futuro": [
-    "Automações com comandos reais protegidos, próximos webhooks, cenas e histórico de comandos.",
-    "Alexa integrada e controle termostático por sensor, quando o Fábio decidir.",
+    "Automações, plano unido aprovado em 2026-12-19 — Fase 1: testar o ar pela tela (Cozinha/Sala, Ar, Ligar/Desligar GET, Testar, apito) e rotina por horário de teste para provar o relógio.",
+    "Automações, Fase 2: dispositivo acionador, exibidor de informações (temperatura/umidade/luz/estado com unidade) ou ambos; cartão com última leitura, data/hora e aviso de leitura velha/offline.",
+    "Automações, Fase 3: histórico de alterações de cadastro com quem/data/hora com segundos (endereço secreto nunca aparece); zerar dados padrão Finanças/Estoque (checkbox desmarcado, Selecionar tudo, data de-até, digitar ZERAR, confirmação com período ou TODO o tempo, apagar comando apaga segredo no cofre, sem ressurreição); backup JSON manual exportar/importar tudo com prévia, juntar ou substituir e duplicados, endereço secreto fora da exportação comum e opção protegida por senha com endereços criptografados.",
+    "Automações, Fase 4: gatilho de clima da cidade (Palhoça); gatilho por leitura de dispositivo exibidor cruzando valor, com faixa de folga, intervalo mínimo, confirmação em leituras seguidas e disparo no histórico; sensor/termostato quando a Alexa chegar, ponte SEQUEmatic/Tuya, ESP32 ou Home Assistant futuro.",
     "Aprimorar o Cronograma com as sugestões do Fábio.",
     "Áreas futuras: Lembretes, Listas, rastreio de pedidos, Investimentos, sites/favoritos, pesquisa de preço em supermercados, cofre de documentos, saúde/manutenção da casa, Jogos, Homepage, Projetos e Sobre.",
     "Mini servidor caseiro com Home Assistant; ESP32, ZigBee, Wi-Fi e rede cabeada.",
@@ -391,6 +408,11 @@
       "data": "2026-12-19",
       "versao": "Hub 3.21 (bastidor)",
       "resumo": "Deploy da Edge Function emohouse-automacoes pelo GitHub Actions (workflow manual/push, token só no segredo SUPABASE_ACCESS_TOKEN do repo) + supabase/config.toml verify_jwt=false; guia de ativação passo 2 reescrito. SQL já rodado pelo Fábio; pendente token+workflow e passos 3-5. App sem mudança, sw.js 3.21."
+    },
+    {
+      "data": "2026-12-19",
+      "versao": "Hub 3.21 (ativação + plano)",
+      "resumo": "Ativação do cofre das Automações concluída com Fábio: SQL com sucesso, Edge Function emohouse-automacoes publicada via GitHub Actions (verde às 09:11), segredo do relógio salvo nos Secrets do Supabase e no Google Passwords dele (Bitwarden adiado), Cron de 1 em 1 minuto ativo (timeout máximo do painel 5000 ms); cópias dos arquivos do segredo do lado do Dollinho apagadas sem leitura. Plano unido das Automações aprovado às 10:36 em 4 fases (provar o que existe; papel duplo do dispositivo; controle total dos dados; gatilhos). Pendência: teste real do ar pela tela. App sem mudança, sw.js 3.21."
     }
   ]
 }

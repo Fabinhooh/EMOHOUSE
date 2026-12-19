@@ -106,14 +106,17 @@ DOSSIE.md / PROJETO.json    este dossiê e o estado estruturado
   (polling + ao focar, offline intacto, indicador de estado); Cabelo sincroniza
   observações/seleções/configuração para todos, com mescla registro a registro;
   Cronograma sincroniza por usuário com mescla, carimbos e lápides (exclusão
-  também sincroniza). Automações, nesta etapa, guardam o cadastro no aparelho.
+  também sincroniza). Automações guardam o cadastro nas tabelas
+  `automation_*` (ativação concluída em 2026-12-19, seção 6).
 - Foto de cupom é opcional e temporária: o registro é a **chave de acesso de
   44 dígitos** com link de consulta NFC-e do estado emissor.
 - SQLs de ativação no repositório: `schema-supabase-cabelo.sql`,
   `schema-supabase-cronograma.sql` e
-  `schema-supabase-solicitacoes-acesso.sql`. Sem confirmação registrada de que
+  `schema-supabase-solicitacoes-acesso.sql`, sem confirmação registrada de que
   foram rodados; enquanto a tabela não existe, a área funciona neste aparelho
-  e avisa discretamente que a sincronização ainda não foi ativada.
+  e avisa discretamente que a sincronização ainda não foi ativada. Já o
+  `schema-supabase-automacoes.sql` foi rodado pelo Fábio com sucesso em
+  2026-12-19 (parte 1 da ativação das Automações).
 - Redirect URLs de recuperação de senha: as dos apps antigos foram
   configuradas; adicionar as do hub **sem apagar as antigas** segue sem
   confirmação registrada:
@@ -250,7 +253,7 @@ itens/categorias/códigos de barras.
   recuperação de senha, foto de perfil única da casa, cupons integrados com
   Finanças (destino e “Enviar despesa para Finanças” com selo).
 
-### Automações — completa (fases 1+2+3), ativação do cofre pendente
+### Automações — completa (fases 1+2+3), cofre ativado
 
 Hub 3.21 construiu a área inteira no desenho aprovado por Fábio: cômodos,
 dispositivos (em quantos cômodos quiser), comandos GET/POST (quantos
@@ -271,11 +274,49 @@ leitura do cliente (só `service_role`); a Edge Function
 `supabase/functions/emohouse-automacoes/index.ts` confere login + membro
 da casa, guarda/executa/testa comandos e dispara rotinas vencidas
 (cron de 1 em 1 minuto com segredo próprio). Passo a passo em
-`AUTOMACOES-ATIVACAO.md`. **Pendência:** Fábio ativar no Supabase
-(SQL + função + segredo do cron + agendamento); até lá a área funciona em
-modo local (cadastro migrado de `emohouse_automacoes`, sem guardar webhook
-no aparelho) com banner explicando. Pelo chat, o Dollinho segue comandando
-o ar da cozinha/sala via SEQUEmatic.
+`AUTOMACOES-ATIVACAO.md`. **Ativação concluída em 2026-12-19**, parte por
+parte com o Fábio: parte 1, SQL rodado com sucesso; parte 2, Edge Function
+`emohouse-automacoes` publicada via GitHub Actions (execução verde às
+09:11; colar o `index.ts` no editor do Supabase travava o painel, e o
+workflow foi criado pelo Fábio porque o app do Dollinho não tem permissão
+para criar arquivos de automação); parte 3, segredo do relógio
+`EMOHOUSE_CRON_SECRET` salvo nos Secrets do Supabase e guardado no Google
+Passwords do Fábio (Bitwarden adiado por decisão dele, testar outra hora);
+parte 4, Cron de 1 em 1 minuto salvo e ativo (timeout máximo do painel:
+5000 ms). As cópias dos arquivos com o segredo do lado do Dollinho foram
+apagadas sem leitura. **Falta o teste real do ar pela tela** (cadastrar
+Cozinha/Sala e Ar, Ligar/Desligar GET, Testar, ouvir o apito). Pelo chat, o
+Dollinho segue comandando o ar da cozinha/sala via SEQUEmatic.
+
+**Plano unido das Automações, aprovado pelo Fábio em 2026-12-19 às 10:36**
+(nesta ordem, parte por parte):
+
+- **Fase 1 — provar o que existe:** 1) testar o ar pela tela (Cozinha/Sala,
+  Ar, Ligar/Desligar GET, Testar, apito); 2) rotina por horário de teste
+  para provar o relógio do servidor.
+- **Fase 2 — dispositivo com papel duplo:** 3) cada dispositivo pode ser
+  acionador, exibidor de informações (temperatura, umidade, luz, estado,
+  com unidade) ou os dois; 4) cartão na grade com última leitura, data e
+  hora, e aviso de leitura velha ou sensor offline.
+- **Fase 3 — controle total dos dados:** 5) histórico de alterações de
+  cadastro (quem criou/editou/apagou cômodo, dispositivo, comando, cena e
+  rotina, com data e hora com segundos; endereço secreto nunca aparece, só
+  “endereço atualizado”); 6) zerar dados no padrão Finanças/Estoque
+  (checkbox por categoria desmarcado por padrão, Selecionar tudo, data
+  de–até, digitar ZERAR, confirmação final com período ou aviso de TODO o
+  tempo; apagar comando apaga o segredo no cofre; sem ressurreição na
+  sincronização); 7) backup JSON manual de tudo, exportar e importar com
+  prévia, juntar ou substituir, aviso de duplicados — endereço secreto fora
+  da exportação comum, com opção de exportação protegida por senha, com os
+  endereços criptografados, para controle total.
+- **Fase 4 — gatilhos:** 8) clima da cidade (Palhoça) acionando comando
+  pelo servidor; 9) leitura de dispositivo exibidor cruzando um valor
+  (temperatura acima de X liga, abaixo de Y desliga, luz abaixo de Z
+  acende), com faixa de folga entre ligar e desligar, intervalo mínimo
+  entre acionamentos, confirmação em leituras seguidas e cada disparo
+  registrado no histórico com o gatilho que foi; 10) sensor/termostato de
+  verdade quando a Alexa chegar, vendo a ponte — SEQUEmatic/Tuya, ESP32 ou
+  Home Assistant no futuro.
 
 ### Mais (+)
 
@@ -400,14 +441,19 @@ registrado no nome dele nos logs.
 - Supabase agora (código aberto, migrável), mini servidor caseiro depois;
   exportação JSON/CSV sempre como rede de segurança, sem aprisionamento.
 - Validade opcional: padrão ignorar, pergunta única, preferência da casa.
-- Alexa e controle termostático por sensor: só quando ele decidir (Alexa ficou
-  para versão futura; termostato por enquanto só conversa).
+- Alexa e controle termostático por sensor: entraram no plano unido das
+  Automações aprovado em 2026-12-19 (fase 4, item 10), na ordem dele —
+  provar o que existe antes de expandir.
 - Ordem combinada cumprida: Cabelo da Bruna → Cronograma do Fábio → organizar
   a Casa; Automações e próximos webhooks para outro momento.
 - Primeiro resolver o que estava pendente, depois hierarquia/permissões —
   naquele momento era só conversa, nada para implementar ainda.
 
 ### Pendências sem confirmação ou anotadas
+
+- Teste real do ar pela tela das Automações e rotina por horário de teste
+  (fase 1 do plano unido aprovado em 2026-12-19); depois as fases 2–4 na
+  ordem: papel duplo do dispositivo, controle total dos dados e gatilhos.
 
 - Rodar os SQLs de ativação, se ainda não rodados: `schema-supabase-cabelo.sql`,
   `schema-supabase-cronograma.sql`, `schema-supabase-solicitacoes-acesso.sql`.
@@ -426,10 +472,12 @@ registrado no nome dele nos logs.
 
 ### Futuro (PLANO.md, parte por parte)
 
-- Automações com comandos reais protegidos e próximos webhooks, cenas, estado
-  honesto do dispositivo e histórico de quem comandou.
-- Alexa integrada (rotinas, voz, lista) e controle termostático por sensor,
-  quando o Fábio decidir.
+- Plano unido das Automações (aprovado em 2026-12-19, detalhe na seção 6):
+  provar ar pela tela e rotina por horário; dispositivo acionador/exibidor
+  com última leitura; histórico de alterações, zerar no padrão das outras
+  áreas e backup JSON completo (exportação comum sem segredos e opção
+  protegida por senha); gatilhos de clima da cidade e por leitura de
+  sensor, com Alexa/SEQUEmatic/Tuya/ESP32/Home Assistant como pontes.
 - Aprimorar o Cronograma com as sugestões dele; organizar a página inicial com
   todas as áreas futuras (seção 6, Mais).
 - Mini servidor caseiro com Home Assistant como cérebro local; ESP32, ZigBee,
@@ -504,6 +552,19 @@ acréscimos a partir da reescrita.
 5. Nunca registrar segredo (senha, PIN, token, webhook) em nenhum dos dois.
 
 ### Entradas
+
+- **2026-12-19 · Hub 3.21 (ativação + plano) · Cofre das Automações
+  ativado e plano unido aprovado.** Ativação concluída parte por parte com
+  o Fábio: SQL rodado com sucesso; Edge Function `emohouse-automacoes`
+  publicada via GitHub Actions (verde às 09:11); segredo do relógio salvo
+  nos Secrets do Supabase e no Google Passwords dele (Bitwarden adiado);
+  Cron de 1 em 1 minuto ativo (timeout máximo do painel 5000 ms). Cópias
+  dos arquivos do segredo do lado do Dollinho apagadas sem leitura. Às
+  10:36 o Fábio aprovou o plano unido das Automações em 4 fases (detalhe na
+  seção 6): provar ar pela tela e rotina por horário; dispositivo
+  acionador/exibidor; histórico de alterações, zerar e backup JSON
+  completo; gatilhos de clima e por leitura de sensor. Pendência imediata:
+  teste real do ar pela tela. Sem mudança no app: `sw.js` segue 3.21.
 
 - **2026-12-19 · Hub 3.21 (bastidor) · Deploy da Edge Function pelo
   GitHub.** Colar o `index.ts` (~51 KB) no editor do Supabase travava o
