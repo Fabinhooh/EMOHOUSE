@@ -105,3 +105,6 @@ a.casa-tile:active{transform:scale(.98)}
 .user-chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:3px 11px 3px 4px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:13px;font-weight:700;max-width:46vw}
 .user-chip .avatar{width:28px;height:28px;font-size:13px}
 .user-chip .user-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Editar áreas */
+.edit-area-row{border:1px solid var(--line);border-radius:1.25rem;padding:14px;margin:12px 0;background:var(--brand-soft)}
+.edit-area-row label{display:block;margin:8px 0 4px}

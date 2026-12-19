@@ -93,6 +93,7 @@
         <b id="helloName" style="font-size:19px">Olá!</b>
         <div class="muted" id="syncState">Casa EMOHOUSE</div>
       </div>
+      <button class="icon-btn" id="editAreasBtn" type="button" aria-label="Editar áreas" title="Editar áreas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
     </div>
     <div class="search-box">
       <label class="hidden" for="areaSearch">Buscar área</label>
@@ -120,6 +121,19 @@
       <div class="casa-hoje-grid" id="casaHojeGrid"></div>
     </section>
   </section>
+
+  <!-- Editar áreas (modal) -->
+  <div id="editAreasModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editAreasTitle">
+  <section class="modal-card" aria-label="Editar áreas">
+    <div class="modal-head"><h2 id="editAreasTitle">Editar áreas</h2>
+      <button class="icon-btn" id="editAreasCloseBtn" type="button" aria-label="Fechar editar áreas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="muted">Desmarque para esconder da inicial — os dados continuam lá. Renomeie e mude a descrição do seu jeito; fica lembrado para você neste aparelho e entra no backup.</p>
+    <div id="editAreasList"></div>
+    <button class="btn" id="saveAreaPrefsBtn" type="button">Salvar</button>
+    <p><button class="btn ghost" id="resetAreaPrefsBtn" type="button">Restaurar padrão</button></p>
+    <div class="modal-foot"><button class="btn ghost" id="editAreasBackBtn" type="button">Fechar</button></div>
+  </section>
+  </div>
 
   <!-- Ajustes (modal) -->
   <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -157,6 +171,9 @@
       <label class="checkline"><input type="checkbox" id="casaItemCabelo"> Cabelo da Bruna: próxima lavagem</label>
       <label class="checkline"><input type="checkbox" id="casaItemAutomacoes"> Automações: favoritos</label>
     </div>
+    <h3>Editar áreas</h3>
+    <p class="muted">Escolha quais áreas aparecem na inicial, renomeie cada uma e mude a descrição. Vale só para você neste aparelho; área oculta continua existindo com todos os dados.</p>
+    <p><button class="btn ghost" id="editAreasBtn2" type="button">Editar áreas</button></p>
     <h3>Ordem das áreas</h3>
     <p class="muted">Segure e arraste os cartões na página inicial para reordenar. Favoritos com estrela continuam no topo. <button class="btn ghost" id="resetAreaOrderBtn" type="button">Restaurar ordem padrão</button></p>
     <h3>Backup completo</h3>
@@ -800,6 +817,7 @@ function personSuffix(name) { return String(name || myName || 'casa').trim().toL
 function favKey(name) { return 'emohouse_hub_favorites_' + personSuffix(name); }
 function orderKey(name) { return 'emohouse_hub_order_' + personSuffix(name); }
 function casaHojeKey(name) { return 'emohouse_hub_casa_hoje_' + personSuffix(name); }
+function areaPrefsKey(name) { return 'emohouse_hub_area_prefs_' + personSuffix(name); }
 function loadFavs() { try { const v = JSON.parse(localStorage.getItem(favKey()) || '[]'); return Array.isArray(v) ? v.filter(x => AREA_IDS.includes(x)) : []; } catch(e) { return []; } }
 function sanitizeOrder(v) {
   const out = [];
@@ -822,11 +840,79 @@ function applyAreaLayout() {
   document.querySelectorAll('[data-pin]').forEach(b => {
     b.setAttribute('aria-pressed', String(favs.includes(b.dataset.pin)));
   });
+  applyAreaPrefs();
 }
 function applyFavs() { applyAreaLayout(); }
+
+// ---------- Editar áreas: mostrar/ocultar, renomear, descrição ----------
+const AREA_DEFAULTS = {};
+document.querySelectorAll('#areasNav .area-wrap').forEach(w => {
+  const b = w.querySelector('.area b');
+  const desc = [...w.querySelectorAll('.area > span')].find(x => !x.classList.contains('ico'));
+  AREA_DEFAULTS[w.dataset.area] = {name: b ? b.textContent : w.dataset.area, desc: desc ? desc.textContent : ''};
+});
+function loadAreaPrefs() {
+  try { const v = JSON.parse(localStorage.getItem(areaPrefsKey()) || '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch(e) { return {}; }
+}
+function saveAreaPrefs(prefs) { try { localStorage.setItem(areaPrefsKey(), JSON.stringify(prefs)); } catch(e) {} }
+function applyAreaPrefs() {
+  const prefs = loadAreaPrefs();
+  document.querySelectorAll('#areasNav .area-wrap').forEach(w => {
+    const id = w.dataset.area, pref = prefs[id] || {}, def = AREA_DEFAULTS[id] || {name: id, desc: ''};
+    const b = w.querySelector('.area b');
+    if (b) b.textContent = (pref.name || '').trim() || def.name;
+    let desc = [...w.querySelectorAll('.area > span')].find(x => !x.classList.contains('ico'));
+    const descText = pref.desc != null ? String(pref.desc) : def.desc;
+    if (!desc && descText) { desc = document.createElement('span'); w.querySelector('.area').appendChild(desc); }
+    if (desc) { desc.textContent = descText; desc.classList.toggle('hidden', !descText); }
+    w.dataset.hiddenPref = pref.hidden ? '1' : '';
+    const q = ($('areaSearch').value || '').trim().toLowerCase();
+    w.classList.toggle('hidden', !!pref.hidden || (!!q && !w.textContent.toLowerCase().includes(q)));
+  });
+}
+function renderEditAreas() {
+  const prefs = loadAreaPrefs();
+  $('editAreasList').innerHTML = AREA_IDS.map(id => {
+    const def = AREA_DEFAULTS[id], pref = prefs[id] || {};
+    return '<div class="edit-area-row" data-edit-area="' + id + '">' +
+      '<label class="checkline"><input type="checkbox" data-edit-show ' + (pref.hidden ? '' : 'checked') + '> Mostrar na inicial</label>' +
+      '<label>Nome<input type="text" data-edit-name maxlength="40" value="' + esc(pref.name || def.name) + '"></label>' +
+      '<label>Descrição<input type="text" data-edit-desc maxlength="90" value="' + esc(pref.desc != null ? pref.desc : def.desc) + '"></label></div>';
+  }).join('');
+}
+function openEditAreas() { renderEditAreas(); $('editAreasModal').classList.remove('hidden'); }
+function closeEditAreas() { $('editAreasModal').classList.add('hidden'); }
+$('editAreasBtn').addEventListener('click', openEditAreas);
+$('editAreasBtn2').addEventListener('click', openEditAreas);
+$('editAreasCloseBtn').addEventListener('click', closeEditAreas);
+$('editAreasBackBtn').addEventListener('click', closeEditAreas);
+$('editAreasModal').addEventListener('click', e => { if (e.target === $('editAreasModal')) closeEditAreas(); });
+$('saveAreaPrefsBtn').addEventListener('click', () => {
+  const prefs = {};
+  document.querySelectorAll('[data-edit-area]').forEach(row => {
+    const id = row.dataset.editArea, def = AREA_DEFAULTS[id];
+    const name = row.querySelector('[data-edit-name]').value.trim();
+    const desc = row.querySelector('[data-edit-desc]').value.trim();
+    prefs[id] = {hidden: !row.querySelector('[data-edit-show]').checked,
+      name: name && name !== def.name ? name : '', desc: desc !== def.desc ? desc : def.desc};
+    if (!prefs[id].hidden && !prefs[id].name && prefs[id].desc === def.desc) delete prefs[id];
+  });
+  saveAreaPrefs(prefs);
+  applyAreaLayout();
+  closeEditAreas();
+  toast('Áreas atualizadas para você neste aparelho.');
+});
+$('resetAreaPrefsBtn').addEventListener('click', () => {
+  saveAreaPrefs({});
+  renderEditAreas();
+  applyAreaLayout();
+  toast('Áreas restauradas ao padrão.');
+});
+
 function migratePersonHubPrefs(oldName, newName) {
   if (!oldName || !newName || oldName === newName) return;
-  [favKey, orderKey, casaHojeKey].forEach(fn => {
+  [favKey, orderKey, casaHojeKey, areaPrefsKey].forEach(fn => {
     try {
       const v = localStorage.getItem(fn(oldName));
       if (v != null && localStorage.getItem(fn(newName)) == null) localStorage.setItem(fn(newName), v);
@@ -976,7 +1062,7 @@ $('areaSearch').addEventListener('input', () => {
   const q = $('areaSearch').value.trim().toLowerCase();
   let visible = 0;
   document.querySelectorAll('#areasNav .area-wrap').forEach(w => {
-    const showIt = !q || w.textContent.toLowerCase().includes(q);
+    const showIt = w.dataset.hiddenPref !== '1' && (!q || w.textContent.toLowerCase().includes(q));
     w.classList.toggle('hidden', !showIt);
     if (showIt) visible++;
   });
@@ -1235,7 +1321,7 @@ function localBackupData() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && (k.indexOf('emohouse_hub_favorites_') === 0 || k.indexOf('emohouse_hub_order_') === 0 || k.indexOf('emohouse_hub_casa_hoje_') === 0)) keys.add(k);
+      if (k && (k.indexOf('emohouse_hub_favorites_') === 0 || k.indexOf('emohouse_hub_order_') === 0 || k.indexOf('emohouse_hub_casa_hoje_') === 0 || k.indexOf('emohouse_hub_area_prefs_') === 0)) keys.add(k);
     }
   } catch(e) {}
   keys.forEach(k => {
