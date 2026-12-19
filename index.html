@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
-<link rel="stylesheet" href="shared/hub.css?v=3.9">
+<link rel="stylesheet" href="shared/hub.css?v=3.10">
 <style>
 /* Controles da inicial: estilo crítico embutido para nunca aparecerem crus,
    mesmo se o hub.css em cache estiver atrasado em relação ao HTML. */
@@ -402,6 +402,18 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 let session = null, houseId = null, members = [], myName = '', recoveryToken = '';
+// Retorno de área aberta direto pelo link (ex.: /cronograma/ sem sessão):
+// só áreas conhecidas, guardado na aba até entrar (login + PIN).
+const VOLTAR_AREAS = {cronograma:'Cronograma do Fábio', cabelo:'Cabelo da Bruna',
+  financas:'Finanças', estoque:'Estoque', automacoes:'Automações', mais:'Mais'};
+function voltarArea() {
+  try {
+    const q = new URLSearchParams(location.search).get('voltar');
+    if (q && VOLTAR_AREAS[q]) { sessionStorage.setItem('emohouse_voltar', q); return q; }
+    const s = sessionStorage.getItem('emohouse_voltar');
+    return s && VOLTAR_AREAS[s] ? s : '';
+  } catch(e) { return ''; }
+}
 
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 4200); }
 // Pilha de modais: o último aberto fica sempre por cima de todos os outros
@@ -558,6 +570,12 @@ async function unlock(name, remember) {
     sessionStorage.setItem('emohouse_person', name);
     sessionStorage.setItem('inv_person_unlocked', name);
   } catch(e) {}
+  const voltar = voltarArea();
+  if (voltar) {
+    try { sessionStorage.removeItem('emohouse_voltar'); } catch(e) {}
+    location.href = voltar + '/';
+    return;
+  }
   await enterHome();
 }
 $('pinOkBtn').addEventListener('click', async () => {
@@ -2174,10 +2192,11 @@ async function restorePendingBackup() {
 // ---------- Início ----------
 (async function init() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const voltar = voltarArea();
   const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   if (hash.get('type') === 'recovery' && hash.get('access_token')) {
     recoveryToken = hash.get('access_token');
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', location.pathname + location.search);
     show('recoveryBox');
     return;
   }
@@ -2188,7 +2207,7 @@ async function restorePendingBackup() {
       refresh_token: hash.get('refresh_token'),
       expires_in: Number(hash.get('expires_in') || 3600)
     });
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', location.pathname + location.search);
     await afterLogin();
     return;
   }
@@ -2204,6 +2223,8 @@ async function restorePendingBackup() {
     }
   } else {
     show('loginBox');
+    if (voltar) $('loginMsg').textContent =
+      'Entre para abrir ' + VOLTAR_AREAS[voltar] + ' — depois do PIN você volta direto para lá.';
   }
 })();
 </script>

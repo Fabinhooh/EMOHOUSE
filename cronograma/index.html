@@ -11,6 +11,18 @@
     <link rel="stylesheet" href="../shared/hub.css">
     <script src="../shared/theme.js"></script>
     <script src="../shared/session-bridge.js"></script>
+    <script>
+    // Acesso direto fora do hub: sem sessão neste domínio, não mostra os
+    // dados locais do aparelho — volta ao login do hub, que devolve para cá
+    // depois de entrar (e-mail/senha + PIN). Com sessão, abre direto e
+    // sincroniza; offline com sessão, abre local e sincroniza ao voltar.
+    // Recuperação de senha é só pelo hub: nenhum Redirect URL daqui.
+    (function () {
+        var s = null;
+        try { s = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); } catch (e) {}
+        if (!s || !s.refresh_token) location.replace('../?voltar=cronograma');
+    })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1264,7 +1276,8 @@
     async function syncCronNow() {
         if (!navigator.onLine) { setCronSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
         if (!(await ensureCronSession())) {
-            setCronSyncStatus('Neste aparelho — entre pelo hub para sincronizar o seu Cronograma');
+            // Sessão inválida: volta ao login do hub e retorna para cá.
+            location.replace('../?voltar=cronograma');
             return;
         }
         try {

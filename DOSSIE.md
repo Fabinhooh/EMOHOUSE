@@ -505,3 +505,13 @@ padrão e escolhas lembradas por pessoa neste aparelho, como antes.
 - Melhorias futuras anotadas, sem implementar agora: aprimorar o
   Cronograma (o que Fábio sugerir), depois Automações com os próximos
   webhooks, e o restante do plano parte por parte.
+
+## Hub 3.10 — Acesso direto ao Cronograma (19/12/2026)
+
+- Abrir `/cronograma/` direto, fora do hub: **com sessão** no mesmo
+  domínio abre direto e sincroniza; **sem sessão** (ou sessão inválida)
+  não mostra os dados locais do aparelho — volta ao login do hub
+  (`?voltar=cronograma`) e, depois de e-mail/senha + PIN, retorna ao
+  Cronograma; **offline com sessão** abre local e sincroniza quando a
+  internet voltar. Recuperação de senha continua só pelo hub, sem
+  Redirect URL do Cronograma.
