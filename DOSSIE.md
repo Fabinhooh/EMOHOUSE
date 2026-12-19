@@ -287,8 +287,8 @@ restaurar padrão), próxima lavagem em destaque e diferenciada de hoje.
   importar/exportar JSON das observações e do Cabelo completo, com prévia,
   mesclar/substituir e desfazer. Relatório por período com CSV (BOM) e PDF
   pela impressão do navegador.
-- Pendência anotada pelo Fábio: a seta de ir à data atual só funciona no modo
-  calendário; nos modos lista e tabela, não. Lembrar de corrigir.
+- Seta flutuante de ir ao mês atual funciona nos três modos (calendário,
+  lista e tabela), rolando para a âncora do mês no modo visível (Hub 3.16).
 
 ### Cronograma do Fábio — integrado (Hub 3.9–3.13)
 
@@ -398,7 +398,6 @@ registrado no nome dele nos logs.
 - Adicionar as Redirect URLs do hub no Supabase, sem apagar as antigas.
 - Teste real nos aparelhos do Fábio e da Bruna (login/PIN, sincronização,
   arrastar/redimensionar, instalação PWA, primeira nota real no Tampermonkey).
-- Corrigir a seta de data atual do Cabelo nos modos lista e tabela.
 - Definir limites da conta de convidado, controles de administrador e
   permissões por papel (editar/alterar/adicionar/deletar), com a hierarquia da
   seção 5. Remover membro ainda não tem caminho seguro implementado.
@@ -489,6 +488,11 @@ acréscimos a partir da reescrita.
 5. Nunca registrar segredo (senha, PIN, token, webhook) em nenhum dos dois.
 
 ### Entradas
+
+- **2026-12-19 · Hub 3.16 · Setinha do Cabelo corrigida.** A seta de ir ao
+  mês atual agora funciona também nos modos lista e tabela (âncoras próprias
+  por modo e rolagem para o modo visível). Pendência da seta encerrada.
+  `sw.js` VERSION 3.16.
 
 - **2026-12-19 · Hub 3.15 · PIN opcional de verdade.** Botão “Não criar
   PIN agora” na primeira vez no hub: entra direto, não insiste nas próximas
