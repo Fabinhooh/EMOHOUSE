@@ -1,7 +1,7 @@
 // EMOHOUSE hub — service worker (casca offline de todas as áreas).
 // Navegações: network-first (online pega versão nova; offline cai no cache).
 // Supabase NUNCA é cacheado. CDNs: cache-first com preenchimento em runtime.
-const VERSION = '3.0';
+const VERSION = '3.1';
 const SHELL_CACHE = 'emohouse-hub-shell-' + VERSION;
 const RUNTIME_CACHE = 'emohouse-hub-runtime-' + VERSION;
 const SHELL_URLS = [
@@ -36,7 +36,7 @@ self.addEventListener('fetch', event => {
   if (event.request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const fresh = await fetch(event.request);
+        const fresh = await fetch(event.request, { cache: 'no-cache' });
         const cache = await caches.open(SHELL_CACHE);
         cache.put(event.request, fresh.clone());
         return fresh;
@@ -50,7 +50,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const hit = await caches.match(event.request);
       if (hit) return hit;
-      const fresh = await fetch(event.request);
+      const fresh = await fetch(event.request, { cache: 'no-cache' });
       const cache = await caches.open(RUNTIME_CACHE);
       cache.put(event.request, fresh.clone());
       return fresh;
@@ -60,7 +60,7 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
       try {
-        const fresh = await fetch(event.request);
+        const fresh = await fetch(event.request, { cache: 'no-cache' });
         const cache = await caches.open(SHELL_CACHE);
         cache.put(event.request, fresh.clone());
         return fresh;

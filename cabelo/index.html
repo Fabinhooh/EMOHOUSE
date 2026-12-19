@@ -33,10 +33,15 @@
   .month{border:1px solid var(--line);border-radius:1.25rem;padding:12px;background:var(--brand-soft);scroll-margin-top:16px}
   .month.past{opacity:.45;filter:grayscale(.35)}
   .month.current{border:3px solid var(--brand);box-shadow:0 10px 28px rgba(79,70,229,.22)}
-  /* Dias já passados do mês atual: mesma sombra dos meses passados */
-  .month.current .cal-day.past-day{opacity:.45;filter:grayscale(.35)}
-  .month.current .cal-day.past-day.wash-day{box-shadow:inset 0 0 0 3px #2563eb}
-  html[data-theme="dark"] .month.current .cal-day.past-day.wash-day{box-shadow:inset 0 0 0 3px #60a5fa}
+  /* Data por data: cada dia que já passou fica apagadinho, em qualquer mês/ano,
+     sem esperar o mês todo passar. Hoje e futuros normais. */
+  .cal-day.past-day{opacity:.38;filter:grayscale(.45);color:var(--muted)}
+  .cal-day.past-day.wash-day{box-shadow:inset 0 0 0 3px #2563eb}
+  html[data-theme="dark"] .cal-day.past-day.wash-day{box-shadow:inset 0 0 0 3px #60a5fa}
+  /* Mês todo passado já tem a sombra no cartão: não somar opacidade duas vezes */
+  .month.past .cal-day.past-day{opacity:1;filter:none}
+  /* Selecionado continua se destacando mesmo se já passou */
+  .cal-day.past-day.selected-day{opacity:1;filter:none}
   .month h3{text-align:center;margin:4px 0 10px;color:var(--brand)}
   html[data-theme="dark"] .month h3{color:#a5b4fc}
   .month-head{display:flex;align-items:center;gap:8px}
