@@ -4,8 +4,8 @@ Este guia liga o servidor das Automações no seu projeto Supabase gratuito.
 São 4 passos no painel, nesta ordem:
 
 1. Criar as tabelas (rodar um SQL).
-2. Criar a Edge Function `emohouse-automacoes` (o "cofre" que guarda os
-   endereços dos webhooks e aperta o botão por você).
+2. Publicar a Edge Function `emohouse-automacoes` pelo GitHub (o "cofre"
+   que guarda os endereços dos webhooks e aperta o botão por você).
 3. Criar o segredo do relógio (`EMOHOUSE_CRON_SECRET`).
 4. Agendar o relógio (cron de 1 em 1 minuto) que acorda as rotinas.
 
@@ -49,43 +49,69 @@ cria o que estiver faltando e reaplica as permissões.
 > navegador** — nem você logado no app consegue lê-la. Só a Edge Function do
 > passo 2, rodando no servidor, acessa essa tabela. É de propósito.
 
-## Passo 2 — Criar a Edge Function `emohouse-automacoes`
+## Passo 2 — Publicar a Edge Function pelo GitHub (automático)
 
-1. No menu da esquerda do painel, clique em **Edge Functions**.
-2. Clique em **Deploy a new function** e escolha **Via Editor** (pelo editor,
-   sem instalar nada no computador).
-3. No nome da função, escreva exatamente: `emohouse-automacoes`
-   (tudo minúsculo, com hífen).
-4. Apague o código de exemplo que vier no editor, abra o arquivo
-   `supabase/functions/emohouse-automacoes/index.ts`, copie **tudo** e cole.
-5. **Antes de publicar, desligue a verificação de JWT da plataforma:**
-   procure a opção **Verify JWT** (em algumas versões do painel ela aparece
-   já nesta tela de criação; em outras, fica depois, abrindo a função criada
-   e entrando nas configurações dela). Deixe essa opção **desligada**.
-6. Clique em **Deploy** e aguarde a confirmação.
+O código da função já mora no repositório do EMOHOUSE, em
+`supabase/functions/emohouse-automacoes/index.ts`, e uma automação do GitHub
+publica ele no Supabase sozinha. Você não copia nem cola código nenhum —
+só faz isto, uma vez:
 
-### Por que desligar o Verify JWT? Não fica aberto?
+1. Gere o token de acesso no Supabase: clique no seu avatar (canto do
+   painel) → **Account** → **Access Tokens** → **Generate new token**.
+   Dê um nome tipo `github-emohouse` e copie o token gerado.
+   **Não mande esse token no chat** — ele só vai no passo seguinte.
+2. Cole o token nos segredos do GitHub: abra o repositório
+   `Fabinhooh/EMOHOUSE` → **Settings** → **Secrets and variables** →
+   **Actions** → **New repository secret**. Preencha:
+   - **Name:** `SUPABASE_ACCESS_TOKEN`
+   - **Secret:** cole o token do passo anterior.
+   Salve.
+3. Rode a publicação: no repositório, aba **Actions** →
+   **Deploy Automações (Edge Function)** → **Run workflow** → confirme.
+4. Espere terminar: o resultado esperado é o job **verde, com sucesso**.
+   Depois, em **Edge Functions** no painel do Supabase, a função
+   `emohouse-automacoes` aparece publicada.
 
-Não fica. É o seguinte: essa verificação da plataforma só sabe conferir
-"login de usuário". Mas quem chama a função de madrugada é o relógio (cron),
-que não tem login de ninguém — com a verificação ligada, o relógio seria
-barrado na porta e nenhuma rotina rodaria.
+Daí em diante, toda vez que o código da função mudar na `main`, ela se
+republica sozinha. Se um dia o token vencer ou for revogado, gere outro e
+troque o segredo no GitHub do mesmo jeito.
+
+### Por que o Verify JWT fica desligado? Não fica aberto?
+
+Não fica. A publicação já sobe com `--no-verify-jwt` e o
+`supabase/config.toml` mantém `verify_jwt = false` para os próximos
+deploys. É o seguinte: essa verificação da plataforma só sabe conferir
+"login de usuário". Mas quem chama a função de madrugada é o relógio
+(cron), que não tem login de ninguém — com a verificação ligada, o
+relógio seria barrado na porta e nenhuma rotina rodaria.
 
 Por isso a função faz a conferência **por conta própria**, ação por ação:
 
 - Executar comando, testar, salvar ou apagar endereço: a função exige o
-  login válido de um membro da casa (o mesmo login do EMOHOUSE) e confere no
-  banco se a pessoa é da casa dona daquele comando. Sem login, recusa.
-- Rodar as rotinas vencidas (`run_due`): a função exige o segredo próprio do
-  relógio (passo 3), comparado de forma segura. Sem o segredo certo, recusa.
+  login válido de um membro da casa (o mesmo login do EMOHOUSE) e confere
+  no banco se a pessoa é da casa dona daquele comando. Sem login, recusa.
+- Rodar as rotinas vencidas (`run_due`): a função exige o segredo próprio
+  do relógio (passo 3), comparado de forma segura. Sem o segredo certo,
+  recusa.
 
 Ou seja: desligar o Verify JWT só tira a porteira genérica da plataforma;
 quem manda é a conferência específica de cada ação, dentro do código.
 
 Você não precisa criar nenhuma variável `SUPABASE_URL`,
 `SUPABASE_ANON_KEY` ou `SUPABASE_SERVICE_ROLE_KEY`: o Supabase já entrega
-essas três automaticamente para a função. Não cole a `service_role` em lugar
-nenhum.
+essas três automaticamente para a função. Não cole a `service_role` em
+lugar nenhum.
+
+### Alternativas (só se o GitHub não estiver disponível)
+
+- **Colar no editor:** Edge Functions → Deploy a new function → Via
+  Editor → nome `emohouse-automacoes` → colar o `index.ts` inteiro →
+  Verify JWT desligado → Deploy. (O arquivo tem ~51 KB; em alguns
+  aparelhos colar trava o painel — por isso o caminho principal é o
+  GitHub.)
+- **Linha de comando:** com a ferramenta do Supabase instalada e login
+  feito, na pasta do repositório:
+  `supabase functions deploy emohouse-automacoes --project-ref edjbkmygbmwgpzegwdvl --no-verify-jwt`
 
 ## Passo 3 — Criar o segredo do relógio
 

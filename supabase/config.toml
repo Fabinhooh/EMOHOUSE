@@ -1,0 +1,7 @@
+# Configuração do Supabase para o EMOHOUSE.
+# A função das Automações confere login/membro da casa por dentro, ação por
+# ação, e o relógio das rotinas usa segredo próprio — por isso a verificação
+# genérica de JWT da plataforma fica desligada nela (ver AUTOMACOES-ATIVACAO.md).
+
+[functions.emohouse-automacoes]
+verify_jwt = false

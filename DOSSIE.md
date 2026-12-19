@@ -505,6 +505,17 @@ acréscimos a partir da reescrita.
 
 ### Entradas
 
+- **2026-12-19 · Hub 3.21 (bastidor) · Deploy da Edge Function pelo
+  GitHub.** Colar o `index.ts` (~51 KB) no editor do Supabase travava o
+  painel do Fábio; a publicação virou automática via GitHub Actions
+  (`.github/workflows/deploy-automacoes.yml`, manual ou push tocando
+  `supabase/functions/**`, token só no segredo `SUPABASE_ACCESS_TOKEN` do
+  repositório) + `supabase/config.toml` com `verify_jwt = false`.
+  `AUTOMACOES-ATIVACAO.md` passo 2 reescrito (colar/CLI viraram
+  alternativas). Sem mudança no app: `sw.js` segue 3.21. Parte 1 da
+  ativação (SQL) já rodada pelo Fábio com sucesso; pendência: ele gerar
+  o token, salvar o segredo e rodar o workflow, depois passos 3–5.
+
 - **2026-12-19 · Hub 3.21 · Automações completas (fases 1+2+3).**
   Cômodos/dispositivos/comandos GET-POST com ícones escolhíveis, grade
   Dispositivos/Cômodos/Comandos, favoritos, tudo editável; Cenas em

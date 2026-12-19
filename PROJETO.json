@@ -3,7 +3,7 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T08:16:00-03:00",
+  "atualizadoEm": "2026-12-19T08:41:00-03:00",
   "fusoHorario": "America/Sao_Paulo",
   "versaoHub": "3.21",
   "formato": {
@@ -386,6 +386,11 @@
       "data": "2026-12-19",
       "versao": "Hub 3.21",
       "resumo": "Automações completas fases 1+2+3: comandos via cofre no servidor (SQL + Edge Function + ativação), Cenas, Rotinas, histórico, favoritos, exportação sem segredos. Pendência: ativar no Supabase."
+    },
+    {
+      "data": "2026-12-19",
+      "versao": "Hub 3.21 (bastidor)",
+      "resumo": "Deploy da Edge Function emohouse-automacoes pelo GitHub Actions (workflow manual/push, token só no segredo SUPABASE_ACCESS_TOKEN do repo) + supabase/config.toml verify_jwt=false; guia de ativação passo 2 reescrito. SQL já rodado pelo Fábio; pendente token+workflow e passos 3-5. App sem mudança, sw.js 3.21."
     }
   ]
 }
