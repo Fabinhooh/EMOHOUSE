@@ -70,19 +70,22 @@
     #reportPrint{display:block!important;color:#111}
   }
   #reportPrint{display:none}
-  /* Mini barra de ano + loading de 0,8s */
+  /* Mini barra de ano + rodinha de loading no meio da tela por 2s */
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .year-search{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .year-search .year-field{position:relative;display:inline-flex;align-items:center}
-  .year-search input{width:118px;min-height:44px;padding:8px 34px 8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-weight:800;text-align:center}
+  .year-search input{width:118px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-weight:800;text-align:center}
   .year-search input:focus{outline:2px solid var(--brand);outline-offset:1px}
-  .year-search .year-spinner{position:absolute;right:10px;width:18px;height:18px;border-radius:50%;border:3px solid var(--brand-soft);border-top-color:var(--brand);opacity:0;pointer-events:none}
-  .year-search.loading .year-spinner{opacity:1;animation:year-spin .8s linear infinite}
+  .year-loading-overlay{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(30,27,75,.32);backdrop-filter:blur(2px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s ease}
+  .year-loading-overlay.show{opacity:1;visibility:visible;pointer-events:auto}
+  .year-loading-overlay .year-spinner{width:64px;height:64px;border-radius:50%;border:7px solid rgba(255,255,255,.55);border-top-color:var(--brand);box-shadow:0 14px 34px rgba(49,46,129,.30)}
+  .year-loading-overlay.show .year-spinner{animation:year-spin .8s linear infinite}
+  .year-loading-overlay p{margin:0;padding:8px 16px;border-radius:999px;background:var(--card);color:var(--ink);font-weight:800;box-shadow:0 10px 26px rgba(49,46,129,.22)}
   @keyframes year-spin{to{transform:rotate(360deg)}}
   .year-hint{font-size:12px;color:var(--muted)}
   #results{position:relative}
   #results.year-loading #calendar-view,#results.year-loading #list-view,#results.year-loading #table-view{opacity:.35;pointer-events:none;transition:opacity .15s}
-  @media (prefers-reduced-motion:reduce){.year-search.loading .year-spinner{animation-duration:1.6s}}
+  @media (prefers-reduced-motion:reduce){.year-loading-overlay.show .year-spinner{animation-duration:1.6s}.year-loading-overlay{transition:none}}
 </style>
 </head>
 <body>
@@ -157,7 +160,6 @@
         <label class="sr-only" for="yearInput">Digite o Ano</label>
         <span class="year-field">
           <input id="yearInput" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Digite o Ano" aria-label="Digite o Ano">
-          <span class="year-spinner" aria-hidden="true"></span>
         </span>
         <b id="yearTitle"></b>
         <button class="btn ghost hidden" id="yearCurrentBtn" type="button">Ano atual</button>
@@ -186,6 +188,10 @@
 </main>
 <button class="fab-month no-print" id="goCurrentBtn" type="button" aria-label="Ir para o mês atual" title="Mês atual" aria-hidden="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m0 0-6-6m6 6-6 6"/></svg></button>
 <div id="reportPrint" aria-hidden="true"></div>
+<div id="yearLoadingOverlay" class="year-loading-overlay" role="status" aria-live="polite" aria-label="Carregando datas">
+  <span class="year-spinner" aria-hidden="true"></span>
+  <p>Carregando datas…</p>
+</div>
 <div id="toast" class="toast hidden" role="status"></div>
 
 <script>
@@ -1000,7 +1006,7 @@ $('repPdfBtn').addEventListener('click', () => {
   window.print();
 });
 
-// ---------- Mini barra de ano: digitar recarrega com loading de 0,8s ----------
+// ---------- Mini barra de ano: digitar recarrega com rodinha no meio da tela por 2s ----------
 let yearLoadTimer = null;
 function parseYearInput(value) {
   const digits = String(value || '').replace(/\D/g, '');
@@ -1011,17 +1017,17 @@ function parseYearInput(value) {
 function loadYearWithSpinner(year) {
   if (year === viewYear && !yearLoadTimer) return;
   clearTimeout(yearLoadTimer);
-  $('yearSearch').classList.add('loading');
+  $('yearLoadingOverlay').classList.add('show');
   $('results').classList.add('year-loading');
   $('yearSearch').setAttribute('aria-busy', 'true');
   yearLoadTimer = setTimeout(() => {
     yearLoadTimer = null;
     renderAll(year);
     $('yearInput').value = String(year);
-    $('yearSearch').classList.remove('loading');
+    $('yearLoadingOverlay').classList.remove('show');
     $('results').classList.remove('year-loading');
     $('yearSearch').removeAttribute('aria-busy');
-  }, 800);
+  }, 2000);
 }
 function bindYearSearch() {
   const input = $('yearInput');
