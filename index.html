@@ -95,26 +95,30 @@
       </div>
       <button class="icon-btn edit-areas-btn" id="editAreasBtn" type="button" aria-label="Editar áreas" title="Editar áreas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
     </div>
-    <div class="search-box">
+    <div class="search-box" id="areaSearchBox">
       <label class="hidden" for="areaSearch">Buscar área</label>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="areaSearch" type="search" placeholder="Buscar área…" autocomplete="off">
     </div>
+    <div class="area-filter" role="group" aria-label="Filtrar áreas">
+      <button class="filter-chip is-on" id="filterAllBtn" type="button" aria-pressed="true">Todas</button>
+      <button class="filter-chip" id="filterFavsBtn" type="button" aria-pressed="false">Favoritos</button>
+    </div>
     <nav class="areas" id="areasNav" aria-label="Áreas do EMOHOUSE">
-      <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg></span><b>Finanças</b><span>Orçamento, cupons, parcelas e caixinhas</span></a><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button></div>
-      <div class="area-wrap" data-area="estoque"><a class="area" href="estoque/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a><button class="pin-btn" type="button" data-pin="estoque" aria-pressed="false" aria-label="Fixar Estoque no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button></div>
-      <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg></span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button></div>
-      <div class="area-wrap" data-area="cabelo"><a class="area" href="cabelo/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg></span><b>Cabelo da Bruna</b><span>Calendário de lavagem</span></a><button class="pin-btn" type="button" data-pin="cabelo" aria-pressed="false" aria-label="Fixar Cabelo da Bruna no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button></div>
-      <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b></a></div>
+      <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg></span><b>Finanças</b><span>Orçamento, cupons, parcelas e caixinhas</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="financas" aria-pressed="false" aria-label="Favoritar Finanças" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="estoque"><a class="area" href="estoque/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="estoque" aria-pressed="false" aria-label="Favoritar Estoque" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="estoque" aria-pressed="false" aria-label="Fixar Estoque no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg></span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="automacoes" aria-pressed="false" aria-label="Favoritar Automações" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="cabelo"><a class="area" href="cabelo/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg></span><b>Cabelo da Bruna</b><span>Calendário de lavagem</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="cabelo" aria-pressed="false" aria-label="Favoritar Cabelo da Bruna" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="cabelo" aria-pressed="false" aria-label="Fixar Cabelo da Bruna no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="mais" aria-pressed="false" aria-label="Favoritar Mais" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="mais" aria-pressed="false" aria-label="Fixar Mais no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
     </nav>
     <p class="muted hidden" id="noAreaFound" style="text-align:center">Nenhuma área com esse nome.</p>
-    <p class="muted drag-hint" id="dragHint">Segure e arraste um cartão para mudar a ordem. A estrela fixa favoritos no topo.</p>
-    <p style="text-align:center"><button class="btn ghost" id="installBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg> Instalar app</button></p>
+    <p class="muted drag-hint" id="dragHint">Segure e arraste um cartão para mudar a ordem. A estrela marca favorito; o alfinete fixa no topo.</p>
+    <p style="text-align:center" id="installRow"><button class="btn ghost" id="installBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg> Instalar app</button></p>
     <p class="muted hidden" id="installHelp" style="text-align:center">No navegador, abra o menu ⋮ e toque em “Instalar app” ou “Adicionar à tela inicial”. No iPhone: Compartilhar → “Adicionar à Tela de Início”.</p>
-    <section class="casa-hoje hidden" id="casaHoje" aria-label="Casa hoje">
+    <section class="casa-hoje hidden" id="casaHoje" aria-label="Informações importantes">
       <div class="casa-hoje-head">
         <div>
-          <span class="casa-hoje-eyebrow">Resumo escolhido por você</span>
-          <h2>Casa hoje</h2>
+          <span class="casa-hoje-eyebrow" id="casaHojeEyebrow">Resumo escolhido por você</span>
+          <h2 id="casaHojeTitle">Informações importantes</h2>
         </div>
         <span class="casa-hoje-date" id="casaHojeDate"></span>
       </div>
@@ -181,21 +185,44 @@
       <button class="btn ghost" type="button" data-theme-choice="light" aria-pressed="true">Tema Claro</button>
       <button class="btn ghost" type="button" data-theme-choice="dark" aria-pressed="false">Tema Escuro</button>
     </div>
-    <h3>Casa hoje</h3>
-    <p class="muted">Card de resumo na página inicial. Vem <b>desativado</b> para a inicial continuar minimalista; ligue e escolha só o que quer ver. A escolha fica lembrada para você neste aparelho.</p>
-    <label class="checkline switch-row"><input type="checkbox" id="casaHojeEnabled"> Mostrar o card “Casa hoje”</label>
+    <h3>Informações importantes</h3>
+    <p class="muted">Card de resumo na página inicial. Vem <b>desativado</b> para a inicial continuar minimalista; ligue e monte do seu jeito: título, textos, posição, informações, tamanho da fonte e blocos separados ou juntos. Fica lembrado para você neste aparelho e entra no backup.</p>
+    <label class="checkline switch-row"><input type="checkbox" id="casaHojeEnabled"> Mostrar o card “Informações importantes”</label>
     <div id="casaHojeOptions">
+      <label for="casaTitleInput">Título do card</label>
+      <input id="casaTitleInput" type="text" maxlength="48" placeholder="Informações importantes">
+      <label for="casaSubtitleInput">Texto pequeno acima do título</label>
+      <input id="casaSubtitleInput" type="text" maxlength="60" placeholder="Resumo escolhido por você">
+      <label for="casaPositionInput">Onde colocar na inicial</label>
+      <select id="casaPositionInput">
+        <option value="topo">No topo, antes das áreas</option>
+        <option value="meio">No meio, depois das áreas</option>
+        <option value="fim">No fim da página</option>
+      </select>
+      <label for="casaFontInput">Tamanho da fonte</label>
+      <select id="casaFontInput">
+        <option value="pequena">Pequena</option>
+        <option value="normal">Normal</option>
+        <option value="grande">Grande</option>
+      </select>
+      <label class="checkline"><input type="checkbox" id="casaSeparateInput"> Cada informação num bloco separado</label>
+      <h4>Informações e rótulos</h4>
       <label class="checkline"><input type="checkbox" id="casaItemSaudacao"> Saudação e data</label>
+      <input id="casaLabelSaudacao" type="text" maxlength="40" placeholder="Rótulo (vazio = saudação automática)" aria-label="Rótulo da saudação">
       <label class="checkline"><input type="checkbox" id="casaItemFinancas"> Finanças: disponível e compromissos</label>
+      <input id="casaLabelFinancas" type="text" maxlength="40" placeholder="Rótulo (ex.: Finanças)" aria-label="Rótulo de Finanças">
       <label class="checkline"><input type="checkbox" id="casaItemEstoque"> Estoque: críticos e vencendo</label>
+      <input id="casaLabelEstoque" type="text" maxlength="40" placeholder="Rótulo (ex.: Estoque)" aria-label="Rótulo do Estoque">
       <label class="checkline"><input type="checkbox" id="casaItemCabelo"> Cabelo da Bruna: próxima lavagem</label>
+      <input id="casaLabelCabelo" type="text" maxlength="40" placeholder="Rótulo (ex.: Cabelo da Bruna)" aria-label="Rótulo do Cabelo">
       <label class="checkline"><input type="checkbox" id="casaItemAutomacoes"> Automações: favoritos</label>
+      <input id="casaLabelAutomacoes" type="text" maxlength="40" placeholder="Rótulo (ex.: Automações)" aria-label="Rótulo de Automações">
     </div>
     <h3>Editar áreas</h3>
     <p class="muted">Escolha quais áreas aparecem na inicial, renomeie cada uma e mude a descrição. Vale só para você neste aparelho; área oculta continua existindo com todos os dados.</p>
     <p><button class="btn ghost" id="editAreasBtn2" type="button">Editar áreas</button></p>
     <h3>Ordem das áreas</h3>
-    <p class="muted">Segure e arraste os cartões na página inicial para reordenar. Favoritos com estrela continuam no topo. <button class="btn ghost" id="resetAreaOrderBtn" type="button">Restaurar ordem padrão</button></p>
+    <p class="muted">Segure e arraste os cartões na página inicial para reordenar. Áreas fixadas com o alfinete continuam no topo; a estrela só marca favoritos. <button class="btn ghost" id="resetAreaOrderBtn" type="button">Restaurar ordem padrão</button></p>
     <h3>Backup completo</h3>
     <p class="muted">Um arquivo JSON com Estoque, Finanças e as configurações deste aparelho. <b>Contém dados da casa: guarde com cuidado</b>, como guardaria uma chave. Nunca inclui senha, PIN, token ou segredo.</p>
     <button class="btn" id="exportBackupBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Baixar backup completo (JSON)</button>
@@ -275,6 +302,31 @@ const money = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', cur
 let session = null, houseId = null, members = [], myName = '', recoveryToken = '';
 
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 4200); }
+// Pilha de modais: o último aberto fica sempre por cima de todos os outros
+// (ex.: Editar Áreas aberto dos Ajustes aparece sobre os Ajustes, e fechar
+// volta para os Ajustes, que continuam abertos atrás).
+const modalStack = [];
+function openModal(id) {
+  const el = $(id); if (!el) return;
+  const i = modalStack.indexOf(id); if (i >= 0) modalStack.splice(i, 1);
+  modalStack.push(id);
+  el.style.zIndex = String(80 + modalStack.length * 10);
+  el.classList.remove('hidden');
+}
+function closeModal(id) {
+  const el = $(id); if (el) { el.classList.add('hidden'); el.style.zIndex = ''; }
+  const i = modalStack.indexOf(id); if (i >= 0) modalStack.splice(i, 1);
+}
+function closeTopModal() {
+  const id = modalStack[modalStack.length - 1];
+  if (!id) return false;
+  if (id === 'editOneAreaModal') closeEditOneArea();
+  else if (id === 'editAreasModal') closeEditAreas();
+  else if (id === 'settingsModal') closeSettings();
+  else if (id === 'createModal') closeCreate();
+  else closeModal(id);
+  return true;
+}
 function show(id) { ['recoveryBox','loginBox','joinBox','pinBox','homeBox'].forEach(x => $(x).classList.toggle('hidden', x !== id)); $('gearBtn').classList.toggle('hidden', id !== 'homeBox'); }
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
@@ -451,7 +503,7 @@ $('loginBtn').addEventListener('click', async () => {
 
 // ---------- Criar conta: convite ou solicitação ----------
 function openCreate(tab) {
-  $('createModal').classList.remove('hidden');
+  openModal('createModal');
   selectCreateTab(tab || 'invite');
   const pending = pendingInvite();
   if (pending && pending.code && !$('signupCode').value) {
@@ -465,7 +517,7 @@ function openCreate(tab) {
     if (!$('checkCode').value) $('checkCode').value = savedReq.trackingCode || '';
   }
 }
-function closeCreate() { $('createModal').classList.add('hidden'); }
+function closeCreate() { closeModal('createModal'); }
 function selectCreateTab(tab) {
   $('invitePanel').classList.toggle('hidden', tab !== 'invite');
   $('requestPanel').classList.toggle('hidden', tab !== 'request');
@@ -476,7 +528,7 @@ $('createAccountBtn').addEventListener('click', () => openCreate('invite'));
 $('createCloseBtn').addEventListener('click', closeCreate);
 $('createCloseBtn2').addEventListener('click', closeCreate);
 $('createModal').addEventListener('click', e => { if (e.target === $('createModal')) closeCreate(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCreate(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTopModal(); });
 $('tabInvite').addEventListener('click', () => selectCreateTab('invite'));
 $('tabRequest').addEventListener('click', () => selectCreateTab('request'));
 
@@ -666,14 +718,13 @@ $('gearBtn').addEventListener('click', () => {
   const r = rememberedPin();
   $('rememberPinSet').checked = !!(r && r.name === myName);
   syncCasaHojeSettings();
-  $('settingsModal').classList.remove('hidden');
+  openModal('settingsModal');
   loadAccessRequests();
 });
-function closeSettings() { $('settingsModal').classList.add('hidden'); }
+function closeSettings() { closeModal('settingsModal'); }
 $('settingsBackBtn').addEventListener('click', closeSettings);
 $('settingsCloseBtn').addEventListener('click', closeSettings);
 $('settingsModal').addEventListener('click', e => { if (e.target === $('settingsModal')) closeSettings(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSettings(); closeCreate(); } });
 [['setPhoto','setPhotoName'],['importBackupFile','importBackupName']].forEach(([inp, out]) => {
   $(inp).addEventListener('change', () => { const f = $(inp).files && $(inp).files[0]; if (f) $(out).textContent = f.name; });
 });
@@ -835,10 +886,27 @@ async function decideAccessRequest(id, approve) {
 const AREA_IDS = ['financas','estoque','automacoes','cabelo','mais'];
 function personSuffix(name) { return String(name || myName || 'casa').trim().toLowerCase(); }
 function favKey(name) { return 'emohouse_hub_favorites_' + personSuffix(name); }
+function pinnedKey(name) { return 'emohouse_hub_pinned_' + personSuffix(name); }
+function favFilterKey(name) { return 'emohouse_hub_fav_filter_' + personSuffix(name); }
 function orderKey(name) { return 'emohouse_hub_order_' + personSuffix(name); }
 function casaHojeKey(name) { return 'emohouse_hub_casa_hoje_' + personSuffix(name); }
 function areaPrefsKey(name) { return 'emohouse_hub_area_prefs_' + personSuffix(name); }
-function loadFavs() { try { const v = JSON.parse(localStorage.getItem(favKey()) || '[]'); return Array.isArray(v) ? v.filter(x => AREA_IDS.includes(x)) : []; } catch(e) { return []; } }
+function loadAreaIdList(key) { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v.filter(x => AREA_IDS.includes(x)) : []; } catch(e) { return []; } }
+function loadFavs() { return loadAreaIdList(favKey()); }
+// Pin é separado do favorito: alfinete fixa no topo. Na primeira vez, quem
+// já tinha estrela (que antes fixava no topo) nasce também fixado, para a
+// inicial não mudar de lugar sem a pessoa pedir; dá para desfixar no alfinete.
+function loadPinned() {
+  try {
+    if (localStorage.getItem(pinnedKey()) == null) {
+      const migrated = loadFavs();
+      localStorage.setItem(pinnedKey(), JSON.stringify(migrated));
+      return migrated;
+    }
+  } catch(e) {}
+  return loadAreaIdList(pinnedKey());
+}
+function loadFavFilter() { try { return localStorage.getItem(favFilterKey()) === 'favoritos'; } catch(e) { return false; } }
 function sanitizeOrder(v) {
   const out = [];
   (Array.isArray(v) ? v : []).forEach(x => { if (AREA_IDS.includes(x) && !out.includes(x)) out.push(x); });
@@ -849,19 +917,33 @@ function loadOrder() { try { return sanitizeOrder(JSON.parse(localStorage.getIte
 function saveOrder(order) { try { localStorage.setItem(orderKey(), JSON.stringify(sanitizeOrder(order))); } catch(e) {} }
 function domOrder() { return [...$('areasNav').querySelectorAll('.area-wrap')].map(w => w.dataset.area); }
 function applyAreaLayout() {
-  const favs = loadFavs(), order = loadOrder(), nav = $('areasNav');
+  const favs = loadFavs(), pinned = loadPinned(), order = loadOrder(), nav = $('areasNav');
   const wraps = [...nav.querySelectorAll('.area-wrap')];
   wraps.sort((a, b) => {
-    const fa = favs.includes(a.dataset.area) ? 0 : 1;
-    const fb = favs.includes(b.dataset.area) ? 0 : 1;
-    if (fa !== fb) return fa - fb; // favoritos no topo, sem apagar a ordem manual
+    const pa = pinned.includes(a.dataset.area) ? 0 : 1;
+    const pb = pinned.includes(b.dataset.area) ? 0 : 1;
+    if (pa !== pb) return pa - pb; // fixadas com alfinete no topo, sem apagar a ordem manual
     return order.indexOf(a.dataset.area) - order.indexOf(b.dataset.area);
   }).forEach(w => nav.appendChild(w));
-  document.querySelectorAll('[data-pin]').forEach(b => {
-    b.setAttribute('aria-pressed', String(favs.includes(b.dataset.pin)));
+  document.querySelectorAll('[data-fav]').forEach(b => {
+    b.setAttribute('aria-pressed', String(favs.includes(b.dataset.fav)));
   });
+  document.querySelectorAll('[data-pin]').forEach(b => {
+    b.setAttribute('aria-pressed', String(pinned.includes(b.dataset.pin)));
+  });
+  const onlyFavs = loadFavFilter();
+  $('filterAllBtn').classList.toggle('is-on', !onlyFavs);
+  $('filterAllBtn').setAttribute('aria-pressed', String(!onlyFavs));
+  $('filterFavsBtn').classList.toggle('is-on', onlyFavs);
+  $('filterFavsBtn').setAttribute('aria-pressed', String(onlyFavs));
   applyAreaPrefs();
 }
+function setFavFilter(onlyFavs) {
+  try { localStorage.setItem(favFilterKey(), onlyFavs ? 'favoritos' : 'todas'); } catch(e) {}
+  applyAreaLayout();
+}
+$('filterAllBtn').addEventListener('click', () => setFavFilter(false));
+$('filterFavsBtn').addEventListener('click', () => setFavFilter(true));
 function applyFavs() { applyAreaLayout(); }
 
 // ---------- Editar áreas: mostrar/ocultar, renomear, descrição ----------
@@ -887,9 +969,25 @@ function applyAreaPrefs() {
     if (!desc && descText) { desc = document.createElement('span'); w.querySelector('.area').appendChild(desc); }
     if (desc) { desc.textContent = descText; desc.classList.toggle('hidden', !descText); }
     w.dataset.hiddenPref = pref.hidden ? '1' : '';
-    const q = ($('areaSearch').value || '').trim().toLowerCase();
-    w.classList.toggle('hidden', !!pref.hidden || (!!q && !w.textContent.toLowerCase().includes(q)));
   });
+  refreshAreaVisibility();
+}
+function refreshAreaVisibility() {
+  const q = ($('areaSearch').value || '').trim().toLowerCase();
+  const favs = loadFavs(), onlyFavs = loadFavFilter();
+  let visible = 0;
+  document.querySelectorAll('#areasNav .area-wrap').forEach(w => {
+    const showIt = w.dataset.hiddenPref !== '1'
+      && (!onlyFavs || favs.includes(w.dataset.area))
+      && (!q || w.textContent.toLowerCase().includes(q));
+    w.classList.toggle('hidden', !showIt);
+    if (showIt) visible++;
+  });
+  $('noAreaFound').textContent = onlyFavs && !favs.length
+    ? 'Nenhuma área favorita ainda. Toque na estrela de um cartão para favoritar.'
+    : 'Nenhuma área com esse nome.';
+  $('noAreaFound').classList.toggle('hidden', visible > 0);
+  $('dragHint').classList.toggle('hidden', !!q || onlyFavs);
 }
 function renderEditAreas() {
   const prefs = loadAreaPrefs();
@@ -915,11 +1013,11 @@ function openEditOneArea(id) {
   $('editOneShow').checked = !pref.hidden;
   $('editOneName').value = pref.name || def.name;
   $('editOneDesc').value = pref.desc != null ? pref.desc : def.desc;
-  $('editOneAreaModal').classList.remove('hidden');
+  openModal('editOneAreaModal');
 }
-function closeEditOneArea() { $('editOneAreaModal').classList.add('hidden'); editingAreaId = null; }
-function openEditAreas() { renderEditAreas(); $('editAreasModal').classList.remove('hidden'); }
-function closeEditAreas() { $('editAreasModal').classList.add('hidden'); }
+function closeEditOneArea() { closeModal('editOneAreaModal'); editingAreaId = null; }
+function openEditAreas() { renderEditAreas(); openModal('editAreasModal'); }
+function closeEditAreas() { closeModal('editAreasModal'); }
 $('editAreasBtn').addEventListener('click', openEditAreas);
 $('editAreasBtn2').addEventListener('click', openEditAreas);
 $('editAreasCloseBtn').addEventListener('click', closeEditAreas);
@@ -951,18 +1049,28 @@ $('resetAreaPrefsBtn').addEventListener('click', () => {
 
 function migratePersonHubPrefs(oldName, newName) {
   if (!oldName || !newName || oldName === newName) return;
-  [favKey, orderKey, casaHojeKey, areaPrefsKey].forEach(fn => {
+  [favKey, pinnedKey, favFilterKey, orderKey, casaHojeKey, areaPrefsKey].forEach(fn => {
     try {
       const v = localStorage.getItem(fn(oldName));
       if (v != null && localStorage.getItem(fn(newName)) == null) localStorage.setItem(fn(newName), v);
     } catch(e) {}
   });
 }
-document.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('[data-fav]').forEach(b => b.addEventListener('click', () => {
   let favs = loadFavs();
-  favs = favs.includes(b.dataset.pin) ? favs.filter(x => x !== b.dataset.pin) : favs.concat(b.dataset.pin);
+  const adding = !favs.includes(b.dataset.fav);
+  favs = adding ? favs.concat(b.dataset.fav) : favs.filter(x => x !== b.dataset.fav);
   try { localStorage.setItem(favKey(), JSON.stringify(favs)); } catch(e) {}
   applyAreaLayout();
+  toast(adding ? 'Área favoritada. Veja em Favoritos.' : 'Área removida dos favoritos.');
+}));
+document.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click', () => {
+  let pinned = loadPinned();
+  const adding = !pinned.includes(b.dataset.pin);
+  pinned = adding ? pinned.concat(b.dataset.pin) : pinned.filter(x => x !== b.dataset.pin);
+  try { localStorage.setItem(pinnedKey(), JSON.stringify(pinned)); } catch(e) {}
+  applyAreaLayout();
+  toast(adding ? 'Área fixada no topo.' : 'Área desfixada do topo.');
 }));
 
 // Segurar e arrastar (toque longo no celular, segurar com o mouse no computador).
@@ -1035,8 +1143,8 @@ function moveDrag(e) {
 }
 $('areasNav').addEventListener('pointerdown', e => {
   if (e.button != null && e.button > 0) return;
-  if ($('areaSearch').value.trim()) return; // buscando: ordem guardada não muda
-  if (e.target.closest('.pin-btn')) return;
+  if ($('areaSearch').value.trim() || loadFavFilter()) return; // buscando/filtrando: ordem guardada não muda
+  if (e.target.closest('.fav-btn,.pin-btn')) return;
   const wrap = e.target.closest('.area-wrap');
   if (!wrap) return;
   const startX = e.clientX, startY = e.clientY, pointerId = e.pointerId;
@@ -1095,19 +1203,9 @@ $('areasNav').addEventListener('keydown', e => {
 $('resetAreaOrderBtn').addEventListener('click', () => {
   saveOrder(AREA_IDS);
   applyAreaLayout();
-  toast('Ordem das áreas restaurada. Favoritos continuam no topo.');
+  toast('Ordem das áreas restaurada. Fixadas continuam no topo.');
 });
-$('areaSearch').addEventListener('input', () => {
-  const q = $('areaSearch').value.trim().toLowerCase();
-  let visible = 0;
-  document.querySelectorAll('#areasNav .area-wrap').forEach(w => {
-    const showIt = w.dataset.hiddenPref !== '1' && (!q || w.textContent.toLowerCase().includes(q));
-    w.classList.toggle('hidden', !showIt);
-    if (showIt) visible++;
-  });
-  $('noAreaFound').classList.toggle('hidden', visible > 0);
-  $('dragHint').classList.toggle('hidden', !!q);
-});
+$('areaSearch').addEventListener('input', refreshAreaVisibility);
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
 $('installBtn').addEventListener('click', async () => {
@@ -1159,35 +1257,104 @@ async function afterLogin() {
   renderPin(); // usuário existente volta para a seleção de pessoa/área
 }
 
-// ---------- Casa hoje: card opcional, itens escolhidos nos Ajustes ----------
-const CASA_HOJE_DEFAULT = {enabled:false, items:{saudacao:true, financas:true, estoque:true, cabelo:true, automacoes:true}};
-function loadCasaHojeCfg() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(casaHojeKey()) || 'null');
-    if (!raw || typeof raw !== 'object') return JSON.parse(JSON.stringify(CASA_HOJE_DEFAULT));
-    return {enabled: raw.enabled === true,
-      items: Object.assign({}, CASA_HOJE_DEFAULT.items, raw.items || {})};
-  } catch(e) { return JSON.parse(JSON.stringify(CASA_HOJE_DEFAULT)); }
+// ---------- Informações importantes: card opcional montado nos Ajustes ----------
+// (chave interna histórica casa_hoje mantida para não perder a escolha antiga)
+const CASA_LABEL_DEFAULTS = {saudacao:'', financas:'Finanças', estoque:'Estoque',
+  cabelo:'Cabelo da Bruna', automacoes:'Automações'};
+const CASA_HOJE_DEFAULT = {enabled:false, title:'Informações importantes',
+  subtitle:'Resumo escolhido por você', position:'fim', fontSize:'normal', separate:true,
+  items:{saudacao:true, financas:true, estoque:true, cabelo:true, automacoes:true},
+  labels:Object.assign({}, CASA_LABEL_DEFAULTS)};
+function sanitizeCasaHojeCfg(raw) {
+  const cfg = JSON.parse(JSON.stringify(CASA_HOJE_DEFAULT));
+  if (!raw || typeof raw !== 'object') return cfg;
+  cfg.enabled = raw.enabled === true;
+  if (typeof raw.title === 'string' && raw.title.trim()) cfg.title = raw.title.trim().slice(0, 48);
+  if (typeof raw.subtitle === 'string') cfg.subtitle = raw.subtitle.trim().slice(0, 60);
+  if (['topo','meio','fim'].includes(raw.position)) cfg.position = raw.position;
+  if (['pequena','normal','grande'].includes(raw.fontSize)) cfg.fontSize = raw.fontSize;
+  if (typeof raw.separate === 'boolean') cfg.separate = raw.separate;
+  cfg.items = Object.assign({}, CASA_HOJE_DEFAULT.items, raw.items || {});
+  Object.keys(CASA_LABEL_DEFAULTS).forEach(k => {
+    if (raw.labels && typeof raw.labels[k] === 'string') cfg.labels[k] = raw.labels[k].trim().slice(0, 40);
+  });
+  return cfg;
 }
-function saveCasaHojeCfg(cfg) { try { localStorage.setItem(casaHojeKey(), JSON.stringify(cfg)); } catch(e) {} }
-const CASA_CONTROLS = [['saudacao','casaItemSaudacao'],['financas','casaItemFinancas'],
-  ['estoque','casaItemEstoque'],['cabelo','casaItemCabelo'],['automacoes','casaItemAutomacoes']];
+function loadCasaHojeCfg() {
+  try { return sanitizeCasaHojeCfg(JSON.parse(localStorage.getItem(casaHojeKey()) || 'null')); }
+  catch(e) { return sanitizeCasaHojeCfg(null); }
+}
+function saveCasaHojeCfg(cfg) { try { localStorage.setItem(casaHojeKey(), JSON.stringify(sanitizeCasaHojeCfg(cfg))); } catch(e) {} }
+const CASA_CONTROLS = [['saudacao','casaItemSaudacao','casaLabelSaudacao'],
+  ['financas','casaItemFinancas','casaLabelFinancas'],['estoque','casaItemEstoque','casaLabelEstoque'],
+  ['cabelo','casaItemCabelo','casaLabelCabelo'],['automacoes','casaItemAutomacoes','casaLabelAutomacoes']];
 function syncCasaHojeSettings() {
   const cfg = loadCasaHojeCfg();
   $('casaHojeEnabled').checked = cfg.enabled;
-  CASA_CONTROLS.forEach(([item, id]) => { $(id).checked = cfg.items[item] !== false; $(id).disabled = !cfg.enabled; });
+  $('casaTitleInput').value = cfg.title;
+  $('casaSubtitleInput').value = cfg.subtitle;
+  $('casaPositionInput').value = cfg.position;
+  $('casaFontInput').value = cfg.fontSize;
+  $('casaSeparateInput').checked = cfg.separate;
+  CASA_CONTROLS.forEach(([item, id, labelId]) => {
+    $(id).checked = cfg.items[item] !== false;
+    $(labelId).value = cfg.labels[item] || '';
+  });
   $('casaHojeOptions').classList.toggle('options-off', !cfg.enabled);
+  $('casaHojeOptions').querySelectorAll('input,select').forEach(el => { el.disabled = !cfg.enabled; });
 }
-function casaSettingsChanged() {
+function readCasaSettings() {
   const cfg = loadCasaHojeCfg();
   cfg.enabled = $('casaHojeEnabled').checked;
-  CASA_CONTROLS.forEach(([item, id]) => { cfg.items[item] = $(id).checked; });
-  saveCasaHojeCfg(cfg);
+  cfg.title = $('casaTitleInput').value;
+  cfg.subtitle = $('casaSubtitleInput').value;
+  cfg.position = $('casaPositionInput').value;
+  cfg.fontSize = $('casaFontInput').value;
+  cfg.separate = $('casaSeparateInput').checked;
+  CASA_CONTROLS.forEach(([item, id, labelId]) => { cfg.items[item] = $(id).checked; cfg.labels[item] = $(labelId).value; });
+  return sanitizeCasaHojeCfg(cfg);
+}
+function casaSettingsChanged() {
+  saveCasaHojeCfg(readCasaSettings());
   syncCasaHojeSettings();
   renderCasaHoje();
 }
+// Digitar título/rótulo atualiza o card na hora, sem buscar dados de novo.
+function casaTextChanged() {
+  const cfg = readCasaSettings();
+  saveCasaHojeCfg(cfg);
+  applyCasaCardChrome(cfg);
+  CASA_CONTROLS.forEach(([item,, labelId]) => {
+    if (item === 'saudacao' && !cfg.labels.saudacao) return;
+    document.querySelectorAll('[data-casa-item="' + item + '"] small')
+      .forEach(el => { el.textContent = cfg.labels[item] || CASA_LABEL_DEFAULTS[item]; });
+  });
+}
 $('casaHojeEnabled').addEventListener('change', casaSettingsChanged);
-CASA_CONTROLS.forEach(([, id]) => $(id).addEventListener('change', casaSettingsChanged));
+['casaPositionInput','casaFontInput','casaSeparateInput'].forEach(id =>
+  $(id).addEventListener('change', casaSettingsChanged));
+CASA_CONTROLS.forEach(([, id, labelId]) => {
+  $(id).addEventListener('change', casaSettingsChanged);
+  $(labelId).addEventListener('input', casaTextChanged);
+  $(labelId).addEventListener('change', casaSettingsChanged);
+});
+['casaTitleInput','casaSubtitleInput'].forEach(id => {
+  $(id).addEventListener('input', casaTextChanged);
+  $(id).addEventListener('change', casaSettingsChanged);
+});
+// Posição, fonte, blocos e textos do card, sem mexer nos dados.
+function applyCasaCardChrome(cfg) {
+  const card = $('casaHoje'), home = $('homeBox');
+  $('casaHojeTitle').textContent = cfg.title;
+  $('casaHojeEyebrow').textContent = cfg.subtitle;
+  $('casaHojeEyebrow').classList.toggle('hidden', !cfg.subtitle);
+  card.setAttribute('aria-label', cfg.title);
+  card.style.setProperty('--casa-scale', {pequena:'0.88', normal:'1', grande:'1.18'}[cfg.fontSize] || '1');
+  card.classList.toggle('casa-junto', !cfg.separate);
+  if (cfg.position === 'topo') home.insertBefore(card, $('areaSearchBox'));
+  else if (cfg.position === 'meio') home.insertBefore(card, $('installRow'));
+  else home.appendChild(card);
+}
 
 function cycleRange(startDay) {
   const now = new Date(); let y = now.getFullYear(), m = now.getMonth();
@@ -1214,11 +1381,13 @@ const CASA_ICONS = {
   automacoes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg>'
 };
 function casaTile(item, title, value, detail, href) {
+  const cfg = loadCasaHojeCfg();
+  const label = (cfg.labels[item] || '').trim() || title;
   const inner = '<span class="casa-tile-ico">' + CASA_ICONS[item] + '</span>' +
-    '<span class="casa-tile-body"><small>' + esc(title) + '</small><b>' + esc(value) + '</b>' +
+    '<span class="casa-tile-body"><small>' + esc(label) + '</small><b>' + esc(value) + '</b>' +
     (detail ? '<span>' + esc(detail) + '</span>' : '') + '</span>';
-  return href ? '<a class="casa-tile" href="' + href + '">' + inner + '</a>'
-              : '<div class="casa-tile">' + inner + '</div>';
+  return href ? '<a class="casa-tile" data-casa-item="' + item + '" href="' + href + '">' + inner + '</a>'
+              : '<div class="casa-tile" data-casa-item="' + item + '">' + inner + '</div>';
 }
 async function casaFinancasTile() {
   const rows = await api('/rest/v1/finance_state?select=data&house_id=eq.' + encodeURIComponent(houseId));
@@ -1311,6 +1480,7 @@ async function renderCasaHoje() {
   const cfg = loadCasaHojeCfg();
   const card = $('casaHoje'), grid = $('casaHojeGrid');
   const chosen = Object.keys(CASA_HOJE_DEFAULT.items).filter(k => cfg.items[k] !== false);
+  applyCasaCardChrome(cfg);
   if (!cfg.enabled || !chosen.length) { card.classList.add('hidden'); grid.innerHTML = ''; return; }
   const seq = ++casaRenderSeq;
   card.classList.remove('hidden');
@@ -1360,7 +1530,7 @@ function localBackupData() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && (k.indexOf('emohouse_hub_favorites_') === 0 || k.indexOf('emohouse_hub_order_') === 0 || k.indexOf('emohouse_hub_casa_hoje_') === 0 || k.indexOf('emohouse_hub_area_prefs_') === 0)) keys.add(k);
+      if (k && (k.indexOf('emohouse_hub_favorites_') === 0 || k.indexOf('emohouse_hub_pinned_') === 0 || k.indexOf('emohouse_hub_fav_filter_') === 0 || k.indexOf('emohouse_hub_order_') === 0 || k.indexOf('emohouse_hub_casa_hoje_') === 0 || k.indexOf('emohouse_hub_area_prefs_') === 0)) keys.add(k);
     }
   } catch(e) {}
   keys.forEach(k => {
@@ -1512,7 +1682,7 @@ async function writeDrawer(area, data) {
 }
 function applyLocalBackup(local) {
   Object.keys(local || {}).forEach(k => {
-    if (LOCAL_BACKUP_KEYS.indexOf(k) === -1 && k.indexOf('emohouse_hub_favorites_') !== 0 && k.indexOf('emohouse_hub_order_') !== 0 && k.indexOf('emohouse_hub_casa_hoje_') !== 0) return;
+    if (LOCAL_BACKUP_KEYS.indexOf(k) === -1 && k.indexOf('emohouse_hub_favorites_') !== 0 && k.indexOf('emohouse_hub_pinned_') !== 0 && k.indexOf('emohouse_hub_fav_filter_') !== 0 && k.indexOf('emohouse_hub_order_') !== 0 && k.indexOf('emohouse_hub_casa_hoje_') !== 0 && k.indexOf('emohouse_hub_area_prefs_') !== 0) return;
     const v = local[k];
     try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch(e) {}
   });

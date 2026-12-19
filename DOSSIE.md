@@ -343,3 +343,30 @@ Editar Áreas virou uma **grade de cartões iguais aos da inicial**
 Tocar num cartão abre a edição daquela área em modal
 (mostrar/ocultar, nome, descrição, Salvar/Cancelar). Restaurar
 padrão e escolhas lembradas por pessoa neste aparelho, como antes.
+
+## Hub 3.3 — favoritos × pin, modal por cima e Informações importantes (19/12/2026)
+
+- **Favoritos e Pin separados:** a **estrela** marca a área favorita e
+  o filtro **Todas / Favoritos** na inicial mostra só as favoritas; o
+  **alfinete** fixa a área no topo, independente de favoritar. Ordem
+  manual/arrastar continua valendo dentro de fixadas e não fixadas
+  (arrastar desligado durante busca ou filtro Favoritos). Escolhas
+  lembradas por pessoa neste aparelho
+  (`emohouse_hub_favorites_<nome>`, `emohouse_hub_pinned_<nome>`,
+  `emohouse_hub_fav_filter_<nome>`) e incluídas no backup completo
+  (exportar e restaurar). Migração: quem já tinha estrela — que antes
+  fixava no topo — nasce também fixado, para a inicial não mudar sem
+  a pessoa pedir; desfixar é tocar no alfinete.
+- **Pilha de modais:** todo modal abre por cima dos que já estão
+  abertos (z-index pela ordem de abertura). Editar Áreas a partir das
+  Configurações aparece **sobre** os Ajustes; fechar volta aos
+  Ajustes. Esc fecha só o modal do topo.
+- **“Casa hoje” virou “Informações importantes”** (título padrão novo,
+  editável), totalmente configurável em Ajustes: título e texto
+  pequeno, posição na inicial (topo/meio/fim), quais informações
+  aparecem com rótulo editável de cada uma, tamanho da fonte
+  (pequena/normal/grande) e cada informação em bloco separado ou tudo
+  junto. Continua **desativado por padrão**, sem cupons em Casa;
+  configuração antiga é aproveitada na mesma chave interna
+  (`emohouse_hub_casa_hoje_<nome>`), no backup como antes.
+- `sw.js` 3.3.

@@ -122,3 +122,28 @@ a.casa-tile:active{transform:scale(.98)}
 .icon-btn.edit-areas-btn{width:34px;height:34px;border:0;background:transparent;box-shadow:none;color:var(--muted)}
 .icon-btn.edit-areas-btn svg{width:15px;height:15px}
 .icon-btn.edit-areas-btn:hover,.icon-btn.edit-areas-btn:focus-visible{color:var(--brand);background:var(--brand-soft)}
+/* Favorito (estrela) e fixar (alfinete): ações separadas no canto do cartão */
+.area-actions{position:absolute;top:6px;right:6px;display:inline-flex;gap:2px;z-index:2}
+.area-actions .fav-btn,.area-actions .pin-btn{position:static;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.area-actions svg{width:19px;height:19px;display:block}
+.area-actions .fav-btn[aria-pressed="true"]{color:#d97706}
+.area-actions .fav-btn[aria-pressed="true"] svg path{fill:currentColor}
+.area-actions .pin-btn[aria-pressed="true"]{color:var(--brand)}
+.area-actions .pin-btn[aria-pressed="true"] svg path:first-child{fill:currentColor}
+.area b{padding-right:72px}
+.area.plus b{padding-right:0}
+/* Filtro Todas / Favoritos */
+.area-filter{display:flex;gap:8px;margin:0 0 12px}
+.filter-chip{min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.filter-chip.is-on{background:#4f46e5;color:#fff;border-color:#4f46e5}
+/* Informações importantes: fonte configurável e blocos separados ou juntos */
+.casa-hoje{--casa-scale:1}
+.casa-hoje h2{font-size:calc(27px * var(--casa-scale))}
+.casa-hoje-eyebrow{font-size:calc(12px * var(--casa-scale))}
+.casa-hoje-date{font-size:calc(13px * var(--casa-scale))}
+.casa-tile-body small{font-size:calc(12px * var(--casa-scale))}
+.casa-tile-body b{font-size:calc(17px * var(--casa-scale))}
+.casa-tile-body span{font-size:calc(13px * var(--casa-scale))}
+.casa-hoje.casa-junto .casa-hoje-grid{grid-template-columns:1fr;gap:0}
+.casa-hoje.casa-junto .casa-tile{min-height:0;padding:13px 4px;border:0;border-radius:0;background:transparent;backdrop-filter:none;border-bottom:1px solid rgba(255,255,255,.25)}
+.casa-hoje.casa-junto .casa-tile:last-child{border-bottom:0}
