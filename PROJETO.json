@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-19T10:44-03:00",
+  "atualizadoEm": "2026-12-19T10:48-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.22",
+  "versaoHub": "3.23",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -424,6 +424,11 @@
       "versao": "3.22",
       "data": "2026-12-19",
       "resumo": "Automações: cofre ativo detectado automaticamente, envio do cadastro local sem botão, verificar de novo com detalhe do erro, health na Edge Function."
+    },
+    {
+      "versao": "3.23",
+      "data": "2026-12-19",
+      "resumo": "Automações: corrigido desencontro de schema (automation_scenes.sort inexistente); cenas/rotinas ordenam por created_at, gravações com lista branca de colunas do schema, intervalo de cena até 600 s. Sem SQL novo."
     }
   ]
 }

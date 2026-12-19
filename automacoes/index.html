@@ -260,7 +260,7 @@ function autoSanitizeState(raw) {
     .map((s, i) => ({ id: String(s.id), name: autoStr(s.name, 120),
       icon: autoIcon(s.icon, 'play'), favorite: !!s.favorite,
       sort: autoSortNum(s.sort, i),
-      interval_seconds: Math.max(0, Math.min(3600, parseInt(s.interval_seconds, 10) || 0)) }));
+      interval_seconds: Math.max(0, Math.min(600, parseInt(s.interval_seconds, 10) || 0)) }));
   const sceneIds = new Set(out.scenes.map(s => s.id));
   const cmdIds = new Set(out.commands.map(c => c.id));
   out.sceneSteps = list('sceneSteps')
@@ -738,9 +738,9 @@ async function fetchServerState() {
       rest(q(TABLES.devices) + '&order=sort.asc'),
       rest(q(TABLES.deviceRooms)),
       rest(q(TABLES.commands) + '&order=sort.asc'),
-      rest(q(TABLES.scenes) + '&order=sort.asc'),
+      rest(q(TABLES.scenes) + '&order=created_at.asc'),
       rest(q(TABLES.sceneSteps) + '&order=sort.asc'),
-      rest(q(TABLES.routines)),
+      rest(q(TABLES.routines) + '&order=created_at.asc'),
       rest(q(TABLES.history) + '&order=created_at.desc&limit=100')
     ]);
   return autoSanitizeState({ rooms, devices, deviceRooms, commands, scenes,
@@ -761,10 +761,34 @@ async function refreshHistoryAndDevices() {
 }
 // Persistência genérica: no servidor grava via PostgREST (com house_id);
 // no modo local, só o estado. Devolve a linha saneada.
+// Colunas que existem de verdade no schema aplicado
+// (schema-supabase-automacoes.sql). O estado da tela pode ter campos só
+// locais (ex.: sort de cena/rotina para ordenar na grade); eles nunca
+// vão para o servidor, senão o PostgREST recusa a linha inteira.
+const SERVER_COLUMNS = {
+  rooms: ['id', 'house_id', 'name', 'icon', 'sort'],
+  devices: ['id', 'house_id', 'name', 'icon', 'category', 'favorite', 'sort',
+    'last_command_name', 'last_status', 'last_at', 'last_by'],
+  deviceRooms: ['device_id', 'room_id', 'house_id'],
+  commands: ['id', 'house_id', 'device_id', 'name', 'description', 'icon',
+    'method', 'favorite', 'sort', 'has_secret'],
+  scenes: ['id', 'house_id', 'name', 'icon', 'favorite', 'interval_seconds'],
+  sceneSteps: ['id', 'house_id', 'scene_id', 'command_id', 'sort'],
+  routines: ['id', 'house_id', 'name', 'icon', 'enabled', 'target_type',
+    'target_id', 'schedule', 'next_run_at', 'last_run_at', 'runs_done', 'max_runs'],
+  history: ['id', 'house_id', 'command_id', 'device_name', 'command_name',
+    'actor_name', 'origin', 'success', 'message']
+};
+function serverPayload(kind, row) {
+  const cols = SERVER_COLUMNS[kind] || Object.keys(row);
+  const payload = {};
+  cols.forEach(c => { if (row[c] !== undefined) payload[c] = row[c]; });
+  payload.house_id = houseId;
+  return payload;
+}
 async function persistRow(kind, row, isNew) {
   if (mode === 'server') {
-    const payload = Object.assign({}, row, { house_id: houseId });
-    if (kind === 'routines') delete payload.sort; // contrato: rotina não tem sort
+    const payload = serverPayload(kind, row);
     if (isNew) {
       await rest('/rest/v1/' + TABLES[kind], { method: 'POST',
         headers: authHeaders({ Prefer: 'return=minimal' }),
@@ -816,7 +840,7 @@ async function replaceSceneSteps(sceneId, commandIds) {
     if (rows.length) {
       await rest('/rest/v1/' + TABLES.sceneSteps, { method: 'POST',
         headers: authHeaders({ Prefer: 'return=minimal' }),
-        body: JSON.stringify(rows.map(r => Object.assign({}, r, { house_id: houseId }))) });
+        body: JSON.stringify(rows.map(r => serverPayload(kind, r))) });
     }
     if (oldIds.length) {
       await deleteWhere('sceneSteps', 'id=in.(' + oldIds.map(encodeURIComponent).join(',') + ')');
@@ -1469,7 +1493,7 @@ function openSceneForm(scene) {
     '<input type="text" data-field="name" maxlength="120" placeholder="Ex.: Hora de dormir" value="' + esc(scene ? scene.name : '') + '">';
   body += '<label>Ícone</label>' + iconPickerHtml('icon', scene ? scene.icon : 'play');
   body += '<div class="f-row"><div><label>Intervalo entre passos (segundos)</label>' +
-    '<input type="number" data-field="interval" min="0" max="3600" step="1" value="' +
+    '<input type="number" data-field="interval" min="0" max="600" step="1" value="' +
     (scene ? scene.interval_seconds : 2) + '"></div>';
   body += '<div><label class="checkline"><input type="checkbox" data-field="favorite"' +
     (scene && scene.favorite ? ' checked' : '') + '> Favorita</label></div></div>';
@@ -1517,7 +1541,7 @@ function openSceneForm(scene) {
       icon: fieldVal(card, 'icon') || 'play',
       favorite: fieldChecked(card, 'favorite'),
       sort: scene ? scene.sort : state.scenes.length * 10,
-      interval_seconds: Math.max(0, Math.min(3600, parseInt(fieldVal(card, 'interval'), 10) || 0)) };
+      interval_seconds: Math.max(0, Math.min(600, parseInt(fieldVal(card, 'interval'), 10) || 0)) };
     await persistRow('scenes', row, isNew);
     autoUpsert(state.scenes, row);
     await replaceSceneSteps(row.id, commandIds);
