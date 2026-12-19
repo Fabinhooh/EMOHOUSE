@@ -320,3 +320,18 @@ casa: guardar com cuidado.
 - **Quem está logado:** foto/inicial + nome discretos no topo do
   Cabelo, Mais e Automações (hub já saúda; Finanças/Estoque já
   mostram a pessoa).
+
+## Hub 2.9 — tema único Claro/Escuro (19/12/2026)
+
+- Escolha de tema nas **Configurações do perfil do hub**: **Tema
+  Claro** e **Tema Escuro**, valendo para todas as áreas (hub,
+  Finanças, Estoque, Cabelo, Automações e Mais).
+- **Claro por padrão** antes da primeira seleção; só muda quando a
+  pessoa escolher. Escolha lembrada no aparelho
+  (`emohouse_theme`, espelhada nas chaves históricas `theme` e
+  `sf_theme` sempre com o mesmo valor). Lua/sol continua como
+  atalho da mesma escolha, sem estado separado.
+- **Mesma paleta em tudo** (índigo/creme no claro, escuro legível):
+  as Finanças perderam as variações azul/verde/preto (Finanças 1.4).
+  Migração: azul/verde/claro → **Claro**; escuro/preto (`bw`/
+  `black`) → **Escuro**.

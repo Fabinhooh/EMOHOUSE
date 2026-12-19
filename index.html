@@ -160,7 +160,11 @@
     <p><button class="btn ghost" id="removePinBtn" type="button">Remover meu PIN</button></p>
     <label class="checkline"><input type="checkbox" id="rememberPinSet"> Memorizar PIN neste aparelho</label>
     <h3>Tema</h3>
-    <p class="muted">Claro é o padrão. Toque no lua/sol no topo para alternar claro e escuro; a escolha fica lembrada.</p>
+    <p class="muted">Vale para todas as áreas. <b>Tema Claro</b> é o padrão, antes de você escolher; só muda quando você selecionar aqui (o lua/sol no topo é só um atalho da mesma escolha).</p>
+    <div class="theme-choice" role="group" aria-label="Escolher tema">
+      <button class="btn ghost" type="button" data-theme-choice="light" aria-pressed="true">Tema Claro</button>
+      <button class="btn ghost" type="button" data-theme-choice="dark" aria-pressed="false">Tema Escuro</button>
+    </div>
     <h3>Casa hoje</h3>
     <p class="muted">Card de resumo na página inicial. Vem <b>desativado</b> para a inicial continuar minimalista; ligue e escolha só o que quer ver. A escolha fica lembrada para você neste aparelho.</p>
     <label class="checkline switch-row"><input type="checkbox" id="casaHojeEnabled"> Mostrar o card “Casa hoje”</label>

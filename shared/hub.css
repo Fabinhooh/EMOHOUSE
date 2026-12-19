@@ -108,3 +108,8 @@ a.casa-tile:active{transform:scale(.98)}
 /* Editar áreas */
 .edit-area-row{border:1px solid var(--line);border-radius:1.25rem;padding:14px;margin:12px 0;background:var(--brand-soft)}
 .edit-area-row label{display:block;margin:8px 0 4px}
+
+/* Escolha de tema nas Configurações do perfil */
+.theme-choice{display:flex;gap:10px;margin:6px 0 14px}
+.theme-choice .btn{flex:1}
+.theme-choice .btn.is-on{background:#4f46e5;color:#fff;outline:3px solid #818cf8;outline-offset:2px}
