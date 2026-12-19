@@ -74,10 +74,12 @@ details.minimal>summary::-webkit-details-marker{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Arrastar áreas: segurar e arrastar para reordenar */
 .drag-hint{font-size:13px;text-align:center;margin:10px 0 0}
-.area-wrap{transition:transform .16s ease;touch-action:pan-y}
+.area-wrap{transition:transform .38s cubic-bezier(.22,1,.36,1);touch-action:pan-y}
 .area-wrap.dragging{transition:none;will-change:transform}
+.area-wrap.dropping{transition:transform .36s cubic-bezier(.22,1,.36,1);will-change:transform}
 .area-wrap.dragging{z-index:30;opacity:.97;pointer-events:none}
-.area-wrap.dragging .area{box-shadow:0 22px 44px rgba(49,46,129,.30);border-color:var(--brand);cursor:grabbing}
+.area-wrap .area{transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s ease,border-color .32s ease}
+.area-wrap.dragging .area{transform:scale(1.04) rotate(-1deg);box-shadow:0 22px 44px rgba(49,46,129,.30);border-color:var(--brand);cursor:grabbing}
 body.dragging-area{cursor:grabbing;user-select:none;-webkit-user-select:none}
 body.dragging-area .areas{touch-action:none}
 .area{-webkit-touch-callout:none}

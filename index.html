@@ -863,9 +863,15 @@ function endDrag(save) {
   if (dragPending) { clearTimeout(dragPending.timer); dragPending = null; }
   if (!dragActive) return;
   const wrap = dragActive.wrap;
+  // Soltar macio: o cartão desliza de volta ao lugar com easing gentil.
+  wrap.classList.add('dropping');
   wrap.classList.remove('dragging');
-  wrap.style.transform = '';
-  wrap.style.zIndex = '';
+  requestAnimationFrame(() => { wrap.style.transform = 'translate(0px,0px)'; });
+  setTimeout(() => {
+    wrap.classList.remove('dropping');
+    wrap.style.transform = '';
+    wrap.style.zIndex = '';
+  }, 380);
   document.body.classList.remove('dragging-area');
   if (save) saveOrder(domOrder());
   suppressAreaClickUntil = Date.now() + 500;
@@ -874,20 +880,33 @@ function endDrag(save) {
 function moveDrag(e) {
   const nav = $('areasNav'), wrap = dragActive.wrap;
   let dx = e.clientX - dragActive.startX, dy = e.clientY - dragActive.startY;
-  wrap.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.04) rotate(-1deg)';
+  wrap.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
   const others = [...nav.querySelectorAll('.area-wrap')].filter(w => w !== wrap && !w.classList.contains('hidden'));
   const rects = others.map(w => w.getBoundingClientRect());
   const idx = dragInsertIndex(rects, e.clientX, e.clientY);
   const before = others[idx] || null;
   if (before === wrap.nextElementSibling || (!before && !wrap.nextElementSibling)) return;
+  // FLIP: registra onde cada outro cartão estava, troca no layout e faz
+  // cada um deslizar suavemente da posição antiga para a nova.
+  const firstPos = new Map(others.map(w => [w, {left: w.offsetLeft, top: w.offsetTop}]));
   const oldLeft = wrap.offsetLeft, oldTop = wrap.offsetTop;
   nav.insertBefore(wrap, before);
+  others.forEach(w => {
+    const first = firstPos.get(w);
+    const deltaX = first.left - w.offsetLeft, deltaY = first.top - w.offsetTop;
+    if (!deltaX && !deltaY) return;
+    w.style.transition = 'none';
+    w.style.transform = 'translate(' + deltaX + 'px,' + deltaY + 'px)';
+    void w.offsetWidth; // força o navegador a registrar a posição invertida
+    w.style.transition = '';
+    w.style.transform = '';
+  });
   // Compensa a mudança de posição no layout para o cartão não pular:
   // ele continua exatamente embaixo do dedo.
   dragActive.startX += wrap.offsetLeft - oldLeft;
   dragActive.startY += wrap.offsetTop - oldTop;
   dx = e.clientX - dragActive.startX; dy = e.clientY - dragActive.startY;
-  wrap.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.04) rotate(-1deg)';
+  wrap.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
 }
 $('areasNav').addEventListener('pointerdown', e => {
   if (e.button != null && e.button > 0) return;
@@ -899,9 +918,10 @@ $('areasNav').addEventListener('pointerdown', e => {
   const timer = setTimeout(() => {
     dragPending = null;
     dragActive = {wrap, pointerId, startX, startY};
+    wrap.classList.remove('dropping');
     wrap.classList.add('dragging');
     wrap.style.zIndex = '30';
-    wrap.style.transform = 'scale(1.04) rotate(-1deg)';
+    wrap.style.transform = 'translate(0px,0px)';
     document.body.classList.add('dragging-area');
     try { wrap.setPointerCapture(pointerId); } catch(err) {}
     if (navigator.vibrate) navigator.vibrate(18);
