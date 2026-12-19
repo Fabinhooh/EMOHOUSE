@@ -34,14 +34,15 @@
 
 ## Fase 0 — Núcleo unificado (esta entrega)
 
-- [x] Hub/Casa: login único, PIN, escolha de área sempre, cartões-resumo
-      somente leitura de Finanças, Estoque e Automações, atalhos.
+- [x] Hub/Casa: login único (e-mail/senha sempre como alternativa ao PIN),
+      escolha de área sempre, inicial minimalista só com botões, busca,
+      favoritos fixados, ajustes ⚙️, tema claro/escuro e instalar app.
 - [x] Finanças 1.0 em `financas/` (Cupons moram só aqui dentro).
 - [x] Estoque 1.0 em `estoque/` (nome da área: Estoque, pendendo confirmação
       final do Fábio entre Estoque/Mantimentos).
 - [x] Automações em `automacoes/`: cômodos, dispositivos, categorias e
       favoritos cadastráveis; comandos reais aguardando etapa protegida.
-- [x] Mais em `mais/`: por enquanto só Vouchers (dados nas Finanças, sem duplicar).
+- [x] Mais em `mais/`: entrada **+** para áreas secundárias/futuras; Vouchers moram só nas Finanças.
 - [ ] Fábio adiciona as Redirect URLs do hub no Supabase (ver DOSSIE.md).
 - [ ] Teste real nos aparelhos de Fábio e Bruna; só então os endereços
       antigos viram reserva oficial.

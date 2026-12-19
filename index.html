@@ -8,14 +8,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
 <link rel="stylesheet" href="shared/hub.css">
+<script src="shared/theme.js"></script>
 <script src="shared/session-bridge.js"></script>
 </head>
 <body>
 <main class="wrap">
-  <header style="text-align:center;padding:18px 0 4px">
-    <div style="font-size:52px" aria-hidden="true">🏠</div>
-    <h1 style="margin:4px 0">EMOHOUSE</h1>
-    <p class="muted" style="margin:0">Tudo da casa, num só lugar.</p>
+  <header style="padding:10px 0 2px">
+    <div class="topbar">
+      <span style="font-size:34px" aria-hidden="true">🏠</span>
+      <div style="flex:1"><h1 style="margin:0;font-size:28px">EMOHOUSE</h1></div>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro">🌙</button>
+      <button class="icon-btn hidden" id="gearBtn" type="button" aria-label="Ajustes">⚙️</button>
+    </div>
   </header>
 
   <!-- Recuperação de senha -->
@@ -45,6 +49,8 @@
     <div id="pinEntry" class="hidden">
       <label for="pinInput" id="pinLabel">PIN</label>
       <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="4 dígitos">
+      <label class="checkline"><input type="checkbox" id="rememberPin"> Memorizar PIN neste aparelho</label>
+      <p class="muted" style="margin-top:0">Com isso ligado, este aparelho entra direto como você, sem pedir o PIN. O PIN nunca é guardado em texto puro. Desligue em Ajustes se o aparelho for compartilhado.</p>
       <button class="btn" id="pinOkBtn" type="button">Entrar</button>
       <button class="btn ghost" id="pinBackBtn" type="button">Voltar</button>
     </div>
@@ -54,37 +60,72 @@
       <input id="pinName" type="text" autocomplete="name">
       <label for="pinNew">PIN (4 dígitos)</label>
       <input id="pinNew" type="password" inputmode="numeric" maxlength="4">
+      <label class="checkline"><input type="checkbox" id="rememberPinCreate"> Memorizar PIN neste aparelho</label>
       <button class="btn" id="pinCreateBtn" type="button">Criar PIN e entrar</button>
     </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <button class="btn ghost" id="otherUserBtn" type="button" style="width:100%;justify-content:center">Outro usuário</button>
+    <p><button class="btn ghost" id="emailLoginBtn" type="button" style="width:100%;justify-content:center">Entrar com e-mail e senha</button></p>
   </section>
 
   <!-- Casa + escolha de área (sempre) -->
   <section id="homeBox" class="hidden" aria-label="Casa">
-    <div class="card" style="display:flex;align-items:center;gap:14px">
+    <div style="display:flex;align-items:center;gap:12px;margin:10px 2px 16px">
       <span class="avatar" id="myAvatar">?</span>
       <div style="flex:1">
         <b id="helloName" style="font-size:19px">Olá!</b>
         <div class="muted" id="syncState">Casa EMOHOUSE</div>
       </div>
-      <button class="btn ghost" id="signOutBtn" type="button">Sair</button>
     </div>
-
-    <div class="card" aria-label="Resumo da casa">
-      <h2 style="margin-top:0">Casa hoje</h2>
+    <div class="search-box">
+      <label class="hidden" for="areaSearch">Buscar área</label>
+      <input id="areaSearch" type="search" placeholder="🔎 Buscar área…" autocomplete="off" style="margin:0">
+    </div>
+    <nav class="areas" id="areasNav" aria-label="Áreas do EMOHOUSE">
+      <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico">💰</span><b>Finanças</b><span>Orçamento, cupons, parcelas e caixinhas</span></a><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo">📌</button></div>
+      <div class="area-wrap" data-area="estoque"><a class="area" href="estoque/"><span class="ico">📦</span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a><button class="pin-btn" type="button" data-pin="estoque" aria-pressed="false" aria-label="Fixar Estoque no topo" title="Fixar no topo">📌</button></div>
+      <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico">💡</span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo">📌</button></div>
+      <div class="area-wrap" data-area="cabelo"><a class="area" href="cabelo/"><span class="ico">🪮</span><b>Cabelo da Bruna</b><span>Calendário de lavagem</span></a><button class="pin-btn" type="button" data-pin="cabelo" aria-pressed="false" aria-label="Fixar Cabelo da Bruna no topo" title="Fixar no topo">📌</button></div>
+      <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico">+</span><b>Mais</b></a></div>
+    </nav>
+    <p class="muted hidden" id="noAreaFound" style="text-align:center">Nenhuma área com esse nome.</p>
+    <p style="text-align:center"><button class="btn ghost" id="installBtn" type="button">📲 Instalar app</button></p>
+    <p class="muted hidden" id="installHelp" style="text-align:center">No navegador, abra o menu ⋮ e toque em “Instalar app” ou “Adicionar à tela inicial”. No iPhone: Compartilhar → “Adicionar à Tela de Início”.</p>
+    <details class="minimal" id="casaResumo">
+      <summary>Casa hoje</summary>
       <p id="finSummary">💰 Finanças: carregando…</p>
       <p id="estSummary">📦 Estoque: carregando…</p>
       <p id="autSummary">💡 Automações: carregando…</p>
-    </div>
+    </details>
+  </section>
 
-    <h2>Para onde vamos?</h2>
-    <nav class="areas" aria-label="Áreas do EMOHOUSE">
-      <a class="area" href="financas/"><span class="ico">💰</span><b>Finanças</b><span>Orçamento, cupons, parcelas e caixinhas</span></a>
-      <a class="area" href="estoque/"><span class="ico">📦</span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a>
-      <a class="area" href="automacoes/"><span class="ico">💡</span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a>
-      <a class="area" href="cabelo/"><span class="ico">🪮</span><b>Cabelo da Bruna</b><span>Calendário de lavagem a cada 4 dias</span></a>
-      <a class="area" href="mais/"><span class="ico">🎟️</span><b>Mais</b><span>Vouchers e Cabelo da Bruna</span></a>
-    </nav>
-    <p class="muted" style="text-align:center">Qualidade de vida = tempo livre + conforto = liberdade.</p>
+  <!-- Ajustes -->
+  <section id="settingsBox" class="card hidden" aria-label="Ajustes">
+    <div class="topbar"><h2 style="margin:0;flex:1">⚙️ Ajustes</h2>
+      <button class="btn ghost" id="settingsBackBtn" type="button">Voltar</button></div>
+    <h3>Meu perfil</h3>
+    <label for="setName">Nome de exibição</label>
+    <input id="setName" type="text" autocomplete="name">
+    <button class="btn" id="saveNameBtn" type="button">Salvar nome</button>
+    <p><label for="setPhoto">Foto (quadrada, reduzida no aparelho)</label>
+    <input id="setPhoto" type="file" accept="image/*"></p>
+    <button class="btn ghost" id="removePhotoBtn" type="button">Remover foto</button>
+    <h3>Senha da conta</h3>
+    <label for="setPass">Nova senha</label>
+    <input id="setPass" type="password" autocomplete="new-password">
+    <label for="setPass2">Repita a nova senha</label>
+    <input id="setPass2" type="password" autocomplete="new-password">
+    <button class="btn" id="saveSetPassBtn" type="button">Alterar senha</button>
+    <h3>PIN neste aparelho</h3>
+    <label for="setPin">Novo PIN (4 dígitos)</label>
+    <input id="setPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+    <button class="btn" id="savePinBtn" type="button">Alterar PIN</button>
+    <p><button class="btn ghost" id="removePinBtn" type="button">Remover meu PIN</button></p>
+    <label class="checkline"><input type="checkbox" id="rememberPinSet"> Memorizar PIN neste aparelho</label>
+    <h3>Tema</h3>
+    <p class="muted">Claro é o padrão. Toque no lua/sol no topo para alternar claro e escuro; a escolha fica lembrada.</p>
+    <h3>Conta</h3>
+    <button class="btn ghost" id="signOutBtn" type="button">Sair da conta</button>
   </section>
 </main>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -103,7 +144,7 @@ const money = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', cur
 let session = null, houseId = null, members = [], myName = '', recoveryToken = '';
 
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 4200); }
-function show(id) { ['recoveryBox','loginBox','pinBox','homeBox'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+function show(id) { ['recoveryBox','loginBox','pinBox','homeBox','settingsBox'].forEach(x => $(x).classList.toggle('hidden', x !== id)); $('gearBtn').classList.toggle('hidden', !(id === 'homeBox' || id === 'settingsBox')); }
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
@@ -184,8 +225,17 @@ function renderPin() {
     $('pinInput').value = ''; $('pinInput').focus();
   }));
 }
-async function unlock(name) {
+function rememberedPin() { try { return JSON.parse(localStorage.getItem('emohouse_pin_remembered') || 'null'); } catch(e) { return null; } }
+function setRememberedPin(name) {
+  try {
+    if (name) localStorage.setItem('emohouse_pin_remembered', JSON.stringify({name, since: new Date().toISOString()}));
+    else localStorage.removeItem('emohouse_pin_remembered');
+  } catch(e) {}
+}
+async function unlock(name, remember) {
   myName = name;
+  if (remember === true) setRememberedPin(name);
+  if (remember === false) setRememberedPin(null);
   try {
     sessionStorage.setItem('emohouse_person', name);
     sessionStorage.setItem('inv_person_unlocked', name);
@@ -195,7 +245,7 @@ async function unlock(name) {
 $('pinOkBtn').addEventListener('click', async () => {
   const person = loadPeople().find(p => p.name === pinTarget);
   if (!person) return;
-  if ((await pinHash($('pinInput').value.trim(), person.salt)) === person.pinHash) unlock(person.name);
+  if ((await pinHash($('pinInput').value.trim(), person.salt)) === person.pinHash) unlock(person.name, $('rememberPin').checked);
   else toast('PIN incorreto. Tente de novo.');
 });
 $('pinBackBtn').addEventListener('click', renderPin);
@@ -207,8 +257,11 @@ $('pinCreateBtn').addEventListener('click', async () => {
   const list = loadPeople().filter(p => p.name.trim().toLowerCase() !== name.toLowerCase());
   list.push({name, pinHash: await pinHash(pin, salt), salt});
   savePeople(list);
-  unlock(name);
+  unlock(name, $('rememberPinCreate').checked);
 });
+
+$('otherUserBtn').addEventListener('click', () => { show('loginBox'); $('email').focus(); });
+$('emailLoginBtn').addEventListener('click', () => { show('loginBox'); $('email').focus(); });
 
 // ---------- Login / recuperação ----------
 $('loginBtn').addEventListener('click', async () => {
@@ -249,11 +302,162 @@ $('savePassBtn').addEventListener('click', async () => {
 });
 $('signOutBtn').addEventListener('click', async () => {
   try { await fetch(CFG.url + '/auth/v1/logout', {method: 'POST', headers: headers(true)}); } catch(e) {}
+  setRememberedPin(null);
   if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.clearAll();
   session = null; members = []; houseId = null;
   show('loginBox');
   toast('Você saiu. Sessão e PINs limpos neste aparelho.');
 });
+
+// ---------- Ajustes ----------
+$('gearBtn').addEventListener('click', () => {
+  $('setName').value = myName || '';
+  const r = rememberedPin();
+  $('rememberPinSet').checked = !!(r && r.name === myName);
+  show('settingsBox');
+});
+$('settingsBackBtn').addEventListener('click', () => show('homeBox'));
+async function patchMember(fields) {
+  const uid = session && session.user && session.user.id;
+  if (!uid) throw new Error('Entre na conta primeiro.');
+  const rows = await api('/rest/v1/house_members?user_id=eq.' + encodeURIComponent(uid) +
+    (houseId ? '&house_id=eq.' + encodeURIComponent(houseId) : ''), {
+    method: 'PATCH', headers: Object.assign(headers(true), {Prefer: 'return=representation'}),
+    body: JSON.stringify(fields)});
+  if (!rows || !rows.length) throw new Error('Não encontrei seu vínculo com a casa.');
+  return rows[0];
+}
+$('saveNameBtn').addEventListener('click', async () => {
+  const name = $('setName').value.trim();
+  if (!name) return toast('Informe o nome.');
+  try {
+    await patchMember({display_name: name});
+    const old = myName;
+    savePeople(loadPeople().map(p => p.name === old ? Object.assign({}, p, {name}) : p));
+    const r = rememberedPin(); if (r && r.name === old) setRememberedPin(name);
+    myName = name;
+    members = members.map(m => m.user_id === session.user.id ? Object.assign({}, m, {display_name: name}) : m);
+    $('helloName').textContent = 'Olá, ' + name + '!';
+    $('myAvatar').innerHTML = avatarHtml(name);
+    toast('Nome salvo na casa.');
+  } catch(e) { toast('Não consegui salvar o nome: ' + e.message); }
+});
+$('setPhoto').addEventListener('change', () => {
+  const file = $('setPhoto').files && $('setPhoto').files[0];
+  $('setPhoto').value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = async () => {
+      const side = Math.min(img.width, img.height);
+      const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 256;
+      canvas.getContext('2d').drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, 256, 256);
+      let q = 0.8, out = canvas.toDataURL('image/jpeg', q);
+      while (out.length > 55000 && q > 0.4) { q -= 0.15; out = canvas.toDataURL('image/jpeg', q); }
+      try {
+        await patchMember({avatar_data: out});
+        members = members.map(m => m.user_id === session.user.id ? Object.assign({}, m, {avatar_data: out}) : m);
+        $('myAvatar').innerHTML = avatarHtml(myName);
+        toast('Foto salva. A original não foi guardada.');
+      } catch(e) { toast('Não consegui salvar a foto: ' + e.message); }
+    };
+    img.onerror = () => toast('Não consegui ler essa imagem.');
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+$('removePhotoBtn').addEventListener('click', async () => {
+  try {
+    await patchMember({avatar_data: null});
+    members = members.map(m => m.user_id === session.user.id ? Object.assign({}, m, {avatar_data: null}) : m);
+    $('myAvatar').innerHTML = avatarHtml(myName);
+    toast('Foto removida. Voltou a inicial do nome.');
+  } catch(e) { toast('Não consegui remover a foto: ' + e.message); }
+});
+$('saveSetPassBtn').addEventListener('click', async () => {
+  const p1 = $('setPass').value, p2 = $('setPass2').value;
+  if (p1.length < 6) return toast('A senha precisa de pelo menos 6 caracteres.');
+  if (p1 !== p2) return toast('As senhas não conferem.');
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/user', {method: 'PUT', headers: headers(true),
+      body: JSON.stringify({password: p1})});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    $('setPass').value = ''; $('setPass2').value = '';
+    toast('Senha alterada. Vale para todas as áreas.');
+  } catch(e) { toast('Não consegui alterar a senha: ' + e.message); }
+});
+$('savePinBtn').addEventListener('click', async () => {
+  const pin = $('setPin').value.trim();
+  if (!/^\d{4}$/.test(pin)) return toast('O PIN precisa ter exatamente 4 dígitos.');
+  const salt = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2,'0')).join('');
+  const list = loadPeople().filter(p => p.name !== myName);
+  list.push({name: myName, pinHash: await pinHash(pin, salt), salt});
+  savePeople(list); $('setPin').value = '';
+  toast('PIN alterado neste aparelho.');
+});
+$('removePinBtn').addEventListener('click', () => {
+  savePeople(loadPeople().filter(p => p.name !== myName));
+  setRememberedPin(null); $('rememberPinSet').checked = false;
+  toast('PIN removido deste aparelho. Você entra com e-mail e senha ou cria um novo PIN.');
+});
+$('rememberPinSet').addEventListener('change', () => {
+  setRememberedPin($('rememberPinSet').checked ? myName : null);
+  toast($('rememberPinSet').checked ? 'PIN memorizado neste aparelho.' : 'Memorizar PIN desligado.');
+});
+
+
+// ---------- Favoritos, busca e instalar ----------
+function favKey() { return 'emohouse_hub_favorites_' + (myName || 'casa').trim().toLowerCase(); }
+function loadFavs() { try { const v = JSON.parse(localStorage.getItem(favKey()) || '[]'); return Array.isArray(v) ? v : []; } catch(e) { return []; } }
+function applyFavs() {
+  const favs = loadFavs();
+  const nav = $('areasNav');
+  const wraps = [...nav.querySelectorAll('.area-wrap')];
+  wraps.sort((a, b) => {
+    const fa = favs.indexOf(a.dataset.area), fb = favs.indexOf(b.dataset.area);
+    if (fa === -1 && fb === -1) return 0;
+    if (fa === -1) return 1;
+    if (fb === -1) return -1;
+    return fa - fb;
+  }).forEach(w => nav.appendChild(w));
+  document.querySelectorAll('[data-pin]').forEach(b => {
+    const on = favs.includes(b.dataset.pin);
+    b.setAttribute('aria-pressed', String(on));
+    b.textContent = on ? '⭐' : '📌';
+  });
+}
+document.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click', () => {
+  let favs = loadFavs();
+  favs = favs.includes(b.dataset.pin) ? favs.filter(x => x !== b.dataset.pin) : favs.concat(b.dataset.pin);
+  try { localStorage.setItem(favKey(), JSON.stringify(favs)); } catch(e) {}
+  applyFavs();
+}));
+$('areaSearch').addEventListener('input', () => {
+  const q = $('areaSearch').value.trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll('#areasNav .area-wrap').forEach(w => {
+    const showIt = !q || w.textContent.toLowerCase().includes(q);
+    w.classList.toggle('hidden', !showIt);
+    if (showIt) visible++;
+  });
+  $('noAreaFound').classList.toggle('hidden', visible > 0);
+});
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+$('installBtn').addEventListener('click', async () => {
+  if (installPrompt) {
+    installPrompt.prompt();
+    const choice = await installPrompt.userChoice.catch(() => null);
+    if (choice && choice.outcome === 'accepted') toast('Instalando o EMOHOUSE…');
+    installPrompt = null;
+  } else {
+    $('installHelp').classList.toggle('hidden');
+  }
+});
+if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+  $('installBtn').classList.add('hidden');
+}
 
 async function loadHouse() {
   const uid = session && session.user && session.user.id;
@@ -322,6 +526,7 @@ function autSummary() {
 async function enterHome() {
   show('homeBox'); // escolha de área sempre aparece ao entrar
   $('helloName').textContent = 'Olá, ' + (myName || 'casa') + '!';
+  applyFavs();
   $('myAvatar').innerHTML = avatarHtml(myName);
   $('syncState').textContent = navigator.onLine ? 'Casa EMOHOUSE · conectado' : 'Casa EMOHOUSE · offline, sincroniza ao voltar';
   $('autSummary').textContent = autSummary();
@@ -349,7 +554,12 @@ async function enterHome() {
   }
   if (await ensureFreshSession()) {
     try { await loadHouse(); } catch(e) {}
-    renderPin();
+    const remembered = rememberedPin();
+    if (remembered && loadPeople().some(p => p.name === remembered.name)) {
+      await unlock(remembered.name);
+    } else {
+      renderPin();
+    }
   } else {
     show('loginBox');
   }

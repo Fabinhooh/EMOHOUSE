@@ -193,7 +193,7 @@
 <script src="../shared/session-bridge.js"></script>
 </head>
 <body>
-    <script>(function(){try{var m={green:'light',light:'light',blue:'blue',bw:'dark',black:'dark',dark:'dark'};var t=m[localStorage.getItem('sf_theme')]||'light';if(t!=='light')document.body.classList.add('theme-'+t);localStorage.setItem('sf_theme',t);}catch(e){}})();</script>
+    <script>(function(){try{var m={green:'light',light:'light',blue:'blue',bw:'dark',black:'dark',dark:'dark'};var hub=localStorage.getItem('emohouse_theme');var t=hub==='dark'?'dark':(m[localStorage.getItem('sf_theme')]||'light');if(hub==='light'&&t==='dark')t='light';if(t!=='light')document.body.classList.add('theme-'+t);localStorage.setItem('sf_theme',t);localStorage.setItem('emohouse_theme',t==='dark'?'dark':'light');document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');}catch(e){}})();</script>
 
     <!-- USER GATE -->
     <div id="user-gate" class="fixed inset-0 z-[2000] bg-white flex flex-col items-center justify-center p-8 text-black transition-opacity duration-300 no-print">
@@ -3697,7 +3697,7 @@
         }
 
         // --- UTILS ---
-        function setTheme(t) { const map={green:'light',light:'light',blue:'blue',bw:'dark',black:'dark',dark:'dark'}; t=map[t]||'light'; document.body.classList.remove('theme-blue','theme-dark','theme-bw'); if(t!=='light') document.body.classList.add('theme-'+t); localStorage.setItem('sf_theme', t); document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.themeBtn===t))); }
+        function setTheme(t) { const map={green:'light',light:'light',blue:'blue',bw:'dark',black:'dark',dark:'dark'}; t=map[t]||'light'; document.body.classList.remove('theme-blue','theme-dark','theme-bw'); if(t!=='light') document.body.classList.add('theme-'+t); localStorage.setItem('sf_theme', t); try{localStorage.setItem('emohouse_theme',t==='dark'?'dark':'light');localStorage.setItem('theme',t==='dark'?'dark':'light');document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');}catch(e){} document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.themeBtn===t))); }
         function triggerInput(id) { document.getElementById(id).click(); }
         function closeMod(id) { closeModal(id); if(id==='mod-entry'||id==='mod-voucher'){ currentPhotos = []; editingId = null; } }
         function syncSettingsUI(){

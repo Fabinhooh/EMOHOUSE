@@ -8,46 +8,117 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon-192.svg">
 <link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/theme.js"></script>
 <script src="../shared/session-bridge.js"></script>
 <style>
   .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-  .cal-day,.cal-head{aspect-ratio:1/1;display:flex;justify-content:center;align-items:center;font-size:.78rem}
-  .cal-head{color:var(--muted);font-weight:600}
-  .wash-day{background:var(--brand);color:#fff;border-radius:50%;font-weight:800}
-  .today{outline:2px solid var(--brand);outline-offset:-2px;border-radius:50%;font-weight:800}
-  .months{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-  .month{border:1px solid var(--line);border-radius:1.25rem;padding:12px;background:var(--brand-soft)}
+  .cal-head{aspect-ratio:1/1;display:flex;justify-content:center;align-items:center;font-size:.78rem;color:var(--muted);font-weight:600}
+  .cal-day{position:relative;aspect-ratio:1/1;display:flex;justify-content:center;align-items:center;font-size:.85rem;border:0;background:transparent;color:var(--ink);border-radius:50%;cursor:pointer;padding:0;font-family:inherit}
+  .wash-day{background:var(--brand);color:#fff;font-weight:800}
+  html[data-theme="dark"] .wash-day{background:#4f46e5}
+  .today{outline:3px solid #f59e0b;outline-offset:-3px;font-weight:800}
+  .next-wash{box-shadow:0 0 0 3px var(--card),0 0 0 6px #ec4899;font-weight:900}
+  .selected-day{box-shadow:inset 0 0 0 3px #10b981}
+  .months{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .month{border:1px solid var(--line);border-radius:1.25rem;padding:12px;background:var(--brand-soft);scroll-margin-top:16px}
+  .month.past{opacity:.45;filter:grayscale(.35)}
+  .month.current{border:3px solid var(--brand);box-shadow:0 10px 28px rgba(79,70,229,.22)}
   .month h3{text-align:center;margin:4px 0 10px;color:var(--brand)}
+  html[data-theme="dark"] .month h3{color:#a5b4fc}
+  .month-head{display:flex;align-items:center;gap:8px}
+  .month-head h3{flex:1}
   .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
   .tab{min-height:48px;padding:10px 16px;border-radius:1rem;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
   .tab[aria-selected="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
-  .rowline{padding:12px 14px;border:1px solid var(--line);border-radius:1rem;margin:8px 0;background:var(--card)}
+  .rowline{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:1rem;margin:8px 0;background:var(--card);min-height:52px}
+  .rowline.past{opacity:.5}
   table{width:100%;border-collapse:collapse}
   th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px}
   th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  tr.past{opacity:.5}
   .next{font-size:20px;font-weight:800;color:var(--brand)}
-  @media (prefers-color-scheme:dark){.wash-day{background:#4f46e5}.month h3{color:#a5b4fc}.next{color:#a5b4fc}}
+  html[data-theme="dark"] .next{color:#a5b4fc}
+  .balloon{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);background:#374151;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;z-index:3;pointer-events:none}
+  .balloon::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:4px solid transparent;border-top-color:#374151}
+  .note-chip{display:inline-block;background:#374151;color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+  .fab-month{position:fixed;right:16px;bottom:16px;z-index:40;width:56px;height:56px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:24px;cursor:pointer;box-shadow:0 10px 26px rgba(79,70,229,.4)}
+  .sel-check{width:22px;height:22px;min-height:auto;margin:0;accent-color:#10b981;flex:none}
+  @media print{
+    body{background:#fff!important}
+    .no-print{display:none!important}
+    #reportPrint{display:block!important;color:#111}
+  }
+  #reportPrint{display:none}
 </style>
 </head>
 <body>
-<main class="wrap" style="max-width:980px">
-  <p><a class="btn ghost" href="../">🏠 Hub</a></p>
+<main class="wrap no-print" style="max-width:980px">
+  <div class="topbar">
+    <a class="btn ghost" href="../">🏠 Hub</a>
+    <div class="spacer"></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro">🌙</button>
+    <button class="icon-btn" id="gearBtn" type="button" aria-label="Configurações do calendário">⚙️</button>
+  </div>
   <h1>🪮 Calendário do Cabelo da Bruna</h1>
-  <p class="muted">Programação de lavagem a cada 4 dias. Sem registro: é só abrir e olhar.</p>
+  <p class="muted" id="logicText">Programação de lavagem. Toque numa data para deixar uma observação.</p>
 
   <section class="card" aria-label="Próxima lavagem">
     <div id="nextWash" class="next">Calculando…</div>
     <p class="muted" id="nextWashDetail" style="margin-bottom:0"></p>
+    <p class="muted" style="margin-bottom:0"><span aria-hidden="true">🟠</span> hoje · <span aria-hidden="true">🩷</span> próxima lavagem · <span aria-hidden="true">🟢</span> selecionado</p>
   </section>
 
-  <section class="card" aria-label="Gerar calendário do ano">
-    <label for="year-input">Ano</label>
-    <input type="number" id="year-input" inputmode="numeric" placeholder="Digite o ano">
-    <button id="calculate-btn" class="btn" type="button" style="width:100%;justify-content:center">Gerar calendário anual</button>
-    <p id="yearError" class="muted hidden" role="alert" style="margin-bottom:0">Por favor, insira um ano válido com 4 dígitos.</p>
+  <section id="configBox" class="card hidden" aria-label="Configurações">
+    <h2 style="margin-top:0">⚙️ Configurações</h2>
+    <label for="cfgInterval">Lavar de quantos em quantos dias</label>
+    <input id="cfgInterval" type="number" min="1" max="30" inputmode="numeric">
+    <label for="cfgAnchor">Data de referência (um dia de lavagem conhecido)</label>
+    <input id="cfgAnchor" type="date">
+    <button class="btn" id="cfgSaveBtn" type="button">Salvar e recalcular</button>
+    <p><button class="btn ghost" id="cfgResetBtn" type="button">Restaurar padrão (4 dias · 04/10/2025)</button></p>
+    <details class="minimal">
+      <summary>Ver outro ano</summary>
+      <label for="year-input">Ano</label>
+      <input type="number" id="year-input" inputmode="numeric">
+      <button id="calculate-btn" class="btn" type="button">Mostrar esse ano</button>
+      <p id="yearError" class="muted hidden" role="alert">Por favor, insira um ano válido com 4 dígitos.</p>
+    </details>
+    <h3>Observações e seleções</h3>
+    <p class="muted">Guardadas neste aparelho. Exporte o JSON para levar a outro aparelho ou guardar cópia.</p>
+    <button class="btn ghost" id="exportBtn" type="button">Exportar JSON</button>
+    <p><label for="importFile">Importar JSON</label>
+    <input id="importFile" type="file" accept="application/json,.json"></p>
   </section>
 
-  <section id="results" class="card hidden" aria-label="Resultado">
+  <section class="card" aria-label="Relatório">
+    <details class="minimal" style="margin:0">
+      <summary>📄 Relatório por período (PDF/CSV)</summary>
+      <label for="repStart">De</label>
+      <input id="repStart" type="date">
+      <label for="repEnd">Até</label>
+      <input id="repEnd" type="date">
+      <p class="muted" id="repSummary"></p>
+      <button class="btn" id="repCsvBtn" type="button">Baixar CSV</button>
+      <button class="btn ghost" id="repPdfBtn" type="button">Baixar PDF (imprimir)</button>
+    </details>
+  </section>
+
+  <section id="noteBox" class="card hidden" aria-label="Observação da data">
+    <h2 style="margin-top:0" id="noteTitle">Observação</h2>
+    <label for="noteText">Observação</label>
+    <textarea id="noteText" rows="3" placeholder="Ex.: ela raspou"></textarea>
+    <button class="btn" id="noteSaveBtn" type="button">Salvar observação</button>
+    <button class="btn ghost" id="noteDeleteBtn" type="button">Apagar</button>
+    <button class="btn ghost" id="noteCloseBtn" type="button">Fechar</button>
+  </section>
+
+  <section id="results" class="card" aria-label="Resultado">
+    <div class="topbar">
+      <b id="yearTitle"></b>
+      <div class="spacer"></div>
+      <span class="muted" id="selCount"></span>
+      <button class="btn ghost hidden" id="selClearBtn" type="button">Limpar seleção</button>
+    </div>
     <div class="tabs" role="tablist" aria-label="Visões do calendário">
       <button class="tab" role="tab" data-tab="calendar" aria-selected="true" type="button">Calendários</button>
       <button class="tab" role="tab" data-tab="list" aria-selected="false" type="button">Lista anual</button>
@@ -58,115 +129,359 @@
     <div id="table-view" class="hidden"><div id="table-wrapper"></div></div>
   </section>
 </main>
+<button class="fab-month no-print" id="goCurrentBtn" type="button" aria-label="Ir para o mês atual" title="Mês atual">➜</button>
+<div id="reportPrint" aria-hidden="true"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+
 <script>
 'use strict';
-// Lógica original de Fabinhooh/Calendario-do-Cabelo, preservada:
-// lavagem a cada 4 dias a partir da âncora 04/10/2025. Sem dados
-// guardados e sem registro — o calendário é só cálculo.
-const ANCHOR = Date.UTC(2025, 9, 4); // 4 de outubro de 2025
-const INTERVAL_DAYS = 4;
+// Calendário do Cabelo da Bruna — padrão: lavagem a cada 4 dias a partir
+// de 04/10/2025 (lógica original de Fabinhooh/Calendario-do-Cabelo).
+// Configuração, observações e seleções ficam neste aparelho
+// (localStorage), com exportar/importar JSON. Sem gaveta nova no servidor.
+const DEFAULTS = { interval: 4, anchor: '2025-10-04' };
 const DAY_MS = 86400000;
 const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const weekdays = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
 const weekdaysShort = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let viewYear = new Date().getFullYear();
+let noteDate = '';
+
+function loadJson(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+  catch (e) { return fallback; }
+}
+function saveJson(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+function config() {
+  const c = loadJson('emohouse_cabelo_config', {});
+  const interval = Math.min(30, Math.max(1, parseInt(c.interval, 10) || DEFAULTS.interval));
+  const anchor = /^\d{4}-\d{2}-\d{2}$/.test(c.anchor || '') ? c.anchor : DEFAULTS.anchor;
+  return { interval, anchor };
+}
+function anchorMs() { const [y, m, d] = config().anchor.split('-').map(Number); return Date.UTC(y, m - 1, d); }
+function notes() { const n = loadJson('emohouse_cabelo_notas', {}); return n && typeof n === 'object' ? n : {}; }
+function selected() { const s = loadJson('emohouse_cabelo_selecao', []); return new Set(Array.isArray(s) ? s : []); }
+function isoOf(date) {
+  return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0') + '-' +
+    String(date.getUTCDate()).padStart(2, '0');
+}
+function isoLocal(y, m, d) { return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+function todayIso() { const n = new Date(); return isoLocal(n.getFullYear(), n.getMonth(), n.getDate()); }
 
 function getWashDaysForYear(year) {
+  const interval = config().interval;
   const all = {};
   for (let i = 0; i < 12; i++) all[i] = [];
-  let t = ANCHOR;
   const yearStart = Date.UTC(year, 0, 1);
-  while (new Date(t).getUTCFullYear() > year) t -= INTERVAL_DAYS * DAY_MS;
-  while (new Date(t).getUTCFullYear() < year) t += INTERVAL_DAYS * DAY_MS;
-  while (t >= yearStart) t -= INTERVAL_DAYS * DAY_MS;
-  t += INTERVAL_DAYS * DAY_MS;
+  const diffDays = Math.round((yearStart - anchorMs()) / DAY_MS);
+  const mod = ((diffDays % interval) + interval) % interval;
+  let t = yearStart + (mod === 0 ? 0 : interval - mod) * DAY_MS;
   while (new Date(t).getUTCFullYear() === year) {
     all[new Date(t).getUTCMonth()].push(new Date(t));
-    t += INTERVAL_DAYS * DAY_MS;
+    t += interval * DAY_MS;
   }
   return all;
 }
-
+function washDaysBetween(startIso, endIso) {
+  const interval = config().interval;
+  const start = Date.parse(startIso + 'T00:00:00Z');
+  const end = Date.parse(endIso + 'T00:00:00Z');
+  if (isNaN(start) || isNaN(end) || end < start) return [];
+  let t = anchorMs();
+  while (t > start) t -= interval * DAY_MS;
+  while (t < start) t += interval * DAY_MS;
+  const out = [];
+  while (t <= end) { out.push(new Date(t)); t += interval * DAY_MS; }
+  return out;
+}
 function nextWash(from) {
+  const interval = config().interval;
   const todayUtc = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
-  const diffDays = Math.round((todayUtc - ANCHOR) / DAY_MS);
-  const mod = ((diffDays % INTERVAL_DAYS) + INTERVAL_DAYS) % INTERVAL_DAYS;
-  const add = mod === 0 ? 0 : INTERVAL_DAYS - mod;
+  const diffDays = Math.round((todayUtc - anchorMs()) / DAY_MS);
+  const mod = ((diffDays % interval) + interval) % interval;
+  const add = mod === 0 ? 0 : interval - mod;
   return { date: new Date(todayUtc + add * DAY_MS), inDays: add };
 }
-
 function fmt(date) {
   return weekdays[date.getUTCDay()] + ', ' + String(date.getUTCDate()).padStart(2, '0') + '/' +
     String(date.getUTCMonth() + 1).padStart(2, '0') + '/' + date.getUTCFullYear();
 }
+function fmtIso(iso) { const [y, m, d] = iso.split('-'); return d + '/' + m + '/' + y; }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3800); }
 
 function renderNext() {
   const { date, inDays } = nextWash(new Date());
   $('nextWash').textContent = inDays === 0 ? '🧴 Hoje é dia de lavar o cabelo!' :
     inDays === 1 ? '🧴 Amanhã é dia de lavar o cabelo' :
     '🧴 Próxima lavagem em ' + inDays + ' dias';
-  $('nextWashDetail').textContent = fmt(date) + ' · a cada ' + INTERVAL_DAYS + ' dias';
+  $('nextWashDetail').textContent = fmt(date) + ' · a cada ' + config().interval + ' dias';
+  $('logicText').textContent = 'Lavagem a cada ' + config().interval + ' dias, a partir de ' +
+    fmtIso(config().anchor) + '. Toque numa data para deixar uma observação.';
+  return isoOf(date);
 }
 
-function renderCalendars(byMonth, year) {
+function monthState(year, m) {
   const now = new Date();
+  if (year < now.getFullYear() || (year === now.getFullYear() && m < now.getMonth())) return 'past';
+  if (year === now.getFullYear() && m === now.getMonth()) return 'current';
+  return '';
+}
+
+function renderCalendars(byMonth, year, nextIso) {
+  const sel = selected(), nts = notes(), today = todayIso();
   $('calendar-wrapper').innerHTML = months.map((name, m) => {
-    const wash = byMonth[m].map(d => d.getUTCDate());
+    const washIsos = byMonth[m].map(isoOf);
+    const allSel = washIsos.length && washIsos.every(i => sel.has(i));
     const first = new Date(year, m, 1).getDay();
     const days = new Date(year, m + 1, 0).getDate();
-    let html = '<div class="month"><h3>' + name + '</h3><div class="cal-grid">' +
-      weekdaysShort.map(d => '<div class="cal-head">' + d + '</div>').join('') + '</div><div class="cal-grid">';
+    let html = '<div class="month ' + monthState(year, m) + '" id="month-' + year + '-' + m + '">' +
+      '<div class="month-head"><input class="sel-check" type="checkbox" data-sel-month="' + m + '"' +
+      (allSel ? ' checked' : '') + ' aria-label="Selecionar lavagens de ' + name + '">' +
+      '<h3>' + name + (monthState(year, m) === 'current' ? ' · mês atual' : '') + '</h3></div>' +
+      '<div class="cal-grid">' + weekdaysShort.map(d => '<div class="cal-head">' + d + '</div>').join('') + '</div><div class="cal-grid">';
     for (let i = 0; i < first; i++) html += '<div></div>';
     for (let day = 1; day <= days; day++) {
-      const isWash = wash.includes(day);
-      const isToday = year === now.getFullYear() && m === now.getMonth() && day === now.getDate();
-      html += '<div class="cal-day' + (isWash ? ' wash-day' : '') + (isToday ? ' today' : '') + '"' +
-        (isWash ? ' aria-label="Dia ' + day + ', lavagem"' : '') + '>' + day + '</div>';
+      const iso = isoLocal(year, m, day);
+      const isWash = washIsos.includes(iso);
+      const cls = 'cal-day' + (isWash ? ' wash-day' : '') + (iso === today ? ' today' : '') +
+        (iso === nextIso ? ' next-wash' : '') + (sel.has(iso) ? ' selected-day' : '');
+      const note = nts[iso];
+      html += '<button type="button" class="' + cls + '" data-date="' + iso + '"' +
+        ' aria-label="' + day + ' de ' + name + (isWash ? ', lavagem' : '') + (iso === today ? ', hoje' : '') +
+        (iso === nextIso ? ', próxima lavagem' : '') + (note ? ', observação: ' + esc(note) : '') + '">' +
+        (note ? '<span class="balloon">' + esc(note) + '</span>' : '') + day + '</button>';
     }
     return html + '</div></div>';
   }).join('');
 }
 
-function renderList(byMonth, year) {
-  $('list-wrapper').innerHTML = months.map((name, m) => byMonth[m].length ?
-    '<h3>' + name + ' ' + year + '</h3>' +
-    byMonth[m].map(d => '<p class="rowline">Dia ' + d.getUTCDate() + ' — ' + weekdays[d.getUTCDay()] + '</p>').join('') : ''
-  ).join('');
+function rowHtml(d, nextIso) {
+  const iso = isoOf(d), sel = selected(), note = notes()[iso];
+  const past = iso < todayIso();
+  return '<label class="rowline' + (past ? ' past' : '') + '">' +
+    '<input class="sel-check" type="checkbox" data-sel-date="' + iso + '"' + (sel.has(iso) ? ' checked' : '') +
+    ' aria-label="Selecionar ' + fmtIso(iso) + '">' +
+    '<span style="flex:1"><b>Dia ' + d.getUTCDate() + '</b> — ' + weekdays[d.getUTCDay()] +
+    (iso === todayIso() ? ' · <b>hoje</b>' : '') + (iso === nextIso ? ' · <b>próxima lavagem</b>' : '') +
+    (note ? '<br><span class="note-chip">💬 ' + esc(note) + '</span>' : '') + '</span>' +
+    '<button type="button" class="btn ghost" data-note-date="' + iso + '">Observação</button></label>';
 }
-
-function renderTables(byMonth, year) {
+function renderList(byMonth, year, nextIso) {
+  $('list-wrapper').innerHTML = months.map((name, m) => byMonth[m].length ?
+    '<h3 class="' + (monthState(year, m) === 'past' ? 'muted' : '') + '">' + name + ' ' + year + '</h3>' +
+    byMonth[m].map(d => rowHtml(d, nextIso)).join('') : '').join('');
+}
+function renderTables(byMonth, year, nextIso) {
+  const sel = selected(), nts = notes();
   $('table-wrapper').innerHTML = months.map((name, m) => byMonth[m].length ?
     '<h3>' + name + ' ' + year + '</h3><div style="overflow-x:auto"><table><thead><tr>' +
-    '<th>Dia do mês</th><th>Dia da semana</th></tr></thead><tbody>' +
-    byMonth[m].map(d => '<tr><td>' + d.getUTCDate() + '</td><td>' + weekdays[d.getUTCDay()] + '</td></tr>').join('') +
-    '</tbody></table></div>' : ''
-  ).join('');
+    '<th>Selecionar</th><th>Dia do mês</th><th>Dia da semana</th><th>Observação</th><th></th></tr></thead><tbody>' +
+    byMonth[m].map(d => {
+      const iso = isoOf(d);
+      return '<tr class="' + (iso < todayIso() ? 'past' : '') + '">' +
+        '<td><input class="sel-check" type="checkbox" data-sel-date="' + iso + '"' + (sel.has(iso) ? ' checked' : '') +
+        ' aria-label="Selecionar ' + fmtIso(iso) + '"></td>' +
+        '<td>' + d.getUTCDate() + (iso === todayIso() ? ' · hoje' : '') + (iso === nextIso ? ' · próxima' : '') + '</td>' +
+        '<td>' + weekdays[d.getUTCDay()] + '</td>' +
+        '<td>' + (nts[iso] ? '<span class="note-chip">💬 ' + esc(nts[iso]) + '</span>' : '') + '</td>' +
+        '<td><button type="button" class="btn ghost" data-note-date="' + iso + '">Observação</button></td></tr>';
+    }).join('') + '</tbody></table></div>' : '').join('');
 }
 
-function renderAll(year) {
+function bindDynamic() {
+  document.querySelectorAll('[data-date]').forEach(b => b.addEventListener('click', () => openNote(b.dataset.date)));
+  document.querySelectorAll('[data-note-date]').forEach(b => b.addEventListener('click', ev => {
+    ev.preventDefault(); openNote(b.dataset.noteDate);
+  }));
+  document.querySelectorAll('[data-sel-date]').forEach(c => c.addEventListener('change', () => {
+    const sel = selected();
+    if (c.checked) sel.add(c.dataset.selDate); else sel.delete(c.dataset.selDate);
+    saveJson('emohouse_cabelo_selecao', [...sel]);
+    renderAll(viewYear, true);
+  }));
+  document.querySelectorAll('[data-sel-month]').forEach(c => c.addEventListener('change', () => {
+    const sel = selected();
+    getWashDaysForYear(viewYear)[Number(c.dataset.selMonth)].map(isoOf)
+      .forEach(iso => c.checked ? sel.add(iso) : sel.delete(iso));
+    saveJson('emohouse_cabelo_selecao', [...sel]);
+    renderAll(viewYear, true);
+  }));
+}
+
+function renderAll(year, keepScroll) {
+  viewYear = year;
+  const nextIso = renderNext();
   const byMonth = getWashDaysForYear(year);
-  renderCalendars(byMonth, year);
-  renderList(byMonth, year);
-  renderTables(byMonth, year);
-  $('results').classList.remove('hidden');
+  $('yearTitle').textContent = 'Ano ' + year + (year === new Date().getFullYear() ? ' (atual)' : '');
+  renderCalendars(byMonth, year, nextIso);
+  renderList(byMonth, year, nextIso);
+  renderTables(byMonth, year, nextIso);
+  const n = selected().size;
+  $('selCount').textContent = n ? n + ' data(s) selecionada(s)' : '';
+  $('selClearBtn').classList.toggle('hidden', !n);
+  bindDynamic();
+  updateReportSummary();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  const yearInput = $('year-input');
-  yearInput.value = new Date().getFullYear();
-  renderNext();
-  $('calculate-btn').addEventListener('click', () => {
-    const year = parseInt(yearInput.value, 10);
-    const ok = !isNaN(year) && String(yearInput.value).length === 4;
-    $('yearError').classList.toggle('hidden', ok);
-    if (ok) renderAll(year);
+// ---------- Observações ----------
+function openNote(iso) {
+  noteDate = iso;
+  $('noteTitle').textContent = '💬 ' + fmtIso(iso);
+  $('noteText').value = notes()[iso] || '';
+  $('noteBox').classList.remove('hidden');
+  $('noteBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('noteText').focus();
+}
+$('noteSaveBtn').addEventListener('click', () => {
+  const nts = notes(), text = $('noteText').value.trim();
+  if (text) nts[noteDate] = text; else delete nts[noteDate];
+  saveJson('emohouse_cabelo_notas', nts);
+  $('noteBox').classList.add('hidden');
+  renderAll(viewYear, true);
+  toast(text ? 'Observação guardada neste aparelho.' : 'Observação apagada.');
+});
+$('noteDeleteBtn').addEventListener('click', () => { $('noteText').value = ''; $('noteSaveBtn').click(); });
+$('noteCloseBtn').addEventListener('click', () => $('noteBox').classList.add('hidden'));
+$('selClearBtn').addEventListener('click', () => {
+  saveJson('emohouse_cabelo_selecao', []);
+  renderAll(viewYear, true);
+});
+
+// ---------- Configuração ----------
+$('gearBtn').addEventListener('click', () => {
+  const c = config();
+  $('cfgInterval').value = c.interval;
+  $('cfgAnchor').value = c.anchor;
+  $('configBox').classList.toggle('hidden');
+});
+$('cfgSaveBtn').addEventListener('click', () => {
+  const interval = Math.min(30, Math.max(1, parseInt($('cfgInterval').value, 10) || DEFAULTS.interval));
+  const anchor = /^\d{4}-\d{2}-\d{2}$/.test($('cfgAnchor').value) ? $('cfgAnchor').value : DEFAULTS.anchor;
+  saveJson('emohouse_cabelo_config', { interval, anchor });
+  renderAll(viewYear, true);
+  toast('Calendário recalculado: a cada ' + interval + ' dias desde ' + fmtIso(anchor) + '.');
+});
+$('cfgResetBtn').addEventListener('click', () => {
+  saveJson('emohouse_cabelo_config', DEFAULTS);
+  $('cfgInterval').value = DEFAULTS.interval;
+  $('cfgAnchor').value = DEFAULTS.anchor;
+  renderAll(viewYear, true);
+  toast('Padrão restaurado: 4 dias desde 04/10/2025.');
+});
+$('calculate-btn').addEventListener('click', () => {
+  const year = parseInt($('year-input').value, 10);
+  const ok = !isNaN(year) && String($('year-input').value).length === 4;
+  $('yearError').classList.toggle('hidden', ok);
+  if (ok) renderAll(year);
+});
+$('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({
+    config: config(), notas: notes(), selecao: [...selected()]
+  }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cabelo-bruna.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+$('importFile').addEventListener('change', () => {
+  const file = $('importFile').files && $('importFile').files[0];
+  $('importFile').value = '';
+  if (!file) return;
+  file.text().then(text => {
+    const data = JSON.parse(text);
+    if (data.config) saveJson('emohouse_cabelo_config', data.config);
+    if (data.notas) saveJson('emohouse_cabelo_notas', data.notas);
+    if (Array.isArray(data.selecao)) saveJson('emohouse_cabelo_selecao', data.selecao);
+    renderAll(viewYear, true);
+    toast('JSON importado.');
+  }).catch(() => toast('Não consegui importar esse arquivo.'));
+});
+
+// ---------- Relatório por período ----------
+function reportData() {
+  const start = $('repStart').value, end = $('repEnd').value;
+  const days = washDaysBetween(start, end);
+  const nts = notes(), sel = selected();
+  return { start, end, days, nts, sel };
+}
+function updateReportSummary() {
+  if (!$('repStart').value || !$('repEnd').value) return;
+  const r = reportData();
+  $('repSummary').textContent = r.days.length
+    ? r.days.length + ' lavagem(ns) de ' + fmtIso(r.start) + ' a ' + fmtIso(r.end) + '.'
+    : 'Nenhuma lavagem nesse período. Confira as datas.';
+}
+['repStart', 'repEnd'].forEach(id => $(id).addEventListener('change', updateReportSummary));
+function csvCell(v) { return '"' + String(v ?? '').replace(/"/g, '""') + '"'; }
+$('repCsvBtn').addEventListener('click', () => {
+  const r = reportData();
+  if (!r.days.length) return toast('Nenhuma lavagem nesse período.');
+  const lines = [['Data', 'Dia da semana', 'Lavagem', 'Selecionada', 'Observação'].join(';')];
+  r.days.forEach(d => {
+    const iso = isoOf(d);
+    lines.push([fmtIso(iso), weekdays[d.getUTCDay()], 'Sim', r.sel.has(iso) ? 'Sim' : 'Não', r.nts[iso] || '']
+      .map(csvCell).join(';'));
   });
+  // Observações do período fora de dia de lavagem também entram.
+  Object.keys(r.nts).filter(iso => iso >= r.start && iso <= r.end && !r.days.some(d => isoOf(d) === iso))
+    .sort().forEach(iso => {
+      const d = new Date(iso + 'T00:00:00Z');
+      lines.push([fmtIso(iso), weekdays[d.getUTCDay()], 'Não', r.sel.has(iso) ? 'Sim' : 'Não', r.nts[iso]]
+        .map(csvCell).join(';'));
+    });
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cabelo-bruna-' + r.start + '-a-' + r.end + '.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+$('repPdfBtn').addEventListener('click', () => {
+  const r = reportData();
+  if (!r.days.length) return toast('Nenhuma lavagem nesse período.');
+  const extraNotes = Object.keys(r.nts).filter(iso => iso >= r.start && iso <= r.end &&
+    !r.days.some(d => isoOf(d) === iso)).sort();
+  $('reportPrint').innerHTML =
+    '<h1>🪮 Calendário do Cabelo da Bruna</h1>' +
+    '<p>Relatório de ' + fmtIso(r.start) + ' a ' + fmtIso(r.end) + ' · lavagem a cada ' +
+    config().interval + ' dias (referência ' + fmtIso(config().anchor) + ')</p>' +
+    '<p><b>Total de lavagens no período: ' + r.days.length + '</b></p>' +
+    '<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%">' +
+    '<thead><tr><th>Data</th><th>Dia da semana</th><th>Selecionada</th><th>Observação</th></tr></thead><tbody>' +
+    r.days.map(d => {
+      const iso = isoOf(d);
+      return '<tr><td>' + fmtIso(iso) + '</td><td>' + weekdays[d.getUTCDay()] + '</td><td>' +
+        (r.sel.has(iso) ? '✓' : '') + '</td><td>' + esc(r.nts[iso] || '') + '</td></tr>';
+    }).join('') + '</tbody></table>' +
+    (extraNotes.length ? '<h2>Outras observações do período</h2><ul>' +
+      extraNotes.map(iso => '<li>' + fmtIso(iso) + ' — ' + esc(r.nts[iso]) + '</li>').join('') + '</ul>' : '') +
+    '<p>Gerado pelo EMOHOUSE em ' + fmtIso(todayIso()) + '.</p>';
+  window.print();
+});
+
+// ---------- Início: ano atual sempre, sem digitar ----------
+document.addEventListener('DOMContentLoaded', () => {
+  const now = new Date();
+  $('year-input').value = now.getFullYear();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  $('repStart').value = isoLocal(start.getFullYear(), start.getMonth(), start.getDate());
+  $('repEnd').value = isoLocal(end.getFullYear(), end.getMonth(), end.getDate());
+  renderAll(now.getFullYear());
   document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
     ['calendar', 'list', 'table'].forEach(id =>
       $(id + '-view').classList.toggle('hidden', id !== btn.dataset.tab));
   }));
-  renderAll(parseInt(yearInput.value, 10));
+});
+$('goCurrentBtn').addEventListener('click', () => {
+  const now = new Date();
+  if (viewYear !== now.getFullYear()) renderAll(now.getFullYear());
+  const el = $('month-' + now.getFullYear() + '-' + now.getMonth());
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
 </script>

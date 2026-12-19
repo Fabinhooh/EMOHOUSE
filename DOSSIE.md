@@ -91,3 +91,32 @@ para detalhes/ferramentas, recolhido por padrão.
 Só três temas, sem falhas: **Claro** (primeiro, padrão, estética EMOHOUSE índigo/creme), **Azul** (variação azul clara coerente) e **Escuro** (fundo escuro com texto claro legível em cartões, botões, navegação, modais, campos e linhas recolhidas). O tema preto quebrado foi removido; quem estava nele (`bw`) migra automaticamente para o Escuro, e o antigo verde vira Claro. Escolha lembrada no aparelho (`sf_theme`).
 
 Na tela inicial, **Detalhes** e **Ferramentas** são dois cards minimizados separados, recolhidos por padrão e com estado lembrado no aparelho: Detalhes reúne resumo, compromissos, caixinhas, atenção, entradas, fechamentos, assinaturas e custo da despensa; Ferramentas reúne Consultar, Organizar e Ajustes (relatórios, CSV, simulador e histórico dentro).
+
+## Refinamentos do hub (1.5)
+
+- **Acesso sempre com alternativa:** na tela de PIN há “Outro usuário” e
+  “Entrar com e-mail e senha”, sem apagar dados. **Memorizar PIN** é
+  interruptor explícito por aparelho: guarda só o nome da pessoa
+  (`emohouse_pin_remembered`), nunca o PIN; com ele ligado, o aparelho
+  entra direto como aquela pessoa. Desliga em Ajustes ou ao sair.
+- **Inicial minimalista:** saudação discreta com foto/nome, busca de
+  áreas, botões das áreas (📌 fixa favorito no topo, ordem lembrada por
+  pessoa neste aparelho), Mais como **+** e resumo “Casa hoje” recolhido.
+  Vouchers saíram do Mais e moram só nas Finanças.
+- **⚙️ Ajustes no hub:** nome de exibição e foto em `house_members`
+  (foto quadrada 256×256 reduzida no aparelho, original não guardada),
+  alterar senha da conta, alterar/remover PIN, memorizar PIN, tema e sair.
+- **Tema:** claro EMOHOUSE por padrão; lua/sol alterna claro/escuro no
+  hub e nas áreas, escolha lembrada (`emohouse_theme`) e sincronizada
+  com Finanças (`sf_theme`) e Estoque (`theme`). Escuro legível.
+- **Instalar app:** botão usa `beforeinstallprompt` quando o navegador
+  oferece; sem ele, mostra instruções curtas (menu ⋮ / Compartilhar).
+- **Cabelo da Bruna:** ano atual sempre por padrão (outro ano só nas
+  configurações); checkbox para selecionar mês/data nas três visões;
+  tocar numa data grava observação com balão de texto; meses passados
+  com opacidade reduzida; seta ➜ leva ao mês atual (grifado); próxima
+  lavagem diferenciada de hoje; ⚙️ altera intervalo e data de
+  referência, com restaurar padrão 4 dias/04-10-2025. Observações,
+  seleções e configuração ficam neste aparelho, com exportar/importar
+  JSON. **Relatório por período:** de/até, total de lavagens,
+  observações e seleções; CSV com BOM e PDF via impressão formatada.
