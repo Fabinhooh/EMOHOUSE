@@ -113,16 +113,26 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 input[type="checkbox"]{accent-color:#4f46e5}
 input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .hint{font-size:13px;color:var(--muted);line-height:1.45;margin:4px 0 12px}
-.voice-bar{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:14px;margin:14px 0;box-shadow:var(--shadow)}
-.voice-btn{appearance:none;-webkit-appearance:none;flex:none;width:64px;height:64px;border-radius:50%;border:0;background:#4f46e5;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(79,70,229,.35)}
+/* Microfone flutuante: só o ícone fica na tela; o retorno da voz aparece
+   num painel temporário logo acima dele, sem ocupar a página. */
+main.wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.voice-fab-wrap{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:65;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
+.voice-fab-wrap>*{pointer-events:auto}
+.voice-btn{appearance:none;-webkit-appearance:none;flex:none;width:64px;height:64px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:#4f46e5;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 14px 32px rgba(49,46,129,.42),0 4px 12px rgba(49,46,129,.28);font-family:inherit;padding:0}
 .voice-btn svg{width:30px;height:30px}
 .voice-btn:active{transform:scale(.96)}
 .voice-btn.listening{background:#b91c1c;animation:voice-pulse 1.2s ease-in-out infinite}
-@keyframes voice-pulse{0%,100%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}50%{box-shadow:0 0 0 14px rgba(185,28,28,0)}}
-.voice-text{flex:1;min-width:0}
-.voice-text b{display:block;font-size:16.5px}
-.voice-text span{display:block;color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+@keyframes voice-pulse{0%,100%{box-shadow:0 0 0 0 rgba(185,28,28,.45),0 14px 32px rgba(127,29,29,.38)}50%{box-shadow:0 0 0 14px rgba(185,28,28,0),0 14px 32px rgba(127,29,29,.38)}}
+.voice-panel{position:relative;width:min(340px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 44px 14px 16px;box-shadow:0 20px 44px rgba(49,46,129,.28);color:var(--ink)}
+.voice-panel[hidden]{display:none!important}
+.voice-panel b{display:block;font-size:16px}
+.voice-panel span{display:block;color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.voice-panel-close{appearance:none;-webkit-appearance:none;position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;font-family:inherit}
+.voice-panel-close svg{width:19px;height:19px;display:block}
+.voice-panel-close:active{transform:scale(.94);background:var(--brand-soft)}
 .voice-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.voice-options:empty{display:none}
+#toast{right:96px;bottom:calc(24px + env(safe-area-inset-bottom))}
 .reading-list{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}
 .reading-row{display:flex;align-items:baseline;gap:8px;font-size:14px;overflow-wrap:anywhere}
 .reading-row .r-label{color:var(--muted);flex:1;min-width:0}
@@ -184,17 +194,6 @@ html[data-theme="dark"]{color-scheme:dark}
   <div id="banner"></div>
   <p class="auto-status" id="syncStatus" role="status">Carregando…</p>
 
-  <section class="voice-bar" aria-label="Executar por voz">
-    <button class="voice-btn" type="button" id="voiceBtn" aria-label="Falar um comando" title="Falar um comando">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
-    </button>
-    <div class="voice-text">
-      <b>Executar falando</b>
-      <span id="voiceStatus" role="status">Toque no microfone e fale o nome do comando ou da cena, por exemplo “ligar ar”.</span>
-      <div class="voice-options" id="voiceOptions"></div>
-    </div>
-  </section>
-
   <section id="favSection" aria-label="Favoritos"></section>
 
   <nav class="auto-tabs" id="tabs" aria-label="Exibição das Automações"></nav>
@@ -203,6 +202,19 @@ html[data-theme="dark"]{color-scheme:dark}
 
   <p class="hint" style="margin-top:18px">Último estado conhecido: com base em acionamentos via EMOHOUSE; outras formas de automação não constam aqui.</p>
 </main>
+<section class="voice-fab-wrap" aria-label="Executar por voz">
+  <div class="voice-panel" id="voicePanel" hidden>
+    <button class="voice-panel-close" type="button" id="voicePanelClose" aria-label="Fechar aviso de voz" title="Fechar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+    <b>Executar falando</b>
+    <span id="voiceStatus" role="status">Fale o nome do comando ou da cena, por exemplo “ligar ar”.</span>
+    <div class="voice-options" id="voiceOptions"></div>
+  </div>
+  <button class="voice-btn" type="button" id="voiceBtn" aria-label="Falar um comando" title="Falar um comando" aria-controls="voicePanel" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+  </button>
+</section>
 <div id="modalRoot"></div>
 <div id="toast" class="toast hidden" role="status"></div>
 <script>
@@ -3129,7 +3141,27 @@ async function runScene(scene, origin) {
 // correspondência única e razoável; ambíguo mostra opções.
 let voiceListening = false;
 let voicePendingOptions = [];
-function voiceStatus(text) { $('voiceStatus').textContent = text; }
+let voicePanelTimer = null;
+function voiceShowPanel() {
+  clearTimeout(voicePanelTimer);
+  $('voicePanel').hidden = false;
+  $('voiceBtn').setAttribute('aria-expanded', 'true');
+}
+function voiceHidePanel(force) {
+  if (!force && (voiceListening || voicePendingOptions.length)) return;
+  clearTimeout(voicePanelTimer);
+  $('voicePanel').hidden = true;
+  $('voiceBtn').setAttribute('aria-expanded', 'false');
+}
+function voiceSchedulePanelHide() {
+  clearTimeout(voicePanelTimer);
+  voicePanelTimer = setTimeout(() => voiceHidePanel(false), 7000);
+}
+function voiceStatus(text) {
+  $('voiceStatus').textContent = text;
+  voiceShowPanel();
+  if (!voiceListening && !voicePendingOptions.length) voiceSchedulePanelHide();
+}
 function voiceClearOptions() {
   voicePendingOptions = [];
   $('voiceOptions').innerHTML = '';
@@ -3139,6 +3171,7 @@ function voiceShowOptions(options) {
   $('voiceOptions').innerHTML = options.map((o, i) =>
     '<button type="button" class="cmd-btn" data-voice-option="' + i + '">' +
     '<span>' + esc(o.label) + '</span></button>').join('');
+  voiceShowPanel();
 }
 async function voiceExecute(match, heard) {
   voiceClearOptions();
@@ -3203,10 +3236,14 @@ function startVoice() {
   rec.maxAlternatives = 3;
   voiceListening = true;
   $('voiceBtn').classList.add('listening');
+  $('voiceBtn').setAttribute('aria-label', 'Ouvindo um comando');
+  $('voiceBtn').title = 'Ouvindo…';
   voiceStatus('Ouvindo… fale o nome do comando ou da cena.');
   const stop = () => {
     voiceListening = false;
     $('voiceBtn').classList.remove('listening');
+    $('voiceBtn').setAttribute('aria-label', 'Falar um comando');
+    $('voiceBtn').title = 'Falar um comando';
   };
   rec.onresult = ev => {
     stop();
@@ -3249,6 +3286,7 @@ function startVoice() {
   }
 }
 $('voiceBtn').addEventListener('click', startVoice);
+$('voicePanelClose').addEventListener('click', () => voiceHidePanel(true));
 $('voiceOptions').addEventListener('click', ev => {
   const btn = ev.target.closest ? ev.target.closest('[data-voice-option]') : null;
   if (!btn) return;

@@ -1,6 +1,6 @@
 # EMOHOUSE — Dossiê consolidado do projeto
 
-> Atualizado em **19/12/2026 (America/Sao_Paulo)** · **Hub 3.28**
+> Atualizado em **25/12/2026 (America/Sao_Paulo)** · **Hub 3.29**
 > Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
 > Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
 > entram neste documento nem no JSON.
@@ -58,7 +58,7 @@ shared/hub.css              tema/estilo comum das telas do hub
 shared/theme.js             tema Claro/Escuro único
 shared/session-bridge.js    ponte de sessão e PINs entre hub e áreas
 shared/guest-gate.js        portão de acesso direto e modo convidado
-sw.js                       service worker único (VERSION 3.28), casca offline
+sw.js                       service worker único (VERSION 3.29), casca offline
 manifest.webmanifest        PWA do hub (standalone, pt-BR)
 icon-*.svg                  ícones any/maskable
 emohouse-nfce.user.js       script Tampermonkey de cupom NFC-e
@@ -293,10 +293,12 @@ SEQUEmatic.
 ambos; leituras de temperatura (ºC), umidade (%), luminosidade (lux) e
 estado, com último valor conhecido manual, data/hora e aviso de leitura
 velha/offline no cartão (sensor contando sozinho é a fase 4). Microfone
-bem visível nas Automações: reconhecimento pt-BR do navegador, casa o
-nome falado com comando/cena, só executa com correspondência única e
-razoável, ambíguo mostra opções sem executar, histórico com origem
-“voz”, sem gravar nem enviar áudio por nós. Papel/leituras sincronizam
+das Automações como botão flutuante (FAB) só com o ícone, fixo no canto
+inferior direito e respeitando a área segura do aparelho; o retorno da
+voz aparece num painel temporário acima dele. Reconhecimento pt-BR do
+navegador, casa o nome falado com comando/cena, só executa com
+correspondência única e razoável, ambíguo mostra opções sem executar,
+histórico com origem “voz”, sem gravar nem enviar áudio por nós. Papel/leituras sincronizam
 pelas colunas novas de `schema-supabase-automacoes-fase2.sql`
 (idempotente, rodar uma vez no SQL Editor); antes dele o app guarda
 papel/leituras no aparelho, avisa na tela e sobe sozinho depois.
@@ -727,3 +729,4 @@ acréscimos a partir da reescrita.
 - **2026-12-19 — Hub 3.28 (fase 4 do plano unido + clima no Hub):** gatilhos de clima e de sensor nas Rotinas (folga, intervalo mínimo, confirmação, janela, histórico com origem clima/sensor), provedores Open-Meteo/wttr.in sem chave e OpenWeather/WeatherAPI/site personalizado com segredo só no cofre, cache de clima de 12 min no servidor, previsão 24h/dias; sensor Tuya só via SEQUEmatic (chave própria mostrada uma vez, hash no servidor, polling alternativo, leitura manual continua); clima no Hub por pessoa (data + até 3 widgets, cidade ou localização atual, métricas escolhidas, previsão ao tocar, cache 15 min); backup/zerar incluindo clima e acessos de sensor, segredos fora do backup comum e cifrados no protegido. SQL idempotente `schema-supabase-automacoes-fase4.sql` para o Fábio rodar; teste real pendente. API Tuya/Smart Life, Alexa e Home Assistant não implementados — só com pedido explícito dele, cada um.
 - **2026-12-19 — fase 4, decisão das 13:32:** SQL da fase 4 rodado pelo Fábio e clima no Hub configurado/testado por ele; sensor Tuya/termostato via SEQUEmatic adiado como pendência futura para quando der vontade, sem remover o código publicado. API Tuya/Smart Life, Alexa e Home Assistant seguem só com pedido explícito dele.
 - **2026-12-19 — observação do Fábio (13:37), só lembrança:** mais áreas serão adicionadas mais para frente, mas as principais prioridades eram as já realizadas. No máximo, antes de novas áreas, ele pedirá melhorias na interface geral do Hub, nos widgets, menu de configurações separado por categorias podendo selecionar já a categoria que quer e abrir ela — também nas Configurações das Automações — e reposicionar certos itens na área inicial das Automações. Nada implementado; futuro condicionado ao pedido dele.
+- **2026-12-25 — Hub 3.29:** microfone das Automações virou FAB a pedido do Fábio: somente o ícone, fixo no canto inferior direito, com área segura e espaço no fim da página para não cobrir o conteúdo. O cartão “Executar falando” saiu do fluxo; ouvindo, resultado, erro e opções ambíguas aparecem num painel temporário acima do FAB, com fechar manual e recolhimento automático quando não há opção aguardando escolha. Comportamento de reconhecimento/execução inalterado. Outros refinamentos de interface ficam para depois, quando ele pedir. `sw.js` VERSION 3.29.
