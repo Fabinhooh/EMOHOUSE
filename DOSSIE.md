@@ -1,6 +1,6 @@
 # EMOHOUSE — Dossiê consolidado do projeto
 
-> Atualizado em **25/12/2026 (America/Sao_Paulo)** · **Hub 3.29**
+> Atualizado em **28/12/2026 (America/Sao_Paulo)** · **Hub 3.29**
 > Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
 > Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
 > entram neste documento nem no JSON.
@@ -456,7 +456,10 @@ de cache, para o aparelho nunca receber um sem o outro.
   inteiro” (cabeçalho `chave=valor` + linhas
   `nome;código;qtd;preço;categoria;unidade`) e copia para colar em Finanças ou
   Estoque. Só lê a página aberta: não resolve captcha, não envia nada. Testado
-  com páginas simuladas; a primeira nota real é o teste final.
+  com páginas simuladas; a primeira nota real é o teste final. Limitação
+  relatada pelo Fábio em 2026-12-23: a leitura falha em alguns tipos de
+  página de consulta; o conserto (desenho híbrido já aprovado para então) é
+  só lembrete — **não iniciar sem ele pedir**.
 
 ## 9. Rotinas agendadas do Dollinho
 
@@ -473,6 +476,15 @@ Silêncio significa que está tudo em ordem; alerta não se repete sem mudança.
 O relatório mensal era dia 1 e foi trocado pelo Fábio para **dia 13**; vale o
 dia 13. Dollinho lança cupons/itens por conversa como membro da casa, com tudo
 registrado no nome dele nos logs.
+
+**Modo quieto pré-inauguração** (conferido em 2026-12-23): o uso real do
+Estoque/Finanças só começa depois de **13/01/2027** e, até lá, os alertas
+diários de Estoque e Finanças **não abrem os apps, não fazem login nem
+avisam** — voltam ao normal a partir de **14/01/2027**. O relatório mensal
+de 13/01/2027 é pulado em silêncio e o mensal retoma em fevereiro/2027.
+Backup/pulso e dossiê das segundas seguem normalmente. Silêncio dos alertas
+nesse período é base ainda vazia, não despensa cheia; não cobrar
+inauguração nem uso antes da data.
 
 ## 10. Decisões registradas, pendências e futuro
 
@@ -545,7 +557,11 @@ registrado no nome dele nos logs.
   (Hub e Automações) e reposicionamento de itens na área inicial das
   Automações — só quando ele pedir.
 - Mini servidor caseiro com Home Assistant como cérebro local; ESP32, ZigBee,
-  Wi-Fi onde precisa de banda, rede cabeada na infraestrutura fixa.
+  Wi-Fi onde precisa de banda, rede cabeada na infraestrutura fixa. Nomes do
+  Fábio (2026-12-26, só conversa/plano/memória): **EMOHOUSE Offline** (sem
+  internet) e **EMOHOUSE Online** (com internet) para os dois estados da
+  casa nesse desenho de autonomia; nada comprar/instalar/adiantar sem ele
+  mandar.
 - Migrar o Supabase para dentro de casa no mesmo desenho, backups locais e,
   mais adiante, IA local com os dados ficando em casa.
 
@@ -730,3 +746,11 @@ acréscimos a partir da reescrita.
 - **2026-12-19 — fase 4, decisão das 13:32:** SQL da fase 4 rodado pelo Fábio e clima no Hub configurado/testado por ele; sensor Tuya/termostato via SEQUEmatic adiado como pendência futura para quando der vontade, sem remover o código publicado. API Tuya/Smart Life, Alexa e Home Assistant seguem só com pedido explícito dele.
 - **2026-12-19 — observação do Fábio (13:37), só lembrança:** mais áreas serão adicionadas mais para frente, mas as principais prioridades eram as já realizadas. No máximo, antes de novas áreas, ele pedirá melhorias na interface geral do Hub, nos widgets, menu de configurações separado por categorias podendo selecionar já a categoria que quer e abrir ela — também nas Configurações das Automações — e reposicionar certos itens na área inicial das Automações. Nada implementado; futuro condicionado ao pedido dele.
 - **2026-12-25 — Hub 3.29:** microfone das Automações virou FAB a pedido do Fábio: somente o ícone, fixo no canto inferior direito, com área segura e espaço no fim da página para não cobrir o conteúdo. O cartão “Executar falando” saiu do fluxo; ouvindo, resultado, erro e opções ambíguas aparecem num painel temporário acima do FAB, com fechar manual e recolhimento automático quando não há opção aguardando escolha. Comportamento de reconhecimento/execução inalterado. Outros refinamentos de interface ficam para depois, quando ele pedir. `sw.js` VERSION 3.29.
+- **2026-12-28 — dossiê (sem mudança no app, Hub segue 3.29):** registrado o
+  modo quieto pré-inauguração conferido em 2026-12-23 (alertas diários sem
+  abrir apps/login/aviso antes de 14/01/2027, relatório de 13/01/2027 pulado,
+  mensal retoma em fevereiro/2027, backup/pulso seguem; uso real só depois
+  de 13/01/2027), a limitação do Tampermonkey relatada em 2026-12-23 (leitura
+  falha em alguns tipos de página; conserto só quando o Fábio pedir) e os
+  nomes EMOHOUSE Offline/Online (2026-12-26, só plano). Backup completo da
+  semana gerado e guardado fora do repositório, sem segredos.
