@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T23:11-03:00",
+  "atualizadoEm": "2026-12-30T23:12-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.48",
+  "versaoHub": "3.49",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -56,7 +56,7 @@
       "shared/theme.js",
       "shared/session-bridge.js",
       "shared/guest-gate.js",
-      "sw.js (VERSION 3.48)",
+      "sw.js (VERSION 3.49)",
       "shared/vendor/zxing-browser.min.js (ZXing open source MIT, leitor câmera)",
       "shared/vendor/ZXING-LICENSE.txt",
       "manifest.webmanifest",
@@ -642,6 +642,11 @@
       "versao": "3.48",
       "data": "2026-12-30",
       "resumo": "Calçado do dia na inicial, a pedido de Fábio (2026-12-30 23:10, correção 23:11): ele alterna sapato pelo dia do mês — **Sapato 1 no dia ímpar, Sapato 2 no dia par**. Ajustes → Calçado do dia com liga/desliga e nomes editáveis do par e do ímpar; para o Fábio já vem ligado e pré-preenchido com esse padrão (hoje 30/12, par, a inicial mostra Sapato 2), outra pessoa começa desligado/sem nomes e desligar ou trocar os nomes guarda a escolha. Linha discreta “👟 Hoje, dia N (par/ímpar): Sapato X” logo abaixo do parágrafo data/clima; desligado ou sem nome do dia, nada aparece. Guardado por pessoa neste aparelho (emohouse_hub_calcado_), entra no backup completo e acompanha troca de nome; sem Supabase novo. Testado: sintaxe JS, harness par/ímpar 6/6 (30 par=Sapato 2, 31 ímpar=Sapato 1, virada de mês, desligado/vazio não mostra) e estrutural; tela logada no aparelho dele ainda é o teste dele. sw.js VERSION 3.48."
+    },
+    {
+      "versao": "3.49",
+      "data": "2026-12-30",
+      "resumo": "Interruptor do calçado com o nome que Fábio pediu (2026-12-30 23:11): Ajustes → 👟 Calçado do dia traz a opção “Exibir sapato do dia na inicial”, ligada por padrão para ele com Sapato 1 no dia ímpar e Sapato 2 no dia par pré-preenchidos e editáveis; desligar esconde a linha 👟 da inicial sem apagar os nomes. sw.js VERSION 3.49."
     }
   ]
 }
