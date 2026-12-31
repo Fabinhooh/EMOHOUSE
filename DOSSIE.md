@@ -1,6 +1,6 @@
 # EMOHOUSE — Dossiê consolidado do projeto
 
-> Atualizado em **30/12/2026 (America/Sao_Paulo)** · **Hub 3.35**
+> Atualizado em **30/12/2026 (America/Sao_Paulo)** · **Hub 3.36**
 > Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
 > Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
 > entram neste documento nem no JSON.
@@ -58,7 +58,7 @@ shared/hub.css              tema/estilo comum das telas do hub
 shared/theme.js             tema Claro/Escuro único
 shared/session-bridge.js    ponte de sessão e PINs entre hub e áreas
 shared/guest-gate.js        portão de acesso direto e modo convidado
-sw.js                       service worker único (VERSION 3.33), casca offline
+sw.js                       service worker único (VERSION 3.36), casca offline
 manifest.webmanifest        PWA do hub (standalone, pt-BR)
 icon-*.svg                  ícones any/maskable
 emohouse-nfce.user.js       script Tampermonkey de cupom NFC-e
@@ -296,7 +296,7 @@ velha/offline no cartão (sensor contando sozinho é a fase 4). Na Hub 3.31 a p�
 virou uma-mão: topo só de leitura (título, status, usuário e resumo),
 ações da primeira tela da metade para baixo, dock inferior fixa
 Casa/Cenas/Voz/Rotinas/Mais com microfone em destaque no centro,
-favoritos como **Agora** na Casa, Cômodos/Comandos em Mais › Organizar,
+**Comandos Favoritos** na Casa, Cômodos/Comandos em Mais › Organizar,
 adicionar contextual flutuante acima da dock, estrela/ferramentas na
 parte inferior dos cartões e folhas ancoradas embaixo com rodapé de ação
 alcançável. O retorno da voz aparece num painel temporário acima da dock. Reconhecimento pt-BR do
@@ -773,7 +773,7 @@ acréscimos a partir da reescrita.
   sem vazar cronograma de outra pessoa; tocar abre o Cronograma.
   Cards novos no padrão de áreas (favorito, fixar, mostrar/ocultar,
   renomear, arrastar/redimensionar). `sw.js` VERSION 3.30.
-- **2026-12-30 — Hub 3.31:** Automações redesenhadas para uma mão, a pedido do Fábio: topo só de leitura com título/status/usuário/resumo; primeira tela com ações da metade para baixo; dock inferior fixa Casa/Cenas/Voz/Rotinas/Mais (microfone em destaque no centro, painel de retorno acima da dock); favoritos como **Agora** só na Casa; Cômodos e Comandos organizados em Mais › Organizar, junto de Hub, tema Claro/Escuro e Configurações/histórico; adicionar contextual flutuante conforme a tela; estrela, executar e ferramentas na parte inferior dos cartões com alvos maiores; modais/folhas ancorados embaixo no celular com rodapé de ação alcançável e X mantido; toasts e aviso de convidado acima da dock. Nenhuma função/dado removido. `sw.js` VERSION 3.31.
+- **2026-12-30 — Hub 3.31:** Automações redesenhadas para uma mão, a pedido do Fábio: topo só de leitura com título/status/usuário/resumo; primeira tela com ações da metade para baixo; dock inferior fixa Casa/Cenas/Voz/Rotinas/Mais (microfone em destaque no centro, painel de retorno acima da dock); **Comandos Favoritos** só na Casa; Cômodos e Comandos organizados em Mais › Organizar, junto de Hub, tema Claro/Escuro e Configurações/histórico; adicionar contextual flutuante conforme a tela; estrela, executar e ferramentas na parte inferior dos cartões com alvos maiores; modais/folhas ancorados embaixo no celular com rodapé de ação alcançável e X mantido; toasts e aviso de convidado acima da dock. Nenhuma função/dado removido. `sw.js` VERSION 3.31.
 - **2026-12-30 — Hub 3.32 / Finanças 1.5:** redesign das Finanças para
   um polegar, a pedido do Fábio ("aqui também redesign de tudo com um
   polegar na metade da tela"). Topo só de leitura (quem usa, sincronização,
@@ -849,3 +849,4 @@ acréscimos a partir da reescrita.
   cabeçalho. Interface de polegar da 3.34 preservada integralmente;
   claro/escuro e desktop conferidos com base semeada. Estoque standalone
   não alterado nesta fase. `sw.js` VERSION 3.35.
+- **2026-12-30 — Hub 3.36:** correção de nomenclatura nas Automações a pedido do Fábio: a seção de favoritos rápidos passa a se chamar **Comandos Favoritos** (sem kicker repetido) e o cartão do resumo superior mostra a contagem de comandos/cenas favoritos como “comandos”. Comportamento, favoritos, dock e dados inalterados. `sw.js` VERSION 3.36.

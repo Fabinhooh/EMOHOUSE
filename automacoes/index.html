@@ -283,7 +283,7 @@ html[data-theme="dark"]{color-scheme:dark}
     <div class="home-summary" id="homeSummary" aria-label="Resumo das Automações"></div>
   </header>
 
-  <section id="favSection" aria-label="Agora, comandos rápidos"></section>
+  <section id="favSection" aria-label="Comandos Favoritos"></section>
   <section id="panel" aria-live="polite"></section>
 
   <p class="hint" style="margin-top:18px">Último estado conhecido: com base em acionamentos via EMOHOUSE; outras formas de automação não constam aqui.</p>
@@ -2125,7 +2125,7 @@ function renderFavorites() {
   const favScenes = state.scenes.filter(s => s.favorite);
   const box = $('favSection');
   if (!favDevs.length && !favCmds.length && !favScenes.length) { box.innerHTML = ''; return; }
-  let h = '<div class="section-head"><h2><span class="section-kicker">Favoritos</span>Agora</h2></div>';
+  let h = '<div class="section-head"><h2>Comandos Favoritos</h2></div>';
   if (favCmds.length || favScenes.length) {
     h += '<div class="cmd-row" style="margin:6px 0 2px">';
     h += favCmds.map(c => {
@@ -2393,12 +2393,11 @@ function renderHistory() {
   return h;
 }
 function renderChrome() {
-  const favCount = state.devices.filter(d => d.favorite).length +
-    state.commands.filter(c => c.favorite).length +
+  const favCount = state.commands.filter(c => c.favorite).length +
     state.scenes.filter(s => s.favorite).length;
   $('homeSummary').innerHTML =
     '<span><b>' + state.devices.length + '</b>dispositivos</span>' +
-    '<span><b>' + favCount + '</b>em Agora</span>' +
+    '<span><b>' + favCount + '</b>comandos</span>' +
     '<span><b>' + state.routines.filter(r => r.enabled).length + '</b>rotinas ativas</span>';
   const dockKey = activeTab === 'cenas' ? 'cenas'
     : activeTab === 'rotinas' ? 'rotinas' : 'casa';
