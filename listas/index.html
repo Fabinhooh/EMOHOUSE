@@ -127,6 +127,48 @@
   a.doclink{color:var(--brand);font-weight:800;word-break:break-all}
   .back-row{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
   .back-row h2{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+
+  /* Fase 2 */
+  .drag-handle{appearance:none;border:0;background:transparent;color:var(--muted);cursor:grab;touch-action:none;width:38px;min-height:48px;border-radius:12px;font-size:19px;flex:none;padding:0;font-family:inherit}
+  .drag-handle:active{cursor:grabbing;color:var(--brand)}
+  .list-card .drag-handle{margin:-8px -4px 0 0}
+  .dragging{opacity:.55;outline:2px dashed var(--brand);outline-offset:-2px}
+  .drop-before{box-shadow:0 -4px 0 0 var(--brand),var(--shadow)}
+  .drop-after{box-shadow:0 4px 0 0 var(--brand),var(--shadow)}
+  .sel-check{appearance:none;-webkit-appearance:none;width:34px;height:34px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:#fff;cursor:pointer;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-top:2px;font-family:inherit}
+  .sel-check svg{width:18px;height:18px;opacity:0}
+  .sel-check[aria-pressed="true"]{background:#4f46e5;border-color:#4f46e5}
+  .sel-check[aria-pressed="true"] svg{opacity:1}
+  .item.selected,.list-card.selected{outline:2px solid #4f46e5;outline-offset:-2px}
+  .batchbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:57;width:min(980px,calc(100vw - 20px));display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;box-shadow:0 16px 40px rgba(49,46,129,.25)}
+  .batchbar.hidden{display:none!important}
+  .batchbar b{flex:1 1 100%;font-size:15px}
+  .batchbar .btn{flex:1 1 auto;min-height:48px}
+  .select-row{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+  .select-row .btn{flex:1 1 auto}
+  .week-wrap{overflow-x:auto;margin:12px 0;padding-bottom:6px}
+  .week-grid{display:grid;grid-template-columns:64px repeat(7,minmax(104px,1fr));gap:6px;min-width:820px}
+  .week-cell{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;min-height:64px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;width:100%}
+  .week-cell.today{border-color:#4f46e5;box-shadow:inset 0 0 0 1px #4f46e5}
+  .week-cell b{display:block;font-size:13px}
+  .week-cell span{color:var(--muted);font-size:12.5px;display:block;margin-top:2px;overflow-wrap:anywhere}
+  .week-head{font-weight:900;font-size:13px;padding:6px 2px;text-align:center}
+  .week-head.today{color:var(--brand)}
+  .week-meal{font-weight:800;font-size:13px;color:var(--muted);display:flex;align-items:center;padding:4px}
+  .field-row{border:1px solid var(--line);border-radius:1.1rem;padding:10px 12px;margin:8px 0;background:var(--card)}
+  .field-row .btn-row{display:flex;gap:6px;flex-wrap:wrap}
+  .field-row .btn-row .btn{flex:1 1 auto;width:auto}
+  .check-line{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700;cursor:pointer}
+  .check-line input{width:24px;height:24px;accent-color:#4f46e5;flex:none;margin:0}
+  .color-dot{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;flex:none}
+  .color-dot[aria-pressed="true"]{border-color:var(--ink);transform:scale(1.12)}
+  .ing-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:1.1rem;padding:8px 10px;margin:8px 0}
+  .ing-row input[type="text"]{flex:1 1 110px;min-width:0;margin:0}
+  .ing-row input[type="number"]{width:76px;flex:none;margin:0}
+  .ing-row select{width:104px;flex:none;margin:0}
+  .ing-row .check-line{min-height:40px}
+  textarea.share-text{width:100%;min-height:180px;font-family:inherit}
+  .avg-stars{color:#d97706;font-weight:900}
 </style>
 </head>
 <body>
@@ -170,12 +212,14 @@
     <option value="">Estado: todos</option>
     <option value="pendente">Só pendentes</option>
     <option value="feito">Só feitos</option>
+    <option value="bem-avaliados">Bem avaliados (4★+)</option>
   </select>
   <select id="sortSelect" aria-label="Ordenar">
     <option value="manual">Ordem manual</option>
     <option value="prioridade">Prioridade</option>
     <option value="data">Data</option>
     <option value="nome">Nome</option>
+    <option value="avaliacao">Avaliação</option>
   </select>
 </div>
 
@@ -190,16 +234,19 @@
 <div class="sheet-backdrop hidden" id="sheetBackdrop" role="dialog" aria-modal="true">
   <div class="sheet" id="sheetBox"><div class="grab" aria-hidden="true"></div><div id="sheetContent"></div></div>
 </div>
+<div class="batchbar hidden" id="batchbar" role="toolbar" aria-label="Ações em lote"></div>
 <div id="toast" class="toast hidden" role="status"></div>
 
 <script>
 'use strict';
-/* Listas — fase 1 (desenho aprovado por Fábio em 2026-12-30; nome
+/* Listas — fase 2 (refinamentos: modelos próprios editáveis,
+   receita→compras, refeições por dia, avaliações, lote,
+   compartilhar em texto, arrastar para reordenar) sobre a fase 1 (desenho aprovado por Fábio em 2026-12-30; nome
    Listas em português, "tudo da melhor forma possível"): motor único
    de listas + itens + modelos, todos os modelos prontos, captura
    rápida, busca/voz, arquivar/lixeira, exportar/importar com prévia.
-   Modelos próprios editáveis na tela e integrações visíveis
-   (Estoque/Finanças/Prestadores/Documentos/Cronograma) são fases 2/3;
+   Integrações visíveis (Estoque/Finanças/Prestadores/
+   Documentos/Cronograma) são a fase 3;
    o modelo de dados já guarda templates próprios e links de ligação.
    Dados neste aparelho (prefixo emohouse_listas_) e, com login da
    casa, sincronizados na gaveta lists_state do mesmo Supabase
@@ -247,7 +294,7 @@ const BUILTIN_TEMPLATES = [
   {id:'checklist', name:'Checklist simples', icon:'📋', desc:'Tarefas e ideias, sem complicação.', fields:[]},
   {id:'compras', name:'Compras', icon:'🛒', desc:'Shopee e desejos: quantidade, preço estimado, loja e link.', fields:['qty','unit','price','store']},
   {id:'mantimentos', name:'Mantimentos', icon:'🧺', desc:'O que querem comprar para a despensa.', fields:['qty','unit','price','store']},
-  {id:'receita', name:'Receita', icon:'🍳', desc:'Ingredientes, passos, porções e tempo.', fields:['ingredients','steps','servings','time','source']},
+  {id:'receita', name:'Receita', icon:'🍳', desc:'Ingredientes, passos, porções e tempo.', fields:['ingredients','steps','servings','time','source','stars']},
   {id:'refeicoes', name:'Refeições', icon:'🍽️', desc:'Ideias do que comer em cada refeição.', fields:['meal','day']},
   {id:'livros', name:'Livros', icon:'📚', desc:'Comprar ou ler, autor, onde parou e estrelas.', fields:['intent','author','format','progress','stars']},
   {id:'assistir', name:'Assistir / ouvir', icon:'🎬', desc:'Vídeos, filmes, séries e músicas, com link.', fields:['kind','intent','progress','stars']},
@@ -273,13 +320,15 @@ function cleanTags(list) {
 function cleanFields(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-  Object.keys(FIELD_DEFS).forEach(k => {
+  Object.keys(raw).slice(0, 24).forEach(k => {
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(k)) return;
     const v = raw[k];
     if (v === undefined || v === null || v === '') return;
     if (k === 'stars') { const n = Number(v); if (n >= 1 && n <= 5) out[k] = n; return; }
-    if (k === 'qty' || k === 'price') { const n = Number(v); if (isFinite(n) && n >= 0) out[k] = n; return; }
-    out[k] = str(v, k === 'ingredients' || k === 'steps' ? 4000 : 300).trim();
-    if (!out[k]) delete out[k];
+    if (typeof v === 'number') { if (isFinite(v) && v >= 0) out[k] = v; return; }
+    if (typeof v === 'boolean') { out[k] = v ? 'Sim' : 'Não'; return; }
+    const text = str(v, k === 'ingredients' || k === 'steps' ? 4000 : 500).trim();
+    if (text) out[k] = text;
   });
   return out;
 }
@@ -288,13 +337,44 @@ function cleanLinks(raw) {
   if (raw && typeof raw === 'object') Object.keys(out).forEach(k => { out[k] = str(raw[k], 64); });
   return out;
 }
+const FIELD_TYPES = {text:'Texto', number:'Número', money:'Preço (R$)', date:'Data',
+  boolean:'Sim / não', select:'Escolha', stars:'Estrelas', link:'Link', textarea:'Texto longo'};
+function cleanColor(v) { return /^#[0-9a-fA-F]{6}$/.test(str(v, 24)) ? str(v, 24) : ''; }
+function sanitizeFieldDef(f) {
+  if (!f || typeof f !== 'object' || !str(f.label, 80).trim()) return null;
+  const id = /^[a-zA-Z0-9_-]{1,64}$/.test(str(f.id, 64)) ? str(f.id, 64) : '';
+  if (!id) return null;
+  return {
+    id, label: str(f.label, 80).trim(),
+    type: FIELD_TYPES[f.type] ? f.type : 'text',
+    options: (Array.isArray(f.options) ? f.options : String(f.options || '').split(','))
+      .map(o => str(o, 60).trim()).filter(Boolean).slice(0, 12),
+    highlight: !!f.highlight,
+    placeholder: str(f.placeholder, 120)
+  };
+}
+function fieldDefsOf(tpl) {
+  if (tpl && Array.isArray(tpl.fieldDefs) && tpl.fieldDefs.length) return tpl.fieldDefs;
+  return ((tpl && tpl.fields) || []).filter(k => FIELD_DEFS[k]).map(k => ({
+    id: k, label: FIELD_DEFS[k].label,
+    type: FIELD_DEFS[k].type === 'datetime' ? 'date' : FIELD_DEFS[k].type,
+    options: FIELD_DEFS[k].options || [], highlight: false,
+    placeholder: FIELD_DEFS[k].placeholder || ''
+  }));
+}
 function sanitizeTemplate(t) {
   if (!t || typeof t !== 'object' || !str(t.name, 80).trim()) return null;
+  const fieldDefs = (Array.isArray(t.fieldDefs) ? t.fieldDefs : [])
+    .map(sanitizeFieldDef).filter(Boolean).slice(0, 16);
+  const fields = fieldDefs.length ? fieldDefs.map(f => f.id)
+    : (Array.isArray(t.fields) ? t.fields : [])
+      .filter(f => typeof f === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(f)).slice(0, 16);
   return {
     id: str(t.id, 64) || uid(), name: str(t.name, 80).trim(),
     icon: str(t.icon, 8) || '📋', desc: str(t.desc, 200).trim(),
+    color: cleanColor(t.color),
     baseTemplateId: str(t.baseTemplateId, 64),
-    fields: (Array.isArray(t.fields) ? t.fields : []).filter(f => FIELD_DEFS[f]).slice(0, 12),
+    fields, fieldDefs,
     deleted: !!t.deleted,
     createdAt: Number(t.createdAt) || 0, updatedAt: Number(t.updatedAt) || 0
   };
@@ -304,7 +384,8 @@ function sanitizeList(l) {
   return {
     id: str(l.id, 64) || uid(), name: str(l.name, 120).trim(),
     templateId: str(l.templateId, 64) || 'checklist',
-    icon: str(l.icon, 8) || '📋', color: str(l.color, 24),
+    icon: str(l.icon, 8) || '📋', color: cleanColor(l.color),
+    templateSnapshot: sanitizeTemplate(l.templateSnapshot),
     owner: OWNERS[l.owner] ? l.owner : 'casa',
     tags: cleanTags(l.tags), favorite: !!l.favorite, archived: !!l.archived,
     order: Number(l.order) || 0, deleted: !!l.deleted,
@@ -368,6 +449,16 @@ function templateById(state, id) {
     (state.templates || []).find(t => t.id === id && !t.deleted) ||
     BUILTIN_TEMPLATES[0];
 }
+/* Modelo vivo da lista; se o modelo próprio foi excluído, a lista
+   mantém os campos do retrato guardado nela. */
+function templateForList(state, list) {
+  if (!list) return BUILTIN_TEMPLATES[0];
+  const live = BUILTIN_TEMPLATES.find(t => t.id === list.templateId) ||
+    (state.templates || []).find(t => t.id === list.templateId && !t.deleted);
+  if (live) return live;
+  if (list.templateSnapshot) return list.templateSnapshot;
+  return BUILTIN_TEMPLATES[0];
+}
 function allTemplates(state) {
   return [...BUILTIN_TEMPLATES, ...(state.templates || []).filter(t => !t.deleted)];
 }
@@ -414,6 +505,8 @@ function sortItems(items, sort) {
   const arr = [...items];
   if (sort === 'prioridade') arr.sort((a, b) => (b.priority - a.priority) || (a.order - b.order));
   else if (sort === 'nome') arr.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+  else if (sort === 'avaliacao') arr.sort((a, b) =>
+    ((b.fields && b.fields.stars) || 0) - ((a.fields && a.fields.stars) || 0) || (a.order - b.order));
   else if (sort === 'data') arr.sort((a, b) =>
     (itemDue(a) || '9999').localeCompare(itemDue(b) || '9999') || (a.order - b.order));
   else arr.sort((a, b) => (a.order - b.order) || (a.createdAt - b.createdAt));
@@ -424,7 +517,7 @@ function itemMatches(item, query) {
   if (!q) return true;
   const f = item.fields || {};
   const hay = normText([item.title, item.note, item.tags.join(' '),
-    f.store, f.author, f.ingredients, f.meal, f.platform, f.kind].join(' '));
+    ...Object.values(f)].join(' '));
   return q.split(/\s+/).every(w => hay.includes(w));
 }
 function duplicateListData(state, list, newId, now) {
@@ -440,6 +533,93 @@ function duplicateListData(state, list, newId, now) {
     })));
   return {list: copy, items};
 }
+
+/* Média de estrelas dos itens avaliados (0 = ninguém avaliado). */
+function avgStars(items) {
+  const rated = (items || []).filter(i => !i.deleted && i.fields && i.fields.stars);
+  if (!rated.length) return 0;
+  return rated.reduce((sum, i) => sum + i.fields.stars, 0) / rated.length;
+}
+function fmtStars(v) {
+  return v ? v.toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) : '';
+}
+/* "2 ovos", "1 xícara de aveia", "500 g de frango", "sal a gosto" */
+const ING_UNITS = ['xícara','xicara','colher','colheres','copo','copos','kg','g','mg','l','ml',
+  'un','unidade','unidades','pacote','pacotes','lata','latas','caixa','caixas','dente','dentes',
+  'fatia','fatias','pedaço','pedaco','maço','maco','pitada','pitadas'];
+function parseIngredientLine(line) {
+  const raw = String(line || '').trim().replace(/^[-•*]\s*/, '');
+  if (!raw) return null;
+  const m = raw.match(/^(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?)\s*(.*)$/);
+  if (!m) return {qty: '', unit: '', name: raw};
+  let qty = m[1].replace(/\s/g, '');
+  if (qty.includes('/')) {
+    const [a, b] = qty.split('/').map(Number);
+    qty = b ? String(Math.round(a / b * 100) / 100).replace('.', ',') : '';
+  }
+  let rest = m[2].trim();
+  let unit = '';
+  const words = rest.split(/\s+/);
+  const first = normText(words[0] || '');
+  const unitHit = ING_UNITS.find(u => normText(u) === first);
+  if (unitHit && words.length > 1) {
+    unit = words[0];
+    rest = words.slice(1).join(' ').replace(/^de\s+/i, '');
+    const qualifier = rest.match(/^(?:de\s+)?(sopa|chá|cha|café|cafe)\b\s*(.*)$/i);
+    if (qualifier) {
+      unit += ' de ' + qualifier[1].toLowerCase();
+      rest = qualifier[2].replace(/^de\s+/i, '');
+    }
+  }
+  return {qty, unit, name: rest || raw};
+}
+function parseIngredients(text) {
+  return String(text || '').split(/\r?\n/).map(parseIngredientLine).filter(Boolean);
+}
+/* Texto limpo da lista para copiar/compartilhar. */
+function listShareText(list, items, includeDone) {
+  const alive = (items || []).filter(i => !i.deleted);
+  const line = i => {
+    const f = i.fields || {}, bits = [];
+    if (f.qty || f.unit) bits.push((f.qty || '') + (f.unit ? ' ' + f.unit : ''));
+    if (f.price) bits.push(money(f.price));
+    if (f.store) bits.push(f.store);
+    if (f.meal) bits.push(f.meal);
+    if (f.day) bits.push(f.day.split('-').reverse().join('/'));
+    if (f.stars) bits.push('★'.repeat(f.stars));
+    return (i.done ? '✓ ' : '• ') + i.title + (bits.length ? ' — ' + bits.join(' · ') : '') +
+      (i.link ? '\n  ' + i.link : '');
+  };
+  const pending = sortItems(alive.filter(i => !i.done), 'manual');
+  const done = sortItems(alive.filter(i => i.done), 'manual');
+  let out = (list.icon || '📋') + ' ' + list.name + '\n';
+  out += pending.length ? pending.map(line).join('\n') : '(nada pendente)';
+  const total = listTotal(alive);
+  if (total) out += '\nTotal estimado: ' + money(total);
+  if (includeDone && done.length) out += '\n\nFeitos:\n' + done.map(line).join('\n');
+  return out;
+}
+/* Semana (segunda a domingo) a partir de um dia ISO + deslocamento. */
+function weekDays(anchorIso, offsetWeeks) {
+  const d = new Date(anchorIso + 'T12:00');
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - ((d.getDay() + 6) % 7) + (offsetWeeks || 0) * 7);
+  const p = n => String(n).padStart(2, '0');
+  return Array.from({length: 7}, (_, i) => {
+    const day = new Date(monday); day.setDate(monday.getDate() + i);
+    return day.getFullYear() + '-' + p(day.getMonth() + 1) + '-' + p(day.getDate());
+  });
+}
+const MEALS = ['Café da manhã', 'Almoço', 'Lanche da tarde', 'Janta'];
+/* Reordenar ids: tira o arrastado e encaixa antes/depois do alvo. */
+function reorderIds(ids, draggedId, targetId, after) {
+  const arr = ids.filter(id => id !== draggedId);
+  let idx = arr.indexOf(targetId);
+  if (idx < 0) return ids.slice();
+  if (after) idx += 1;
+  arr.splice(idx, 0, draggedId);
+  return arr;
+}
 /* === LISTAS PURE END === */
 
 /* ---------- Estado local ---------- */
@@ -447,6 +627,10 @@ let state = loadState();
 let currentView = 'listas';
 let openListId = '';
 let showDone = false;
+let selectMode = ''; /* '' | 'items' | 'lists' */
+const selectedIds = new Set();
+let weekOffset = 0;
+function clearSelection() { selectMode = ''; selectedIds.clear(); }
 function loadState() {
   try { return sanitizeListasState(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
   catch (e) { return sanitizeListasState(null); }
@@ -500,8 +684,19 @@ function itemSub(item) {
   const f = item.fields || {}, parts = [];
   if (item.priority >= 2) parts.push('<span class="prio ' + (item.priority === 3 ? 'alta' : 'media') + '">' +
     (item.priority === 3 ? '▲ prioridade alta' : '▲ prioridade média') + '</span>');
-  if (f.qty || f.unit) parts.push(esc((f.qty || '') + (f.unit ? ' ' + f.unit : '')));
-  if (f.price) parts.push(money(f.price));
+  const list = item.listId ? listById(item.listId) : null;
+  const defs = list ? fieldDefsOf(templateForList(state, list)) : [];
+  const shown = new Set();
+  defs.filter(d => d.highlight).forEach(d => {
+    const v = f[d.id];
+    if (v === undefined || v === '') return;
+    shown.add(d.id);
+    parts.push(d.type === 'stars'
+      ? '<span class="stars">' + '★'.repeat(v) + '☆'.repeat(5 - v) + '</span>'
+      : d.type === 'money' ? money(v) : esc(d.label + ': ' + v));
+  });
+  if ((f.qty || f.unit) && !shown.has('qty')) parts.push(esc((f.qty || '') + (f.unit ? ' ' + f.unit : '')));
+  if (f.price && !shown.has('price')) parts.push(money(f.price));
   if (f.store) parts.push(esc(f.store));
   if (f.meal) parts.push(esc(f.meal));
   if (f.day) parts.push(fmtDate(f.day));
@@ -511,36 +706,56 @@ function itemSub(item) {
   if (f.platform) parts.push(esc(f.platform));
   if (f.progress) parts.push('parou em ' + esc(f.progress));
   if (f.due) parts.push('⏰ ' + fmtDate(f.due) + (f.repeat && f.repeat !== 'Não repete' ? ' · ' + esc(f.repeat.toLowerCase()) : ''));
-  if (f.stars) parts.push('<span class="stars">' + '★'.repeat(f.stars) + '☆'.repeat(5 - f.stars) + '</span>');
+  if (f.stars && !shown.has('stars')) parts.push('<span class="stars">' + '★'.repeat(f.stars) + '☆'.repeat(5 - f.stars) + '</span>');
   if (item.owner !== 'casa') parts.push(OWNERS[item.owner]);
   if (item.done && item.doneAt) parts.push('feito em ' + fmtDate(new Date(item.doneAt).toISOString()));
   return parts.join(' · ');
 }
 function itemRow(item) {
   const sub = itemSub(item);
-  return '<div class="item' + (item.done ? ' done' : '') + '">' +
-    '<button class="check" type="button" data-act="toggle-item" data-id="' + item.id +
-    '" aria-pressed="' + !!item.done + '" aria-label="' + (item.done ? 'Desmarcar ' : 'Marcar feito: ') + esc(item.title) + '">' + CHECK_SVG + '</button>' +
-    '<button class="item-body" type="button" data-act="item-detail" data-id="' + item.id + '">' +
+  const selecting = selectMode === 'items';
+  const sel = selectedIds.has(item.id);
+  return '<div class="item' + (item.done ? ' done' : '') + (sel ? ' selected' : '') +
+    '" data-drag-kind="item" data-drag-id="' + item.id + '">' +
+    (selecting
+      ? '<button class="sel-check" type="button" data-act="toggle-select" data-id="' + item.id +
+        '" aria-pressed="' + sel + '" aria-label="Selecionar ' + esc(item.title) + '">' + CHECK_SVG + '</button>'
+      : '<button class="check" type="button" data-act="toggle-item" data-id="' + item.id +
+        '" aria-pressed="' + !!item.done + '" aria-label="' + (item.done ? 'Desmarcar ' : 'Marcar feito: ') + esc(item.title) + '">' + CHECK_SVG + '</button>') +
+    '<button class="item-body" type="button" data-act="' + (selecting ? 'toggle-select' : 'item-detail') + '" data-id="' + item.id + '">' +
     '<span class="item-title">' + esc(item.title) + '</span>' +
     (sub ? '<span class="item-sub">' + sub + '</span>' : '') +
     (item.tags.length ? '<span class="chips">' + item.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') + '</span>' : '') +
-    '</button></div>';
+    '</button>' +
+    '<button class="drag-handle" type="button" data-drag-handle data-id="' + item.id +
+    '" aria-label="Arrastar para reordenar: ' + esc(item.title) + '" title="Arrastar para reordenar">⠿</button></div>';
 }
 function listCard(list) {
   const items = itemsOf(list.id);
   const done = items.filter(i => i.done).length;
-  const tpl = templateById(state, list.templateId);
+  const tpl = templateForList(state, list);
   const total = listTotal(items);
   const pct = items.length ? Math.round(done / items.length * 100) : 0;
-  return '<div class="list-card" role="button" tabindex="0" data-act="open-list" data-id="' + list.id + '">' +
-    '<div class="list-head"><span class="list-ico" aria-hidden="true">' + esc(list.icon || tpl.icon) + '</span>' +
+  const avg = avgStars(items);
+  const selecting = selectMode === 'lists';
+  const sel = selectedIds.has(list.id);
+  const tint = list.color || tpl.color || '';
+  return '<div class="list-card' + (sel ? ' selected' : '') + '" role="button" tabindex="0" data-act="' +
+    (selecting ? 'toggle-select' : 'open-list') + '" data-id="' + list.id +
+    '" data-drag-kind="list" data-drag-id="' + list.id + '">' +
+    '<div class="list-head">' +
+    (selecting ? '<button class="sel-check" type="button" data-act="toggle-select" data-id="' + list.id +
+      '" aria-pressed="' + sel + '" aria-label="Selecionar ' + esc(list.name) + '">' + CHECK_SVG + '</button>' : '') +
+    '<span class="list-ico" aria-hidden="true"' + (tint ? ' style="background:' + tint + '33"' : '') + '>' + esc(list.icon || tpl.icon) + '</span>' +
     '<h3>' + esc(list.name) + '</h3>' +
+    '<button class="drag-handle" type="button" data-drag-handle data-id="' + list.id +
+    '" aria-label="Arrastar para reordenar: ' + esc(list.name) + '" title="Arrastar para reordenar">⠿</button>' +
     '<button class="fav-toggle" type="button" data-act="fav-list" data-id="' + list.id +
     '" aria-pressed="' + !!list.favorite + '" aria-label="' + (list.favorite ? 'Desfavoritar ' : 'Favoritar ') + esc(list.name) + '" title="Favorita">' + STAR_SVG + '</button></div>' +
     '<div class="chips"><span class="chip">' + esc(tpl.name) + '</span>' +
     (list.owner !== 'casa' ? '<span class="chip gray">' + OWNERS[list.owner] + '</span>' : '') +
     list.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') +
+    (avg ? '<span class="chip amber">★ ' + fmtStars(avg) + ' média</span>' : '') +
     (list.archived ? '<span class="chip amber">arquivada</span>' : '') + '</div>' +
     '<p class="meta">' + (items.length
       ? done + ' de ' + items.length + ' feito' + (items.length === 1 ? '' : 's') +
@@ -548,6 +763,11 @@ function listCard(list) {
       : 'Nenhum item ainda — toque para adicionar') + '</p>' +
     (items.length ? '<div class="progress" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' : '') +
     '</div>';
+}
+function selectToolbar(kind) {
+  const on = selectMode === kind;
+  return '<div class="select-row"><button class="btn ghost small" data-act="toggle-select-mode" data-kind="' + kind +
+    '" aria-pressed="' + on + '">' + (on ? '✕ Sair da seleção' : '☑ Selecionar vários') + '</button></div>';
 }
 function emptyBox(title, text, act, label) {
   return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text) +
@@ -569,9 +789,11 @@ function visibleLists(opts) {
     }
     if (f.estado === 'pendente' && !itemsOf(l.id).some(i => !i.done)) return false;
     if (f.estado === 'feito' && !itemsOf(l.id).some(i => i.done)) return false;
+    if (f.estado === 'bem-avaliados' && !itemsOf(l.id).some(i => i.fields.stars >= 4)) return false;
     return true;
   }).sort((a, b) => {
     if (f.sort === 'nome') return a.name.localeCompare(b.name, 'pt-BR');
+    if (f.sort === 'avaliacao') return avgStars(itemsOf(b.id)) - avgStars(itemsOf(a.id));
     if (f.sort === 'data') return (b.updatedAt || 0) - (a.updatedAt || 0);
     return (b.favorite - a.favorite) || (a.order - b.order) || (a.createdAt - b.createdAt);
   });
@@ -599,6 +821,7 @@ function renderListas() {
     '<p class="meta">Capturado rapidinho, para organizar depois. Toque num item para mandar para uma lista.</p>' +
     inbox.map(itemRow).join('') + '</div>';
   const arr = visibleLists({});
+  if (arr.length) html += selectToolbar('lists');
   html += arr.length ? '<div class="grid">' + arr.map(listCard).join('') + '</div>'
     : (lists().length
       ? emptyBox('Nada por aqui com esse filtro', 'Tente outra busca, ou crie uma lista nova.', 'goto-add', 'Adicionar lista')
@@ -610,14 +833,14 @@ function renderListas() {
 function renderFavoritas() {
   const arr = visibleLists({favoritesOnly: true});
   $('view-favoritas').innerHTML = arr.length
-    ? '<div class="grid">' + arr.map(listCard).join('') + '</div>'
+    ? selectToolbar('lists') + '<div class="grid">' + arr.map(listCard).join('') + '</div>'
     : emptyBox('Nenhuma favorita ainda', 'Toque na estrela de uma lista para ela morar aqui, pertinho do polegar.');
 }
 function renderArquivadas() {
   const arr = visibleLists({archivedOnly: true});
   $('view-arquivadas').innerHTML =
     '<p class="muted">Listas guardadas sem apagar: saem da tela principal, mas continuam aqui com todos os itens.</p>' +
-    (arr.length ? '<div class="grid">' + arr.map(listCard).join('') + '</div>'
+    (arr.length ? selectToolbar('lists') + '<div class="grid">' + arr.map(listCard).join('') + '</div>'
       : emptyBox('Nada arquivado', 'Quando uma lista cumprir seu papel, arquive em vez de apagar.'));
 }
 function renderAdicionar() {
@@ -632,7 +855,8 @@ function renderAdicionar() {
       '<button type="button" data-act="new-list" data-template="' + t.id + '"><span class="list-ico">' + esc(t.icon) +
       '</span><span><b>' + esc(t.name) + '</b><span>' + esc(t.desc || 'Modelo de vocês.') + '</span></span></button>').join('') +
     '</div>' +
-    '<p class="muted" style="margin-top:16px">Modelo próprio: duplique qualquer modelo em Mais e ele vira um modelo de vocês, reaproveitável.</p>';
+    '<h2 class="section-title">Modelo de vocês</h2>' +
+    '<div class="tpl-grid"><button type="button" data-act="new-template"><span class="list-ico">🧩</span><span><b>Criar modelo próprio</b><span>Campos do jeitinho de vocês, reaproveitável em qualquer lista nova.</span></span></button></div>';
 }
 function renderMais() {
   const trash = state.items.filter(i => i.deleted).length +
@@ -644,9 +868,11 @@ function renderMais() {
       '<b style="flex:1">' + esc(t.name) + '</b>' +
       '<button class="btn ghost small" data-act="dup-template" data-id="' + t.id + '">Duplicar</button>' +
       (BUILTIN_TEMPLATES.some(b => b.id === t.id) ? '' :
+        '<button class="btn ghost small" data-act="edit-template" data-id="' + t.id + '">Editar</button>' +
         '<button class="btn danger small" data-act="del-template" data-id="' + t.id + '">Excluir</button>') +
       '</div>').join('') +
-    '<p class="muted" style="margin-bottom:0">Duplicar cria um modelo de vocês a partir deste. Editar os campos do modelo próprio na tela é a fase 2.</p></div>' +
+    '<p class="muted" style="margin-bottom:0">Duplicar cria um modelo de vocês a partir deste; modelo próprio dá para editar os campos, e excluir o modelo não apaga as listas já criadas com ele.</p>' +
+    '<div class="actions"><button class="btn ghost" data-act="new-template">+ Novo modelo próprio</button></div></div>' +
     '<h2 class="section-title">Lixeira</h2>' +
     '<div class="card" style="margin:0"><p class="muted" style="margin-top:0">' +
     (trash ? trash + ' item(ns)/lista(s) na lixeira, restauráveis.' : 'Lixeira vazia.') + '</p>' +
@@ -669,11 +895,14 @@ function renderDetalhe() {
   const list = openListId ? listById(openListId) : null;
   if (!list) { $('view-detalhe').innerHTML = ''; return; }
   const f = filters();
-  const tpl = templateById(state, list.templateId);
+  const tpl = templateForList(state, list);
   let items = itemsOf(list.id).filter(i =>
     itemMatches(i, f.query) &&
     (!f.owner || i.owner === f.owner) &&
-    (!f.tag || i.tags.some(t => normText(t) === normText(f.tag))));
+    (!f.tag || i.tags.some(t => normText(t) === normText(f.tag))) &&
+    (f.estado !== 'pendente' || !i.done) &&
+    (f.estado !== 'feito' || i.done) &&
+    (f.estado !== 'bem-avaliados' || i.fields.stars >= 4));
   const pending = sortItems(items.filter(i => !i.done), f.sort);
   const done = sortItems(items.filter(i => i.done), f.sort);
   const total = listTotal(itemsOf(list.id));
@@ -686,7 +915,10 @@ function renderDetalhe() {
     (list.archived ? '<span class="chip amber">arquivada</span>' : '') + '</div>' +
     (total ? '<div class="total-box">Total estimado dos pendentes: ' + money(total) + '</div>' : '') +
     '<div class="actions"><button class="btn" data-act="new-item" data-id="' + list.id + '">+ Adicionar item</button>' +
+    '<button class="btn ghost" data-act="share-list" data-id="' + list.id + '">Compartilhar</button>' +
     '<button class="btn ghost" data-act="list-actions" data-id="' + list.id + '">Opções da lista</button></div>' +
+    (itemsOf(list.id).length ? selectToolbar('items') : '') +
+    (isMealsList(list) ? weekHtml(list) : '') +
     (pending.length ? pending.map(itemRow).join('')
       : emptyBox(items.length ? 'Tudo feito por aqui 🎉' : 'Nenhum item ainda',
           items.length ? 'Os feitos estão guardados logo abaixo.' : 'Adicione o primeiro item desta lista.',
@@ -714,7 +946,7 @@ function renderAll() {
   renderSummary();
   refreshFilterOptions();
   renderListas(); renderFavoritas(); renderArquivadas();
-  renderAdicionar(); renderMais(); renderDetalhe();
+  renderAdicionar(); renderMais(); renderDetalhe(); renderBatchbar();
 }
 
 /* ---------- Folha inferior ---------- */
@@ -746,7 +978,7 @@ let formOwner = 'casa', formIcon = '📋', formStars = 0, formPriority = 0;
 
 /* ---------- Formulário de lista ---------- */
 function listForm(list, templateId) {
-  const tpl = templateById(state, list ? list.templateId : templateId);
+  const tpl = list ? templateForList(state, list) : templateById(state, templateId);
   formOwner = list ? list.owner : 'casa';
   formIcon = list ? (list.icon || tpl.icon) : tpl.icon;
   const v = k => esc(list ? list[k] || '' : '');
@@ -767,7 +999,7 @@ function listForm(list, templateId) {
   setTimeout(() => { const n = $('lName'); if (n && !list) n.focus(); }, 60);
 }
 function listActions(list) {
-  const tpl = templateById(state, list.templateId);
+  const tpl = templateForList(state, list);
   openSheet(sheetHead(list.icon + ' ' + list.name, tpl.name + ' · ' + OWNERS[list.owner]) +
     '<button class="btn ghost" data-act="fav-list" data-id="' + list.id + '">' +
     (list.favorite ? '⭐ Desfavoritar' : '⭐ Favoritar') + '</button>' +
@@ -775,6 +1007,7 @@ function listActions(list) {
     '<div class="btn-row"><button class="btn ghost" data-act="move-list" data-id="' + list.id + '" data-dir="-1">↑ Subir</button>' +
     '<button class="btn ghost" data-act="move-list" data-id="' + list.id + '" data-dir="1">↓ Descer</button></div>' +
     '<button class="btn ghost" data-act="dup-list" data-id="' + list.id + '">Duplicar lista (itens voltam a pendentes)</button>' +
+    '<button class="btn ghost" data-act="share-list" data-id="' + list.id + '">Compartilhar em texto</button>' +
     '<button class="btn ghost" data-act="archive-list" data-id="' + list.id + '">' +
     (list.archived ? 'Desarquivar lista' : 'Arquivar lista') + '</button>' +
     '<button class="btn danger" data-act="delete-list" data-id="' + list.id + '">Excluir lista</button>' +
@@ -782,34 +1015,38 @@ function listActions(list) {
 }
 
 /* ---------- Formulário de item ---------- */
-function fieldInput(key, value) {
-  const def = FIELD_DEFS[key];
-  const id = 'f_' + key;
+function fieldInput(def, value) {
+  if (typeof def === 'string') def = fieldDefsOf({fields: [def]})[0];
+  const key = def.id, id = 'f_' + key;
   const val = value === undefined || value === null ? '' : value;
   if (def.type === 'textarea')
-    return '<div class="full"><label for="' + id + '">' + def.label + '</label>' +
+    return '<div class="full"><label for="' + id + '">' + esc(def.label) + '</label>' +
       '<textarea id="' + id + '" rows="4" placeholder="' + esc(def.placeholder || '') + '">' + esc(val) + '</textarea></div>';
-  if (def.type === 'select')
-    return '<div><label for="' + id + '">' + def.label + '</label><select id="' + id + '">' +
-      '<option value="">—</option>' + def.options.map(o =>
+  if (def.type === 'select' || def.type === 'boolean') {
+    const options = def.type === 'boolean' ? ['Sim', 'Não'] : (def.options || []);
+    return '<div><label for="' + id + '">' + esc(def.label) + '</label><select id="' + id + '">' +
+      '<option value="">—</option>' + options.map(o =>
         '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></div>';
+  }
   if (def.type === 'stars') {
     formStars = Number(val) || 0;
-    return '<div><label>' + def.label + '</label><div class="star-row" id="starRow">' +
+    return '<div><label>' + esc(def.label) + '</label><div class="star-row" id="starRow">' +
       [1,2,3,4,5].map(n => '<button type="button" class="star-btn' + (n <= formStars ? ' on' : '') +
         '" data-act="set-stars" data-stars="' + n + '" aria-label="' + n + ' estrela' + (n > 1 ? 's' : '') + '">★</button>').join('') +
       '</div></div>';
   }
-  const type = def.type === 'date' ? 'date' : def.type === 'datetime' ? 'datetime-local'
+  const type = def.type === 'date' ? 'date'
+    : (key === 'due') ? 'datetime-local'
     : def.type === 'number' ? 'number' : 'text';
   const shown = def.type === 'money' && val !== '' ? String(val).replace('.', ',') : val;
-  return '<div><label for="' + id + '">' + def.label + '</label><input id="' + id + '" type="' + type +
+  return '<div><label for="' + id + '">' + esc(def.label) + '</label><input id="' + id + '" type="' + type +
     '" value="' + esc(shown) + '" placeholder="' + esc(def.placeholder || '') + '"' +
-    (def.type === 'number' || def.type === 'money' ? ' inputmode="decimal"' : '') + ' autocomplete="off"></div>';
+    (def.type === 'number' || def.type === 'money' ? ' inputmode="decimal"' : '') +
+    (def.type === 'link' ? ' inputmode="url"' : '') + ' autocomplete="off"></div>';
 }
 function itemForm(item, listId) {
   const list = listId ? listById(listId) : null;
-  const tpl = list ? templateById(state, list.templateId) : BUILTIN_TEMPLATES[0];
+  const tpl = list ? templateForList(state, list) : BUILTIN_TEMPLATES[0];
   formOwner = item ? item.owner : (list ? list.owner : 'casa');
   formPriority = item ? item.priority : 0;
   formStars = item && item.fields.stars ? item.fields.stars : 0;
@@ -822,7 +1059,7 @@ function itemForm(item, listId) {
     '<label for="iTitle">Título *</label><input id="iTitle" value="' + esc(item ? item.title : '') +
     '" placeholder="O que é?" autocomplete="off">' +
     '<label for="iList">Lista</label><select id="iList">' + listOptions + '</select>' +
-    '<div class="form-grid">' + tpl.fields.map(k => fieldInput(k, item ? item.fields[k] : '')).join('') + '</div>' +
+    '<div class="form-grid">' + fieldDefsOf(tpl).map(d => fieldInput(d, item ? item.fields[d.id] : '')).join('') + '</div>' +
     '<label>Prioridade</label><div class="choice-row" id="prioChoices">' +
     PRIORITIES.map((p, i) => '<button type="button" class="choice" data-act="set-priority" data-priority="' + i +
       '" aria-pressed="' + (formPriority === i) + '">' + p + '</button>').join('') + '</div>' +
@@ -838,18 +1075,22 @@ function itemForm(item, listId) {
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
   setTimeout(() => { const n = $('iTitle'); if (n && !item) n.focus(); }, 60);
 }
-function readItemFields(listId) {
+function readItemFields(listId, existing) {
   const list = listId ? listById(listId) : null;
-  const tpl = list ? templateById(state, list.templateId) : BUILTIN_TEMPLATES[0];
-  const fields = {};
-  tpl.fields.forEach(k => {
-    if (k === 'stars') { if (formStars) fields.stars = formStars; return; }
+  const tpl = list ? templateForList(state, list) : BUILTIN_TEMPLATES[0];
+  const fields = Object.assign({}, existing || {});
+  fieldDefsOf(tpl).forEach(def => {
+    const k = def.id;
+    if (def.type === 'stars') {
+      if (formStars) fields[k] = formStars; else delete fields[k];
+      return;
+    }
     const el = $('f_' + k);
     if (!el) return;
     const v = el.value.trim();
-    if (!v) return;
-    if (k === 'price') fields[k] = parseMoney(v);
-    else if (k === 'qty') fields[k] = Number(v.replace(',', '.')) || 0;
+    if (!v) { delete fields[k]; return; }
+    if (def.type === 'money') fields[k] = parseMoney(v);
+    else if (def.type === 'number') fields[k] = Number(v.replace(',', '.')) || 0;
     else fields[k] = v;
   });
   return fields;
@@ -863,11 +1104,15 @@ function itemDetail(item) {
   row('Estado', item.done ? 'Feito' + (item.doneAt ? ' em ' + fmtDate(new Date(item.doneAt).toISOString()) : '') : 'Pendente');
   row('Prioridade', item.priority ? PRIORITIES[item.priority] : '');
   row('Dono', OWNERS[item.owner]);
+  const defs = list ? fieldDefsOf(templateForList(state, list)) : [];
+  const defById = Object.fromEntries(defs.map(d => [d.id, d]));
   Object.keys(f).forEach(k => {
-    if (k === 'price') row(FIELD_DEFS[k].label, money(f[k]));
-    else if (k === 'stars') row(FIELD_DEFS[k].label, '★'.repeat(f[k]) + '☆'.repeat(5 - f[k]));
-    else if (k === 'due' || k === 'day') row(FIELD_DEFS[k].label, fmtDate(f[k]));
-    else row(FIELD_DEFS[k].label, esc(f[k]));
+    const def = defById[k] || (FIELD_DEFS[k] ? {label: FIELD_DEFS[k].label, type: FIELD_DEFS[k].type} : {label: k, type: 'text'});
+    if (def.type === 'money') row(def.label, money(f[k]));
+    else if (def.type === 'stars') row(def.label, '★'.repeat(f[k]) + '☆'.repeat(5 - f[k]));
+    else if (k === 'due' || k === 'day' || def.type === 'date') row(def.label, fmtDate(f[k]));
+    else if (def.type === 'link') row(def.label, '<a class="doclink" href="' + esc(f[k]) + '" target="_blank" rel="noopener">' + esc(f[k]) + '</a>');
+    else row(def.label, esc(f[k]));
   });
   row('Etiquetas', item.tags.map(t => '#' + esc(t)).join(' '));
   row('Link', item.link ? '<a class="doclink" href="' + esc(item.link) + '" target="_blank" rel="noopener">' + esc(item.link) + '</a>' : '');
@@ -882,6 +1127,8 @@ function itemDetail(item) {
         '<button class="btn ghost" data-act="snooze" data-id="' + item.id + '" data-days="7">Adiar 1 semana</button></div>' : '') +
     '<div class="btn-row"><button class="btn ghost" data-act="move-item" data-id="' + item.id + '" data-dir="-1">↑ Subir</button>' +
     '<button class="btn ghost" data-act="move-item" data-id="' + item.id + '" data-dir="1">↓ Descer</button></div>' +
+    (f.ingredients
+      ? '<button class="btn ghost" data-act="recipe-to-shopping" data-id="' + item.id + '">🛒 Gerar lista de compras dos ingredientes</button>' : '') +
     '<button class="btn ghost" data-act="edit-item" data-id="' + item.id + '">Editar item</button>' +
     '<button class="btn danger" data-act="delete-item" data-id="' + item.id + '">Excluir item</button>' +
     (hist.length ? '<h2 class="section-title" style="font-size:16px">Histórico</h2>' +
@@ -1066,9 +1313,10 @@ function setView(view) {
       (view === 'detalhe' && b.dataset.view === 'listas'))));
   ['listas','favoritas','adicionar','arquivadas','mais','detalhe'].forEach(v =>
     $('view-' + v).classList.toggle('on', v === view));
-  $('filterbar').classList.toggle('hidden', !['listas','favoritas','arquivadas','detalhe'].includes(view));
+  $('filterbar').classList.toggle('hidden',
+    !!selectMode || !['listas','favoritas','arquivadas','detalhe'].includes(view));
   $('templateFilter').classList.toggle('hidden', view === 'detalhe');
-  $('stateFilter').classList.toggle('hidden', view === 'detalhe');
+  renderBatchbar();
   window.scrollTo({top: 0, behavior: 'smooth'});
 }
 document.querySelectorAll('.dock [data-view]').forEach(b =>
@@ -1106,7 +1354,7 @@ document.addEventListener('click', e => {
     case 'goto-add': setView('adicionar'); break;
     case 'back-lists': setView('listas'); break;
     case 'open-list':
-      if (e.target.closest('.fav-toggle')) break;
+      if (e.target.closest('.fav-toggle') || e.target.closest('[data-drag-handle]')) break;
       openListId = id; showDone = false; renderDetalhe(); setView('detalhe');
       break;
     case 'toggle-done': showDone = !showDone; renderDetalhe(); break;
@@ -1139,9 +1387,11 @@ document.addEventListener('click', e => {
         Object.assign(list, data); touch(list); closeSheet(); saveState();
         toast('Lista salva 📋');
       } else {
+        const tplNew = templateById(state, el.dataset.template);
         const created = touch(sanitizeList(Object.assign({
           id: uid(), templateId: el.dataset.template, createdAt: Date.now(),
-          order: Date.now()
+          order: Date.now(), color: tplNew.color || '',
+          templateSnapshot: sanitizeTemplate(JSON.parse(JSON.stringify(tplNew)))
         }, data)));
         state.lists.push(created);
         closeSheet(); saveState();
@@ -1230,7 +1480,7 @@ document.addEventListener('click', e => {
       const data = {
         title, listId: targetListId, priority: formPriority, owner: formOwner,
         tags: cleanTags($('iTags').value), link, note: $('iNote').value.trim(),
-        fields: readItemFields(targetListId)
+        fields: readItemFields(targetListId, item ? item.fields : null)
       };
       if (id && item) {
         const moved = item.listId !== targetListId;
@@ -1315,17 +1565,127 @@ document.addEventListener('click', e => {
       }));
       state.templates.push(copy);
       saveState();
-      toast('Modelo duplicado 📋 Ele já aparece em Adicionar.');
+      toast('Modelo duplicado 🧩 Ajuste os campos do jeitinho de vocês.');
+      templateEditor(copy);
       break;
     }
     case 'del-template': {
       const tpl = state.templates.find(t => t.id === id && !t.deleted);
       if (tpl) confirmSheet('Excluir o modelo “' + tpl.name + '”?',
-        'Listas já criadas com ele continuam existindo.', 'Excluir modelo', () => {
+        'As listas já criadas com ele continuam existindo e mantêm os campos que já usam.', 'Excluir modelo', () => {
           tpl.deleted = true; touch(tpl); saveState(); toast('Modelo excluído.');
         }, true);
       break;
     }
+
+    case 'new-template': templateEditor(null); break;
+    case 'edit-template': {
+      const tpl = state.templates.find(t => t.id === id && !t.deleted);
+      if (tpl) templateEditor(tpl);
+      break;
+    }
+    case 'tpl-icon':
+      if (tplDraft) { readTemplateDraft(); tplDraft.icon = el.dataset.icon; renderTemplateEditor(); }
+      break;
+    case 'tpl-color':
+      if (tplDraft) { readTemplateDraft(); tplDraft.color = el.dataset.color; renderTemplateEditor(); }
+      break;
+    case 'tpl-field-add':
+      if (tplDraft) {
+        readTemplateDraft();
+        tplDraft.fieldDefs.push({id: 'campo_' + uid(), label: '', type: 'text',
+          options: [], highlight: false, placeholder: ''});
+        renderTemplateEditor();
+      }
+      break;
+    case 'tpl-field-remove':
+      if (tplDraft) {
+        readTemplateDraft();
+        tplDraft.fieldDefs.splice(Number(el.dataset.idx), 1);
+        renderTemplateEditor();
+      }
+      break;
+    case 'tpl-field-move':
+      if (tplDraft) {
+        readTemplateDraft();
+        const i = Number(el.dataset.idx), j = i + Number(el.dataset.dir);
+        if (j >= 0 && j < tplDraft.fieldDefs.length) {
+          const [f] = tplDraft.fieldDefs.splice(i, 1);
+          tplDraft.fieldDefs.splice(j, 0, f);
+        }
+        renderTemplateEditor();
+      }
+      break;
+    case 'tpl-save': if (tplDraft) saveTemplateDraft(); break;
+    case 'recipe-to-shopping': if (item) recipeSheet(item); break;
+    case 'recipe-generate': if (recipeDraft) generateFromRecipe(); break;
+    case 'week-nav':
+      weekOffset = Number(el.dataset.dir) === 0 ? 0 : weekOffset + Number(el.dataset.dir);
+      renderDetalhe();
+      break;
+    case 'meal-cell': {
+      const l = listById(el.dataset.list);
+      if (l) mealCellSheet(l, el.dataset.day, el.dataset.meal);
+      break;
+    }
+    case 'meal-assign': {
+      const l = listById(el.dataset.list);
+      if (l && item) assignMeal(l, item, el.dataset.day, el.dataset.meal);
+      break;
+    }
+    case 'meal-unassign':
+      if (item) {
+        delete item.fields.day;
+        logHistory(item, 'Tirado do dia, voltou para a coleção');
+        touch(item); closeSheet(); saveState();
+        toast('Voltou para a coleção de ideias 🍽️');
+      }
+      break;
+    case 'meal-create': {
+      const l = listById(el.dataset.list);
+      const title = $('mealNew').value.trim();
+      if (!l) break;
+      if (!title) { toast('Escreva a ideia.'); $('mealNew').focus(); break; }
+      const created = touch(sanitizeItem({id: uid(), listId: l.id, title,
+        owner: l.owner, order: Date.now(), createdAt: Date.now(),
+        fields: {meal: el.dataset.meal, day: el.dataset.day},
+        history: [{at: Date.now(), text: 'Criado na semana de refeições'}]}));
+      state.items.push(created);
+      assignMeal(l, created, el.dataset.day, el.dataset.meal);
+      break;
+    }
+    case 'share-list': if (list) shareSheet(list); break;
+    case 'share-copy': {
+      const text = $('shareText').value;
+      const doneCopy = () => toast('Texto copiado 📋 É só colar onde quiserem.');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(doneCopy).catch(() => {
+          $('shareText').select(); document.execCommand('copy'); doneCopy();
+        });
+      } else { $('shareText').select(); document.execCommand('copy'); doneCopy(); }
+      break;
+    }
+    case 'share-native':
+      if (navigator.share) navigator.share({text: $('shareText').value}).catch(() => {});
+      break;
+    case 'toggle-select-mode': {
+      const kind = el.dataset.kind;
+      if (selectMode === kind) clearSelection();
+      else { selectMode = kind; selectedIds.clear(); }
+      renderAll();
+      break;
+    }
+    case 'toggle-select':
+      if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+      renderAll();
+      break;
+    case 'batch-exit': clearSelection(); renderAll(); break;
+    case 'batch-move': batchMoveSheet(); break;
+    case 'batch-move-to': runBatch('batch-move-to', el.dataset.list); break;
+    case 'batch-dup': case 'batch-done': case 'batch-pending':
+    case 'batch-archive': case 'batch-delete':
+      runBatch(act);
+      break;
     case 'open-trash': trashSheet(); break;
     case 'restore-list': {
       const l = state.lists.find(x => x.id === id);
@@ -1366,6 +1726,422 @@ document.addEventListener('click', e => {
     }
   }
 });
+
+
+/* ---------- Fase 2: desfazer em lote ---------- */
+function snapshotState() { return JSON.parse(JSON.stringify(state)); }
+function restoreSnapshot(prev) {
+  const now = Date.now();
+  const cur = state;
+  const restored = sanitizeListasState(prev);
+  /* O que nasceu na ação desfeita vira lápide, para sincronizar. */
+  const tomb = (curArr, prevArr) => {
+    const prevIds = new Set(prevArr.map(x => x.id));
+    curArr.filter(x => !prevIds.has(x.id) && !x.deleted)
+      .forEach(x => restored[prevArr === prev.lists ? 'lists' : prevArr === prev.items ? 'items' : 'templates']
+        .push(Object.assign({}, x, {deleted: true, updatedAt: now})));
+  };
+  tomb(cur.lists, prev.lists); tomb(cur.items, prev.items); tomb(cur.templates, prev.templates);
+  [...restored.lists, ...restored.items, ...restored.templates]
+    .forEach(x => { x.updatedAt = now; });
+  state = restored;
+  clearSelection();
+  saveState();
+}
+function toastUndoSnapshot(msg, prev) {
+  toast(msg, () => restoreSnapshot(prev));
+}
+
+/* ---------- Fase 2: modelos próprios editáveis ---------- */
+const TEMPLATE_COLORS = ['#4f46e5','#0ea5a4','#d97706','#dc2626','#db2777','#16a34a','#2563eb','#7c3aed'];
+let tplDraft = null;
+function templateEditor(tpl) {
+  tplDraft = tpl ? JSON.parse(JSON.stringify(sanitizeTemplate(tpl))) : {
+    id: '', name: '', icon: '🧩', desc: '', color: TEMPLATE_COLORS[0],
+    baseTemplateId: '', fields: [], fieldDefs: [
+      {id: 'campo_' + uid(), label: '', type: 'text', options: [], highlight: true, placeholder: ''}
+    ]
+  };
+  if (!tplDraft.fieldDefs.length)
+    tplDraft.fieldDefs = fieldDefsOf(tplDraft).map(d => Object.assign({}, d));
+  renderTemplateEditor();
+}
+function renderTemplateEditor() {
+  const d = tplDraft;
+  openSheet(sheetHead(d.id ? 'Editar modelo' : 'Novo modelo próprio',
+      'Campos que cada item desta lista vai pedir. Destaque aparece no cartão do item.') +
+    '<label for="tName">Nome do modelo *</label><input id="tName" value="' + esc(d.name) +
+    '" placeholder="Ex.: Plantas, Filmes do pai, Treino…" autocomplete="off">' +
+    '<label for="tDesc">Descrição curta</label><input id="tDesc" value="' + esc(d.desc) + '" autocomplete="off">' +
+    '<label>Ícone</label><div class="choice-row" id="tplIcons">' +
+    LIST_ICONS.concat(['🧩','🌿','🏋️','✈️']).map(i =>
+      '<button type="button" class="choice icon-choice" data-act="tpl-icon" data-icon="' + i +
+      '" aria-pressed="' + (d.icon === i) + '" aria-label="Ícone ' + i + '">' + i + '</button>').join('') + '</div>' +
+    '<label>Cor</label><div class="choice-row" id="tplColors">' +
+    TEMPLATE_COLORS.map(c => '<button type="button" class="color-dot" data-act="tpl-color" data-color="' + c +
+      '" style="background:' + c + '" aria-pressed="' + (d.color === c) + '" aria-label="Cor ' + c + '"></button>').join('') + '</div>' +
+    '<h2 class="section-title" style="font-size:17px">Campos do item</h2>' +
+    '<div id="tplFields">' + d.fieldDefs.map((f, i) =>
+      '<div class="field-row" data-field-idx="' + i + '">' +
+      '<label for="tfLabel' + i + '">Nome do campo</label>' +
+      '<input id="tfLabel' + i + '" value="' + esc(f.label) + '" placeholder="Ex.: Onde comprei" autocomplete="off">' +
+      '<div class="form-grid"><div><label for="tfType' + i + '">Tipo</label><select id="tfType' + i + '">' +
+      Object.keys(FIELD_TYPES).map(t => '<option value="' + t + '"' + (f.type === t ? ' selected' : '') + '>' +
+        FIELD_TYPES[t] + '</option>').join('') + '</select></div>' +
+      '<div><label for="tfOptions' + i + '">Opções (só p/ escolha)</label>' +
+      '<input id="tfOptions' + i + '" value="' + esc((f.options || []).join(', ')) +
+      '" placeholder="Ex.: Casa, Rua, Online" autocomplete="off"></div></div>' +
+      '<label class="check-line"><input type="checkbox" id="tfHi' + i + '"' + (f.highlight ? ' checked' : '') +
+      '> Mostrar em destaque no cartão</label>' +
+      '<div class="btn-row">' +
+      '<button class="btn ghost small" data-act="tpl-field-move" data-idx="' + i + '" data-dir="-1">↑ Subir</button>' +
+      '<button class="btn ghost small" data-act="tpl-field-move" data-idx="' + i + '" data-dir="1">↓ Descer</button>' +
+      '<button class="btn danger small" data-act="tpl-field-remove" data-idx="' + i + '">Remover campo</button></div>' +
+      '</div>').join('') + '</div>' +
+    '<button class="btn ghost" data-act="tpl-field-add">+ Adicionar campo</button>' +
+    '<button class="btn" data-act="tpl-save">Salvar modelo</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function readTemplateDraft() {
+  const d = tplDraft;
+  d.name = $('tName').value.trim();
+  d.desc = $('tDesc').value.trim();
+  d.fieldDefs = d.fieldDefs.map((f, i) => ({
+    id: f.id,
+    label: $('tfLabel' + i).value.trim(),
+    type: $('tfType' + i).value,
+    options: $('tfOptions' + i).value.split(',').map(o => o.trim()).filter(Boolean),
+    highlight: $('tfHi' + i).checked,
+    placeholder: f.placeholder || ''
+  }));
+  return d;
+}
+function saveTemplateDraft() {
+  const d = readTemplateDraft();
+  if (!d.name) { toast('Dê um nome ao modelo.'); $('tName').focus(); return; }
+  d.fieldDefs = d.fieldDefs.filter(f => f.label);
+  const labels = d.fieldDefs.map(f => normText(f.label));
+  if (new Set(labels).size !== labels.length) {
+    toast('Dois campos com o mesmo nome confundem — renomeie um deles.'); return;
+  }
+  const now = Date.now();
+  const clean = touch(sanitizeTemplate(Object.assign({}, d, {
+    id: d.id || uid(), createdAt: d.createdAt || now
+  })));
+  const idx = state.templates.findIndex(t => t.id === clean.id);
+  if (idx >= 0) state.templates[idx] = clean; else state.templates.push(clean);
+  /* Listas que usam o modelo acompanham; o retrato também atualiza. */
+  state.lists.filter(l => l.templateId === clean.id && !l.deleted).forEach(l => {
+    l.templateSnapshot = sanitizeTemplate(JSON.parse(JSON.stringify(clean)));
+    if (!l.color) l.color = clean.color;
+    touch(l);
+  });
+  tplDraft = null;
+  closeSheet(); saveState();
+  toast('Modelo “' + clean.name + '” salvo 🧩 Já aparece em Adicionar.');
+}
+
+/* ---------- Fase 2: receita → lista de compras ---------- */
+let recipeDraft = null;
+function recipeSheet(item) {
+  const ings = parseIngredients(item.fields.ingredients);
+  if (!ings.length) { toast('Esta receita ainda não tem ingredientes escritos.'); return; }
+  recipeDraft = {itemId: item.id, rows: ings};
+  const dests = lists().filter(l => !l.archived &&
+    ['compras', 'mantimentos'].includes(templateForList(state, l).baseTemplateId || l.templateId));
+  openSheet(sheetHead('🛒 Compras de “' + item.title + '”',
+      'Confira os ingredientes: desmarque o que já tem em casa e ajuste as quantidades.') +
+    '<label for="rDest">Lista de destino</label><select id="rDest">' +
+    dests.map(l => '<option value="' + l.id + '">' + esc(l.icon + ' ' + l.name) + '</option>').join('') +
+    '<option value="__new__">➕ Nova lista de compras…</option></select>' +
+    '<label for="rNewName">Nome da lista nova (se escolher criar)</label>' +
+    '<input id="rNewName" value="Compras — ' + esc(item.title) + '" autocomplete="off">' +
+    '<div id="rRows">' + ings.map((ing, i) =>
+      '<div class="ing-row" data-ing-idx="' + i + '">' +
+      '<label class="check-line"><input type="checkbox" id="rCheck' + i + '" checked aria-label="Incluir ' + esc(ing.name) + '"></label>' +
+      '<input type="number" id="rQty' + i + '" value="' + esc(String(ing.qty).replace(',', '.')) +
+      '" inputmode="decimal" aria-label="Quantidade de ' + esc(ing.name) + '">' +
+      '<input type="text" id="rUnit' + i + '" value="' + esc(ing.unit) + '" placeholder="unid." aria-label="Unidade">' +
+      '<input type="text" id="rName' + i + '" value="' + esc(ing.name) + '" aria-label="Ingrediente">' +
+      '<span class="chip amber hidden" id="rDup' + i + '">já tem na lista</span></div>').join('') + '</div>' +
+    '<p class="hint" id="rDupHint"></p>' +
+    '<button class="btn" data-act="recipe-generate">Gerar itens na lista</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  const refreshDup = () => {
+    const destId = $('rDest').value;
+    const pending = destId === '__new__' ? [] :
+      itemsOf(destId).filter(i => !i.done).map(i => normText(i.title));
+    let dups = 0;
+    recipeDraft.rows.forEach((ing, i) => {
+      const name = normText($('rName' + i).value);
+      const dup = pending.includes(name);
+      $('rDup' + i).classList.toggle('hidden', !dup);
+      if (dup) { dups++; $('rCheck' + i).checked = false; }
+    });
+    $('rDupHint').textContent = dups
+      ? dups + ' ingrediente(s) já pendente(s) na lista de destino — desmarquei para não duplicar. Marque de novo se quiser mesmo assim.'
+      : '';
+  };
+  $('rDest').addEventListener('change', refreshDup);
+  refreshDup();
+}
+function generateFromRecipe() {
+  const item = itemById(recipeDraft.itemId);
+  if (!item) { closeSheet(); return; }
+  const rows = recipeDraft.rows.map((ing, i) => ({
+    checked: $('rCheck' + i).checked,
+    qty: $('rQty' + i).value.trim(),
+    unit: $('rUnit' + i).value.trim(),
+    name: $('rName' + i).value.trim()
+  })).filter(r => r.checked && r.name);
+  if (!rows.length) { toast('Nenhum ingrediente marcado.'); return; }
+  const prev = snapshotState();
+  const now = Date.now();
+  let destId = $('rDest').value;
+  if (destId === '__new__') {
+    const tpl = templateById(state, 'compras');
+    const created = touch(sanitizeList({
+      id: uid(), name: $('rNewName').value.trim() || ('Compras — ' + item.title),
+      templateId: 'compras', icon: '🛒', owner: item.owner, createdAt: now, order: now,
+      templateSnapshot: sanitizeTemplate(JSON.parse(JSON.stringify(tpl)))
+    }));
+    state.lists.push(created);
+    destId = created.id;
+  }
+  rows.forEach((r, i) => {
+    state.items.push(touch(sanitizeItem({
+      id: uid(), listId: destId, title: r.name, owner: item.owner,
+      fields: {qty: r.qty ? Number(r.qty.replace(',', '.')) || '' : '', unit: r.unit},
+      note: 'Da receita “' + item.title + '”',
+      links: {receitaId: item.id},
+      order: now + i, createdAt: now,
+      history: [{at: now, text: 'Gerado da receita “' + item.title + '”'}]
+    })));
+  });
+  logHistory(item, 'Gerou ' + rows.length + ' item(ns) de compras');
+  touch(item);
+  recipeDraft = null;
+  closeSheet(); saveState();
+  openListId = destId; showDone = false; renderDetalhe(); setView('detalhe');
+  toastUndoSnapshot(rows.length + ' item(ns) gerado(s) 🛒', prev);
+}
+
+/* ---------- Fase 2: refeições por dia ---------- */
+function isMealsList(list) {
+  const tpl = templateForList(state, list);
+  return list.templateId === 'refeicoes' || tpl.baseTemplateId === 'refeicoes';
+}
+function weekHtml(list) {
+  const days = weekDays(todayIso(), weekOffset);
+  const names = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+  const items = itemsOf(list.id);
+  const cell = (day, meal) => {
+    const found = items.find(i => i.fields.day === day && i.fields.meal === meal);
+    return '<button type="button" class="week-cell' + (day === todayIso() ? ' today' : '') +
+      '" data-act="meal-cell" data-list="' + list.id + '" data-day="' + day + '" data-meal="' + esc(meal) + '">' +
+      (found ? '<b>' + esc(found.title) + '</b>' + (found.done ? '<span>feito ✓</span>' : '')
+             : '<span>+ ideia</span>') + '</button>';
+  };
+  return '<h2 class="section-title" style="font-size:17px">Semana de refeições</h2>' +
+    '<div class="btn-row" style="display:flex;gap:8px">' +
+    '<button class="btn ghost small" data-act="week-nav" data-dir="-1">← Semana anterior</button>' +
+    '<button class="btn ghost small" data-act="week-nav" data-dir="0">Esta semana</button>' +
+    '<button class="btn ghost small" data-act="week-nav" data-dir="1">Próxima semana →</button></div>' +
+    '<p class="meta">' + fmtDate(days[0]) + ' a ' + fmtDate(days[6]) +
+    ' — toque numa casa para atribuir, trocar ou tirar uma ideia. Sem obrigação: ideia sem dia continua na coleção abaixo.</p>' +
+    '<div class="week-wrap"><div class="week-grid">' +
+    '<div></div>' + days.map((d, i) =>
+      '<div class="week-head' + (d === todayIso() ? ' today' : '') + '">' + names[i] + '<br>' +
+      d.slice(8) + '/' + d.slice(5, 7) + '</div>').join('') +
+    MEALS.map(meal => '<div class="week-meal">' + esc(meal) + '</div>' +
+      days.map(d => cell(d, meal)).join('')).join('') +
+    '</div></div>';
+}
+function mealCellSheet(list, day, meal) {
+  const items = itemsOf(list.id);
+  const current = items.find(i => i.fields.day === day && i.fields.meal === meal);
+  openSheet(sheetHead(meal + ' · ' + fmtDate(day),
+      current ? 'Agora: “' + current.title + '”. Troque por outra ideia ou tire do dia.'
+              : 'Escolha uma ideia da coleção ou crie uma nova para este dia.') +
+    items.filter(i => !current || i.id !== current.id).map(i =>
+      '<button class="btn ghost" data-act="meal-assign" data-list="' + list.id + '" data-id="' + i.id +
+      '" data-day="' + day + '" data-meal="' + esc(meal) + '">' + esc(i.title) +
+      (i.fields.day ? ' <span class="meta">(está em ' + fmtDate(i.fields.day) + ')</span>' : '') + '</button>').join('') +
+    (current ? '<button class="btn ghost" data-act="meal-unassign" data-id="' + current.id +
+      '">Tirar do dia (volta para a coleção)</button>' : '') +
+    '<label for="mealNew">Nova ideia para este dia</label>' +
+    '<input id="mealNew" placeholder="Ex.: sopa de legumes" autocomplete="off">' +
+    '<button class="btn" data-act="meal-create" data-list="' + list.id + '" data-day="' + day +
+    '" data-meal="' + esc(meal) + '">Criar e atribuir</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function assignMeal(list, item, day, meal) {
+  itemsOf(list.id)
+    .filter(i => i.id !== item.id && i.fields.day === day && i.fields.meal === meal)
+    .forEach(i => { delete i.fields.day; logHistory(i, 'Saiu de ' + meal + ' de ' + fmtDate(day)); touch(i); });
+  item.fields.day = day;
+  item.fields.meal = meal;
+  logHistory(item, 'Atribuído a ' + meal + ' de ' + fmtDate(day));
+  touch(item);
+  closeSheet(); saveState();
+  toast('“' + item.title + '” em ' + meal.toLowerCase() + ' de ' + fmtDate(day) + ' 🍽️');
+}
+
+/* ---------- Fase 2: compartilhar em texto ---------- */
+function shareSheet(list) {
+  const items = itemsOf(list.id);
+  const render = () => {
+    $('shareText').value = listShareText(list, items, $('shareDone').checked);
+  };
+  openSheet(sheetHead('Compartilhar “' + list.name + '”',
+      'Texto limpo para colar no WhatsApp ou onde quiserem.') +
+    '<textarea class="share-text" id="shareText" readonly aria-label="Texto da lista"></textarea>' +
+    '<label class="check-line"><input type="checkbox" id="shareDone"> Incluir itens feitos</label>' +
+    '<button class="btn" data-act="share-copy">Copiar texto</button>' +
+    (navigator.share ? '<button class="btn ghost" data-act="share-native">Compartilhar pelo aparelho…</button>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
+  $('shareDone').addEventListener('change', render);
+  render();
+}
+
+/* ---------- Fase 2: ações em lote ---------- */
+function renderBatchbar() {
+  const bar = $('batchbar');
+  if (!bar) return;
+  const n = selectedIds.size;
+  bar.classList.toggle('hidden', !selectMode);
+  $('filterbar').classList.toggle('hidden',
+    !!selectMode || !['listas', 'favoritas', 'arquivadas', 'detalhe'].includes(currentView));
+  if (!selectMode) { bar.innerHTML = ''; return; }
+  const btns = selectMode === 'items'
+    ? [['batch-dup', 'Duplicar'], ['batch-move', 'Mover para…'], ['batch-done', 'Marcar feito'],
+       ['batch-pending', 'Marcar pendente'], ['batch-delete', 'Excluir']]
+    : [['batch-dup', 'Duplicar'], ['batch-archive', 'Arquivar/desarquivar'], ['batch-delete', 'Excluir']];
+  bar.innerHTML = '<b>' + n + ' selecionado' + (n === 1 ? '' : 's') + '</b>' +
+    btns.map(([act, label]) => '<button class="btn ghost small" data-act="' + act + '"' +
+      (n ? '' : ' disabled') + '>' + label + '</button>').join('') +
+    '<button class="btn small" data-act="batch-exit">Pronto</button>';
+}
+function batchMoveSheet() {
+  openSheet(sheetHead('Mover ' + selectedIds.size + ' item(ns) para…') +
+    '<button class="btn ghost" data-act="batch-move-to" data-list="">📥 Caixa de entrada</button>' +
+    lists().filter(l => !l.archived).map(l =>
+      '<button class="btn ghost" data-act="batch-move-to" data-list="' + l.id + '">' +
+      esc(l.icon + ' ' + l.name) + '</button>').join('') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function runBatch(act, arg) {
+  const ids = [...selectedIds];
+  if (!ids.length) return;
+  const prev = snapshotState();
+  const now = Date.now();
+  let msg = '';
+  if (selectMode === 'items') {
+    const items = ids.map(itemById).filter(Boolean);
+    if (act === 'batch-dup') {
+      items.forEach((i, k) => state.items.push(touch(sanitizeItem(Object.assign({}, i, {
+        id: uid(), done: false, doneAt: 0, order: now + k, createdAt: now,
+        history: [{at: now, text: 'Duplicado em lote'}]
+      })))));
+      msg = items.length + ' item(ns) duplicado(s).';
+    } else if (act === 'batch-move-to') {
+      items.forEach(i => { i.listId = arg || ''; logHistory(i, 'Movido em lote'); touch(i); });
+      msg = items.length + ' item(ns) movido(s).';
+    } else if (act === 'batch-done' || act === 'batch-pending') {
+      const done = act === 'batch-done';
+      items.forEach(i => {
+        i.done = done; i.doneAt = done ? now : 0;
+        logHistory(i, done ? 'Marcado feito em lote' : 'Marcado pendente em lote'); touch(i);
+      });
+      msg = items.length + ' item(ns) ' + (done ? 'feito(s) ✓' : 'pendente(s).');
+    } else if (act === 'batch-delete') {
+      items.forEach(i => { i.deleted = true; logHistory(i, 'Excluído em lote'); touch(i); });
+      msg = items.length + ' item(ns) na lixeira.';
+    }
+  } else {
+    const selLists = ids.map(listById).filter(Boolean);
+    if (act === 'batch-dup') {
+      selLists.forEach(l => {
+        const dup = duplicateListData(state, l, uid(), now);
+        state.lists.push(dup.list); state.items.push(...dup.items);
+      });
+      msg = selLists.length + ' lista(s) duplicada(s).';
+    } else if (act === 'batch-archive') {
+      const target = !selLists.every(l => l.archived);
+      selLists.forEach(l => { l.archived = target; touch(l); });
+      msg = selLists.length + ' lista(s) ' + (target ? 'arquivada(s).' : 'desarquivada(s).');
+    } else if (act === 'batch-delete') {
+      selLists.forEach(l => {
+        l.deleted = true; touch(l);
+        itemsOf(l.id).forEach(i => { i.deleted = true; touch(i); });
+      });
+      msg = selLists.length + ' lista(s) na lixeira.';
+    }
+  }
+  clearSelection();
+  closeSheet(); saveState();
+  if (msg) toastUndoSnapshot(msg, prev);
+}
+
+/* ---------- Fase 2: arrastar para reordenar ---------- */
+let dragCtx = null;
+document.addEventListener('pointerdown', e => {
+  const handle = e.target.closest('[data-drag-handle]');
+  if (!handle) return;
+  const row = handle.closest('[data-drag-kind]');
+  if (!row) return;
+  if (filters().sort !== 'manual') {
+    toast('Para arrastar, deixe a ordenação em “Ordem manual”.');
+    return;
+  }
+  e.preventDefault();
+  dragCtx = {kind: row.dataset.dragKind, id: row.dataset.dragId, row,
+    targetId: '', after: false, moved: false};
+  row.classList.add('dragging');
+  try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+});
+document.addEventListener('pointermove', e => {
+  if (!dragCtx) return;
+  dragCtx.moved = true;
+  document.querySelectorAll('.drop-before,.drop-after')
+    .forEach(el => el.classList.remove('drop-before', 'drop-after'));
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const row = under && under.closest ? under.closest('[data-drag-kind]') : null;
+  if (!row || row.dataset.dragKind !== dragCtx.kind || row.dataset.dragId === dragCtx.id) {
+    dragCtx.targetId = '';
+    return;
+  }
+  const rect = row.getBoundingClientRect();
+  dragCtx.after = (e.clientY - rect.top) > rect.height / 2;
+  dragCtx.targetId = row.dataset.dragId;
+  row.classList.add(dragCtx.after ? 'drop-after' : 'drop-before');
+});
+function endDrag() {
+  if (!dragCtx) return;
+  const ctx = dragCtx;
+  dragCtx = null;
+  document.querySelectorAll('.dragging,.drop-before,.drop-after')
+    .forEach(el => el.classList.remove('dragging', 'drop-before', 'drop-after'));
+  if (!ctx.targetId) return;
+  let siblings;
+  if (ctx.kind === 'item') {
+    const item = itemById(ctx.id);
+    if (!item) return;
+    siblings = sortItems(itemsOf(item.listId).filter(i => i.done === item.done), 'manual');
+  } else {
+    const list = listById(ctx.id);
+    if (!list) return;
+    siblings = lists().filter(l => l.archived === list.archived)
+      .sort((a, b) => (b.favorite - a.favorite) || (a.order - b.order) || (a.createdAt - b.createdAt));
+  }
+  const ids = reorderIds(siblings.map(x => x.id), ctx.id, ctx.targetId, ctx.after);
+  const byId = Object.fromEntries(siblings.map(x => [x.id, x]));
+  ids.forEach((id, i) => { byId[id].order = (i + 1) * 1000; touch(byId[id]); });
+  saveState();
+  toast('Ordem salva ⠿');
+}
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Início ---------- */
 renderAll();

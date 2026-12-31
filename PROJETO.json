@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T23:45-03:00",
+  "atualizadoEm": "2026-12-30T23:46-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.54",
+  "versaoHub": "3.55",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -57,7 +57,7 @@
       "shared/session-bridge.js",
       "shared/guest-gate.js",
       "shared/document-links.js",
-      "sw.js (VERSION 3.54)",
+      "sw.js (VERSION 3.55)",
       "shared/vendor/zxing-browser.min.js (ZXing open source MIT, leitor câmera)",
       "shared/vendor/ZXING-LICENSE.txt",
       "manifest.webmanifest",
@@ -188,10 +188,10 @@
       "id": "listas",
       "nome": "Listas",
       "caminho": "listas/index.html",
-      "versao": "Hub 3.52",
+      "versao": "Hub 3.55",
       "estado": "publicado (fase 1); sincronização depende de Fábio rodar schema-supabase-listas.sql uma vez",
       "sincronizacao": "gaveta lists_state no mesmo Supabase/casa (SQL pendente) + localStorage emohouse_listas_",
-      "resumo": "motor único de listas para tudo: 10 modelos (checklist, compras, mantimentos, receita, refeições, livros, assistir/ouvir, lembretes, jogos, configurações/serviços), captura rápida, duplicar lista/modelo, arquivar/lixeira, exportar/importar com prévia"
+      "resumo": "motor único de listas para tudo: 10 modelos (checklist, compras, mantimentos, receita, refeições, livros, assistir/ouvir, lembretes, jogos, configurações/serviços), captura rápida, duplicar lista/modelo, arquivar/lixeira, exportar/importar com prévia Fase 2 (Hub 3.55): modelos próprios editáveis na tela, receita→compras com prévia, semana de refeições, avaliações/média, lote com desfazer, compartilhar em texto e arrastar para reordenar."
     }
   ],
   "autenticacao": {
@@ -428,9 +428,9 @@
       "estado": "aguardando Fábio — Hub 3.50 publicada"
     },
     {
-      "item": "Listas fase 1: rodar SQL e testar nos aparelhos",
-      "detalhe": "schema-supabase-listas.sql ativa a gaveta lists_state; depois testar criar lista/item e sincronizar entre Android do Fábio e iPhone da Bruna",
-      "estado": "aguardando Fábio — Hub 3.52 publicada"
+      "item": "Listas: testar nos aparelhos (fases 1 e 2)",
+      "detalhe": "SQL já rodado por Fábio em 2026-12-30 e gaveta lists_state conferida; testar criar lista/item, modelo próprio, receita→compras, semana de refeições, arrastar com o dedo, compartilhar e sincronizar entre Android de Fábio e iPhone de Bruna",
+      "estado": "aguardando teste real — Hub 3.55 publicada"
     }
   ],
   "futuro": [
@@ -703,6 +703,11 @@
       "versao": "3.53",
       "data": "2026-12-30",
       "resumo": "Correção dos leitores por câmera após relato real de Fábio (2026-12-30 23:21: código de barras devolvendo número diferente a cada leitura; também QR do cupom nas Finanças e código de barras da NF): causa era aceitar a primeira leitura válida sem consenso entre quadros, escolher a primeira detecção do quadro e aceitar Code128/39 curto sem prioridade de GTIN. Agora Estoque (produto e chave) e Finanças (chave) só aceitam o mesmo código válido repetido em leituras seguidas e próximas — 3x para GTIN/QR/DANFE, 5x para código interno Code128/39 — com progresso 'Lendo… mantenha o código na moldura ●●○'; leitura divergente isolada não fecha o leitor. Formato x comprimento conferido (EAN-13=13, UPC-A=12, EAN-8/UPC-E=8, ITF=14), GTIN válido vence código interno no mesmo quadro e, entre GTINs, vence o mais central/maior; ZXing local com POSSIBLE_FORMATS restrito aos formatos esperados (TRY_HARDER fora: encerrava o stream em quadro sem código), câmera ideal 1920 e foco/exposição contínuos quando o aparelho oferece. Leitor de chave do Estoque e das Finanças virou 'Ler QR/código da nota': aceita QR NFC-e e Code128 da DANFE com os 44 dígitos, valida DV/modelo, preenche sem salvar e reconhece duplicidade; no leitor de produto, chave de 44 dígitos avisa que é código da nota e orienta o leitor de chave. Testado com base semeada e câmera falsa decodificando imagens geradas EAN-13/EAN-8/UPC-A/QR NFC-e/DANFE Code128 (35 verificações: divergentes não aceitam, consenso aceita, formato/comprimento, interno só na 5ª, central vence, borrado/pequeno/rotacionado certo ou nada, claro/escuro/desktop) + regressões fases 3 e 6 verdes. Pendente: reteste de Fábio no aparelho com produto, cupom e DANFE reais. sw.js VERSION 3.53."
+    },
+    {
+      "versao": "3.55",
+      "data": "2026-12-30",
+      "resumo": "Listas fase 2 (refinamentos): modelos próprios editáveis na tela (campos, destaque, cor; excluir modelo mantém listas/campos), receita→lista de compras com prévia editável, aviso de duplicado e desfazer, semana de refeições seg–dom, avaliações com média/ordenação/filtro bem avaliados, ações em lote com desfazer, compartilhar lista em texto e arrastar para reordenar. Sem SQL novo (lists_state da fase 1). Integrada sobre a Hub 3.54 (Documentos fase 3 preservada). Testes 39/39 fase 2 + 35/35 regressão fase 1 + hub. Pendente teste real nos aparelhos."
     }
   ]
 }
