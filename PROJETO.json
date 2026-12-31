@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-28T10:00-03:00",
+  "atualizadoEm": "2026-12-30T21:06-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.29",
+  "versaoHub": "3.30",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -53,7 +53,7 @@
       "shared/theme.js",
       "shared/session-bridge.js",
       "shared/guest-gate.js",
-      "sw.js (VERSION 3.29)",
+      "sw.js (VERSION 3.30)",
       "manifest.webmanifest",
       "emohouse-nfce.user.js",
       "schema-supabase-cabelo.sql",
@@ -135,6 +135,18 @@
       "estado": "publicado; sincronização depende de SQL sem confirmação",
       "sincronizacao": "gaveta schedule_state, por usuário",
       "resumo": "Rotina a cada 4 dias do marco 13/02/2026, checklist, tarefas extras, diário/lembretes, JSON local mantido com importar/exportar, acesso direto com convidado isolado e mescla, ano atual automático, rodinha de 1s ao digitar o ano."
+    },
+    {
+      "id": "tvbox",
+      "nome": "Controle TV Box",
+      "estado": "card na inicial, em breve",
+      "resumo": "Espaço do controle da Xiaomi TV Box S 3rd Gen já configurado fora do Hub; endereço local opcional neste aparelho, sem comando dentro do Hub ainda."
+    },
+    {
+      "id": "games",
+      "nome": "Games",
+      "estado": "card na inicial",
+      "resumo": "Lista de jogos preparada para crescer: SongGuess em https://fabinhooh.github.io/SongGuess/ e My Emoguxo com link colado uma vez neste aparelho."
     }
   ],
   "autenticacao": {
@@ -500,6 +512,11 @@
       "versao": "3.29",
       "data": "2026-12-28",
       "resumo": "Dossiê atualizado sem mudança no app: modo quieto pré-inauguração (alertas diários parados até 14/01/2027, relatório de 13/01/2027 pulado, mensal retoma em fevereiro/2027, backup/pulso seguem; uso real só depois de 13/01/2027), limitação do Tampermonkey relatada em 2026-12-23 com conserto só a pedido, e nomes EMOHOUSE Offline/Online (2026-12-26, só plano). Backup completo da semana guardado fora do repositório, sem segredos."
+    },
+    {
+      "versao": "3.30",
+      "data": "2026-12-30",
+      "resumo": "Card Controle TV Box (em breve, endereço local opcional), card Games com My Emoguxo (link colado neste aparelho) e SongGuess, e widget Cronograma nas Informações importantes mostrando tarefas de hoje ou próximas com amanhã/em X dias a partir da gaveta schedule_state do usuário logado; sw.js VERSION 3.30."
     }
   ]
 }

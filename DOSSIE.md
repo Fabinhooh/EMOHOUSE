@@ -754,3 +754,18 @@ acréscimos a partir da reescrita.
   falha em alguns tipos de página; conserto só quando o Fábio pedir) e os
   nomes EMOHOUSE Offline/Online (2026-12-26, só plano). Backup completo da
   semana gerado e guardado fora do repositório, sem segredos.
+- **2026-12-30 — Hub 3.30:** três acréscimos pedidos por Fábio na inicial.
+  Card **Controle TV Box** (espaço honesto "em breve" do controle da
+  Xiaomi TV Box S 3rd Gen já configurado fora do Hub; endereço local
+  opcional guardado por pessoa neste aparelho, sem senha, sem fingir
+  comando dentro do Hub ainda). Card **Games** abrindo lista preparada
+  para crescer, com **SongGuess** (https://fabinhooh.github.io/SongGuess/)
+  e **My Emoguxo** com link colado uma vez neste aparelho (espaço
+  club-emoguxo, sem endereço público confirmado no Hub — nenhum
+  endereço inventado). **Widget Cronograma** nas Informações
+  importantes (separado ou unido, mostrar/ocultar, rótulo): tarefas de
+  hoje ou as próximas com "amanhã"/"em X dias" e data, lendo a gaveta
+  `schedule_state` do usuário logado e a rotina base só para o Fábio,
+  sem vazar cronograma de outra pessoa; tocar abre o Cronograma.
+  Cards novos no padrão de áreas (favorito, fixar, mostrar/ocultar,
+  renomear, arrastar/redimensionar). `sw.js` VERSION 3.30.
