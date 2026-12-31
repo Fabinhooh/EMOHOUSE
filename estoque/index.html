@@ -5788,6 +5788,7 @@ Outro item;;1;3,78;Alimentos</pre>
                             ${financeSendButtonHtml(r)}
                             <button type="button" onclick="deleteReceipt('${encArg(r.id)}')" aria-label="Excluir cupom de ${esc(r.establishment||'sem estabelecimento')}" class="min-h-[2.75rem] px-3 inline-flex items-center gap-1.5 rounded-full text-red-700 dark:text-red-300 bg-red-50 hover:bg-red-100 dark:bg-red-900/25 dark:hover:bg-red-900/45 border border-red-200 dark:border-red-800 text-xs font-bold"><i class="fa-solid fa-trash" aria-hidden="true"></i>Excluir</button>
                         </div>
+                        <div data-doc-links-placeholder="estoque" data-record-id="${esc(r.id)}"></div>
                     </div>
                 </article>`;
             }).join('');
@@ -5959,6 +5960,11 @@ Outro item;;1;3,78;Alimentos</pre>
                 addLog('Cupom Só Finanças', `${establishment} — ${fmtMoney(receipt.total)} (${rows.length} item(ns)) enviado às Finanças, sem lançar na despensa`);
                 renderItems(); renderReceipts(); closeModal('receiptModal');
                 sendReceiptToFinanceDirect(receipt, 'finance');
+                if(window.EMOHOUSE_DOC_LINKS) setTimeout(()=>EMOHOUSE_DOC_LINKS.maybeSuggestCoupon('financas',
+                    {area:'financas', recordId:'chave:'+(receipt.accessKey||receipt.id), kind:'cupom',
+                     title:(receipt.items.find(i=>i.name)||{}).name || establishment,
+                     supplier:establishment, date:receipt.date, value:receipt.total,
+                     key:receipt.accessKey, items:receipt.items}), 450);
                 return;
             }
             clearTombstonesForReceipt(receipt);
@@ -5966,6 +5972,7 @@ Outro item;;1;3,78;Alimentos</pre>
             addLog(existing ? 'Editou Cupom' : 'Novo Cupom', `${establishment} — ${fmtMoney(receipt.total)} (${rows.length} item(ns))${apply ? ' lançado no estoque' : ''}`);
             renderNameAutocomplete(); renderItems(); renderReceipts(); manualSaveSilent(); closeModal('receiptModal');
             toast(apply ? 'Cupom salvo e quantidades somadas ao estoque.' : 'Cupom salvo.', 'success');
+            if(window.EMOHOUSE_DOC_LINKS) setTimeout(()=>{ const rec=EMOHOUSE_DOC_LINKS.recordById('estoque', receipt.id); if(rec) EMOHOUSE_DOC_LINKS.maybeSuggestCoupon('estoque', rec); }, 450);
             if(destination === 'both' || destination === 'finance') sendReceiptToFinanceDirect(receipt, destination);
             if(!existing) {
                 const alerts = priceWatchAlerts(receipt, priorReceipts, appData.settings);
@@ -8555,5 +8562,35 @@ Outro item;;1;3,78;Alimentos</pre>
 
         function triggerDownload(b, f) { const l=document.createElement("a"); l.href=URL.createObjectURL(b); l.download=f; l.click(); }
     </script>
+<script>
+/* Documentos fase 3: abrir cupom vindo da ficha (?cupom=id ou ?chave=44) */
+(function(){
+  const params=new URLSearchParams(location.search);
+  const cupom=params.get('cupom'), chave=(params.get('chave')||'').replace(/\D/g,'');
+  if(!cupom && !chave) return;
+  let tries=0;
+  const attempt=()=>{
+    try{
+      const receipts=(typeof appData!=='undefined' && appData.receipts)||[];
+      const r=receipts.find(x=> cupom ? String(x.id)===String(cupom)
+        : String(x.accessKey||'').replace(/\D/g,'')===chave);
+      if(r){
+        if(typeof openReceipts==='function') openReceipts();
+        if(typeof expandedReceiptIds!=='undefined') expandedReceiptIds.add(r.id);
+        if(typeof renderReceipts==='function') renderReceipts();
+        setTimeout(()=>{
+          const ph=document.querySelector('[data-doc-links-placeholder="estoque"][data-record-id="'+CSS.escape(String(r.id))+'"]');
+          const card=ph && ph.closest('article');
+          if(card) card.scrollIntoView({block:'center',behavior:'smooth'});
+        },350);
+        return;
+      }
+    }catch(e){}
+    if(++tries<12) setTimeout(attempt,700);
+  };
+  setTimeout(attempt,600);
+})();
+</script>
+<script src="../shared/document-links.js"></script>
 </body>
 </html>

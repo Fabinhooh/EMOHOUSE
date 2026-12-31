@@ -562,7 +562,10 @@ function historyRow(h, showCare) {
   return '<div class="hist"><b>' + icon + ' ' + (showCare ? esc(h.careName) + ' — ' : '') + verb + '</b>' +
     '<p class="meta">' + esc(fmtDate(h.date)) + (bits.length ? ' · ' + esc(bits.join(' · ')) : '') + '</p>' +
     (h.notes ? '<p class="meta">' + esc(h.notes) + '</p>' : '') + doc +
-    (undo ? '<div class="actions">' + undo + '</div>' : '') + '</div>';
+    (undo ? '<div class="actions">' + undo + '</div>' : '') +
+    (h.kind === 'feito'
+      ? '<div data-doc-links-placeholder="saude-historico" data-record-id="' + esc(h.id) + '"></div>' : '') +
+    '</div>';
 }
 function renderHistorico() {
   const list = historyItems();
@@ -612,7 +615,7 @@ function renderMais() {
     '<a class="shortcut" href="../automacoes/"><b>Automações</b><span>cômodos e dispositivos</span></a>' +
     '<a class="shortcut" href="../documentos/"><b>Documentos</b><span>notas, garantias e manuais</span></a>' +
     '<a class="shortcut" href="../prestadores/"><b>Prestadores de Serviço</b><span>contatos de confiança da casa</span></a>' +
-    '<p class="muted">Por enquanto, prestador e documento ficam anotados no registro de cada serviço feito — prontos para ligar às áreas novas quando elas nascerem. Nada é lançado em outra área automaticamente.</p>' +
+    '<p class="muted">Prestador e documento já têm área própria: no equipamento e em cada serviço feito dá para criar ou ligar a ficha em Documentos (nota, garantia, manual, comprovante), sempre com conferência. Nada é lançado em outra área automaticamente.</p>' +
     '<h2 class="section-title">Avisos</h2>' +
     '<p class="muted">Os avisos desta área moram só aqui dentro, no resumo e na agenda — sem notificação empurrada. O modo quieto do EMOHOUSE segue respeitado.</p>';
   const file = $('importFile');
@@ -792,6 +795,7 @@ function careDetail(care) {
       ? '<button class="btn ghost" data-act="unarchive-care" data-id="' + care.id + '">Desarquivar</button>'
       : '<button class="btn ghost" data-act="archive-care" data-id="' + care.id + '">Arquivar</button>') +
     '<button class="btn danger" data-act="delete-care" data-id="' + care.id + '">Excluir</button></div>' +
+    '<div data-doc-links-placeholder="saude-cuidado" data-record-id="' + esc(care.id) + '"></div>' +
     '<h3 class="section-title">Histórico deste cuidado</h3>' +
     (hist.length ? hist.map(h => historyRow(h, false)).join('') : '<p class="muted">Nenhum registro ainda.</p>') +
     '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
@@ -807,6 +811,7 @@ function equipmentDetail(e) {
       (diffDays(todayIso(), e.warrantyUntil) < 0 ? ' (vencida)' : '') + '</dd>' : '') +
     (e.notes ? '<dt>Observações</dt><dd>' + esc(e.notes) + '</dd>' : '') +
     '</dl>' +
+    '<div data-doc-links-placeholder="saude-equipamento" data-record-id="' + esc(e.id) + '"></div>' +
     '<h3 class="section-title">Cuidados deste equipamento</h3>' +
     (linked.length ? linked.map(careCard).join('') : '<p class="muted">Nenhum cuidado ligado ainda.</p>') +
     '<button class="btn" data-act="new-care-for-equipment" data-id="' + e.id + '">+ Cuidado para este equipamento</button>' +
@@ -1186,6 +1191,24 @@ function renderAll() {
 renderAll();
 setView('resumo');
 syncNow();
+(function openFromLink() {
+  const params = new URLSearchParams(location.search);
+  const eqId = params.get('equipamento'), careId = params.get('cuidado'), histId = params.get('historico');
+  if (!eqId && !careId && !histId) return;
+  let tries = 0;
+  const attempt = () => {
+    if (eqId) { const e = equipById(eqId); if (e) { equipmentDetail(e); return; } }
+    if (careId) { const c = careById(careId); if (c) { careDetail(c); return; } }
+    if (histId) {
+      const h = state.history.find(x => x.id === histId && !x.deleted);
+      if (h) { const c = careById(h.careId); if (c) { careDetail(c); return; } setView('historico'); return; }
+    }
+    if (++tries < 8) setTimeout(attempt, 700);
+    else toast('Registro não encontrado neste aparelho ainda. Aguarde sincronizar e tente de novo.');
+  };
+  setTimeout(attempt, 400);
+})();
 </script>
+<script src="../shared/document-links.js"></script>
 </body>
 </html>

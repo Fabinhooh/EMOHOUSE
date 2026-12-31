@@ -610,6 +610,7 @@ function providerDetail(p) {
     '<div class="btn-row"><button class="btn ghost" data-act="fav" data-id="' + p.id + '">' +
     (p.favorite ? 'Desfavoritar' : '⭐ Favoritar') + '</button>' +
     '<button class="btn ghost" data-act="edit" data-id="' + p.id + '">Editar</button></div>' +
+    '<div data-doc-links-placeholder="prestadores" data-record-id="' + esc(p.id) + '"></div>' +
     statusButtons +
     '<button class="btn danger" data-act="delete" data-id="' + p.id + '">Excluir prestador</button>' +
     '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
@@ -904,6 +905,19 @@ function renderAll() {
 renderAll();
 setView('prestadores');
 syncNow();
+(function openFromLink() {
+  const id = new URLSearchParams(location.search).get('prestador');
+  if (!id) return;
+  let tries = 0;
+  const attempt = () => {
+    const p = state.providers.find(x => x.id === id && !x.deleted);
+    if (p) { providerDetail(p); return; }
+    if (++tries < 8) setTimeout(attempt, 700);
+    else toast('Prestador não encontrado neste aparelho ainda. Aguarde sincronizar e tente de novo.');
+  };
+  setTimeout(attempt, 400);
+})();
 </script>
+<script src="../shared/document-links.js"></script>
 </body>
 </html>

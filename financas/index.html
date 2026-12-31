@@ -4418,6 +4418,7 @@
                         ${(item.photos||[]).map((p,i) => safeImg(p) ? `<img src="${safeImg(p)}" alt="Foto anexada ${i+1}" class="w-full rounded-2xl shadow-md border border-gray-200 cursor-pointer active:opacity-80 transition hover:shadow-lg" onclick="zoomDetailPhoto(${i})">` : '').join('')}
                         ${(item.photos||[]).length ? `<button onclick="removeDetailPhotos(${encArg(item.id)}, ${isVoucher})" class="w-full p-3 bg-red-50 text-red-600 border border-red-200 rounded-xl font-black text-xs uppercase no-print">Remover fotos (manter registro e chave)</button>` : ''}
                     </div>
+                    <div class="no-print" data-doc-links-placeholder="financas" data-record-id="${esc(item.id)}"></div>
                 `;
                 actions.innerHTML = `
                     ${(item.items||[]).length ? `<button onclick="resendNoteToPantry(${encArg(item.id)})" class="w-full p-3 bg-teal-50 text-teal-700 border border-teal-200 rounded-xl font-black text-sm uppercase shadow-sm">🧺 Enviar/Reenviar à despensa</button>` : ''}
@@ -4593,6 +4594,7 @@
             else { db.notes.push(data); }
             if(!save()) return; closeMod('mod-entry'); toast(editingId?'Nota atualizada.':'Nota salva.');
             updateColorSelectors(); refreshCommitmentViews();
+            if(window.EMOHOUSE_DOC_LINKS) setTimeout(()=>{ const rec=EMOHOUSE_DOC_LINKS.recordById('financas', data.id); if(rec) EMOHOUSE_DOC_LINKS.maybeSuggestCoupon('financas', rec); }, 450);
         }
         async function delNote() {
             if(await confirmAction('Excluir esta nota? Ela sai da Agenda e dos Relatórios, com opção de desfazer.',{title:'Excluir nota',okLabel:'Excluir'})) {
@@ -7082,6 +7084,14 @@
                 renderHome(); renderCalendar(); renderReports(); renderPantryQueueInfo();
                 if(document.getElementById('mod-manage-notes').classList.contains('active')) renderManageNotes();
                 toast(msg, 'success', '', null, 8000);
+                if(window.EMOHOUSE_DOC_LINKS) setTimeout(()=>{
+                    if(note) { const rec=EMOHOUSE_DOC_LINKS.recordById('financas', note.id); if(rec) EMOHOUSE_DOC_LINKS.maybeSuggestCoupon('financas', rec); }
+                    else EMOHOUSE_DOC_LINKS.maybeSuggestCoupon('estoque', {area:'estoque',
+                        recordId:'chave:'+(h.accessKey||''), kind:'cupom',
+                        title:(items.find(i=>i.name)||{}).name || h.establishment,
+                        supplier:h.establishment, date:h.date, value:h.total,
+                        key:h.accessKey, items});
+                }, 450);
             };
             if(dest === 'financas') { finish('Nota salva só nas Finanças, com os itens guardados na nota.'); return; }
             const payload = { establishment:h.establishment, date:h.date, time:h.time || '', total:Math.round(h.total * 100) / 100, discount:Math.round(h.discount * 100) / 100, otherCharges:pastePreview.header.otherCharges || 0, accessKey:h.accessKey, notes:h.notes, source:pastePreview.source || 'colar', model:pastePreview.header.model || '', cnpj:pastePreview.header.cnpj || '', method:document.getElementById('pasteMethod').value, items:selected, financeNoteId:note ? note.id : null };
@@ -7117,6 +7127,20 @@
         try { setTheme(localStorage.getItem('sf_theme') || 'light'); } catch(e) { updateThemeToggle(document.body.classList.contains('theme-dark') ? 'dark' : 'light'); }
         setupPWA();
         bootSync();
+        (function openCouponFromLink(){
+            const params=new URLSearchParams(location.search);
+            const cupom=params.get('cupom'), chave=(params.get('chave')||'').replace(/\D/g,'');
+            if(!cupom && !chave) return;
+            let tries=0;
+            const attempt=()=>{
+                const note=(db.notes||[]).find(n=> cupom ? String(n.id)===String(cupom)
+                    : String(n.key||'').replace(/\D/g,'')===chave);
+                if(note) { openDetail(note,false); return; }
+                if(++tries<12) setTimeout(attempt,700);
+                else toast('Cupom não encontrado neste aparelho ainda. Se ele foi lançado em outro aparelho, aguarde sincronizar e tente de novo.','warning');
+            };
+            setTimeout(attempt,500);
+        })();
     </script>
 
     <script>
@@ -7140,5 +7164,6 @@
         }
     })();
     </script>
+<script src="../shared/document-links.js"></script>
 </body>
 </html>

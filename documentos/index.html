@@ -11,6 +11,7 @@
 <script src="../shared/theme.js"></script>
 <script src="../shared/session-bridge.js"></script>
 <script src="../shared/guest-gate.js" data-area="documentos" data-keys="emohouse_documentos_"></script>
+<script src="../shared/document-links.js"></script>
 <style>
   body{padding-bottom:300px}
   @media(max-width:640px){body{padding-bottom:360px}}
@@ -174,6 +175,14 @@
       <option value="vencido">Vencidos</option>
       <option value="semdata">Sem data</option>
     </select>
+    <select id="linkFilter" aria-label="Filtrar por área ligada">
+      <option value="">Com ou sem ligação</option>
+      <option value="financas">Ligada às Finanças</option>
+      <option value="estoque">Ligada ao Estoque</option>
+      <option value="saude">Ligada à Saúde da casa</option>
+      <option value="prestadores">Ligada a Prestadores</option>
+      <option value="sem">Sem ligação</option>
+    </select>
     <select id="contentFilter" aria-label="Filtrar por anexos, links e sincronização">
       <option value="">Com ou sem arquivo</option>
       <option value="anexo">Com anexo</option>
@@ -199,7 +208,7 @@
 
 <script>
 'use strict';
-/* Documentos — fase 2: fichas, categorias/tipos/etiquetas, captura
+/* Documentos — fase 3 (integrações visíveis; fases 1 e 2 preservadas): fichas, categorias/tipos/etiquetas, captura
    rápida, busca, vencimentos, histórico/lixeira, anexos foto/PDF,
    links externos, QR da NFC-e/NF-e e backup ZIP completo. Tudo junto,
    sem separar o pessoal; híbrido por ficha. Metadados neste aparelho
@@ -242,6 +251,49 @@ function sanitizeTags(tags) {
     if (name && !seen.has(key)) { seen.add(key); out.push(name); }
   });
   return out.slice(0, 20);
+}
+const RELATION_AREAS = ['financas','estoque','saude-equipamento','saude-cuidado','saude-historico','prestadores'];
+const RELATION_LABELS = {financas:'Finanças', estoque:'Estoque',
+  'saude-equipamento':'Saúde da casa · equipamento', 'saude-cuidado':'Saúde da casa · cuidado',
+  'saude-historico':'Saúde da casa · manutenção feita', prestadores:'Prestadores de Serviço'};
+function sanitizeRelation(r) {
+  if (!r || typeof r !== 'object' || !RELATION_AREAS.includes(r.area)) return null;
+  const recordId = str(r.recordId, 120);
+  if (!recordId) return null;
+  return {id: str(r.id, 80) || ('rel-' + r.area + '-' + recordId), area: r.area,
+    recordId, kind: str(r.kind, 40), title: str(r.title, 160),
+    key: String(r.key || '').replace(/\D/g, '').slice(0, 44),
+    createdAt: str(r.createdAt, 40), updatedAt: str(r.updatedAt, 40), deleted: !!r.deleted};
+}
+function sanitizeRelations(doc) {
+  const out = [], seen = new Set();
+  (Array.isArray(doc && doc.relations) ? doc.relations : []).forEach(r => {
+    const clean = sanitizeRelation(r);
+    if (clean && !seen.has(clean.area + '|' + clean.recordId)) {
+      seen.add(clean.area + '|' + clean.recordId); out.push(clean);
+    }
+  });
+  const legacy = sanitizeLinks(doc && doc.links);
+  [['financas', legacy.financeId], ['estoque', legacy.stockId],
+   ['saude-equipamento', legacy.homeCareId], ['prestadores', legacy.providerId]
+  ].forEach(([area, recordId]) => {
+    if (recordId && !seen.has(area + '|' + recordId)) {
+      seen.add(area + '|' + recordId);
+      out.push({id:'rel-' + area + '-' + recordId, area, recordId, kind:'', title:'',
+        key: legacy.couponKey, createdAt:'', updatedAt:'', deleted:false});
+    }
+  });
+  return out.slice(0, 50);
+}
+function activeRelations(doc) { return (doc.relations || []).filter(r => !r.deleted); }
+function syncLegacyLinks(doc) {
+  const rels = activeRelations(doc);
+  const first = area => (rels.find(r => r.area === area) || {}).recordId || '';
+  const coupon = rels.find(r => r.key);
+  doc.links = {financeId:first('financas'), stockId:first('estoque'),
+    homeCareId:first('saude-equipamento') || first('saude-cuidado') || first('saude-historico'),
+    providerId:first('prestadores'), couponKey:coupon ? coupon.key : (doc.nfceKey || '')};
+  return doc;
 }
 function sanitizeLinks(links) {
   links = links && typeof links === 'object' ? links : {};
@@ -345,7 +397,7 @@ function extractAccessKeyFromQr(raw) {
 function sanitizeDocument(d) {
   if (!d || typeof d !== 'object' || !str(d.name, 200).trim()) return null;
   const type = TYPES.some(t => t[0] === d.type) ? d.type : 'documento';
-  return {
+  return syncLegacyLinks({
     id: str(d.id, 64) || uid(), name: str(d.name, 200).trim(),
     categoryId: str(d.categoryId, 64) || 'cat-outros', type,
     tags: sanitizeTags(d.tags), relatedItem: str(d.relatedItem, 200),
@@ -360,12 +412,12 @@ function sanitizeDocument(d) {
     physicalLocation: str(d.physicalLocation, 200),
     nfceKey: String(d.nfceKey || '').replace(/\D/g, '').slice(0, 44),
     notes: str(d.notes, 1500),
-    links: sanitizeLinks(d.links),
+    links: sanitizeLinks(d.links), relations: sanitizeRelations(d),
     attachments: Array.isArray(d.attachments) ? d.attachments.map(sanitizeAttachment).filter(Boolean).slice(0, 50) : [],
     externalLinks: Array.isArray(d.externalLinks) ? d.externalLinks.map(sanitizeExternalLink).filter(Boolean).slice(0, 50) : [],
     deleted: !!d.deleted, trashedAt: Number(d.trashedAt) || 0,
     createdAt: Number(d.createdAt) || 0, updatedAt: Number(d.updatedAt) || 0
-  };
+  });
 }
 function sanitizeCategory(c) {
   if (!c || typeof c !== 'object' || !str(c.name, 100).trim()) return null;
@@ -391,10 +443,13 @@ function sanitizeSettings(s) {
     ? [...new Set(s.alertDays.map(n => parseInt(n, 10)).filter(n => [90,30,7].includes(n)))]
     : [90,30,7];
   if (!days.length) days = [30];
-  return {alertDays: days.sort((a,b) => b-a), updatedAt: Number(s.updatedAt) || 0};
+  const dismissed = Array.isArray(s.dismissedSuggestions)
+    ? [...new Set(s.dismissedSuggestions.map(x => str(x, 160)).filter(Boolean))].slice(0, 500) : [];
+  return {alertDays: days.sort((a,b) => b-a), dismissedSuggestions: dismissed,
+    updatedAt: Number(s.updatedAt) || 0};
 }
 function sanitizeDocState(raw) {
-  const out = {format: DOC_FORMAT, version: 2, documents: [], categories: [],
+  const out = {format: DOC_FORMAT, version: 3, documents: [], categories: [],
     inbox: [], history: [], settings: sanitizeSettings(null), updatedAt: 0};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     out.categories = DEFAULT_CATEGORIES.map(c => ({...c, deleted:false, createdAt:0, updatedAt:0}));
@@ -426,7 +481,9 @@ function mergeDocStates(a, b) {
     categories: mergeById(A.categories, B.categories),
     inbox: mergeById(A.inbox, B.inbox),
     history: mergeById(A.history, B.history),
-    settings: (B.settings.updatedAt || 0) >= (A.settings.updatedAt || 0) ? B.settings : A.settings,
+    settings: {...((B.settings.updatedAt || 0) >= (A.settings.updatedAt || 0) ? B.settings : A.settings),
+      dismissedSuggestions: [...new Set([...(A.settings.dismissedSuggestions || []),
+        ...(B.settings.dismissedSuggestions || [])])]},
     updatedAt: Math.max(A.updatedAt, B.updatedAt)
   });
 }
@@ -602,6 +659,7 @@ function matchesFilters(doc) {
   const tag = $('tagFilter').value;
   const status = $('statusFilter').value;
   const content = $('contentFilter').value;
+  const linkArea = $('linkFilter') ? $('linkFilter').value : '';
   if (category && doc.categoryId !== category) return false;
   if (type && doc.type !== type) return false;
   if (tag && !doc.tags.some(t => normText(t) === normText(tag))) return false;
@@ -609,13 +667,17 @@ function matchesFilters(doc) {
   if (content === 'anexo' && !activeAttachments(doc).length) return false;
   if (content === 'link' && !activeLinks(doc).length) return false;
   if (content === 'aguardando' && !pendingAttachments(doc).length) return false;
+  if (linkArea === 'sem' && activeRelations(doc).length) return false;
+  if (linkArea && linkArea !== 'sem' && !activeRelations(doc).some(r =>
+    linkArea === 'saude' ? r.area.startsWith('saude') : r.area === linkArea)) return false;
   if (q) {
     const hay = normText([
       doc.name, doc.relatedItem, doc.supplier, doc.brandModel, doc.serialNumber,
       categoryName(doc.categoryId), typeLabel(doc.type), doc.tags.join(' '),
       doc.notes, doc.physicalLocation, doc.warrantyCoverage, doc.nfceKey,
       activeAttachments(doc).map(a => a.name + ' ' + attachmentKindLabel(a)).join(' '),
-      activeLinks(doc).map(l => l.title + ' ' + l.url).join(' ')
+      activeLinks(doc).map(l => l.title + ' ' + l.url).join(' '),
+      activeRelations(doc).map(r => RELATION_LABELS[r.area] + ' ' + r.title + ' ' + r.key).join(' ')
     ].join(' '));
     if (!q.split(/\s+/).every(part => hay.includes(part))) return false;
   }
@@ -623,7 +685,8 @@ function matchesFilters(doc) {
 }
 function hasActiveFilters() {
   return !!($('searchInput').value.trim() || $('categoryFilter').value ||
-    $('typeFilter').value || $('tagFilter').value || $('statusFilter').value || $('contentFilter').value);
+    $('typeFilter').value || $('tagFilter').value || $('statusFilter').value ||
+    $('contentFilter').value || ($('linkFilter') && $('linkFilter').value));
 }
 function sortDocuments(list) {
   return [...list].sort((a,b) => {
@@ -644,7 +707,9 @@ function docCard(doc) {
     ...doc.tags.map(t => '<span class="chip">🏷 ' + esc(t) + '</span>'),
     activeAttachments(doc).length ? '<span class="chip teal">📎 ' + activeAttachments(doc).length + '</span>' : '',
     activeLinks(doc).length ? '<span class="chip">🔗 ' + activeLinks(doc).length + ' externo</span>' : '',
-    pendingAttachments(doc).length ? '<span class="chip amber">⏳ ' + (window.EMOHOUSE_GUEST ? 'neste aparelho' : 'aguardando sincronizar') + '</span>' : ''
+    pendingAttachments(doc).length ? '<span class="chip amber">⏳ ' + (window.EMOHOUSE_GUEST ? 'neste aparelho' : 'aguardando sincronizar') + '</span>' : '',
+    ...[...new Set(activeRelations(doc).map(r => r.area.startsWith('saude') ? 'Saúde da casa' : RELATION_LABELS[r.area]))]
+      .map(label => '<span class="chip teal">🔗 ' + esc(label) + '</span>')
   ].join('');
   const bits = [];
   if (doc.relatedItem) bits.push('Bem: ' + doc.relatedItem);
@@ -865,8 +930,10 @@ function confirmSheet(title, text, confirmLabel, fn) {
 }
 
 /* ---------- Formulários ---------- */
+let pendingRelation = null;
 function docForm(prefill, editingId, inboxId) {
   const d = prefill || {};
+  pendingRelation = d._relation || null;
   const categoryOptions = categories().map(c =>
     '<option value="' + c.id + '"' + (d.categoryId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
     '<option value="__nova">+ Nova categoria…</option>';
@@ -902,7 +969,7 @@ function docForm(prefill, editingId, inboxId) {
     '<div><label for="fLocation">Onde está guardado</label><input id="fLocation" value="' + esc(d.physicalLocation || '') + '" placeholder="Ex.: Pasta azul, gaveta do escritório"></div>' +
     '<div class="full"><label for="fNfce">Chave NFC-e/NF-e (44 dígitos, opcional)</label>' +
       '<div class="key-row"><input id="fNfce" inputmode="numeric" autocomplete="off" value="' + esc(d.nfceKey || '') + '" placeholder="Cole ou digite a chave">' +
-      '<button type="button" class="btn" data-act="open-qr" data-id="' + esc(editingId || '') + '" data-inbox="' + esc(inboxId || '') + '">▦ Ler QR Code</button></div></div>' +
+      '<button type="button" class="btn" data-act="open-qr" data-id="' + esc(editingId || '') + '" data-inbox="' + esc(inboxId || '') + '">▦ Ler QR/código da nota</button></div></div>' +
     '<div class="full"><label for="fNotes">Observações</label><textarea id="fNotes" rows="3">' + esc(d.notes || '') + '</textarea></div>' +
     '</div>' +
     '<button class="btn" data-act="save-doc" data-id="' + esc(editingId || '') + '" data-inbox="' + esc(inboxId || '') + '">Salvar ficha</button>' +
@@ -967,6 +1034,13 @@ function commitDoc(data, editingId, inboxId) {
     doc = touch(sanitizeDocument({id:uid(), createdAt:Date.now(), ...fields}));
     state.documents.push(doc);
     addHistory(doc.id, doc.name, 'criado', 'Ficha criada: ' + doc.name);
+  }
+  if (pendingRelation && !editingId) {
+    doc.relations = sanitizeRelations({...doc, relations: [...(doc.relations || []), pendingRelation]});
+    syncLegacyLinks(doc);
+    addHistory(doc.id, doc.name, 'ligacao',
+      'Ficha criada a partir de ' + (RELATION_LABELS[pendingRelation.area] || 'outra área') + ': ' + doc.name);
+    pendingRelation = null;
   }
   if (qrHistoryPending) {
     addHistory(doc.id, doc.name, 'qr', 'Chave preenchida por QR Code: ' + doc.name);
@@ -1038,7 +1112,7 @@ function docDetail(doc) {
     row('Vencimento/renovação', doc.expiresAt ? fmtDate(doc.expiresAt) + ' (' + whenLabel(doc.expiresAt) + ')' : '') +
     row('Onde está guardado', doc.physicalLocation) +
     row('Chave NFC-e/NF-e', doc.nfceKey) + row('Observações', doc.notes) +
-    '</dl>' + attachmentsSection(doc) +
+    '</dl>' + relationsSection(doc) + attachmentsSection(doc) +
     '<button class="btn" data-act="edit-doc" data-id="' + doc.id + '">Editar ficha</button>' +
     '<button class="btn danger" data-act="trash-doc" data-id="' + doc.id + '">Mover para a lixeira</button>' +
     '<h3 class="section-title">Histórico desta ficha</h3>' +
@@ -1050,6 +1124,89 @@ function docDetail(doc) {
       preparePendingFiles(doc, input.files)
         .catch(() => toast('Não consegui preparar os arquivos escolhidos.'));
   };
+}
+function relationsSection(doc) {
+  const rels = activeRelations(doc);
+  const DL = window.EMOHOUSE_DOC_LINKS;
+  const rows = rels.map(r => {
+    const rec = DL ? DL.recordById(r.area, r.recordId) : null;
+    const url = DL ? DL.recordUrl({area:r.area, recordId:r.recordId}) : '#';
+    const title = (rec && rec.title) || r.title || RELATION_LABELS[r.area];
+    const sub = rec ? rec.subtitle
+      : 'Registro não encontrado neste aparelho — pode ainda não ter sincronizado aqui; a ligação está guardada.';
+    return '<div class="rowline"><div class="grow"><b>🔗 ' + esc(RELATION_LABELS[r.area]) +
+      ' — ' + esc(title) + '</b><span>' + esc(sub || '') + '</span></div>' +
+      '<a class="btn small" href="' + esc(url) + '">Abrir</a>' +
+      '<button class="btn small ghost" data-act="unlink-relation" data-id="' + doc.id +
+      '" data-rel="' + esc(r.id) + '">Desligar</button></div>';
+  }).join('');
+  return '<h3 class="section-title">Ligações</h3>' +
+    '<p class="muted">A ficha é a ponte: cupom, equipamento e prestador continuam donos dos dados deles.</p>' +
+    (rows || '<p class="muted">Nenhuma ligação ainda.</p>') +
+    '<div class="actions"><button class="btn ghost" data-act="add-relation" data-id="' + doc.id +
+    '">+ Ligar a cupom, equipamento ou prestador</button></div>';
+}
+let relationSearchDocId = '';
+function addRelationSheet(doc) {
+  relationSearchDocId = doc.id;
+  const DL = window.EMOHOUSE_DOC_LINKS;
+  const avail = DL ? DL.availableAreas() : {};
+  const missing = [];
+  if (!window.EMOHOUSE_GUEST && !avail.financas) missing.push('Finanças');
+  if (!window.EMOHOUSE_GUEST && !avail.estoque) missing.push('Estoque');
+  if (!avail['saude-equipamento']) missing.push('Saúde da casa');
+  if (!avail.prestadores) missing.push('Prestadores');
+  openSheet(sheetHead('Ligar ficha a outro registro',
+      'Busca neste aparelho por nome, loja ou chave do cupom. Nada é salvo até você tocar em Ligar.') +
+    (window.EMOHOUSE_GUEST
+      ? '<div class="notice">Modo convidado: só dá para ligar registros do convidado (Saúde da casa e Prestadores). Dados da casa não são lidos.</div>' : '') +
+    (missing.length
+      ? '<div class="notice">Ainda não sincronizou neste aparelho: ' + esc(missing.join(', ')) +
+        '. Abra a área uma vez para ela guardar os registros aqui, depois volte.</div>' : '') +
+    '<label for="relSearch">Buscar</label>' +
+    '<input id="relSearch" placeholder="Ex.: geladeira, nome da loja, chave de 44 dígitos…">' +
+    '<div id="relResults" style="margin-top:12px"></div>' +
+    '<button class="btn ghost" data-act="back-to-doc" data-id="' + doc.id + '">Voltar à ficha</button>');
+  const input = $('relSearch');
+  const render = () => renderRelationResults(doc, input.value);
+  input.addEventListener('input', render);
+  render();
+  setTimeout(() => { if (window.innerWidth > 720) input.focus(); }, 50);
+}
+function renderRelationResults(doc, query) {
+  const box = $('relResults');
+  if (!box) return;
+  const DL = window.EMOHOUSE_DOC_LINKS;
+  if (!DL) { box.innerHTML = '<p class="muted">Ligações indisponíveis neste aparelho.</p>'; return; }
+  const q = normText(query);
+  const qDigits = String(query || '').replace(/\D/g, '');
+  const linked = new Set(activeRelations(doc).map(r => r.area + '|' + r.recordId));
+  const found = DL.records().filter(rec => {
+    if (!q) return true;
+    const hay = normText([RELATION_LABELS[rec.area], rec.title, rec.subtitle,
+      rec.supplier, rec.key].join(' '));
+    return q.split(/\s+/).every(part => hay.includes(part)) ||
+      (qDigits.length >= 6 && rec.key && rec.key.includes(qDigits));
+  }).slice(0, 40);
+  box.innerHTML = found.length ? found.map(rec => {
+    const already = linked.has(rec.area + '|' + rec.recordId);
+    return '<div class="rowline"><div class="grow"><b>' + esc(RELATION_LABELS[rec.area]) +
+      ' — ' + esc(rec.title) + '</b><span>' + esc(rec.subtitle || '') + '</span></div>' +
+      '<button class="btn small" data-act="confirm-relation" data-id="' + doc.id +
+      '" data-area="' + rec.area + '" data-record="' + esc(rec.recordId) + '"' +
+      (already ? ' disabled' : '') + '>' + (already ? 'Já ligado' : 'Ligar') + '</button></div>';
+  }).join('')
+  : '<p class="muted">Nada encontrado neste aparelho com essa busca. Confira o nome/chave ou abra a outra área uma vez para sincronizar aqui.</p>';
+}
+function orphanRelations(docs) {
+  const DL = window.EMOHOUSE_DOC_LINKS;
+  if (!DL) return [];
+  const known = new Set(DL.records().map(r => r.area + '|' + r.recordId));
+  const out = [];
+  (docs || []).forEach(doc => activeRelations(doc).forEach(r => {
+    if (!known.has(r.area + '|' + r.recordId)) out.push({doc, relation:r});
+  }));
+  return out;
 }
 function categoryForm(mode, category) {
   const title = mode === 'rename' ? 'Renomear categoria' : 'Nova categoria';
@@ -1520,7 +1677,7 @@ function documentsCsvText() {
   const head = ['Nome','Categoria','Tipo','Etiquetas','Bem relacionado','Marca/modelo',
     'Número de série','Loja/fornecedor/prestador','Compra/emissão','Valor',
     'Garantia começa','Garantia termina','Cobertura','Vencimento/renovação',
-    'Onde está guardado','Chave NFC-e/NF-e','Situação','Anexos','Links externos','Observações'];
+    'Onde está guardado','Chave NFC-e/NF-e','Situação','Anexos','Links externos','Ligações','Observações'];
   const lines = [head.map(csvCell).join(';')];
   sortDocuments(documents()).forEach(d => lines.push([
     d.name, categoryName(d.categoryId), typeLabel(d.type), d.tags.join(', '),
@@ -1529,7 +1686,9 @@ function documentsCsvText() {
     d.warrantyStart, d.warrantyEnd, d.warrantyCoverage, d.expiresAt,
     d.physicalLocation, d.nfceKey, docStatus(d),
     activeAttachments(d).map(a => a.name).join(' | '),
-    activeLinks(d).map(l => l.title + ': ' + l.url).join(' | '), d.notes
+    activeLinks(d).map(l => l.title + ': ' + l.url).join(' | '),
+    activeRelations(d).map(r => RELATION_LABELS[r.area] + ': ' + (r.title || r.recordId)).join(' | '),
+    d.notes
   ].map(csvCell).join(';')));
   return '\ufeff' + lines.join('\r\n');
 }
@@ -1562,6 +1721,10 @@ async function exportZip() {
       ' ativas, ' + exportState.documents.filter(d => d.deleted).length + ' na lixeira',
     'Anexos incluídos: ' + included,
     'Links externos: ' + exportState.documents.reduce((n, d) => n + activeLinks(d).length, 0),
+    'Ligações com outras áreas: ' + exportState.documents.reduce((n, d) => n + activeRelations(d).length, 0),
+    ...orphanRelations(exportState.documents.filter(d => !d.deleted)).map(o =>
+      'Ligação aguardando o outro registro neste aparelho: ' + o.doc.name + ' → ' +
+      RELATION_LABELS[o.relation.area] + ' (' + (o.relation.title || o.relation.recordId) + ')'),
     '',
     missing.length ? 'Ficou de fora:' : 'Nenhum anexo ficou de fora.',
     ...missing.map(m => '- ' + m)
@@ -1650,6 +1813,13 @@ function onImportFile(ev) {
         prepared.state.documents.reduce((n, d) => n + activeLinks(d).length, 0) +
         ' link(s) externo(s). Agora há ' + documents().length +
         ' fichas aqui. Importar substitui o conteúdo atual — e dá para desfazer depois em Mais › Backup, inclusive os arquivos locais.') +
+      (() => { const orphans = orphanRelations(prepared.state.documents.filter(d => !d.deleted));
+        return orphans.length
+          ? '<div class="notice">' + orphans.length + ' ligação(ões) apontam para registros que não encontrei neste aparelho (' +
+            esc(orphans.slice(0, 5).map(o => o.doc.name + ' → ' + RELATION_LABELS[o.relation.area]).join('; ')) +
+            (orphans.length > 5 ? '…' : '') +
+            '). As fichas e ligações entram mesmo assim, com os IDs preservados; quando a outra área sincronizar aqui, a ponte volta a encontrar o registro.</div>'
+          : ''; })() +
       (prepared.missing.length
         ? '<div class="notice">Anexos sem arquivo neste backup: ' +
           esc(prepared.missing.slice(0, 8).join('; ')) +
@@ -1886,7 +2056,7 @@ window.addEventListener('online', () => syncNow());
 /* ---------- QR Code da NFC-e/NF-e ---------- */
 const qrScan = {active:false, starting:false, stream:null, track:null,
   detector:null, raf:0, lastDetectAt:0, zxingControls:null, zxingLoading:null,
-  devices:[], deviceIdx:-1, torchOn:false, lastSeen:'', lastSeenAt:0,
+  devices:[], deviceIdx:-1, torchOn:false, lastSeen:'', lastSeenAt:0, vote:null,
   returnData:null, editingId:'', inboxId:''};
 let qrHistoryPending = false;
 function setQrStatus(text, isError) {
@@ -1912,9 +2082,9 @@ function openQrScanner(editingId, inboxId) {
   qrScan.returnData = readDocForm();
   qrScan.editingId = editingId || '';
   qrScan.inboxId = inboxId || '';
-  qrScan.lastSeen = ''; qrScan.lastSeenAt = 0;
-  openSheet(sheetHead('Ler QR Code da NFC-e/NF-e',
-      'Aponte para o QR Code do cupom. O vídeo fica só neste aparelho: nada é gravado nem enviado. A chave preenche a ficha e nada é salvo sozinho.') +
+  qrScan.lastSeen = ''; qrScan.lastSeenAt = 0; qrScan.vote = null;
+  openSheet(sheetHead('Ler QR/código da nota',
+      'Aponte para o QR Code da NFC-e ou para o código de barras da DANFE. Só aceito a mesma chave lida 3 vezes seguidas, para não preencher número errado. O vídeo fica só neste aparelho: nada é gravado nem enviado, e nada é salvo sozinho.') +
     '<div class="qr-frame"><video id="qrVideo" playsinline muted></video><div class="qr-guide" aria-hidden="true"></div></div>' +
     '<p class="scan-status" id="qrScanStatus" role="status">Pedindo permissão da câmera…</p>' +
     '<div class="btn-row"><button class="btn ghost hidden" id="btnQrTorch" data-act="qr-torch" aria-pressed="false">Lanterna</button>' +
@@ -1930,8 +2100,8 @@ function restoreFormAfterQr(key) {
   if (key) data.nfceKey = key;
   const prefill = {...data,
     categoryId: data.categoryChoice === '__nova' ? 'cat-outros' : data.categoryChoice,
-    _hint: key ? 'Chave preenchida pelo QR Code para conferência. Nada foi salvo ainda.'
-               : 'Voltou do leitor QR. Nada foi alterado.'};
+    _hint: key ? 'Chave preenchida pela leitura da nota para conferência. Nada foi salvo ainda.'
+               : 'Voltou do leitor da nota. Nada foi alterado.'};
   docForm(prefill, qrScan.editingId, qrScan.inboxId);
   if (data.categoryChoice === '__nova') {
     $('fCategory').value = '__nova';
@@ -1955,7 +2125,7 @@ function stopQrScanner() {
   qrScan.raf = 0;
   if (qrScan.zxingControls) { try { qrScan.zxingControls.stop(); } catch (e) {} qrScan.zxingControls = null; }
   if (qrScan.stream) { qrScan.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); qrScan.stream = null; }
-  qrScan.track = null; qrScan.detector = null; qrScan.torchOn = false;
+  qrScan.track = null; qrScan.detector = null; qrScan.torchOn = false; qrScan.vote = null;
   const video = $('qrVideo');
   if (video) { try { video.pause(); } catch (e) {} video.srcObject = null; }
 }
@@ -2004,7 +2174,7 @@ async function startQrCamera(deviceId) {
   const nativeOk = await startNativeQrDetector(video);
   const zxingOk = (!nativeOk && qrScan.active) ? await startZxingQrDetector(video) : false;
   if (qrScan.active && (nativeOk || zxingOk))
-    setQrStatus('Aponte para o QR Code da NFC-e, dentro da moldura verde.');
+    setQrStatus('Aponte para o QR Code ou código da nota, dentro da moldura verde.');
 }
 async function refreshQrCameraButtons() {
   const torchBtn = $('btnQrTorch'), switchBtn = $('btnQrSwitch');
@@ -2038,11 +2208,13 @@ async function switchQrCamera() {
 async function startNativeQrDetector(video) {
   if (!('BarcodeDetector' in window)) return false;
   try {
+    let formats = ['qr_code', 'code_128'];
     if (typeof BarcodeDetector.getSupportedFormats === 'function') {
       const supported = await BarcodeDetector.getSupportedFormats();
-      if (!supported.includes('qr_code')) return false;
+      formats = formats.filter(f => supported.includes(f));
+      if (!formats.length) return false;
     }
-    qrScan.detector = new BarcodeDetector({formats:['qr_code']});
+    qrScan.detector = new BarcodeDetector({formats});
   } catch (e) { qrScan.detector = null; return false; }
   const loop = async () => {
     if (!qrScan.active || !qrScan.detector) return;
@@ -2081,8 +2253,13 @@ async function startZxingQrDetector(video) {
   }
   if (!qrScan.active || !qrScan.stream) return false;
   try {
-    const Reader = ZX.BrowserQRCodeReader || ZX.BrowserMultiFormatReader;
-    const reader = new Reader(null, {delayBetweenScanAttempts:120});
+    // Mesmo padrão da Hub 3.53: POSSIBLE_FORMATS (chave 2 do ZXing)
+    // restrito a QR + Code128 da DANFE; TRY_HARDER fora.
+    const BF = ZX.BarcodeFormat || {};
+    const formats = ['QR_CODE', 'CODE_128'].map(n => BF[n]).filter(v => v !== undefined);
+    const hints = formats.length ? new Map([[2, formats]]) : null;
+    const Reader = ZX.BrowserMultiFormatReader || ZX.BrowserQRCodeReader;
+    const reader = new Reader(hints, {delayBetweenScanAttempts:120});
     qrScan.zxingControls = await reader.decodeFromStream(qrScan.stream, video, result => {
       if (result) handleDetectedQr(result.getText());
     });
@@ -2092,14 +2269,34 @@ async function startZxingQrDetector(video) {
     return false;
   }
 }
+/* Consenso entre quadros (mesmo da Hub 3.53 em Estoque/Finanças):
+   a primeira leitura válida NÃO fecha o leitor. Só aceita a mesma
+   chave válida repetida em 3 leituras seguidas e próximas; leitura
+   divergente reinicia a contagem e chave inválida não preenche. */
+function nextQrVote(prev, key, now) {
+  const required = 3;
+  if (prev && prev.key === key && now - prev.lastAt <= 1500) {
+    const count = prev.count + 1;
+    return {key, count, required, lastAt:now, accepted:count >= required};
+  }
+  return {key, count:1, required, lastAt:now, accepted:false};
+}
 function handleDetectedQr(raw) {
   if (!qrScan.active) return false;
-  const seen = String(raw || '').trim();
-  const now = Date.now();
-  if (seen && seen === qrScan.lastSeen && now - qrScan.lastSeenAt < 2500) return false;
-  qrScan.lastSeen = seen; qrScan.lastSeenAt = now;
   const qr = extractAccessKeyFromQr(raw);
-  if (!qr.ok) { setQrStatus('⚠️ ' + qr.warning, true); return false; }
+  if (!qr.ok) {
+    qrScan.vote = null;
+    setQrStatus('⚠️ ' + qr.warning, true);
+    return false;
+  }
+  qrScan.vote = nextQrVote(qrScan.vote, qr.key, Date.now());
+  if (!qrScan.vote.accepted) {
+    const dots = '●'.repeat(qrScan.vote.count) +
+      '○'.repeat(Math.max(0, qrScan.vote.required - qrScan.vote.count));
+    setQrStatus('Lendo… mantenha o código na moldura ' + dots);
+    return false;
+  }
+  qrScan.vote = null;
   acceptQrKey(qr);
   return true;
 }
@@ -2115,13 +2312,13 @@ function acceptQrKey(qr) {
   qrFeedback();
   qrHistoryPending = true;
   restoreFormAfterQr(qr.key);
-  toast('Chave preenchida pelo QR Code. Confira a ficha — nada foi salvo sozinho.');
+  toast('Chave preenchida pela leitura da nota. Confira a ficha — nada foi salvo sozinho.');
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && qrScan.active) closeQrScanner(true);
 });
 window.addEventListener('pagehide', () => stopQrScanner());
-window.__emohouseDocumentosQr = {extractAccessKeyFromQr, handleDetectedQr, openQrScanner, stopQrScanner, useManualQr, state:qrScan};
+window.__emohouseDocumentosQr = {extractAccessKeyFromQr, handleDetectedQr, nextQrVote, openQrScanner, stopQrScanner, useManualQr, state:qrScan};
 
 /* ---------- Busca por voz ---------- */
 function setupVoice() {
@@ -2169,7 +2366,7 @@ function setView(view) {
 }
 document.querySelectorAll('.dock [data-view]').forEach(b =>
   b.addEventListener('click', () => setView(b.dataset.view)));
-['searchInput','categoryFilter','typeFilter','tagFilter','statusFilter','contentFilter'].forEach(id =>
+['searchInput','categoryFilter','typeFilter','tagFilter','statusFilter','contentFilter','linkFilter'].forEach(id =>
   $(id).addEventListener('input', () => { renderDocumentos(); renderBuscar(); }));
 
 document.addEventListener('click', e => {
@@ -2476,6 +2673,46 @@ document.addEventListener('click', e => {
         });
       break;
     }
+    case 'add-relation': if (doc && !doc.deleted) addRelationSheet(doc); break;
+    case 'confirm-relation': {
+      const DL = window.EMOHOUSE_DOC_LINKS;
+      const rec = DL && DL.recordById(el.dataset.area, el.dataset.record);
+      if (doc && rec) {
+        doc.relations = sanitizeRelations(doc);
+        const found = doc.relations.find(r => r.area === rec.area && r.recordId === rec.recordId);
+        if (found) { found.deleted = false; found.title = rec.title; found.key = rec.key || found.key; }
+        else doc.relations.push({id:uid(), area:rec.area, recordId:rec.recordId,
+          kind:rec.kind || '', title:rec.title || '', key:rec.key || '',
+          createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), deleted:false});
+        if (rec.key && !doc.nfceKey) doc.nfceKey = rec.key;
+        syncLegacyLinks(doc); touch(doc);
+        addHistory(doc.id, doc.name, 'ligacao',
+          'Ligada a ' + RELATION_LABELS[rec.area] + ': ' + doc.name);
+        saveState(); docDetail(doc);
+        toast('Ligação criada 🔗 ' + RELATION_LABELS[rec.area]);
+      }
+      break;
+    }
+    case 'unlink-relation': {
+      const rel = doc && (doc.relations || []).find(r => r.id === el.dataset.rel);
+      if (doc && rel) confirmSheet('Desligar esta ligação?',
+        'A ficha continua em Documentos e o registro continua na outra área. Só a ponte entre eles é removida — e dá para desfazer.',
+        'Desligar', () => {
+          rel.deleted = true; rel.updatedAt = new Date().toISOString();
+          syncLegacyLinks(doc); touch(doc);
+          addHistory(doc.id, doc.name, 'ligacao',
+            'Ligação removida de ' + RELATION_LABELS[rel.area] + ': ' + doc.name);
+          saveState(); docDetail(doc);
+          toast('Ligação removida.', 'Desfazer', () => {
+            rel.deleted = false; rel.updatedAt = new Date().toISOString();
+            syncLegacyLinks(doc); touch(doc);
+            addHistory(doc.id, doc.name, 'ligacao',
+              'Ligação restaurada com ' + RELATION_LABELS[rel.area] + ': ' + doc.name);
+            saveState(); docDetail(doc); toast('Ligação restaurada 🔗');
+          });
+        });
+      break;
+    }
     case 'open-qr': openQrScanner(id || '', el.dataset.inbox || ''); break;
     case 'qr-cancel': closeQrScanner(true); break;
     case 'qr-manual': useManualQr(); break;
@@ -2525,6 +2762,39 @@ renderAll();
 setView('documentos');
 setupVoice();
 syncNow();
+(function openFromLink() {
+  const params = new URLSearchParams(location.search);
+  const view = params.get('view');
+  if (['documentos','buscar','adicionar','vencimentos','mais'].includes(view)) setView(view);
+  const docId = params.get('doc');
+  if (docId) {
+    const tryOpen = tries => {
+      const doc = docById(docId);
+      if (doc && !doc.deleted) { docDetail(doc); return; }
+      if (tries > 0) setTimeout(() => tryOpen(tries - 1), 700);
+      else toast('Ficha não encontrada neste aparelho ainda. Se ela foi criada em outro aparelho, aguarde sincronizar e tente de novo.');
+    };
+    setTimeout(() => tryOpen(4), 350);
+  }
+  if (params.get('nova') === '1') {
+    try {
+      const raw = sessionStorage.getItem('emohouse_documentos_prefill');
+      sessionStorage.removeItem('emohouse_documentos_prefill');
+      const data = raw ? JSON.parse(raw) : null;
+      if (data && data.prefill) {
+        const rec = data.record || {};
+        docForm({...data.prefill,
+          nfceKey: data.prefill.fiscalKey || data.prefill.nfceKey || rec.key || '',
+          purchaseDate: data.prefill.purchaseDate || data.prefill.issueDate || rec.date || '',
+          _relation: rec.area ? {id:uid(), area:rec.area, recordId:String(rec.recordId),
+            kind:rec.kind || '', title:rec.title || '', key:rec.key || '',
+            createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), deleted:false} : null,
+          _hint:'Confira os dados vindos de ' + (RELATION_LABELS[rec.area] || 'outra área') +
+            '. Nada é salvo até você tocar em Salvar ficha; a ligação nasce junto.'});
+      }
+    } catch (e) {}
+  }
+})();
 </script>
 </body>
 </html>

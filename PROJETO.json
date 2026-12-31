@@ -5,7 +5,7 @@
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
   "atualizadoEm": "2026-12-30T23:45-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.53",
+  "versaoHub": "3.54",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -56,7 +56,8 @@
       "shared/theme.js",
       "shared/session-bridge.js",
       "shared/guest-gate.js",
-      "sw.js (VERSION 3.49)",
+      "shared/document-links.js",
+      "sw.js (VERSION 3.54)",
       "shared/vendor/zxing-browser.min.js (ZXing open source MIT, leitor câmera)",
       "shared/vendor/ZXING-LICENSE.txt",
       "manifest.webmanifest",
@@ -160,10 +161,10 @@
       "id": "documentos",
       "nome": "Documentos",
       "caminho": "documentos/index.html",
-      "versao": "Hub 3.50",
-      "estado": "publicado (fases 1 e 2); sincronização/anexos dependem de Fábio rodar schema-supabase-documentos.sql uma vez",
+      "versao": "Hub 3.54",
+      "estado": "publicado (fases 1, 2 e 3 — integrações visíveis); sincronização/anexos dependem de Fábio rodar schema-supabase-documentos.sql uma vez",
       "sincronizacao": "gaveta documents_state + bucket privado emohouse-documentos no mesmo Supabase/casa (SQL único pendente), localStorage emohouse_documentos_ e fila IndexedDB neste aparelho",
-      "resumo": "notas, garantias, manuais e contratos, tudo junto sem separar o pessoal e híbrido por ficha: categorias/tipo/etiquetas, captura rápida, busca com voz/filtros, vencimentos 90/30/7, anexos foto/PDF múltiplos com prévia/hash/fila local/Storage privado/URL assinada, links externos múltiplos, QR NFC-e/NF-e sem salvar sozinho, histórico, lixeira e backup ZIP completo com importação conferida/desfazer; integrações visíveis ficam para a fase 3"
+      "resumo": "notas, garantias, manuais e contratos, tudo junto sem separar o pessoal e híbrido por ficha: categorias/tipo/etiquetas, captura rápida, busca com voz/filtros (inclusive por área ligada), vencimentos 90/30/7, anexos foto/PDF múltiplos com prévia/hash/fila local/Storage privado/URL assinada, links externos múltiplos, QR NFC-e/NF-e sem salvar sozinho, histórico, lixeira e backup ZIP completo com importação conferida/desfazer; fase 3: ficha como ponte entre áreas (relations[] com IDs estáveis) — cupom de Finanças/Estoque sugere ficha só para bem durável/valor relevante com prévia e dispensável, chave duplicada liga a existente, equipamento/cuidado/manutenção da Saúde da casa e prestador criam/ligam documento com prévia, seção Ligações com busca local nas outras gavetas e desfazer, deep links bidirecionais, selo discreto de vencimentos no card do hub (só dentro do app, modo quieto), convidado isolado sem ler cupons da casa; módulo compartilhado shared/document-links.js"
     },
     {
       "id": "saude-casa",
