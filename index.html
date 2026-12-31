@@ -257,13 +257,15 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-clima2" data-info-widget="clima2"><section class="info-widget" tabindex="0" aria-label="Informação: Clima 2"><div class="info-widget-body" id="infoWidget-clima2"></div></section></div>
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-clima3" data-info-widget="clima3"><section class="info-widget" tabindex="0" aria-label="Informação: Clima 3"><div class="info-widget-body" id="infoWidget-clima3"></div></section></div>
     </nav>
+    <div data-emo-search="hub-areas">
     <div class="search-box" id="areaSearchBox">
       <label class="hidden" for="areaSearch">Buscar área</label>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="areaSearch" type="search" placeholder="Buscar área…" autocomplete="off">
     </div>
-    <div class="area-filter" role="group" aria-label="Filtrar áreas">
+    <div class="area-filter" role="group" aria-label="Filtrar áreas" data-emo-filter-panel>
       <button class="filter-chip is-on" id="filterAllBtn" type="button" aria-pressed="true">Todas</button>
-      <button class="filter-chip" id="filterFavsBtn" type="button" aria-pressed="false">Favoritos</button>
+      <button class="filter-chip" data-emo-active-chip id="filterFavsBtn" type="button" aria-pressed="false">Favoritos</button>
+    </div>
     </div>
     <nav class="areas" id="areasNav" aria-label="Áreas do EMOHOUSE">
       <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg></span><b>Finanças</b><span>Orçamento, cupons e caixinhas</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="financas" aria-pressed="false" aria-label="Favoritar Finanças" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
@@ -3557,5 +3559,6 @@ async function restorePendingBackup() {
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) refresh(); });
 })();
 </script>
+<script src="shared/search-collapse.js"></script>
 </body>
 </html>

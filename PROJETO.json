@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T23:46-03:00",
+  "atualizadoEm": "2026-12-31T00:56-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.57",
+  "versaoHub": "3.58",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -718,6 +718,11 @@
       "versao": "3.57",
       "data": "2026-12-30",
       "resumo": "Listas fase 3 (integrações visíveis): shared/list-links.js com prévia+confirmação e desfazer — comprados→Estoque somando no existente (e Estoque→Listas), compromisso previsto nas Finanças sem dupla contagem + seção de total estimado, ligação com Prestadores (nunca-mais avisado, fora das sugestões) e Documentos bidirecional, lembretes das Listas no Cronograma concluindo/adiando na fonte, selo discreto no card Listas respeitando o modo quieto, deep links listas/?lista= e ?item=. Sem SQL novo. Integrada sobre a Hub 3.56 paralela. Testes 39/39 fase 3 + 35/35 fase 1 + 39/39 fase 2 + hub 6/6. Pendente teste real nos aparelhos."
+    },
+    {
+      "versao": "3.58",
+      "data": "2026-12-31",
+      "resumo": "Busca recolhível/minimizável (shared/search-collapse.js): recolhido por padrão só lupa+campo+microfone+seta para baixo, expandido mostra filtros com seta para cima, selo de filtros ativos mesmo recolhido, preferência por área/pessoa no aparelho. Documentos, Listas, Prestadores, Saúde da casa, inicial do Hub, Finanças (histórico + selo nos details Filtros) e Estoque (compras/cupons/movimentações). Sem SQL novo. Prestadores e Saúde da casa ganharam microfone pt-BR na busca."
     }
   ]
 }

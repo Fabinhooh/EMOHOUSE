@@ -855,8 +855,8 @@
         <div class="bg-white p-5 rounded-3xl w-full max-w-md text-black max-h-[95vh] overflow-y-auto flex flex-col">
             <h3 class="font-black mb-1 uppercase text-center text-lg text-emerald-600">Histórico de alterações</h3>
             <p class="text-[11px] font-bold text-gray-400 text-center mb-3">Quem fez, quando e o quê — a partir da versão 1.1. O passado anterior não foi inventado.</p>
-            <input id="hist-search" type="search" placeholder="Buscar no histórico…" oninput="renderHistory()" class="w-full p-3 rounded-xl text-sm border font-bold mb-2">
-            <div class="grid grid-cols-2 gap-2 mb-3">
+            <div data-emo-search="financas-historico"><input id="hist-search" data-emo-search-row type="search" placeholder="Buscar no histórico…" oninput="renderHistory()" class="w-full p-3 rounded-xl text-sm border font-bold mb-2">
+            <div class="grid grid-cols-2 gap-2 mb-3" data-emo-filter-panel>
                 <select id="hist-person" onchange="renderHistory()" class="p-2 rounded-lg text-[11px] border w-full font-bold"><option value="">Todas as pessoas</option></select>
                 <select id="hist-type" onchange="renderHistory()" class="p-2 rounded-lg text-[11px] border w-full font-bold">
                     <option value="">Todos os tipos</option><option value="nota">Notas/gastos</option><option value="pagamento">Pagamentos</option>
@@ -864,6 +864,7 @@
                     <option value="voucher">Vouchers</option><option value="lembrete">Lembretes</option><option value="categoria">Categorias</option>
                     <option value="fechamento">Fechamentos</option><option value="ajustes">Ajustes</option><option value="responsavel">Responsáveis</option>
                 </select>
+            </div>
             </div>
             <div id="history-list" class="space-y-2 flex-1 overflow-y-auto pr-1"></div>
             <button onclick="closeMod('mod-history')" class="w-full mt-4 p-4 bg-gray-200 rounded-2xl font-black text-sm uppercase shadow-sm">FECHAR</button>
@@ -7174,5 +7175,6 @@ window.addEventListener('emohouse-financas-changed', function () {
   try { db = loadData(); renderHome(); } catch (e) {}
 });
 </script>
+<script src="../shared/search-collapse.js"></script>
 </body>
 </html>

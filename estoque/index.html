@@ -779,12 +779,12 @@
         <div class="relative bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-2xl border dark:border-gray-700 shadow-2xl flex flex-col max-h-[95vh]"><button type="button" onclick="closeModal('shoppingListModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             <h2 class="text-xl font-bold mb-3"><i class="fa-solid fa-cart-arrow-down text-orange-500 mr-2"></i> Lista de Compras</h2>
             
-            <div class="mb-3 space-y-2">
-                <div class="relative w-full">
+            <div class="mb-3 space-y-2" data-emo-search="estoque-compras">
+                <div class="relative w-full" data-emo-search-row>
                     <i class="fa-solid fa-search absolute left-3 top-2 text-gray-400 text-xs"></i>
                     <label for="shoppingSearch" class="sr-only">Buscar na lista de compras</label><input type="text" id="shoppingSearch" oninput="renderShoppingList()" placeholder="Buscar nome ou estabelecimento..." class="w-full pl-8 pr-3 py-1.5 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none shadow-inner">
                 </div>
-                <div class="flex gap-2 overflow-x-auto pb-1 items-center" id="shoppingQuickFilters">
+                <div class="flex gap-2 overflow-x-auto pb-1 items-center" id="shoppingQuickFilters" data-emo-filter-panel>
                     <!-- Preenchido via JS exclusivamente para a lista de compras -->
                 </div>
             </div>
@@ -1229,11 +1229,13 @@
     <div id="receiptsModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center backdrop-blur-sm p-4 animate-fade">
         <div class="relative bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-2xl border dark:border-gray-700 shadow-2xl flex flex-col max-h-[95vh]"><button type="button" onclick="closeModal('receiptsModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             <h2 class="text-xl font-bold mb-3"><i class="fa-solid fa-receipt text-teal-600 mr-2"></i>Cupons Fiscais</h2>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2 text-xs">
+            <div data-emo-search="estoque-cupons" class="mb-2 text-xs">
+                <div data-emo-search-row><label for="receiptSearch" class="text-gray-500 uppercase block mb-1">Estabelecimento</label><input type="text" id="receiptSearch" oninput="renderReceipts()" placeholder="Buscar estabelecimento..." class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
+                <div class="grid grid-cols-2 gap-2 mt-2" data-emo-filter-panel>
                 <div><label for="receiptPeriodMode" class="text-gray-500 uppercase block mb-1">Período</label>
                     <select id="receiptPeriodMode" onchange="renderReceipts()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="all">Todos</option><option value="month">Mês</option><option value="cycle">Ciclo de orçamento</option><option value="day">Dia</option></select></div>
                 <div><label for="receiptPeriodRef" class="text-gray-500 uppercase block mb-1">Mês/Dia de referência</label><input type="text" id="receiptPeriodRef" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this)" onchange="renderReceipts()" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
-                <div class="col-span-2"><label for="receiptSearch" class="text-gray-500 uppercase block mb-1">Estabelecimento</label><input type="text" id="receiptSearch" oninput="renderReceipts()" placeholder="Buscar estabelecimento..." class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
+                </div>
             </div>
             <div id="receiptsTotals" class="text-xs bg-teal-50 dark:bg-teal-900/20 border border-teal-100 dark:border-teal-800 rounded-lg p-2 mb-2"></div>
             <div id="receiptsList" class="flex-grow overflow-y-auto space-y-2 border border-gray-100 dark:border-gray-700 p-2 rounded-lg mb-4 bg-gray-50 dark:bg-gray-900/30"></div>
@@ -1374,13 +1376,15 @@ Outro item;;1;3,78;Alimentos</pre>
                 <button type="button" id="tabLogs" role="tab" aria-selected="false" onclick="showHistoryTab('logs')" class="px-3 py-2 rounded-lg text-sm font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 min-h-[2.75rem]"><i class="fa-solid fa-list-check mr-1"></i>Histórico de ações</button>
             </div>
             <div id="historyMovementsPanel">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2 text-xs">
+            <div data-emo-search="estoque-movimentacoes" class="mb-2 text-xs">
+                <div data-emo-search-row><label for="movementSearch" class="text-gray-500 uppercase block mb-1">Item</label><input type="text" id="movementSearch" oninput="renderMovements()" placeholder="Buscar item..." class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2" data-emo-filter-panel>
                 <div><label for="movementPeriodMode" class="text-gray-500 uppercase block mb-1">Período</label>
                     <select id="movementPeriodMode" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="all">Todos</option><option value="month">Mês</option><option value="cycle">Ciclo de orçamento</option><option value="day">Dia</option></select></div>
                 <div><label for="movementPeriodRef" class="text-gray-500 uppercase block mb-1">Mês/Dia de referência</label><input type="text" id="movementPeriodRef" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this)" onchange="renderMovements()" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
                 <div><label for="movementTypeFilter" class="text-gray-500 uppercase block mb-1">Tipo</label>
                     <select id="movementTypeFilter" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="">Todos</option><option value="entrada">Entradas</option><option value="saida">Saídas</option><option value="ajuste">Ajustes</option><option value="acabou">Acabou</option><option value="abriu_reserva">Abriu a reserva</option><option value="carga_inicial">Carga inicial</option></select></div>
-                <div><label for="movementSearch" class="text-gray-500 uppercase block mb-1">Item</label><input type="text" id="movementSearch" oninput="renderMovements()" placeholder="Buscar item..." class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
+                </div>
             </div>
             <div id="movementsTotals" class="text-xs bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg p-2 mb-2"></div>
             <div id="movementsList" class="overflow-y-auto space-y-1 border border-gray-100 dark:border-gray-700 p-2 rounded-lg mb-4 bg-gray-50 dark:bg-gray-900/30 max-h-[45vh]"></div>
@@ -8599,5 +8603,6 @@ Outro item;;1;3,78;Alimentos</pre>
 </script>
 <script src="../shared/document-links.js"></script>
 <script src="../shared/list-links.js"></script>
+<script src="../shared/search-collapse.js"></script>
 </body>
 </html>
