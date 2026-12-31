@@ -5,7 +5,7 @@
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
   "atualizadoEm": "2026-12-30T23:45-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.52",
+  "versaoHub": "3.53",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -697,6 +697,11 @@
       "data": "2026-12-30",
       "versao": "3.52",
       "resumo": "Fase 1 da área Listas (desenho aprovado por Fábio em 2026-12-30 no chat Listas; nome Listas em português, “tudo da melhor forma possível”): área real listas/ em zona do polegar (dock Listas/Favoritas/Adicionar/Arquivadas/Mais, topo só de leitura, busca com voz pt-BR e filtros modelo/dono/etiqueta/estado + ordenação acima da dock, folhas inferiores, claro/escuro, desktop), motor único listas+itens+modelos com os 10 modelos prontos (checklist, compras com quantidade/preço estimado/loja/link e total estimado, mantimentos, receita com ingredientes/passos/porções/tempo/fonte, refeições, livros, assistir/ouvir, lembretes com repetição/adiar, jogos, configurações/serviços), item feito/pendente com desfazer e data, prioridade, etiquetas, dono Casa/Fábio/Bruna só para filtrar, histórico, lixeira restaurável, feitos recolhíveis, captura rápida com caixa de entrada, duplicar lista e modelo (modelo próprio no modelo de dados; editar campos na tela é a fase 2), arquivar, exportar/importar JSON com prévia e desfazer, sem dado semeado. Sincronização na gaveta lists_state (schema-supabase-listas.sql para Fábio rodar uma vez; até lá funciona no aparelho avisando), mescla por entidade com lápides sem perda silenciosa, lembrete só dentro do app respeitando o modo quieto (nenhum aviso antes de 2027-01-14), links de integração previstos no modelo (fase 3). Card do hub (3.51, em desenvolvimento) agora abre a área real; VOLTAR_AREAS ganhou listas. Integrada sobre a Hub 3.51 sem tocar no trabalho paralelo do Estoque/Documentos. Testado em Chrome celular claro/escuro + desktop como convidado: 35/35 (lógica pura + criar lista/item, total, feito/desfazer, captura, busca, tema, persistência, duplicar, importar com prévia, receita) e regressão do hub. Pendente: Fábio rodar o SQL e teste real no Android dele e iPhone da Bruna. sw.js VERSION 3.52."
+    },
+    {
+      "versao": "3.53",
+      "data": "2026-12-30",
+      "resumo": "Correção dos leitores por câmera após relato real de Fábio (2026-12-30 23:21: código de barras devolvendo número diferente a cada leitura; também QR do cupom nas Finanças e código de barras da NF): causa era aceitar a primeira leitura válida sem consenso entre quadros, escolher a primeira detecção do quadro e aceitar Code128/39 curto sem prioridade de GTIN. Agora Estoque (produto e chave) e Finanças (chave) só aceitam o mesmo código válido repetido em leituras seguidas e próximas — 3x para GTIN/QR/DANFE, 5x para código interno Code128/39 — com progresso 'Lendo… mantenha o código na moldura ●●○'; leitura divergente isolada não fecha o leitor. Formato x comprimento conferido (EAN-13=13, UPC-A=12, EAN-8/UPC-E=8, ITF=14), GTIN válido vence código interno no mesmo quadro e, entre GTINs, vence o mais central/maior; ZXing local com POSSIBLE_FORMATS restrito aos formatos esperados (TRY_HARDER fora: encerrava o stream em quadro sem código), câmera ideal 1920 e foco/exposição contínuos quando o aparelho oferece. Leitor de chave do Estoque e das Finanças virou 'Ler QR/código da nota': aceita QR NFC-e e Code128 da DANFE com os 44 dígitos, valida DV/modelo, preenche sem salvar e reconhece duplicidade; no leitor de produto, chave de 44 dígitos avisa que é código da nota e orienta o leitor de chave. Testado com base semeada e câmera falsa decodificando imagens geradas EAN-13/EAN-8/UPC-A/QR NFC-e/DANFE Code128 (35 verificações: divergentes não aceitam, consenso aceita, formato/comprimento, interno só na 5ª, central vence, borrado/pequeno/rotacionado certo ou nada, claro/escuro/desktop) + regressões fases 3 e 6 verdes. Pendente: reteste de Fábio no aparelho com produto, cupom e DANFE reais. sw.js VERSION 3.53."
     }
   ]
 }

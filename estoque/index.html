@@ -1287,7 +1287,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 <div><label for="receiptTime" class="text-xs text-gray-500 uppercase block mb-1">Horário (com segundos)</label><input type="time" step="1" id="receiptTime" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
                 <div><label for="receiptTotal" class="text-xs text-gray-500 uppercase block mb-1">Valor total (R$)</label><input type="number" step="0.01" min="0" id="receiptTotal" oninput="renderReceiptValidation()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
                 <div><label for="receiptDiscount" class="text-xs text-gray-500 uppercase block mb-1">Desconto total (R$)</label><input type="number" step="0.01" min="0" id="receiptDiscount" oninput="renderReceiptValidation()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
-                <div class="sm:col-span-2"><label for="receiptAccessKey" class="text-xs text-gray-500 uppercase block mb-1">Chave de acesso (44 dígitos) — é o registro oficial do cupom</label><div class="flex gap-2"><input type="text" inputmode="numeric" id="receiptAccessKey" maxlength="70" placeholder="Cole a chave, com ou sem espaços: 0000 0000 0000 ..." oninput="onAccessKeyInput()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm min-h-[2.75rem]"><button type="button" onclick="scanNfceQrInto(document.getElementById('receiptAccessKey'))" aria-label="Ler QR Code da NFC-e para preencher a chave de acesso" title="Ler QR Code da NFC-e" class="flex-none min-h-[2.75rem] px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm"><i class="fa-solid fa-qrcode mr-1" aria-hidden="true"></i>Ler QR Code</button></div>
+                <div class="sm:col-span-2"><label for="receiptAccessKey" class="text-xs text-gray-500 uppercase block mb-1">Chave de acesso (44 dígitos) — é o registro oficial do cupom</label><div class="flex gap-2"><input type="text" inputmode="numeric" id="receiptAccessKey" maxlength="70" placeholder="Cole a chave, com ou sem espaços: 0000 0000 0000 ..." oninput="onAccessKeyInput()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm min-h-[2.75rem]"><button type="button" onclick="scanNfceQrInto(document.getElementById('receiptAccessKey'))" aria-label="Ler QR Code ou código de barras da nota para preencher a chave de acesso" title="Ler QR Code ou código de barras da nota" class="flex-none min-h-[2.75rem] px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm"><i class="fa-solid fa-qrcode mr-1" aria-hidden="true"></i>Ler QR/código da nota</button></div>
                     <div id="accessKeyInfo" class="hidden text-xs mt-1 rounded-lg p-2 border"></div>
                     <button type="button" id="btnConsultNfce" onclick="openNfceConsultFromForm()" class="hidden mt-2 px-3 py-2 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 rounded-lg text-xs font-bold min-h-[2.75rem]"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Consultar NFC-e no site da SEFAZ</button></div>
                 <div class="sm:col-span-2"><label for="receiptNotes" class="text-xs text-gray-500 uppercase block mb-1">Observações</label><input type="text" id="receiptNotes" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
@@ -3885,7 +3885,8 @@ Outro item;;1;3,78;Alimentos</pre>
         // escanear — funciona no iPhone/Safari e, depois de baixado uma vez,
         // fica no cache do PWA para uso offline. Digitar continua sempre aí.
         // FASE3-HELPERS-START
-        const SCAN_FORMATS_NATIVE = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39'];
+        const SCAN_FORMATS_NATIVE = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'code_128', 'code_39'];
+        const SCAN_FORMATS_NFCE = ['qr_code', 'code_128'];
         function gtinCheckDigit(dataDigits) {
             const d = String(dataDigits || '');
             let sum = 0;
@@ -3907,36 +3908,82 @@ Outro item;;1;3,78;Alimentos</pre>
             else body = x.slice(0, 5) + '0000' + last;
             return ns + body + check;
         }
-        // Valida o código lido/digitado. GTIN (8/12/13/14) confere o dígito
-        // verificador; Code 128/39 numérico curto é aceito como código
-        // interno. Alfanumérico não entra: o modelo da casa guarda dígitos.
+        // Valida o código lido/digitado. GTIN confere formato x comprimento
+        // e dígito verificador; Code 128/39 numérico curto é código interno
+        // (prioridade menor e consenso mais forte). Chave de nota (44) não é
+        // produto. Alfanumérico não entra: o modelo da casa guarda dígitos.
         function validateScannedCode(raw, format) {
             const fmt = String(format || '').toLowerCase().replace(/-/g, '_');
             const text = String(raw || '').trim();
             const code = barcodeDigits(text);
             if(!text) return { ok: false, code: '', format: fmt, reason: 'vazio', warning: 'Nenhum código lido.' };
+            if(code.length === 44) return { ok: false, code, format: fmt, reason: 'chave-nota', warning: 'Isso parece o código de barras da nota (chave de 44 dígitos), não de produto. Use o botão de ler QR/código da nota no campo da chave de acesso.' };
             if(code !== text.replace(/[\s-]/g, '')) return { ok: false, code, format: fmt, reason: 'nao-numerico', warning: 'Este código tem letras e não é código de produto (EAN/UPC). Aponte para o código de barras do produto ou digite o código numérico.' };
-            if(fmt === 'upc_e' || (code.length === 8 && fmt === 'upc_e')) {
+            const expected = { ean_13: 13, ean_8: 8, upc_a: 12, upc_e: 8, itf: 14 }[fmt];
+            if(expected && code.length !== expected)
+                return { ok: false, code, format: fmt, reason: 'formato', warning: `Leitura duvidosa: formato ${fmt.replace('_', '-').toUpperCase()} com ${code.length} dígitos (esperado ${expected}). Continue apontando.` };
+            if(fmt === 'upc_e') {
                 const expanded = expandUpcE(code);
                 if(!expanded || gtinCheckDigit(expanded.slice(0, 11)) !== parseInt(expanded[11], 10))
                     return { ok: false, code, format: fmt, reason: 'digito', warning: `Dígito verificador do UPC-E ${code} não confere — leitura duvidosa.` };
-                return { ok: true, code, format: fmt, warning: '' };
+                return { ok: true, code, format: fmt, warning: '', priority: 3, requiredReads: 3 };
             }
             if([8, 12, 13, 14].includes(code.length)) {
                 if(gtinCheckDigit(code.slice(0, -1)) !== parseInt(code[code.length - 1], 10))
                     return { ok: false, code, format: fmt, reason: 'digito', warning: `Dígito verificador de ${code} não confere — leitura duvidosa, continue apontando.` };
-                return { ok: true, code, format: fmt, warning: '' };
+                return { ok: true, code, format: fmt, warning: '', priority: 3, requiredReads: 3 };
             }
             if((fmt === 'code_128' || fmt === 'code_39' || fmt === 'manual') && code.length >= 4 && code.length <= 20)
-                return { ok: true, code, format: fmt, warning: 'Código interno (fora do padrão EAN/UPC): confira se é este mesmo.' };
+                return { ok: true, code, format: fmt, warning: 'Código interno (fora do padrão EAN/UPC): confira se é este mesmo.', priority: 1, requiredReads: 5 };
             return { ok: false, code, format: fmt, reason: 'tamanho', warning: `Código com ${code.length} dígito(s): o esperado é EAN-8, UPC-A, EAN-13 ou GTIN-14.` };
+        }
+        // Consenso entre quadros: só aceita o mesmo código válido repetido
+        // em leituras seguidas e próximas no tempo. Leitura divergente
+        // isolada (o número que mudava a cada vez) nunca fecha o leitor.
+        function nextScanVote(prev, code, required, now) {
+            const req = Math.max(1, required || 3);
+            if(prev && prev.code === code && now - prev.lastAt <= 1500) {
+                const count = prev.count + 1;
+                return { code, count, required: req, lastAt: now, accepted: count >= req };
+            }
+            return { code, count: 1, required: req, lastAt: now, accepted: req <= 1 };
+        }
+        function scanDetectionScore(det, frameW, frameH) {
+            const box = det && det.boundingBox;
+            let cx = null, cy = null, area = 0;
+            if(box && box.width) { cx = box.x + box.width / 2; cy = box.y + box.height / 2; area = box.width * box.height; }
+            else if(det && Array.isArray(det.cornerPoints) && det.cornerPoints.length) {
+                cx = det.cornerPoints.reduce((a, pt) => a + pt.x, 0) / det.cornerPoints.length;
+                cy = det.cornerPoints.reduce((a, pt) => a + pt.y, 0) / det.cornerPoints.length;
+                const xs = det.cornerPoints.map(pt => pt.x), ys = det.cornerPoints.map(pt => pt.y);
+                area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+            }
+            if(cx === null || !frameW || !frameH) return 0;
+            const dx = (cx - frameW / 2) / frameW, dy = (cy - frameH / 2) / frameH;
+            const centrality = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) * 1.6);
+            const sizeScore = Math.min(1, area / (frameW * frameH) * 6);
+            return centrality * 70 + sizeScore * 30;
+        }
+        // Entre vários códigos no quadro: GTIN válido vence código interno;
+        // empatando, o mais central/maior (o que está na moldura).
+        function chooseScanDetection(detections, kind, frameW, frameH) {
+            let best = null;
+            for(const det of (detections || [])) {
+                let priority = 0, valid = false;
+                if(kind === 'nfce') { valid = extractAccessKeyFromQr(det.rawValue).ok; priority = valid ? 3 : 0; }
+                else { const v = validateScannedCode(det.rawValue, det.format); valid = v.ok; priority = valid ? (v.priority || 1) : 0; }
+                if(!valid) continue;
+                const score = priority * 1000 + scanDetectionScore(det, frameW, frameH);
+                if(!best || score > best.score) best = { det, score };
+            }
+            return best ? best.det : null;
         }
         // QR da NFC-e: URL com p=chave|..., chave solta, chave em outro
         // parâmetro/caminho ou com espaços/pontos. Só aceita chave de 44
         // dígitos com dígito verificador conferindo (parseAccessKey da casa).
         function extractAccessKeyFromQr(raw) {
             let text = String(raw || '').trim();
-            if(!text) return { ok: false, key: '', warning: 'QR Code vazio.' };
+            if(!text) return { ok: false, key: '', warning: 'Leitura vazia.' };
             try { text = decodeURIComponent(text); } catch(e) {}
             const candidates = [];
             const push = v => { const d = accessKeyDigits(v); if(d.length === 44 && !candidates.includes(d)) candidates.push(d); };
@@ -3946,13 +3993,13 @@ Outro item;;1;3,78;Alimentos</pre>
             const grouped = text.replace(/[\s.]/g, '');
             (grouped.match(/\d{44}/g) || []).forEach(push);
             if(!candidates.length)
-                return { ok: false, key: '', warning: 'Este QR Code não traz uma chave de acesso de 44 dígitos. Aponte para o QR Code da NFC-e ou digite/cole a chave.' };
+                return { ok: false, key: '', warning: 'Esta leitura não traz uma chave de acesso de 44 dígitos. Aponte para o QR Code do cupom ou para o código de barras da nota (DANFE), ou digite/cole a chave.' };
             for(const key of candidates) {
                 const info = parseAccessKey(key);
                 if(info.valid) return { ok: true, key, info, warning: (info.model !== '65' && info.model !== '55') ? `Chave de modelo ${info.model} (não é NFC-e/NF-e comum) — confira antes de salvar.` : '' };
             }
             const info = parseAccessKey(candidates[0]);
-            return { ok: false, key: candidates[0], info, warning: 'A chave lida no QR Code não confere: ' + info.error + ' Continue apontando ou digite/cole a chave.' };
+            return { ok: false, key: candidates[0], info, warning: 'A chave lida não confere: ' + info.error + ' Continue apontando ou digite/cole a chave.' };
         }
         // FASE3-HELPERS-END
 
@@ -3960,7 +4007,7 @@ Outro item;;1;3,78;Alimentos</pre>
             active: false, starting: false, mode: 'action', kind: 'barcode', targetEl: null, onCode: null,
             stream: null, track: null, detector: null, raf: 0, lastDetectAt: 0,
             zxingControls: null, zxingLoading: null, devices: [], deviceIdx: -1,
-            torchOn: false, lastSeen: '', lastSeenAt: 0, resultCode: '', resultItemId: ''
+            torchOn: false, lastSeen: '', lastSeenAt: 0, vote: null, resultCode: '', resultItemId: ''
         };
         function setScanStatus(text, isError) {
             const el = document.getElementById('barcodeScanStatus');
@@ -3987,12 +4034,12 @@ Outro item;;1;3,78;Alimentos</pre>
             barcodeScan.kind = opts.kind || 'barcode';
             barcodeScan.targetEl = opts.targetEl || null;
             barcodeScan.onCode = typeof opts.onCode === 'function' ? opts.onCode : null;
-            barcodeScan.lastSeen = ''; barcodeScan.lastSeenAt = 0;
+            barcodeScan.lastSeen = ''; barcodeScan.lastSeenAt = 0; barcodeScan.vote = null;
             const manual = document.getElementById('barcodeManualInput');
-            if(manual) { manual.value = ''; manual.placeholder = barcodeScan.kind === 'nfce' ? 'Cole a chave ou a URL do QR Code' : 'Ex.: 7891234567895'; }
+            if(manual) { manual.value = ''; manual.placeholder = barcodeScan.kind === 'nfce' ? 'Cole a chave de 44 dígitos ou a URL do QR Code' : 'Ex.: 7891234567895'; }
             const title = document.getElementById('barcodeScannerTitle');
             if(title) title.innerHTML = barcodeScan.kind === 'nfce'
-                ? '<i class="fa-solid fa-qrcode text-teal-600 dark:text-teal-300 mr-2" aria-hidden="true"></i>Ler QR Code da NFC-e'
+                ? '<i class="fa-solid fa-qrcode text-teal-600 dark:text-teal-300 mr-2" aria-hidden="true"></i>Ler QR Code ou código da nota'
                 : '<i class="fa-solid fa-barcode text-emerald-600 dark:text-emerald-300 mr-2" aria-hidden="true"></i>Escanear código de barras';
             openModal('barcodeScannerModal');
             startBarcodeCamera();
@@ -4029,7 +4076,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 barcodeScan.stream.getTracks().forEach(t => { try { t.stop(); } catch(e) {} });
                 barcodeScan.stream = null;
             }
-            barcodeScan.track = null; barcodeScan.detector = null; barcodeScan.torchOn = false;
+            barcodeScan.track = null; barcodeScan.detector = null; barcodeScan.torchOn = false; barcodeScan.vote = null;
             const video = document.getElementById('barcodeVideo');
             if(video) { try { video.pause(); } catch(e) {} video.srcObject = null; }
             const torchBtn = document.getElementById('btnScanTorch');
@@ -4066,8 +4113,8 @@ Outro item;;1;3,78;Alimentos</pre>
             let stream;
             try {
                 const videoConstraints = deviceId
-                    ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-                    : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+                    ? { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+                    : { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } };
                 stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
             } catch(err) {
                 barcodeScan.starting = false;
@@ -4086,7 +4133,7 @@ Outro item;;1;3,78;Alimentos</pre>
             const nativeOk = await startNativeDetector(video);
             const zxingOk = (!nativeOk && barcodeScan.active) ? await startZxingDetector(video) : false;
             if(barcodeScan.active && (nativeOk || zxingOk)) setScanStatus(barcodeScan.kind === 'nfce'
-                ? 'Aponte para o QR Code da NFC-e, dentro da moldura verde.'
+                ? 'Aponte para o QR Code do cupom ou para o código de barras da nota, dentro da moldura verde.'
                 : 'Aponte para o código de barras do produto, dentro da moldura verde.');
         }
         async function refreshScanCameraButtons() {
@@ -4095,6 +4142,10 @@ Outro item;;1;3,78;Alimentos</pre>
             try {
                 const caps = barcodeScan.track && barcodeScan.track.getCapabilities ? barcodeScan.track.getCapabilities() : {};
                 if(torchBtn) torchBtn.classList.toggle('hidden', !caps.torch);
+                const advanced = {};
+                if(Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) advanced.focusMode = 'continuous';
+                if(Array.isArray(caps.exposureMode) && caps.exposureMode.includes('continuous')) advanced.exposureMode = 'continuous';
+                if(Object.keys(advanced).length) { try { await barcodeScan.track.applyConstraints({ advanced: [advanced] }); } catch(e) {} }
             } catch(e) { if(torchBtn) torchBtn.classList.add('hidden'); }
             try {
                 const all = await navigator.mediaDevices.enumerateDevices();
@@ -4122,7 +4173,7 @@ Outro item;;1;3,78;Alimentos</pre>
         async function startNativeDetector(video) {
             if(!('BarcodeDetector' in window)) return false;
             try {
-                let formats = barcodeScan.kind === 'nfce' ? ['qr_code'] : SCAN_FORMATS_NATIVE;
+                let formats = barcodeScan.kind === 'nfce' ? SCAN_FORMATS_NFCE : SCAN_FORMATS_NATIVE;
                 if(typeof BarcodeDetector.getSupportedFormats === 'function') {
                     const supported = await BarcodeDetector.getSupportedFormats();
                     formats = formats.filter(f => supported.includes(f));
@@ -4137,7 +4188,7 @@ Outro item;;1;3,78;Alimentos</pre>
                     barcodeScan.lastDetectAt = now;
                     try {
                         const found = await barcodeScan.detector.detect(video);
-                        if(found && found.length) handleDetectedCode(found[0].rawValue, found[0].format);
+                        if(found && found.length) handleDetectedCodes(found, video);
                     } catch(e) { /* quadro ruim: tenta o próximo */ }
                 }
                 if(barcodeScan.active) barcodeScan.raf = requestAnimationFrame(loop);
@@ -4167,12 +4218,20 @@ Outro item;;1;3,78;Alimentos</pre>
             }
             if(!barcodeScan.active || !barcodeScan.stream) return false;
             try {
-                // O UMD do @zxing/browser não exporta DecodeHintType; o leitor
-                // 1D já cobre EAN-13/8, UPC-A/E, Code 128/39 (e não lê QR).
+                // O UMD do @zxing/browser não exporta DecodeHintType, mas as
+                // chave é estável: 2=POSSIBLE_FORMATS. Restringir os formatos
+                // evita o leitor inventar outro código. (TRY_HARDER não entra:
+                // no ZXing local ele encerra o stream em quadro sem código.)
+                const BF = ZX.BarcodeFormat || {};
+                const names = barcodeScan.kind === 'nfce'
+                    ? ['QR_CODE', 'CODE_128']
+                    : ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF', 'CODE_128', 'CODE_39'];
+                const formats = names.map(n => BF[n]).filter(v => v !== undefined);
+                const hints = formats.length ? new Map([[2, formats]]) : null;
                 const Reader = barcodeScan.kind === 'nfce'
-                    ? (ZX.BrowserQRCodeReader || ZX.BrowserMultiFormatReader)
+                    ? (ZX.BrowserMultiFormatReader || ZX.BrowserQRCodeReader)
                     : (ZX.BrowserMultiFormatOneDReader || ZX.BrowserMultiFormatReader);
-                const reader = new Reader(null, { delayBetweenScanAttempts: 120 });
+                const reader = new Reader(hints, { delayBetweenScanAttempts: 120 });
                 barcodeScan.zxingControls = await reader.decodeFromStream(barcodeScan.stream, video, (result) => {
                     if(result) handleDetectedCode(result.getText(), ZX.BarcodeFormat[result.getBarcodeFormat()] || '');
                 });
@@ -4182,25 +4241,38 @@ Outro item;;1;3,78;Alimentos</pre>
                 return false;
             }
         }
-        // Leitura da câmera: código duvidoso não fecha nada; repetido em
-        // seguida é ignorado. Só código válido encerra a leitura.
+        // Leitura da câmera com consenso: a primeira leitura válida NÃO
+        // fecha mais o leitor (era daí que vinha um número diferente a
+        // cada vez). Só aceita o mesmo código repetido em quadros seguidos
+        // — 3x para GTIN/QR/DANFE, 5x para código interno Code128/39.
+        function scanVoteProgress(vote) {
+            const dots = '●'.repeat(vote.count) + '○'.repeat(Math.max(0, vote.required - vote.count));
+            setScanStatus(`Lendo… mantenha o código na moldura ${dots}`);
+        }
+        function handleDetectedCodes(found, video) {
+            if(!barcodeScan.active || !found || !found.length) return false;
+            const chosen = chooseScanDetection(found, barcodeScan.kind,
+                video ? video.videoWidth : 0, video ? video.videoHeight : 0);
+            if(chosen) return handleDetectedCode(chosen.rawValue, chosen.format);
+            return handleDetectedCode(found[0].rawValue, found[0].format);
+        }
         function handleDetectedCode(raw, format) {
             if(!barcodeScan.active) return false;
+            const now = Date.now();
             if(barcodeScan.kind === 'nfce') {
-                const nowQr = Date.now();
-                const seen = String(raw || '').trim();
-                if(seen && seen === barcodeScan.lastSeen && nowQr - barcodeScan.lastSeenAt < 2500) return false;
-                barcodeScan.lastSeen = seen; barcodeScan.lastSeenAt = nowQr;
                 const qr = extractAccessKeyFromQr(raw);
                 if(!qr.ok) { setScanStatus('⚠️ ' + qr.warning, true); return false; }
-                acceptScannedCode({ ok: true, code: qr.key, format: 'qr_code', warning: qr.warning });
+                barcodeScan.vote = nextScanVote(barcodeScan.vote, qr.key, 3, now);
+                if(!barcodeScan.vote.accepted) { scanVoteProgress(barcodeScan.vote); return false; }
+                barcodeScan.vote = null;
+                acceptScannedCode({ ok: true, code: qr.key, format: format || 'qr_code', warning: qr.warning });
                 return true;
             }
             const v = validateScannedCode(raw, format);
-            const now = Date.now();
-            if(v.code && v.code === barcodeScan.lastSeen && now - barcodeScan.lastSeenAt < 2500) return false;
-            barcodeScan.lastSeen = v.code; barcodeScan.lastSeenAt = now;
             if(!v.ok) { setScanStatus('⚠️ ' + v.warning, true); return false; }
+            barcodeScan.vote = nextScanVote(barcodeScan.vote, v.code, v.requiredReads || 3, now);
+            if(!barcodeScan.vote.accepted) { scanVoteProgress(barcodeScan.vote); return false; }
+            barcodeScan.vote = null;
             acceptScannedCode(v);
             return true;
         }
@@ -4231,7 +4303,7 @@ Outro item;;1;3,78;Alimentos</pre>
                     targetEl.dispatchEvent(new Event('change', { bubbles: true }));
                     targetEl.focus();
                     toast(barcodeScan.kind === 'nfce'
-                        ? 'Chave de acesso preenchida a partir do QR Code. Confira a validação abaixo do campo — nada foi salvo sozinho.'
+                        ? 'Chave de acesso preenchida a partir da leitura. Confira a validação abaixo do campo — nada foi salvo sozinho.'
                         : `Código ${v.code} preenchido. Confira e salve quando estiver pronto — nada foi salvo sozinho.`, 'success');
                 }
                 if(v.warning) toast(v.warning, 'warning');
@@ -4381,7 +4453,7 @@ Outro item;;1;3,78;Alimentos</pre>
             if(document.hidden && barcodeScan.active) closeBarcodeScanner();
         });
         window.addEventListener('pagehide', () => stopBarcodeScanner());
-        window.__emohouseBarcode = { validateScannedCode, extractAccessKeyFromQr, handleDetectedCode, openBarcodeScanner, scanNfceQrInto, closeBarcodeScanner, stopBarcodeScanner, useManualBarcode, state: barcodeScan };
+        window.__emohouseBarcode = { validateScannedCode, extractAccessKeyFromQr, handleDetectedCode, handleDetectedCodes, nextScanVote, chooseScanDetection, openBarcodeScanner, scanNfceQrInto, closeBarcodeScanner, stopBarcodeScanner, useManualBarcode, state: barcodeScan };
         window.__emohouseFiscal = { parseFiscalXml, validateReceiptPreviewData, parseReceiptPasteBlock, applyReceiptPaste, applyReceiptImportResult, collectReceiptFormData, renderReceiptValidation };
 
 

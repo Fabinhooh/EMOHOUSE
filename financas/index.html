@@ -1029,7 +1029,7 @@
                         <p id="n-inst-preview" class="text-[11px] font-bold text-emerald-700" aria-live="polite"></p>
                     </div>
                 </div>
-                <div><label for="n-key" class="field-label">Chave NFC-e (opcional)</label><div class="flex gap-2"><input id="n-key" type="text" maxlength="64" placeholder="Chave NFC-e" class="w-full p-3 border rounded-xl text-[10px] font-mono tracking-widest" oninput="formatNFCe(this)"><button type="button" onclick="scanNfceQrInto(document.getElementById('n-key'))" aria-label="Ler QR Code da NFC-e para preencher a chave" title="Ler QR Code da NFC-e" class="flex-none min-h-[3rem] px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs">▦ Ler QR Code</button></div><p id="n-key-msg" class="text-[10px] font-bold mt-1"></p></div>
+                <div><label for="n-key" class="field-label">Chave NFC-e (opcional)</label><div class="flex gap-2"><input id="n-key" type="text" maxlength="64" placeholder="Chave NFC-e" class="w-full p-3 border rounded-xl text-[10px] font-mono tracking-widest" oninput="formatNFCe(this)"><button type="button" onclick="scanNfceQrInto(document.getElementById('n-key'))" aria-label="Ler QR Code ou código de barras da nota para preencher a chave" title="Ler QR Code ou código de barras da nota" class="flex-none min-h-[3rem] px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs">▦ Ler QR/código da nota</button></div><p id="n-key-msg" class="text-[10px] font-bold mt-1"></p></div>
                 <p class="text-[11px] font-bold opacity-60">Foto opcional: a chave de acesso é o registro durável e permite consultar a nota sem ocupar armazenamento.</p>
                 <div id="photo-gallery" class="flex flex-wrap gap-2 mb-3"></div>
                 <button id="btn-remove-photos" onclick="removeCurrentPhotos('photo-gallery')" class="hidden w-full py-2 bg-red-50 text-red-600 border border-red-200 rounded-xl text-[10px] font-black uppercase">Remover fotos (manter a chave)</button>
@@ -1192,8 +1192,8 @@
     <!-- Fase 3 (Hub 3.38): leitor de QR Code da NFC-e -->
     <div id="mod-qr-scanner" class="modal no-print" role="dialog" aria-modal="true" aria-labelledby="qrScannerTitle">
         <div class="bg-white p-5 rounded-3xl w-full max-w-md text-black max-h-[95dvh] overflow-y-auto">
-            <h3 id="qrScannerTitle" class="font-black mb-1 uppercase text-center text-lg text-teal-700">▦ Ler QR Code da NFC-e</h3>
-            <p class="text-[11px] font-bold text-gray-500 mb-3 text-center">Aponte para o QR Code do cupom. O vídeo fica só neste aparelho: nada é gravado nem enviado. A chave preenche o campo e nada é salvo sozinho.</p>
+            <h3 id="qrScannerTitle" class="font-black mb-1 uppercase text-center text-lg text-teal-700">▦ Ler QR Code ou código da nota</h3>
+            <p class="text-[11px] font-bold text-gray-500 mb-3 text-center">Aponte para o QR Code do cupom ou para o código de barras da nota (DANFE). O vídeo fica só neste aparelho: nada é gravado nem enviado. A chave preenche o campo e nada é salvo sozinho.</p>
             <div class="qr-scan-frame">
                 <video id="qrVideo" playsinline muted autoplay aria-label="Imagem da câmera para leitura do QR Code"></video>
                 <div class="qr-scan-guide" aria-hidden="true"></div>
@@ -1224,7 +1224,7 @@
             </div>
             <label for="pasteXmlFile" class="w-full py-3 mb-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-black uppercase min-h-[3rem] flex items-center justify-center cursor-pointer">📄 Importar XML da nota</label>
             <input type="file" id="pasteXmlFile" accept=".xml,text/xml,application/xml" class="sr-only" onchange="handlePasteXmlFile(event)">
-            <button type="button" onclick="scanNfceQrIntoPaste()" class="w-full py-3 mb-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-[11px] font-black uppercase min-h-[3rem]">▦ Ler QR Code da NFC-e (preenche a chave)</button>
+            <button type="button" onclick="scanNfceQrIntoPaste()" class="w-full py-3 mb-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-[11px] font-black uppercase min-h-[3rem]">▦ Ler QR Code ou código da nota (preenche a chave)</button>
             <button type="button" id="btn-copy-tampermonkey" onclick="copyTampermonkeyScript()" class="w-full py-3 mb-2 bg-white border border-teal-300 text-teal-700 rounded-xl text-[11px] font-black uppercase">📋 Copiar Script Tampermonkey</button>
             <p id="tampermonkey-fallback" class="hidden text-[11px] font-bold text-gray-500 mb-2">Não consegui copiar automaticamente. <a href="../emohouse-nfce.user.js" target="_blank" rel="noopener" download class="text-teal-700 font-black underline">Abrir/baixar o script emohouse-nfce.user.js</a> e copie o conteúdo dele.</p>
             <p id="pasteMsg" class="text-xs font-bold text-red-500 min-h-[18px] mb-2" aria-live="polite"></p>
@@ -2859,7 +2859,7 @@
         // QR-HELPERS-START
         function extractAccessKeyFromQr(raw) {
             let text = String(raw || '').trim();
-            if(!text) return { ok:false, key:'', warning:'QR Code vazio.' };
+            if(!text) return { ok:false, key:'', warning:'Leitura vazia.' };
             try { text = decodeURIComponent(text); } catch(e) {}
             const candidates = [];
             const push = v => { const d = accessKeyDigits(v); if(d.length === 44 && !candidates.includes(d)) candidates.push(d); };
@@ -2868,18 +2868,44 @@
             (text.match(/\d{44}/g) || []).forEach(push);
             (text.replace(/[\s.]/g, '').match(/\d{44}/g) || []).forEach(push);
             if(!candidates.length)
-                return { ok:false, key:'', warning:'Este QR Code não traz uma chave de acesso de 44 dígitos. Aponte para o QR Code da NFC-e ou digite/cole a chave.' };
+                return { ok:false, key:'', warning:'Esta leitura não traz uma chave de acesso de 44 dígitos. Aponte para o QR Code do cupom ou para o código de barras da nota (DANFE), ou digite/cole a chave.' };
             for(const key of candidates) {
                 const info = parseAccessKey(key);
                 if(info.valid) return { ok:true, key, info, warning:(info.model !== '65' && info.model !== '55') ? 'Chave de modelo ' + info.model + ' (não é NFC-e/NF-e comum) — confira antes de salvar.' : '' };
             }
             const info = parseAccessKey(candidates[0]);
-            return { ok:false, key:candidates[0], info, warning:'A chave lida no QR Code não confere: ' + info.error + ' Continue apontando ou digite/cole a chave.' };
+            return { ok:false, key:candidates[0], info, warning:'A chave lida não confere: ' + info.error + ' Continue apontando ou digite/cole a chave.' };
+        }
+        // Consenso entre quadros (mesma regra do Estoque): só aceita a
+        // mesma chave válida repetida em leituras seguidas e próximas.
+        function nextQrVote(prev, key, required, now) {
+            const req = Math.max(1, required || 3);
+            if(prev && prev.code === key && now - prev.lastAt <= 1500) {
+                const count = prev.count + 1;
+                return { code:key, count, required:req, lastAt:now, accepted:count >= req };
+            }
+            return { code:key, count:1, required:req, lastAt:now, accepted:req <= 1 };
+        }
+        function chooseQrDetection(detections, frameW, frameH) {
+            let best = null;
+            for(const det of (detections || [])) {
+                if(!extractAccessKeyFromQr(det.rawValue).ok) continue;
+                const box = det.boundingBox;
+                let score = 0;
+                if(box && box.width && frameW && frameH) {
+                    const dx = (box.x + box.width / 2 - frameW / 2) / frameW;
+                    const dy = (box.y + box.height / 2 - frameH / 2) / frameH;
+                    score = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) * 1.6) * 70
+                        + Math.min(1, box.width * box.height / (frameW * frameH) * 6) * 30;
+                }
+                if(!best || score > best.score) best = { det, score };
+            }
+            return best ? best.det : null;
         }
         // QR-HELPERS-END
         const qrScan = { active:false, starting:false, targetEl:null, onKey:null, stream:null, track:null,
             detector:null, raf:0, lastDetectAt:0, zxingControls:null, zxingLoading:null,
-            devices:[], deviceIdx:-1, torchOn:false, lastSeen:'', lastSeenAt:0 };
+            devices:[], deviceIdx:-1, torchOn:false, lastSeen:'', lastSeenAt:0, vote:null };
         function setQrStatus(text, isError) {
             const el = document.getElementById('qrScanStatus');
             if(!el) return;
@@ -2912,12 +2938,12 @@
                 const lines = ta.value.split(/\r?\n/).filter(l => !/^\s*chave\s*=/i.test(l));
                 lines.unshift('chave=' + key);
                 ta.value = lines.join('\n');
-                toast('Chave preenchida no bloco a partir do QR Code. Toque em Conferir prévia — nada foi salvo sozinho.');
+                toast('Chave preenchida no bloco a partir da leitura. Toque em Conferir prévia — nada foi salvo sozinho.');
             };
             openQrScanner();
         }
         function openQrScanner() {
-            qrScan.lastSeen = ''; qrScan.lastSeenAt = 0;
+            qrScan.lastSeen = ''; qrScan.lastSeenAt = 0; qrScan.vote = null;
             const manual = document.getElementById('qrManualInput');
             if(manual) manual.value = '';
             openModal('mod-qr-scanner');
@@ -2930,7 +2956,7 @@
             qrScan.raf = 0;
             if(qrScan.zxingControls) { try { qrScan.zxingControls.stop(); } catch(e) {} qrScan.zxingControls = null; }
             if(qrScan.stream) { qrScan.stream.getTracks().forEach(t => { try { t.stop(); } catch(e) {} }); qrScan.stream = null; }
-            qrScan.track = null; qrScan.detector = null; qrScan.torchOn = false;
+            qrScan.track = null; qrScan.detector = null; qrScan.torchOn = false; qrScan.vote = null;
             const video = document.getElementById('qrVideo');
             if(video) { try { video.pause(); } catch(e) {} video.srcObject = null; }
             const torchBtn = document.getElementById('btnQrTorch');
@@ -2967,8 +2993,8 @@
             let stream;
             try {
                 const videoConstraints = deviceId
-                    ? { deviceId:{ exact:deviceId }, width:{ ideal:1280 }, height:{ ideal:1280 } }
-                    : { facingMode:{ ideal:'environment' }, width:{ ideal:1280 }, height:{ ideal:1280 } };
+                    ? { deviceId:{ exact:deviceId }, width:{ ideal:1920 }, height:{ ideal:1440 } }
+                    : { facingMode:{ ideal:'environment' }, width:{ ideal:1920 }, height:{ ideal:1440 } };
                 stream = await navigator.mediaDevices.getUserMedia({ video:videoConstraints, audio:false });
             } catch(err) {
                 qrScan.starting = false;
@@ -2982,7 +3008,7 @@
             await refreshQrCameraButtons();
             const nativeOk = await startNativeQrDetector(video);
             const zxingOk = (!nativeOk && qrScan.active) ? await startZxingQrDetector(video) : false;
-            if(qrScan.active && (nativeOk || zxingOk)) setQrStatus('Aponte para o QR Code da NFC-e, dentro da moldura verde.');
+            if(qrScan.active && (nativeOk || zxingOk)) setQrStatus('Aponte para o QR Code do cupom ou para o código de barras da nota, dentro da moldura verde.');
         }
         async function refreshQrCameraButtons() {
             const torchBtn = document.getElementById('btnQrTorch');
@@ -2990,6 +3016,10 @@
             try {
                 const caps = qrScan.track && qrScan.track.getCapabilities ? qrScan.track.getCapabilities() : {};
                 if(torchBtn) torchBtn.classList.toggle('hidden', !caps.torch);
+                const advanced = {};
+                if(Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) advanced.focusMode = 'continuous';
+                if(Array.isArray(caps.exposureMode) && caps.exposureMode.includes('continuous')) advanced.exposureMode = 'continuous';
+                if(Object.keys(advanced).length) { try { await qrScan.track.applyConstraints({ advanced:[advanced] }); } catch(e) {} }
             } catch(e) { if(torchBtn) torchBtn.classList.add('hidden'); }
             try {
                 const all = await navigator.mediaDevices.enumerateDevices();
@@ -3017,11 +3047,13 @@
         async function startNativeQrDetector(video) {
             if(!('BarcodeDetector' in window)) return false;
             try {
+                let formats = ['qr_code', 'code_128'];
                 if(typeof BarcodeDetector.getSupportedFormats === 'function') {
                     const supported = await BarcodeDetector.getSupportedFormats();
-                    if(!supported.includes('qr_code')) return false;
+                    formats = formats.filter(f => supported.includes(f));
+                    if(!formats.length) return false;
                 }
-                qrScan.detector = new BarcodeDetector({ formats:['qr_code'] });
+                qrScan.detector = new BarcodeDetector({ formats });
             } catch(e) { qrScan.detector = null; return false; }
             const loop = async () => {
                 if(!qrScan.active || !qrScan.detector) return;
@@ -3030,7 +3062,7 @@
                     qrScan.lastDetectAt = now;
                     try {
                         const found = await qrScan.detector.detect(video);
-                        if(found && found.length) handleDetectedQr(found[0].rawValue);
+                        if(found && found.length) handleDetectedQrCodes(found, video);
                     } catch(e) { /* quadro ruim: tenta o próximo */ }
                 }
                 if(qrScan.active) qrScan.raf = requestAnimationFrame(loop);
@@ -3060,8 +3092,11 @@
             }
             if(!qrScan.active || !qrScan.stream) return false;
             try {
-                const Reader = ZX.BrowserQRCodeReader || ZX.BrowserMultiFormatReader;
-                const reader = new Reader(null, { delayBetweenScanAttempts:120 });
+                const BF = ZX.BarcodeFormat || {};
+                const formats = ['QR_CODE', 'CODE_128'].map(n => BF[n]).filter(v => v !== undefined);
+                const hints = formats.length ? new Map([[2, formats]]) : null;
+                const Reader = ZX.BrowserMultiFormatReader || ZX.BrowserQRCodeReader;
+                const reader = new Reader(hints, { delayBetweenScanAttempts:120 });
                 qrScan.zxingControls = await reader.decodeFromStream(qrScan.stream, video, result => {
                     if(result) handleDetectedQr(result.getText());
                 });
@@ -3071,14 +3106,22 @@
                 return false;
             }
         }
+        function handleDetectedQrCodes(found, video) {
+            if(!qrScan.active || !found || !found.length) return false;
+            const chosen = chooseQrDetection(found, video ? video.videoWidth : 0, video ? video.videoHeight : 0);
+            return handleDetectedQr(chosen ? chosen.rawValue : found[0].rawValue);
+        }
         function handleDetectedQr(raw) {
             if(!qrScan.active) return false;
-            const seen = String(raw || '').trim();
-            const now = Date.now();
-            if(seen && seen === qrScan.lastSeen && now - qrScan.lastSeenAt < 2500) return false;
-            qrScan.lastSeen = seen; qrScan.lastSeenAt = now;
             const qr = extractAccessKeyFromQr(raw);
             if(!qr.ok) { setQrStatus('⚠️ ' + qr.warning, true); return false; }
+            qrScan.vote = nextQrVote(qrScan.vote, qr.key, 3, Date.now());
+            if(!qrScan.vote.accepted) {
+                const dots = '●'.repeat(qrScan.vote.count) + '○'.repeat(Math.max(0, qrScan.vote.required - qrScan.vote.count));
+                setQrStatus('Lendo… mantenha o código na moldura ' + dots);
+                return false;
+            }
+            qrScan.vote = null;
             acceptQrKey(qr);
             return true;
         }
@@ -3100,7 +3143,7 @@
                 targetEl.dispatchEvent(new Event('input', { bubbles:true }));
                 targetEl.dispatchEvent(new Event('change', { bubbles:true }));
                 targetEl.focus();
-                toast('Chave de acesso preenchida a partir do QR Code. Confira a validação abaixo do campo — nada foi salvo sozinho.');
+                toast('Chave de acesso preenchida a partir da leitura. Confira a validação abaixo do campo — nada foi salvo sozinho.');
             }
             if(qr.warning) toast(qr.warning, 'warning');
         }
@@ -3127,7 +3170,7 @@
             if(document.hidden && qrScan.active) closeQrScanner();
         });
         window.addEventListener('pagehide', () => stopQrScanner());
-        window.__emohouseQr = { extractAccessKeyFromQr, handleDetectedQr, scanNfceQrInto, closeQrScanner, stopQrScanner, useManualQr, state:qrScan };
+        window.__emohouseQr = { extractAccessKeyFromQr, handleDetectedQr, handleDetectedQrCodes, nextQrVote, chooseQrDetection, scanNfceQrInto, closeQrScanner, stopQrScanner, useManualQr, state:qrScan };
 
 
         // ===== 1.1 — Histórico de alterações + tela inicial recolhida =====
@@ -6962,7 +7005,7 @@
                 + '<div><label for="pasteTime" class="field-label">Hora (com segundos)</label><input id="pasteTime" type="text" inputmode="numeric" placeholder="HH:MM:SS" value="' + esc(h.time || '') + '" class="w-full p-3 border rounded-xl text-sm"></div></div>'
                 + '<div class="grid grid-cols-2 gap-2"><div><label for="pasteTotal" class="field-label">Total R$</label><input id="pasteTotal" type="text" inputmode="decimal" value="' + esc(h.total !== undefined ? String(h.total).replace('.', ',') : '') + '" oninput="updatePasteReconciliation()" class="w-full p-3 border rounded-xl text-lg font-black text-emerald-600"></div>'
                 + '<div><label for="pasteDiscount" class="field-label">Desconto R$</label><input id="pasteDiscount" type="text" inputmode="decimal" value="' + esc(h.discount ? String(h.discount).replace('.', ',') : '') + '" oninput="updatePasteReconciliation()" class="w-full p-3 border rounded-xl text-sm font-bold"></div></div>'
-                + '<div><label for="pasteKey" class="field-label">Chave de acesso (44 dígitos)</label><div class="flex gap-2"><input id="pasteKey" type="text" inputmode="numeric" value="' + esc(h.accessKey || '') + '" oninput="onPasteKeyInput()" class="w-full p-3 border rounded-xl text-[10px] font-mono tracking-widest"><button type="button" onclick="scanNfceQrInto(document.getElementById(\'pasteKey\'))" aria-label="Ler QR Code da NFC-e para preencher a chave" title="Ler QR Code da NFC-e" class="flex-none min-h-[3rem] px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs">▦ Ler QR Code</button></div>'
+                + '<div><label for="pasteKey" class="field-label">Chave de acesso (44 dígitos)</label><div class="flex gap-2"><input id="pasteKey" type="text" inputmode="numeric" value="' + esc(h.accessKey || '') + '" oninput="onPasteKeyInput()" class="w-full p-3 border rounded-xl text-[10px] font-mono tracking-widest"><button type="button" onclick="scanNfceQrInto(document.getElementById(\'pasteKey\'))" aria-label="Ler QR Code ou código de barras da nota para preencher a chave" title="Ler QR Code ou código de barras da nota" class="flex-none min-h-[3rem] px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs">▦ Ler QR/código da nota</button></div>'
                 + '<p id="pasteKeyMsg" class="text-[10px] font-bold mt-1 ' + (keyInfo ? (keyInfo.valid ? 'text-emerald-600' : 'text-red-500') : 'opacity-60') + '">' + esc(keyInfo ? (keyInfo.valid ? 'Chave válida: ' + keyInfo.modelName + ' de ' + keyInfo.uf + ' · ' + String(keyInfo.month).padStart(2, '0') + '/' + keyInfo.year + ' · nº ' + keyInfo.number + '.' : keyInfo.error) : 'Sem chave: a duplicidade é conferida por estabelecimento+data+total.') + '</p></div>'
                 + (h.notes ? '<p class="text-[11px] font-bold opacity-60">Observações: ' + esc(h.notes) + '</p>' : '')
                 + '<div id="pasteValidation" class="text-xs font-bold rounded-2xl p-3 border" role="status" aria-live="polite"></div>'
