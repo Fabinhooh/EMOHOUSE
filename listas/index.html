@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Listas — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/theme.js"></script>
+<script src="../shared/session-bridge.js"></script>
+<script src="../shared/guest-gate.js" data-area="listas" data-keys="emohouse_listas_"></script>
+<style>
+  body{padding-bottom:230px}
+  @media(max-width:560px){body{padding-bottom:320px}}
+  .wrap{max-width:980px}
+  .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
+  .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
+  .summary-card .sub{opacity:.92;margin:0}
+  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  .view{display:none}.view.on{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+  .list-card{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;box-shadow:var(--shadow);text-align:left;font:inherit;color:var(--ink);cursor:pointer;width:100%}
+  .list-card:active{transform:scale(.99)}
+  .list-head{display:flex;align-items:flex-start;gap:12px}
+  .list-ico{width:48px;height:48px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;flex:none;background:var(--brand-soft)}
+  .list-head h3{margin:2px 0 2px;font-size:18px;flex:1;min-width:0;overflow-wrap:anywhere}
+  .progress{height:8px;border-radius:999px;background:var(--brand-soft);overflow:hidden;margin:12px 0 8px}
+  .progress i{display:block;height:100%;background:#4f46e5;border-radius:999px;transition:width .25s ease}
+  .fav-toggle{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);width:44px;height:44px;border-radius:50%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;margin:-8px -8px 0 0}
+  .fav-toggle svg{width:23px;height:23px}
+  .fav-toggle[aria-pressed="true"]{color:#d97706}
+  .fav-toggle[aria-pressed="true"] svg path{fill:currentColor}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:800;border:0;font-family:inherit}
+  button.chip{cursor:pointer;min-height:32px}
+  .chip.amber{background:#fef3c7;color:#92400e}
+  html[data-theme="dark"] .chip.amber{background:rgba(245,158,11,.25);color:#fde68a}
+  .chip.teal{background:#ccfbf1;color:#115e59}
+  html[data-theme="dark"] .chip.teal{background:rgba(20,184,166,.22);color:#99f6e4}
+  .chip.red{background:#fee2e2;color:#991b1b}
+  html[data-theme="dark"] .chip.red{background:rgba(220,38,38,.22);color:#fca5a5}
+  .chip.gray{color:var(--muted)}
+  .meta{color:var(--muted);font-size:14px;margin:4px 0;overflow-wrap:anywhere}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions .btn{min-height:52px;padding:10px 16px;font-size:15px;flex:1 1 auto}
+  .btn.danger{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .btn.danger{background:rgba(220,38,38,.18);color:#fca5a5}
+  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+  .section-title{margin:22px 0 10px;font-size:19px}
+  .empty{border:1.5px dashed var(--line);border-radius:1.5rem;padding:26px 18px;text-align:center;color:var(--muted);background:var(--card)}
+  .empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+  .empty .btn{margin-top:14px}
+  .tpl-grid{display:grid;gap:10px}
+  @media(min-width:720px){.tpl-grid{grid-template-columns:1fr 1fr}}
+  .tpl-grid button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);min-height:92px;display:flex;gap:12px;align-items:flex-start}
+  .tpl-grid button:active{transform:scale(.98)}
+  .tpl-grid b{display:block;font-size:16.5px;margin-bottom:4px}
+  .tpl-grid span{color:var(--muted);font-size:14px;line-height:1.4;display:block}
+  .tpl-grid .primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .tpl-grid .primary span{color:rgba(255,255,255,.88)}
+  .tpl-grid .primary .list-ico{background:rgba(255,255,255,.18)}
+  /* Itens */
+  .item{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:12px 14px;margin:8px 0;box-shadow:var(--shadow)}
+  .item.done{opacity:.72}
+  .item.done .item-title{text-decoration:line-through}
+  .check{appearance:none;-webkit-appearance:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:#fff;cursor:pointer;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-top:2px;font-family:inherit}
+  .check svg{width:18px;height:18px;opacity:0}
+  .check[aria-pressed="true"]{background:#16a34a;border-color:#16a34a}
+  .check[aria-pressed="true"] svg{opacity:1}
+  .item-body{flex:1;min-width:0;cursor:pointer;background:none;border:0;text-align:left;font:inherit;color:var(--ink);padding:2px 0}
+  .item-title{font-weight:700;font-size:16px;overflow-wrap:anywhere;display:block}
+  .item-sub{color:var(--muted);font-size:13.5px;display:block;margin-top:2px;overflow-wrap:anywhere}
+  .prio{font-size:12px;font-weight:900}
+  .prio.alta{color:#dc2626}.prio.media{color:#d97706}
+  .stars{color:#d97706;letter-spacing:2px;font-size:14px}
+  .done-toggle{width:100%;margin:16px 0 4px}
+  .total-box{background:var(--brand-soft);color:var(--brand);border-radius:1.25rem;padding:14px 16px;font-weight:800;margin:12px 0}
+  .inbox-box{border:1.5px dashed var(--line);border-radius:1.5rem;padding:14px 16px;background:var(--card);margin:0 0 16px}
+  /* Filtro + busca acima da dock */
+  .filterbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:55;width:min(980px,calc(100vw - 20px));display:flex;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;box-shadow:0 16px 40px rgba(49,46,129,.22)}
+  .filterbar.hidden{display:none!important}
+  .filterbar .search-box{flex:1.6;margin:0;min-width:0}
+  .filterbar .search-box input{padding-right:52px}
+  .voice-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:var(--brand-soft);color:var(--brand);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+  .voice-btn svg{width:19px;height:19px}
+  .voice-btn.listening{background:#dc2626;color:#fff}
+  .filterbar input,.filterbar select{margin:0;min-height:48px;border-radius:999px;font-size:15px}
+  .filterbar select{flex:1;min-width:0;padding:10px 12px}
+  @media(max-width:560px){.toast{bottom:calc(300px + env(safe-area-inset-bottom))}.filterbar{flex-wrap:wrap}.filterbar .search-box{flex:1 1 100%}.filterbar select{flex:1 1 30%}}
+  /* Dock */
+  .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:56;width:min(760px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.6rem;box-shadow:0 18px 44px rgba(49,46,129,.26)}
+  .dock button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:800;border-radius:1.1rem;padding:8px 2px 6px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .dock button svg{width:23px;height:23px}
+  .dock button[aria-selected="true"]{background:var(--brand-soft);color:var(--brand)}
+  .dock .add-btn{background:#4f46e5;color:#fff}
+  .dock .add-btn[aria-selected="true"]{background:#4338ca;color:#fff}
+  /* Folha inferior */
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-backdrop.hidden{display:none!important}
+  .sheet{background:var(--card);color:var(--ink);width:min(640px,100vw);max-height:92dvh;overflow:auto;border-radius:1.7rem 1.7rem 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.35);animation:sheet-in .22s ease}
+  @keyframes sheet-in{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+  @media(min-width:720px){.sheet-backdrop{align-items:center;padding:20px}.sheet{border-radius:1.7rem}}
+  .grab{width:46px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+  .sheet h2{margin:0 0 4px;font-size:21px;overflow-wrap:anywhere}
+  .sheet .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .form-grid .full{grid-column:1/-1}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+  .sheet .btn{width:100%;margin-top:8px}
+  .sheet .btn-row{display:flex;gap:8px}.sheet .btn-row .btn{flex:1}
+  .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
+  .choice[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .choice.icon-choice{font-size:20px;padding:8px 13px}
+  .star-row{display:flex;gap:4px;margin:4px 0 12px}
+  .star-btn{appearance:none;border:0;background:transparent;color:var(--muted);font-size:30px;cursor:pointer;padding:4px 6px;line-height:1;font-family:inherit}
+  .star-btn.on{color:#d97706}
+  .toast{bottom:calc(210px + env(safe-area-inset-bottom));z-index:80}display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+  .toast button{appearance:none;border:0;background:#fff;color:#374151;font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;cursor:pointer;min-height:40px}
+  .shortcut{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);min-height:60px}
+  .shortcut b{flex:1}.shortcut span{color:var(--muted);font-size:13px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
+  .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+  a.doclink{color:var(--brand);font-weight:800;word-break:break-all}
+  .back-row{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+  .back-row h2{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar">
+    <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <div class="spacer"></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <span class="user-chip hidden" data-user-chip role="status"></span>
+  </div>
+  <h1>Listas</h1>
+  <p class="muted">Listas para tudo da casa: receitas, refeições, compras, livros, assistir e ouvir, lembretes, jogos, configurações e serviços — um motor só, reaproveitável.</p>
+
+  <section class="card summary-card" aria-label="Resumo das listas">
+    <div class="big" id="summaryBig">Listas da casa</div>
+    <p class="sub" id="summarySub">Carregando…</p>
+    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
+  </section>
+
+  <section class="view on" id="view-listas" aria-label="Listas"></section>
+  <section class="view" id="view-favoritas" aria-label="Favoritas"></section>
+  <section class="view" id="view-adicionar" aria-label="Adicionar"></section>
+  <section class="view" id="view-arquivadas" aria-label="Arquivadas"></section>
+  <section class="view" id="view-mais" aria-label="Mais"></section>
+  <section class="view" id="view-detalhe" aria-label="Lista aberta"></section>
+</main>
+
+<div class="filterbar" id="filterbar" role="search">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Buscar lista ou item…" aria-label="Buscar lista ou item">
+    <button class="voice-btn" type="button" id="voiceBtn" aria-label="Buscar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  </div>
+  <select id="templateFilter" aria-label="Filtrar por modelo"></select>
+  <select id="ownerFilter" aria-label="Filtrar por dono">
+    <option value="">Dono: todos</option>
+    <option value="casa">Casa</option><option value="fabio">Fábio</option><option value="bruna">Bruna</option>
+  </select>
+  <select id="tagFilter" aria-label="Filtrar por etiqueta"></select>
+  <select id="stateFilter" aria-label="Filtrar por estado">
+    <option value="">Estado: todos</option>
+    <option value="pendente">Só pendentes</option>
+    <option value="feito">Só feitos</option>
+  </select>
+  <select id="sortSelect" aria-label="Ordenar">
+    <option value="manual">Ordem manual</option>
+    <option value="prioridade">Prioridade</option>
+    <option value="data">Data</option>
+    <option value="nome">Nome</option>
+  </select>
+</div>
+
+<nav class="dock" aria-label="Navegação de Listas">
+  <button type="button" data-view="listas" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 1.5 1.5L8 5"/><path d="m4 12 1.5 1.5L8 11"/><path d="m4 18 1.5 1.5L8 17"/><path d="M11 6h9M11 12h9M11 18h9"/></svg>Listas</button>
+  <button type="button" data-view="favoritas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>Favoritas</button>
+  <button type="button" class="add-btn" data-view="adicionar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+  <button type="button" data-view="arquivadas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M2 4h20v4H2zM10 12h4"/></svg>Arquivadas</button>
+  <button type="button" data-view="mais" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>Mais</button>
+</nav>
+
+<div class="sheet-backdrop hidden" id="sheetBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox"><div class="grab" aria-hidden="true"></div><div id="sheetContent"></div></div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+'use strict';
+/* Listas — fase 1 (desenho aprovado por Fábio em 2026-12-30; nome
+   Listas em português, "tudo da melhor forma possível"): motor único
+   de listas + itens + modelos, todos os modelos prontos, captura
+   rápida, busca/voz, arquivar/lixeira, exportar/importar com prévia.
+   Modelos próprios editáveis na tela e integrações visíveis
+   (Estoque/Finanças/Prestadores/Documentos/Cronograma) são fases 2/3;
+   o modelo de dados já guarda templates próprios e links de ligação.
+   Dados neste aparelho (prefixo emohouse_listas_) e, com login da
+   casa, sincronizados na gaveta lists_state do mesmo Supabase
+   (schema-supabase-listas.sql). Enquanto a tabela não existir,
+   funciona neste aparelho e avisa com honestidade. Sem dado semeado.
+   Lembretes: aviso só dentro do app e nenhum aviso antes de
+   2027-01-14 (modo quieto). */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATE_KEY = 'emohouse_listas_state';
+const UNDO_IMPORT_KEY = 'emohouse_listas_undo_import';
+const QUIET_UNTIL = '2027-01-14';
+const OWNERS = {casa:'Casa', fabio:'Fábio', bruna:'Bruna'};
+const PRIORITIES = ['Sem prioridade','Baixa','Média','Alta'];
+const LIST_ICONS = ['📋','🛒','🍳','🍽️','📚','🎬','🎵','⏰','🎮','🔧','🏠','⭐','❤️','🌱','💡','🎁'];
+
+/* === LISTAS PURE START === */
+const LISTAS_FORMAT = 'emohouse-listas';
+/* Campos que um modelo pode pedir ao item. Modelo próprio (fase 2
+   edita na tela) guarda a lista de chaves; o formulário se monta
+   a partir dela — motor único de verdade. */
+const FIELD_DEFS = {
+  qty:{label:'Quantidade', type:'number', placeholder:'Ex.: 2'},
+  unit:{label:'Unidade', type:'text', placeholder:'un, kg, L, pacote…'},
+  price:{label:'Preço estimado (R$)', type:'money', placeholder:'Ex.: 19,90'},
+  store:{label:'Loja', type:'text', placeholder:'Ex.: Shopee, mercado…'},
+  ingredients:{label:'Ingredientes (um por linha, com quantidade)', type:'textarea', placeholder:'2 ovos\n1 xícara de aveia…'},
+  steps:{label:'Passos (um por linha)', type:'textarea', placeholder:'Misturar tudo\nAssar por 30 min…'},
+  servings:{label:'Porções', type:'text', placeholder:'Ex.: 4 porções'},
+  time:{label:'Tempo', type:'text', placeholder:'Ex.: 40 min'},
+  source:{label:'Fonte da receita', type:'text', placeholder:'Quem ensinou, livro, canal…'},
+  meal:{label:'Refeição', type:'select', options:['Café da manhã','Almoço','Lanche da tarde','Janta','Qualquer hora']},
+  day:{label:'Dia (opcional)', type:'date'},
+  author:{label:'Autor(a)', type:'text', placeholder:'Ex.: …'},
+  format:{label:'Formato', type:'select', options:['Físico','E-book','Audiobook','Mangá/quadrinhos']},
+  intent:{label:'Quero', type:'select', options:['Comprar','Ler','Jogar','Zerar','Testar','Assistir','Ouvir']},
+  progress:{label:'Onde parou', type:'text', placeholder:'Ex.: página 120, episódio 3, fase 5…'},
+  stars:{label:'Avaliação', type:'stars'},
+  kind:{label:'Tipo', type:'select', options:['Vídeo','Filme','Série','Música','Podcast','Configuração','Serviço']},
+  due:{label:'Data e hora', type:'datetime'},
+  repeat:{label:'Repetir', type:'select', options:['Não repete','Todo dia','Toda semana','Todo mês','Todo ano']},
+  platform:{label:'Plataforma', type:'text', placeholder:'Ex.: PC, celular, TV Box…'}
+};
+const BUILTIN_TEMPLATES = [
+  {id:'checklist', name:'Checklist simples', icon:'📋', desc:'Tarefas e ideias, sem complicação.', fields:[]},
+  {id:'compras', name:'Compras', icon:'🛒', desc:'Shopee e desejos: quantidade, preço estimado, loja e link.', fields:['qty','unit','price','store']},
+  {id:'mantimentos', name:'Mantimentos', icon:'🧺', desc:'O que querem comprar para a despensa.', fields:['qty','unit','price','store']},
+  {id:'receita', name:'Receita', icon:'🍳', desc:'Ingredientes, passos, porções e tempo.', fields:['ingredients','steps','servings','time','source']},
+  {id:'refeicoes', name:'Refeições', icon:'🍽️', desc:'Ideias do que comer em cada refeição.', fields:['meal','day']},
+  {id:'livros', name:'Livros', icon:'📚', desc:'Comprar ou ler, autor, onde parou e estrelas.', fields:['intent','author','format','progress','stars']},
+  {id:'assistir', name:'Assistir / ouvir', icon:'🎬', desc:'Vídeos, filmes, séries e músicas, com link.', fields:['kind','intent','progress','stars']},
+  {id:'lembretes', name:'Lembretes', icon:'⏰', desc:'Data, hora, repetição e adiar sem culpa.', fields:['due','repeat']},
+  {id:'jogos', name:'Jogos', icon:'🎮', desc:'Jogar, zerar, testar ou comprar.', fields:['intent','platform','progress','stars']},
+  {id:'servicos', name:'Configurações / serviços', icon:'🔧', desc:'Ajustes a fazer e serviços a contratar ou revisar.', fields:['kind','price']}
+];
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
+function normText(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function cleanTags(list) {
+  const out = [], seen = new Set();
+  const arr = Array.isArray(list) ? list : String(list || '').split(',');
+  arr.forEach(t => {
+    const tag = str(t, 40).trim().replace(/^#/, '');
+    const key = normText(tag);
+    if (tag && !seen.has(key)) { seen.add(key); out.push(tag); }
+  });
+  return out.slice(0, 12);
+}
+function cleanFields(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  Object.keys(FIELD_DEFS).forEach(k => {
+    const v = raw[k];
+    if (v === undefined || v === null || v === '') return;
+    if (k === 'stars') { const n = Number(v); if (n >= 1 && n <= 5) out[k] = n; return; }
+    if (k === 'qty' || k === 'price') { const n = Number(v); if (isFinite(n) && n >= 0) out[k] = n; return; }
+    out[k] = str(v, k === 'ingredients' || k === 'steps' ? 4000 : 300).trim();
+    if (!out[k]) delete out[k];
+  });
+  return out;
+}
+function cleanLinks(raw) {
+  const out = {estoqueId:'', financaId:'', prestadorId:'', documentoId:'', cronogramaId:'', receitaId:''};
+  if (raw && typeof raw === 'object') Object.keys(out).forEach(k => { out[k] = str(raw[k], 64); });
+  return out;
+}
+function sanitizeTemplate(t) {
+  if (!t || typeof t !== 'object' || !str(t.name, 80).trim()) return null;
+  return {
+    id: str(t.id, 64) || uid(), name: str(t.name, 80).trim(),
+    icon: str(t.icon, 8) || '📋', desc: str(t.desc, 200).trim(),
+    baseTemplateId: str(t.baseTemplateId, 64),
+    fields: (Array.isArray(t.fields) ? t.fields : []).filter(f => FIELD_DEFS[f]).slice(0, 12),
+    deleted: !!t.deleted,
+    createdAt: Number(t.createdAt) || 0, updatedAt: Number(t.updatedAt) || 0
+  };
+}
+function sanitizeList(l) {
+  if (!l || typeof l !== 'object' || !str(l.name, 120).trim()) return null;
+  return {
+    id: str(l.id, 64) || uid(), name: str(l.name, 120).trim(),
+    templateId: str(l.templateId, 64) || 'checklist',
+    icon: str(l.icon, 8) || '📋', color: str(l.color, 24),
+    owner: OWNERS[l.owner] ? l.owner : 'casa',
+    tags: cleanTags(l.tags), favorite: !!l.favorite, archived: !!l.archived,
+    order: Number(l.order) || 0, deleted: !!l.deleted,
+    createdAt: Number(l.createdAt) || 0, updatedAt: Number(l.updatedAt) || 0
+  };
+}
+function sanitizeItem(i) {
+  if (!i || typeof i !== 'object' || !str(i.title, 300).trim()) return null;
+  const prio = Number(i.priority);
+  return {
+    id: str(i.id, 64) || uid(), listId: str(i.listId, 64),
+    title: str(i.title, 300).trim(),
+    done: !!i.done, doneAt: Number(i.doneAt) || 0,
+    priority: prio >= 0 && prio <= 3 ? prio : 0,
+    tags: cleanTags(i.tags),
+    owner: OWNERS[i.owner] ? i.owner : 'casa',
+    note: str(i.note, 2000).trim(), link: str(i.link, 600).trim(),
+    fields: cleanFields(i.fields), links: cleanLinks(i.links),
+    order: Number(i.order) || 0,
+    history: Array.isArray(i.history) ? i.history.filter(h => h && typeof h === 'object')
+      .map(h => ({at: Number(h.at) || 0, text: str(h.text, 200)})).slice(-100) : [],
+    deleted: !!i.deleted,
+    createdAt: Number(i.createdAt) || 0, updatedAt: Number(i.updatedAt) || 0
+  };
+}
+function sanitizeListasState(raw) {
+  const out = {format: LISTAS_FORMAT, version: 1, lists: [], items: [], templates: [], updatedAt: 0};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  out.lists = Array.isArray(raw.lists) ? raw.lists.map(sanitizeList).filter(Boolean) : [];
+  out.items = Array.isArray(raw.items) ? raw.items.map(sanitizeItem).filter(Boolean) : [];
+  out.templates = Array.isArray(raw.templates) ? raw.templates.map(sanitizeTemplate).filter(Boolean) : [];
+  out.updatedAt = Number(raw.updatedAt) || 0;
+  return out;
+}
+function mergeById(a, b) {
+  const map = new Map();
+  [...a, ...b].forEach(item => {
+    const cur = map.get(item.id);
+    if (!cur || (item.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(item.id, item);
+  });
+  return [...map.values()];
+}
+/* Mescla por entidade com lápides (deleted): nada some em silêncio
+   quando dois aparelhos editam listas/itens diferentes. */
+function mergeListasStates(a, b) {
+  const A = sanitizeListasState(a), B = sanitizeListasState(b);
+  return sanitizeListasState({
+    lists: mergeById(A.lists, B.lists),
+    items: mergeById(A.items, B.items),
+    templates: mergeById(A.templates, B.templates),
+    updatedAt: Math.max(A.updatedAt, B.updatedAt)
+  });
+}
+function validateListasImport(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Arquivo inválido: não é um JSON de Listas.';
+  if (obj.format !== LISTAS_FORMAT && !Array.isArray(obj.lists)) return 'Arquivo inválido: não reconheci as listas.';
+  return '';
+}
+function templateById(state, id) {
+  return BUILTIN_TEMPLATES.find(t => t.id === id) ||
+    (state.templates || []).find(t => t.id === id && !t.deleted) ||
+    BUILTIN_TEMPLATES[0];
+}
+function allTemplates(state) {
+  return [...BUILTIN_TEMPLATES, ...(state.templates || []).filter(t => !t.deleted)];
+}
+function parseMoney(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  const s = String(v || '').trim().replace(/[R$\s]/g, '');
+  if (!s) return 0;
+  const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
+  return isFinite(n) && n >= 0 ? n : 0;
+}
+function money(v) {
+  return Number(v || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+}
+/* Total estimado: preço × quantidade dos itens pendentes. */
+function listTotal(items) {
+  return (items || []).filter(i => !i.deleted && !i.done).reduce((sum, i) => {
+    const price = Number(i.fields && i.fields.price) || 0;
+    const qty = Number(i.fields && i.fields.qty) || 1;
+    return sum + price * qty;
+  }, 0);
+}
+function itemDue(item) {
+  return item && item.fields && item.fields.due ? String(item.fields.due) : '';
+}
+/* Aviso de lembrete dentro do app, respeitando o modo quieto. */
+function dueReminders(items, todayIso) {
+  if (todayIso < QUIET_UNTIL) return [];
+  return (items || []).filter(i => !i.deleted && !i.done && itemDue(i) &&
+    itemDue(i).slice(0, 10) <= todayIso);
+}
+function nextDue(dueIso, repeat) {
+  const d = new Date(dueIso);
+  if (isNaN(d)) return dueIso;
+  if (repeat === 'Todo dia') d.setDate(d.getDate() + 1);
+  else if (repeat === 'Toda semana') d.setDate(d.getDate() + 7);
+  else if (repeat === 'Todo mês') d.setMonth(d.getMonth() + 1);
+  else if (repeat === 'Todo ano') d.setFullYear(d.getFullYear() + 1);
+  else return '';
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+    'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function sortItems(items, sort) {
+  const arr = [...items];
+  if (sort === 'prioridade') arr.sort((a, b) => (b.priority - a.priority) || (a.order - b.order));
+  else if (sort === 'nome') arr.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+  else if (sort === 'data') arr.sort((a, b) =>
+    (itemDue(a) || '9999').localeCompare(itemDue(b) || '9999') || (a.order - b.order));
+  else arr.sort((a, b) => (a.order - b.order) || (a.createdAt - b.createdAt));
+  return arr;
+}
+function itemMatches(item, query) {
+  const q = normText(query);
+  if (!q) return true;
+  const f = item.fields || {};
+  const hay = normText([item.title, item.note, item.tags.join(' '),
+    f.store, f.author, f.ingredients, f.meal, f.platform, f.kind].join(' '));
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+function duplicateListData(state, list, newId, now) {
+  const copy = sanitizeList(Object.assign({}, list, {
+    id: newId, name: list.name + ' (cópia)', favorite: false, archived: false,
+    order: now, createdAt: now, updatedAt: now, deleted: false
+  }));
+  const items = state.items.filter(i => i.listId === list.id && !i.deleted).map(i =>
+    sanitizeItem(Object.assign({}, i, {
+      id: uid(), listId: newId, done: false, doneAt: 0,
+      history: [{at: now, text: 'Duplicado de outra lista'}],
+      createdAt: now, updatedAt: now, deleted: false
+    })));
+  return {list: copy, items};
+}
+/* === LISTAS PURE END === */
+
+/* ---------- Estado local ---------- */
+let state = loadState();
+let currentView = 'listas';
+let openListId = '';
+let showDone = false;
+function loadState() {
+  try { return sanitizeListasState(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
+  catch (e) { return sanitizeListasState(null); }
+}
+function saveState(sync) {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+  renderAll();
+  if (sync !== false) scheduleSync();
+}
+function touch(x) { x.updatedAt = Date.now(); return x; }
+const lists = () => state.lists.filter(l => !l.deleted);
+const listById = id => state.lists.find(l => l.id === id && !l.deleted);
+const itemsOf = listId => state.items.filter(i => i.listId === listId && !i.deleted);
+const inboxItems = () => state.items.filter(i => !i.listId && !i.deleted);
+const itemById = id => state.items.find(i => i.id === id && !i.deleted);
+function logHistory(item, text) {
+  item.history = [...(item.history || []), {at: Date.now(), text}].slice(-100);
+}
+let toastUndo = null;
+function toast(msg, undoFn) {
+  const t = $('toast');
+  toastUndo = undoFn || null;
+  t.innerHTML = '<span>' + esc(msg) + '</span>' +
+    (undoFn ? '<button type="button" data-act="toast-undo">Desfazer</button>' : '');
+  t.classList.remove('hidden');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => { t.classList.add('hidden'); toastUndo = null; }, 6000);
+}
+function filters() {
+  return {query: $('searchInput').value, template: $('templateFilter').value,
+    owner: $('ownerFilter').value, tag: $('tagFilter').value,
+    estado: $('stateFilter').value, sort: $('sortSelect').value};
+}
+function todayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso.length === 10 ? iso + 'T12:00' : iso);
+  if (isNaN(d)) return iso;
+  return d.toLocaleDateString('pt-BR') +
+    (iso.includes('T') ? ' às ' + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}) : '');
+}
+const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>';
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>';
+
+function itemSub(item) {
+  const f = item.fields || {}, parts = [];
+  if (item.priority >= 2) parts.push('<span class="prio ' + (item.priority === 3 ? 'alta' : 'media') + '">' +
+    (item.priority === 3 ? '▲ prioridade alta' : '▲ prioridade média') + '</span>');
+  if (f.qty || f.unit) parts.push(esc((f.qty || '') + (f.unit ? ' ' + f.unit : '')));
+  if (f.price) parts.push(money(f.price));
+  if (f.store) parts.push(esc(f.store));
+  if (f.meal) parts.push(esc(f.meal));
+  if (f.day) parts.push(fmtDate(f.day));
+  if (f.author) parts.push(esc(f.author));
+  if (f.intent) parts.push(esc(f.intent));
+  if (f.kind) parts.push(esc(f.kind));
+  if (f.platform) parts.push(esc(f.platform));
+  if (f.progress) parts.push('parou em ' + esc(f.progress));
+  if (f.due) parts.push('⏰ ' + fmtDate(f.due) + (f.repeat && f.repeat !== 'Não repete' ? ' · ' + esc(f.repeat.toLowerCase()) : ''));
+  if (f.stars) parts.push('<span class="stars">' + '★'.repeat(f.stars) + '☆'.repeat(5 - f.stars) + '</span>');
+  if (item.owner !== 'casa') parts.push(OWNERS[item.owner]);
+  if (item.done && item.doneAt) parts.push('feito em ' + fmtDate(new Date(item.doneAt).toISOString()));
+  return parts.join(' · ');
+}
+function itemRow(item) {
+  const sub = itemSub(item);
+  return '<div class="item' + (item.done ? ' done' : '') + '">' +
+    '<button class="check" type="button" data-act="toggle-item" data-id="' + item.id +
+    '" aria-pressed="' + !!item.done + '" aria-label="' + (item.done ? 'Desmarcar ' : 'Marcar feito: ') + esc(item.title) + '">' + CHECK_SVG + '</button>' +
+    '<button class="item-body" type="button" data-act="item-detail" data-id="' + item.id + '">' +
+    '<span class="item-title">' + esc(item.title) + '</span>' +
+    (sub ? '<span class="item-sub">' + sub + '</span>' : '') +
+    (item.tags.length ? '<span class="chips">' + item.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') + '</span>' : '') +
+    '</button></div>';
+}
+function listCard(list) {
+  const items = itemsOf(list.id);
+  const done = items.filter(i => i.done).length;
+  const tpl = templateById(state, list.templateId);
+  const total = listTotal(items);
+  const pct = items.length ? Math.round(done / items.length * 100) : 0;
+  return '<div class="list-card" role="button" tabindex="0" data-act="open-list" data-id="' + list.id + '">' +
+    '<div class="list-head"><span class="list-ico" aria-hidden="true">' + esc(list.icon || tpl.icon) + '</span>' +
+    '<h3>' + esc(list.name) + '</h3>' +
+    '<button class="fav-toggle" type="button" data-act="fav-list" data-id="' + list.id +
+    '" aria-pressed="' + !!list.favorite + '" aria-label="' + (list.favorite ? 'Desfavoritar ' : 'Favoritar ') + esc(list.name) + '" title="Favorita">' + STAR_SVG + '</button></div>' +
+    '<div class="chips"><span class="chip">' + esc(tpl.name) + '</span>' +
+    (list.owner !== 'casa' ? '<span class="chip gray">' + OWNERS[list.owner] + '</span>' : '') +
+    list.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') +
+    (list.archived ? '<span class="chip amber">arquivada</span>' : '') + '</div>' +
+    '<p class="meta">' + (items.length
+      ? done + ' de ' + items.length + ' feito' + (items.length === 1 ? '' : 's') +
+        (total ? ' · estimado ' + money(total) : '')
+      : 'Nenhum item ainda — toque para adicionar') + '</p>' +
+    (items.length ? '<div class="progress" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' : '') +
+    '</div>';
+}
+function emptyBox(title, text, act, label) {
+  return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text) +
+    (act ? '<br><button class="btn" data-act="' + act + '">' + esc(label) + '</button>' : '') + '</div>';
+}
+function visibleLists(opts) {
+  const f = filters();
+  return lists().filter(l => {
+    if (opts.archivedOnly ? !l.archived : l.archived) return false;
+    if (opts.favoritesOnly && !l.favorite) return false;
+    if (f.template && l.templateId !== f.template) return false;
+    if (f.owner && l.owner !== f.owner) return false;
+    if (f.tag && !l.tags.some(t => normText(t) === normText(f.tag)) &&
+        !itemsOf(l.id).some(i => i.tags.some(t => normText(t) === normText(f.tag)))) return false;
+    if (f.query) {
+      const inList = normText(l.name + ' ' + l.tags.join(' ')).includes(normText(f.query));
+      const inItems = itemsOf(l.id).some(i => itemMatches(i, f.query));
+      if (!inList && !inItems) return false;
+    }
+    if (f.estado === 'pendente' && !itemsOf(l.id).some(i => !i.done)) return false;
+    if (f.estado === 'feito' && !itemsOf(l.id).some(i => i.done)) return false;
+    return true;
+  }).sort((a, b) => {
+    if (f.sort === 'nome') return a.name.localeCompare(b.name, 'pt-BR');
+    if (f.sort === 'data') return (b.updatedAt || 0) - (a.updatedAt || 0);
+    return (b.favorite - a.favorite) || (a.order - b.order) || (a.createdAt - b.createdAt);
+  });
+}
+function renderSummary() {
+  const active = lists().filter(l => !l.archived);
+  const pending = state.items.filter(i => !i.deleted && !i.done && i.listId &&
+    listById(i.listId) && !listById(i.listId).archived).length;
+  const inbox = inboxItems().filter(i => !i.done).length;
+  $('summaryBig').textContent = active.length ? 'Listas da casa' : 'Nenhuma lista ainda';
+  $('summarySub').textContent = active.length
+    ? active.length + ' lista' + (active.length === 1 ? '' : 's') + ' · ' + pending +
+      ' item' + (pending === 1 ? '' : 's') + ' pendente' + (pending === 1 ? '' : 's') +
+      (inbox ? ' · ' + inbox + ' na caixa de entrada' : '')
+    : 'Crie a primeira lista: compras, receitas, livros, o que vocês quiserem guardar juntos.';
+}
+function renderListas() {
+  const inbox = sortItems(inboxItems(), filters().sort);
+  const due = dueReminders(state.items, todayIso());
+  let html = '';
+  if (due.length) html += '<div class="total-box">⏰ ' + due.length + ' lembrete' +
+    (due.length === 1 ? '' : 's') + ' para hoje ou atrasado' + (due.length === 1 ? '' : 's') +
+    ': ' + due.slice(0, 3).map(i => esc(i.title)).join(', ') + (due.length > 3 ? '…' : '') + '</div>';
+  if (inbox.length) html += '<div class="inbox-box"><b>📥 Caixa de entrada</b>' +
+    '<p class="meta">Capturado rapidinho, para organizar depois. Toque num item para mandar para uma lista.</p>' +
+    inbox.map(itemRow).join('') + '</div>';
+  const arr = visibleLists({});
+  html += arr.length ? '<div class="grid">' + arr.map(listCard).join('') + '</div>'
+    : (lists().length
+      ? emptyBox('Nada por aqui com esse filtro', 'Tente outra busca, ou crie uma lista nova.', 'goto-add', 'Adicionar lista')
+      : emptyBox('As listas nascem vazias, do jeitinho de vocês',
+          'Um toque num modelo e a primeira lista existe: compras da Shopee, receitas da Bruna, livros, lembretes…',
+          'goto-add', 'Criar a primeira lista'));
+  $('view-listas').innerHTML = html;
+}
+function renderFavoritas() {
+  const arr = visibleLists({favoritesOnly: true});
+  $('view-favoritas').innerHTML = arr.length
+    ? '<div class="grid">' + arr.map(listCard).join('') + '</div>'
+    : emptyBox('Nenhuma favorita ainda', 'Toque na estrela de uma lista para ela morar aqui, pertinho do polegar.');
+}
+function renderArquivadas() {
+  const arr = visibleLists({archivedOnly: true});
+  $('view-arquivadas').innerHTML =
+    '<p class="muted">Listas guardadas sem apagar: saem da tela principal, mas continuam aqui com todos os itens.</p>' +
+    (arr.length ? '<div class="grid">' + arr.map(listCard).join('') + '</div>'
+      : emptyBox('Nada arquivado', 'Quando uma lista cumprir seu papel, arquive em vez de apagar.'));
+}
+function renderAdicionar() {
+  const open = openListId ? listById(openListId) : null;
+  $('view-adicionar').innerHTML =
+    '<div class="tpl-grid">' +
+    '<button type="button" class="primary" data-act="capture"><span class="list-ico">⚡</span><span><b>Captura rápida</b><span>Anotar agora e organizar depois, sem escolher lista.</span></span></button>' +
+    (open ? '<button type="button" data-act="new-item" data-id="' + open.id + '"><span class="list-ico">➕</span><span><b>Item em “' + esc(open.name) + '”</b><span>Adicionar direto na lista que estava aberta.</span></span></button>' : '') +
+    '</div>' +
+    '<h2 class="section-title">Nova lista a partir de um modelo</h2>' +
+    '<div class="tpl-grid">' + allTemplates(state).map(t =>
+      '<button type="button" data-act="new-list" data-template="' + t.id + '"><span class="list-ico">' + esc(t.icon) +
+      '</span><span><b>' + esc(t.name) + '</b><span>' + esc(t.desc || 'Modelo de vocês.') + '</span></span></button>').join('') +
+    '</div>' +
+    '<p class="muted" style="margin-top:16px">Modelo próprio: duplique qualquer modelo em Mais e ele vira um modelo de vocês, reaproveitável.</p>';
+}
+function renderMais() {
+  const trash = state.items.filter(i => i.deleted).length +
+    state.lists.filter(l => l.deleted).length;
+  $('view-mais').innerHTML =
+    '<h2 class="section-title" style="margin-top:6px">Modelos</h2>' +
+    '<div class="card" style="margin:0">' + allTemplates(state).map(t =>
+      '<div class="back-row" style="margin:8px 0"><span class="list-ico">' + esc(t.icon) + '</span>' +
+      '<b style="flex:1">' + esc(t.name) + '</b>' +
+      '<button class="btn ghost small" data-act="dup-template" data-id="' + t.id + '">Duplicar</button>' +
+      (BUILTIN_TEMPLATES.some(b => b.id === t.id) ? '' :
+        '<button class="btn danger small" data-act="del-template" data-id="' + t.id + '">Excluir</button>') +
+      '</div>').join('') +
+    '<p class="muted" style="margin-bottom:0">Duplicar cria um modelo de vocês a partir deste. Editar os campos do modelo próprio na tela é a fase 2.</p></div>' +
+    '<h2 class="section-title">Lixeira</h2>' +
+    '<div class="card" style="margin:0"><p class="muted" style="margin-top:0">' +
+    (trash ? trash + ' item(ns)/lista(s) na lixeira, restauráveis.' : 'Lixeira vazia.') + '</p>' +
+    (trash ? '<div class="actions"><button class="btn ghost" data-act="open-trash">Abrir lixeira</button></div>' : '') + '</div>' +
+    '<h2 class="section-title">Backup</h2>' +
+    '<div class="card" style="margin:0"><p class="muted" style="margin-top:0">Exporte tudo em JSON, sem nenhum segredo. Importar mostra uma prévia antes e dá para desfazer.</p>' +
+    '<div class="actions"><button class="btn ghost" data-act="export">Exportar JSON</button>' +
+    (localStorage.getItem(UNDO_IMPORT_KEY) ? '<button class="btn ghost" data-act="undo-import">Desfazer importação</button>' : '') + '</div>' +
+    '<div class="file-field"><label class="file-btn" for="importFile">Escolher arquivo</label>' +
+    '<span class="file-name" id="importFileName">Nenhum arquivo escolhido</span>' +
+    '<input id="importFile" type="file" accept="application/json,.json"></div></div>' +
+    '<h2 class="section-title">Atalhos da casa</h2>' +
+    '<a class="shortcut" href="../estoque/"><b>Estoque</b><span>o que a casa já tem</span></a>' +
+    '<a class="shortcut" href="../financas/"><b>Finanças</b><span>orçamento da casa</span></a>' +
+    '<a class="shortcut" href="../"><b>Hub EMOHOUSE</b><span>todas as áreas</span></a>';
+  const file = $('importFile');
+  if (file) file.addEventListener('change', onImportFile);
+}
+function renderDetalhe() {
+  const list = openListId ? listById(openListId) : null;
+  if (!list) { $('view-detalhe').innerHTML = ''; return; }
+  const f = filters();
+  const tpl = templateById(state, list.templateId);
+  let items = itemsOf(list.id).filter(i =>
+    itemMatches(i, f.query) &&
+    (!f.owner || i.owner === f.owner) &&
+    (!f.tag || i.tags.some(t => normText(t) === normText(f.tag))));
+  const pending = sortItems(items.filter(i => !i.done), f.sort);
+  const done = sortItems(items.filter(i => i.done), f.sort);
+  const total = listTotal(itemsOf(list.id));
+  $('view-detalhe').innerHTML =
+    '<div class="back-row"><button class="btn ghost small" data-act="back-lists">← Listas</button>' +
+    '<h2>' + esc(list.icon || tpl.icon) + ' ' + esc(list.name) + '</h2></div>' +
+    '<div class="chips"><span class="chip">' + esc(tpl.name) + '</span>' +
+    '<span class="chip gray">' + OWNERS[list.owner] + '</span>' +
+    list.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') +
+    (list.archived ? '<span class="chip amber">arquivada</span>' : '') + '</div>' +
+    (total ? '<div class="total-box">Total estimado dos pendentes: ' + money(total) + '</div>' : '') +
+    '<div class="actions"><button class="btn" data-act="new-item" data-id="' + list.id + '">+ Adicionar item</button>' +
+    '<button class="btn ghost" data-act="list-actions" data-id="' + list.id + '">Opções da lista</button></div>' +
+    (pending.length ? pending.map(itemRow).join('')
+      : emptyBox(items.length ? 'Tudo feito por aqui 🎉' : 'Nenhum item ainda',
+          items.length ? 'Os feitos estão guardados logo abaixo.' : 'Adicione o primeiro item desta lista.',
+          'new-item', 'Adicionar item')) +
+    (done.length
+      ? '<button class="btn ghost done-toggle" data-act="toggle-done" aria-expanded="' + showDone + '">' +
+        (showDone ? 'Esconder feitos' : 'Mostrar feitos') + ' (' + done.length + ')</button>' +
+        (showDone ? done.map(itemRow).join('') : '')
+      : '');
+}
+function refreshFilterOptions() {
+  const tplSel = $('templateFilter'), curTpl = tplSel.value;
+  tplSel.innerHTML = '<option value="">Modelos</option>' +
+    allTemplates(state).map(t => '<option value="' + t.id + '">' + esc(t.icon + ' ' + t.name) + '</option>').join('');
+  tplSel.value = curTpl;
+  const tags = cleanTags([...lists().flatMap(l => l.tags),
+    ...state.items.filter(i => !i.deleted).flatMap(i => i.tags)])
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const tagSel = $('tagFilter'), curTag = tagSel.value;
+  tagSel.innerHTML = '<option value="">Etiquetas</option>' +
+    tags.map(t => '<option value="' + esc(t) + '">#' + esc(t) + '</option>').join('');
+  tagSel.value = curTag;
+}
+function renderAll() {
+  renderSummary();
+  refreshFilterOptions();
+  renderListas(); renderFavoritas(); renderArquivadas();
+  renderAdicionar(); renderMais(); renderDetalhe();
+}
+
+/* ---------- Folha inferior ---------- */
+let confirmFn = null;
+function openSheet(html) {
+  $('sheetContent').innerHTML = html;
+  $('sheetBackdrop').classList.remove('hidden');
+}
+function closeSheet() {
+  $('sheetBackdrop').classList.add('hidden');
+  $('sheetContent').innerHTML = '';
+}
+$('sheetBackdrop').addEventListener('click', e => { if (e.target === $('sheetBackdrop')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+function sheetHead(title, hint) {
+  return '<h2>' + esc(title) + '</h2>' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '');
+}
+function confirmSheet(title, text, label, fn, danger) {
+  confirmFn = fn;
+  openSheet(sheetHead(title, text) +
+    '<button class="btn' + (danger ? ' danger' : '') + '" data-act="confirm-yes">' + esc(label) + '</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function ownerChoicesHtml(current) {
+  return Object.keys(OWNERS).map(o => '<button type="button" class="choice" data-act="set-owner" data-owner="' + o +
+    '" aria-pressed="' + (current === o) + '">' + OWNERS[o] + '</button>').join('');
+}
+let formOwner = 'casa', formIcon = '📋', formStars = 0, formPriority = 0;
+
+/* ---------- Formulário de lista ---------- */
+function listForm(list, templateId) {
+  const tpl = templateById(state, list ? list.templateId : templateId);
+  formOwner = list ? list.owner : 'casa';
+  formIcon = list ? (list.icon || tpl.icon) : tpl.icon;
+  const v = k => esc(list ? list[k] || '' : '');
+  openSheet(sheetHead(list ? 'Editar lista' : 'Nova lista · ' + tpl.name,
+      list ? '' : tpl.desc) +
+    '<label for="lName">Nome da lista *</label><input id="lName" value="' + v('name') +
+    '" placeholder="Ex.: ' + esc(tpl.id === 'compras' ? 'Shopee da casa' : tpl.id === 'receita' ? 'Receitas da Bruna' : 'Nome que vocês reconhecerem') + '" autocomplete="off">' +
+    '<label>Ícone</label><div class="choice-row" id="iconChoices">' +
+    LIST_ICONS.map(i => '<button type="button" class="choice icon-choice" data-act="set-icon" data-icon="' + i +
+      '" aria-pressed="' + (formIcon === i) + '" aria-label="Ícone ' + i + '">' + i + '</button>').join('') + '</div>' +
+    '<label>De quem é (só para filtrar — tudo junto)</label>' +
+    '<div class="choice-row" id="ownerChoices">' + ownerChoicesHtml(formOwner) + '</div>' +
+    '<label for="lTags">Etiquetas (separadas por vírgula)</label>' +
+    '<input id="lTags" value="' + esc(list ? list.tags.join(', ') : '') + '" placeholder="Ex.: casa, urgente" autocomplete="off">' +
+    '<button class="btn" data-act="save-list" data-id="' + (list ? list.id : '') +
+    '" data-template="' + tpl.id + '">Salvar lista</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => { const n = $('lName'); if (n && !list) n.focus(); }, 60);
+}
+function listActions(list) {
+  const tpl = templateById(state, list.templateId);
+  openSheet(sheetHead(list.icon + ' ' + list.name, tpl.name + ' · ' + OWNERS[list.owner]) +
+    '<button class="btn ghost" data-act="fav-list" data-id="' + list.id + '">' +
+    (list.favorite ? '⭐ Desfavoritar' : '⭐ Favoritar') + '</button>' +
+    '<button class="btn ghost" data-act="edit-list" data-id="' + list.id + '">Editar nome, ícone e dono</button>' +
+    '<div class="btn-row"><button class="btn ghost" data-act="move-list" data-id="' + list.id + '" data-dir="-1">↑ Subir</button>' +
+    '<button class="btn ghost" data-act="move-list" data-id="' + list.id + '" data-dir="1">↓ Descer</button></div>' +
+    '<button class="btn ghost" data-act="dup-list" data-id="' + list.id + '">Duplicar lista (itens voltam a pendentes)</button>' +
+    '<button class="btn ghost" data-act="archive-list" data-id="' + list.id + '">' +
+    (list.archived ? 'Desarquivar lista' : 'Arquivar lista') + '</button>' +
+    '<button class="btn danger" data-act="delete-list" data-id="' + list.id + '">Excluir lista</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
+}
+
+/* ---------- Formulário de item ---------- */
+function fieldInput(key, value) {
+  const def = FIELD_DEFS[key];
+  const id = 'f_' + key;
+  const val = value === undefined || value === null ? '' : value;
+  if (def.type === 'textarea')
+    return '<div class="full"><label for="' + id + '">' + def.label + '</label>' +
+      '<textarea id="' + id + '" rows="4" placeholder="' + esc(def.placeholder || '') + '">' + esc(val) + '</textarea></div>';
+  if (def.type === 'select')
+    return '<div><label for="' + id + '">' + def.label + '</label><select id="' + id + '">' +
+      '<option value="">—</option>' + def.options.map(o =>
+        '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></div>';
+  if (def.type === 'stars') {
+    formStars = Number(val) || 0;
+    return '<div><label>' + def.label + '</label><div class="star-row" id="starRow">' +
+      [1,2,3,4,5].map(n => '<button type="button" class="star-btn' + (n <= formStars ? ' on' : '') +
+        '" data-act="set-stars" data-stars="' + n + '" aria-label="' + n + ' estrela' + (n > 1 ? 's' : '') + '">★</button>').join('') +
+      '</div></div>';
+  }
+  const type = def.type === 'date' ? 'date' : def.type === 'datetime' ? 'datetime-local'
+    : def.type === 'number' ? 'number' : 'text';
+  const shown = def.type === 'money' && val !== '' ? String(val).replace('.', ',') : val;
+  return '<div><label for="' + id + '">' + def.label + '</label><input id="' + id + '" type="' + type +
+    '" value="' + esc(shown) + '" placeholder="' + esc(def.placeholder || '') + '"' +
+    (def.type === 'number' || def.type === 'money' ? ' inputmode="decimal"' : '') + ' autocomplete="off"></div>';
+}
+function itemForm(item, listId) {
+  const list = listId ? listById(listId) : null;
+  const tpl = list ? templateById(state, list.templateId) : BUILTIN_TEMPLATES[0];
+  formOwner = item ? item.owner : (list ? list.owner : 'casa');
+  formPriority = item ? item.priority : 0;
+  formStars = item && item.fields.stars ? item.fields.stars : 0;
+  const listOptions = '<option value="">📥 Caixa de entrada (organizar depois)</option>' +
+    lists().filter(l => !l.archived).map(l =>
+      '<option value="' + l.id + '"' + (l.id === listId ? ' selected' : '') + '>' +
+      esc(l.icon + ' ' + l.name) + '</option>').join('');
+  openSheet(sheetHead(item ? 'Editar item' : 'Novo item' + (list ? ' · ' + list.name : ''),
+      'Só o título é obrigatório. O resto é opcional.') +
+    '<label for="iTitle">Título *</label><input id="iTitle" value="' + esc(item ? item.title : '') +
+    '" placeholder="O que é?" autocomplete="off">' +
+    '<label for="iList">Lista</label><select id="iList">' + listOptions + '</select>' +
+    '<div class="form-grid">' + tpl.fields.map(k => fieldInput(k, item ? item.fields[k] : '')).join('') + '</div>' +
+    '<label>Prioridade</label><div class="choice-row" id="prioChoices">' +
+    PRIORITIES.map((p, i) => '<button type="button" class="choice" data-act="set-priority" data-priority="' + i +
+      '" aria-pressed="' + (formPriority === i) + '">' + p + '</button>').join('') + '</div>' +
+    '<label>De quem é (só para filtrar)</label>' +
+    '<div class="choice-row" id="ownerChoices">' + ownerChoicesHtml(formOwner) + '</div>' +
+    '<label for="iTags">Etiquetas (separadas por vírgula)</label>' +
+    '<input id="iTags" value="' + esc(item ? item.tags.join(', ') : '') + '" placeholder="Ex.: urgente, casa" autocomplete="off">' +
+    '<label for="iLink">Link</label><input id="iLink" value="' + esc(item ? item.link : '') +
+    '" placeholder="https://…" inputmode="url" autocomplete="off">' +
+    '<label for="iNote">Nota</label><textarea id="iNote" rows="3" placeholder="Detalhes que ajudam depois…">' +
+    esc(item ? item.note : '') + '</textarea>' +
+    '<button class="btn" data-act="save-item" data-id="' + (item ? item.id : '') + '">Salvar item</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => { const n = $('iTitle'); if (n && !item) n.focus(); }, 60);
+}
+function readItemFields(listId) {
+  const list = listId ? listById(listId) : null;
+  const tpl = list ? templateById(state, list.templateId) : BUILTIN_TEMPLATES[0];
+  const fields = {};
+  tpl.fields.forEach(k => {
+    if (k === 'stars') { if (formStars) fields.stars = formStars; return; }
+    const el = $('f_' + k);
+    if (!el) return;
+    const v = el.value.trim();
+    if (!v) return;
+    if (k === 'price') fields[k] = parseMoney(v);
+    else if (k === 'qty') fields[k] = Number(v.replace(',', '.')) || 0;
+    else fields[k] = v;
+  });
+  return fields;
+}
+function itemDetail(item) {
+  const list = item.listId ? listById(item.listId) : null;
+  const f = item.fields || {};
+  const rows = [];
+  const row = (k, val) => { if (val) rows.push('<dt>' + k + '</dt><dd>' + val + '</dd>'); };
+  row('Lista', list ? esc(list.icon + ' ' + list.name) : '📥 Caixa de entrada');
+  row('Estado', item.done ? 'Feito' + (item.doneAt ? ' em ' + fmtDate(new Date(item.doneAt).toISOString()) : '') : 'Pendente');
+  row('Prioridade', item.priority ? PRIORITIES[item.priority] : '');
+  row('Dono', OWNERS[item.owner]);
+  Object.keys(f).forEach(k => {
+    if (k === 'price') row(FIELD_DEFS[k].label, money(f[k]));
+    else if (k === 'stars') row(FIELD_DEFS[k].label, '★'.repeat(f[k]) + '☆'.repeat(5 - f[k]));
+    else if (k === 'due' || k === 'day') row(FIELD_DEFS[k].label, fmtDate(f[k]));
+    else row(FIELD_DEFS[k].label, esc(f[k]));
+  });
+  row('Etiquetas', item.tags.map(t => '#' + esc(t)).join(' '));
+  row('Link', item.link ? '<a class="doclink" href="' + esc(item.link) + '" target="_blank" rel="noopener">' + esc(item.link) + '</a>' : '');
+  row('Nota', esc(item.note));
+  const hist = (item.history || []).slice(-6).reverse();
+  openSheet(sheetHead(item.title) +
+    '<dl class="kv">' + rows.join('') + '</dl>' +
+    '<button class="btn" data-act="toggle-item" data-id="' + item.id + '">' +
+    (item.done ? 'Desmarcar feito' : '✓ Marcar feito') + '</button>' +
+    (f.due && !item.done
+      ? '<div class="btn-row"><button class="btn ghost" data-act="snooze" data-id="' + item.id + '" data-days="1">Adiar 1 dia</button>' +
+        '<button class="btn ghost" data-act="snooze" data-id="' + item.id + '" data-days="7">Adiar 1 semana</button></div>' : '') +
+    '<div class="btn-row"><button class="btn ghost" data-act="move-item" data-id="' + item.id + '" data-dir="-1">↑ Subir</button>' +
+    '<button class="btn ghost" data-act="move-item" data-id="' + item.id + '" data-dir="1">↓ Descer</button></div>' +
+    '<button class="btn ghost" data-act="edit-item" data-id="' + item.id + '">Editar item</button>' +
+    '<button class="btn danger" data-act="delete-item" data-id="' + item.id + '">Excluir item</button>' +
+    (hist.length ? '<h2 class="section-title" style="font-size:16px">Histórico</h2>' +
+      hist.map(h => '<p class="meta">' + fmtDate(new Date(h.at).toISOString()) + ' — ' + esc(h.text) + '</p>').join('') : '') +
+    '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
+}
+function captureSheet() {
+  openSheet(sheetHead('Captura rápida', 'Anote agora, organize depois. Cai na caixa de entrada.') +
+    '<label for="cTitle">O que você lembrou? *</label>' +
+    '<input id="cTitle" placeholder="Ex.: comprar pilha, ver aquele filme…" autocomplete="off">' +
+    '<label for="cList">Já sabe a lista? (opcional)</label><select id="cList">' +
+    '<option value="">📥 Caixa de entrada</option>' +
+    lists().filter(l => !l.archived).map(l =>
+      '<option value="' + l.id + '">' + esc(l.icon + ' ' + l.name) + '</option>').join('') + '</select>' +
+    '<button class="btn" data-act="save-capture">Guardar</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => $('cTitle').focus(), 60);
+}
+function trashSheet() {
+  const deadLists = state.lists.filter(l => l.deleted);
+  const deadItems = state.items.filter(i => i.deleted);
+  openSheet(sheetHead('Lixeira', 'Restaurar devolve para onde estava.') +
+    deadLists.map(l => '<div class="back-row"><span class="list-ico">' + esc(l.icon) + '</span>' +
+      '<b style="flex:1">' + esc(l.name) + ' (lista)</b>' +
+      '<button class="btn ghost small" data-act="restore-list" data-id="' + l.id + '">Restaurar</button></div>').join('') +
+    deadItems.map(i => '<div class="back-row"><span class="list-ico">•</span>' +
+      '<b style="flex:1">' + esc(i.title) + '</b>' +
+      '<button class="btn ghost small" data-act="restore-item" data-id="' + i.id + '">Restaurar</button></div>').join('') +
+    (!deadLists.length && !deadItems.length ? '<p class="hint">Lixeira vazia.</p>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
+}
+
+/* ---------- Backup ---------- */
+function exportJson() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'emohouse-listas-' + todayIso() + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Backup exportado.');
+}
+let pendingImport = null;
+function onImportFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  $('importFileName').textContent = file.name;
+  file.text().then(text => {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
+    const err = validateListasImport(obj);
+    if (err) { toast(err); return; }
+    pendingImport = sanitizeListasState(obj);
+    const nl = pendingImport.lists.filter(l => !l.deleted).length;
+    const ni = pendingImport.items.filter(i => !i.deleted).length;
+    openSheet(sheetHead('Importar backup',
+        'Prévia do arquivo: ' + nl + ' lista(s) e ' + ni + ' item(ns). ' +
+        'Importar substitui o que está aqui — e dá para desfazer depois.') +
+      '<button class="btn" data-act="confirm-import">Importar e substituir</button>' +
+      '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  }).catch(() => toast('Não consegui ler o arquivo.'));
+}
+
+/* ---------- Sincronização (lists_state) ---------- */
+const CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+};
+let session = null, houseId = null, syncTimer = null;
+function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function headers(auth) {
+  const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  return h;
+}
+async function api(path, opts) {
+  const r = await fetch(CFG.url + path, Object.assign({headers: headers(true)}, opts || {}));
+  if (!r.ok) { const err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+async function ensureSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { session = null; }
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if (!r.ok) return false;
+    session = await r.json();
+    session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(session);
+    return true;
+  } catch (e) { return !!session.access_token; }
+}
+async function syncNow() {
+  if (window.EMOHOUSE_GUEST) { setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar'); return; }
+  if (!navigator.onLine) { setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+  if (!(await ensureSession())) { setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa'); return; }
+  try {
+    if (!houseId) {
+      const uidUser = session.user && session.user.id;
+      if (!uidUser) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+      const mine = await api('/rest/v1/house_members?select=house_id&user_id=eq.' + encodeURIComponent(uidUser));
+      houseId = mine && mine[0] ? mine[0].house_id : null;
+      if (!houseId) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+    }
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
+    setSyncStatus('Sincronizando com a casa…');
+    const rows = await api('/rest/v1/lists_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
+    const uidUser = session.user && session.user.id;
+    const payload = data => JSON.stringify({house_id: houseId, data,
+      updated_at: new Date().toISOString(), updated_by: uidUser || null});
+    if (!rows || !rows.length) {
+      await api('/rest/v1/lists_state', {method: 'POST',
+        headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(state)});
+    } else {
+      const remote = sanitizeListasState(rows[0].data);
+      const merged = mergeListasStates(remote, state);
+      state = merged;
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        await api('/rest/v1/lists_state?house_id=eq.' + encodeURIComponent(houseId), {method: 'PATCH',
+          headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(merged)});
+      }
+      renderAll();
+    }
+    setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
+  } catch (e) {
+    if (e.status === 404 || e.status === 400) {
+      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL de Listas ser rodado uma vez no Supabase');
+    } else if (!navigator.onLine) {
+      setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
+    } else {
+      setSyncStatus('Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+    }
+  }
+}
+function scheduleSync() {
+  if (window.EMOHOUSE_GUEST) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1200);
+}
+window.addEventListener('online', () => syncNow());
+
+/* ---------- Busca por voz ---------- */
+function setupVoice() {
+  const btn = $('voiceBtn');
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    btn.addEventListener('click', () => {
+      toast('Este navegador não oferece busca por voz aqui. A busca digitada continua valendo.');
+      $('searchInput').focus();
+    });
+    return;
+  }
+  btn.addEventListener('click', () => {
+    const rec = new Recognition();
+    rec.lang = 'pt-BR';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    btn.classList.add('listening');
+    rec.onresult = ev => {
+      const text = ev.results && ev.results[0] && ev.results[0][0]
+        ? ev.results[0][0].transcript : '';
+      if (text) { $('searchInput').value = text; renderAll(); }
+    };
+    rec.onerror = () => toast('Não consegui ouvir agora. A busca digitada continua valendo.');
+    rec.onend = () => btn.classList.remove('listening');
+    try { rec.start(); } catch (e) { btn.classList.remove('listening'); }
+  });
+}
+
+/* ---------- Navegação e cliques ---------- */
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.dock [data-view]').forEach(b =>
+    b.setAttribute('aria-selected', String(b.dataset.view === view ||
+      (view === 'detalhe' && b.dataset.view === 'listas'))));
+  ['listas','favoritas','adicionar','arquivadas','mais','detalhe'].forEach(v =>
+    $('view-' + v).classList.toggle('on', v === view));
+  $('filterbar').classList.toggle('hidden', !['listas','favoritas','arquivadas','detalhe'].includes(view));
+  $('templateFilter').classList.toggle('hidden', view === 'detalhe');
+  $('stateFilter').classList.toggle('hidden', view === 'detalhe');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.querySelectorAll('.dock [data-view]').forEach(b =>
+  b.addEventListener('click', () => {
+    if (b.dataset.view === 'adicionar' && currentView === 'detalhe' && openListId) {
+      itemForm(null, openListId); return;
+    }
+    setView(b.dataset.view);
+  }));
+['searchInput','templateFilter','ownerFilter','tagFilter','stateFilter','sortSelect'].forEach(id =>
+  $(id).addEventListener('input', renderAll));
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList &&
+      e.target.classList.contains('list-card')) {
+    e.preventDefault();
+    openListId = e.target.dataset.id; showDone = false; renderDetalhe(); setView('detalhe');
+  }
+});
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  const list = id ? listById(id) : null;
+  const item = id ? itemById(id) : null;
+  switch (act) {
+    case 'close-sheet': closeSheet(); break;
+    case 'confirm-yes': { const fn = confirmFn; confirmFn = null; closeSheet(); if (fn) fn(); break; }
+    case 'toast-undo': {
+      const fn = toastUndo; toastUndo = null;
+      $('toast').classList.add('hidden');
+      if (fn) fn();
+      break;
+    }
+    case 'goto-add': setView('adicionar'); break;
+    case 'back-lists': setView('listas'); break;
+    case 'open-list':
+      if (e.target.closest('.fav-toggle')) break;
+      openListId = id; showDone = false; renderDetalhe(); setView('detalhe');
+      break;
+    case 'toggle-done': showDone = !showDone; renderDetalhe(); break;
+    case 'set-owner':
+      formOwner = el.dataset.owner;
+      $('ownerChoices').innerHTML = ownerChoicesHtml(formOwner);
+      break;
+    case 'set-icon':
+      formIcon = el.dataset.icon;
+      document.querySelectorAll('#iconChoices .choice').forEach(c =>
+        c.setAttribute('aria-pressed', String(c.dataset.icon === formIcon)));
+      break;
+    case 'set-priority':
+      formPriority = Number(el.dataset.priority);
+      document.querySelectorAll('#prioChoices .choice').forEach(c =>
+        c.setAttribute('aria-pressed', String(Number(c.dataset.priority) === formPriority)));
+      break;
+    case 'set-stars':
+      formStars = formStars === Number(el.dataset.stars) ? 0 : Number(el.dataset.stars);
+      document.querySelectorAll('#starRow .star-btn').forEach((b, i) =>
+        b.classList.toggle('on', i < formStars));
+      break;
+    case 'new-list': listForm(null, el.dataset.template); break;
+    case 'edit-list': if (list) listForm(list); break;
+    case 'save-list': {
+      const name = $('lName').value.trim();
+      if (!name) { toast('Dê um nome à lista.'); $('lName').focus(); break; }
+      const data = {name, icon: formIcon, owner: formOwner, tags: cleanTags($('lTags').value)};
+      if (id && list) {
+        Object.assign(list, data); touch(list); closeSheet(); saveState();
+        toast('Lista salva 📋');
+      } else {
+        const created = touch(sanitizeList(Object.assign({
+          id: uid(), templateId: el.dataset.template, createdAt: Date.now(),
+          order: Date.now()
+        }, data)));
+        state.lists.push(created);
+        closeSheet(); saveState();
+        openListId = created.id; showDone = false; renderDetalhe(); setView('detalhe');
+        toast('Lista criada 📋 Agora é só adicionar itens.');
+      }
+      break;
+    }
+    case 'fav-list':
+      e.stopPropagation();
+      if (list) {
+        list.favorite = !list.favorite; touch(list); saveState();
+        toast(list.favorite ? 'Favoritada ⭐' : 'Saiu das favoritas.');
+        if (!$('sheetBackdrop').classList.contains('hidden')) listActions(list);
+      }
+      break;
+    case 'list-actions': if (list) listActions(list); break;
+    case 'move-list': {
+      if (!list) break;
+      const siblings = lists().filter(l => l.archived === list.archived)
+        .sort((a, b) => (a.order - b.order) || (a.createdAt - b.createdAt));
+      const idx = siblings.findIndex(l => l.id === list.id);
+      const swap = siblings[idx + Number(el.dataset.dir)];
+      if (swap) {
+        const o = list.order; list.order = swap.order; swap.order = o;
+        if (list.order === swap.order) list.order += Number(el.dataset.dir);
+        touch(list); touch(swap); saveState(); listActions(list);
+      } else toast('Já está na ponta.');
+      break;
+    }
+    case 'dup-list':
+      if (list) {
+        const dup = duplicateListData(state, list, uid(), Date.now());
+        state.lists.push(dup.list);
+        state.items.push(...dup.items);
+        closeSheet(); saveState();
+        toast('Lista duplicada 📋 Itens voltaram a pendentes.');
+      }
+      break;
+    case 'archive-list':
+      if (list) {
+        list.archived = !list.archived; touch(list); closeSheet(); saveState();
+        toast(list.archived ? 'Lista arquivada.' : 'Lista desarquivada.',
+          () => { list.archived = !list.archived; touch(list); saveState(); });
+        if (list.archived) setView('listas');
+      }
+      break;
+    case 'delete-list':
+      if (list) confirmSheet('Excluir “' + list.name + '”?',
+        'A lista e os itens vão para a lixeira e dá para restaurar em Mais.',
+        'Excluir lista', () => {
+          list.deleted = true; touch(list);
+          itemsOf(list.id).forEach(i => { i.deleted = true; touch(i); });
+          if (openListId === list.id) openListId = '';
+          saveState(); setView('listas');
+          toast('Lista excluída.', () => {
+            list.deleted = false; touch(list);
+            state.items.filter(i => i.listId === list.id).forEach(i => { i.deleted = false; touch(i); });
+            saveState();
+          });
+        }, true);
+      break;
+    case 'capture': captureSheet(); break;
+    case 'save-capture': {
+      const title = $('cTitle').value.trim();
+      if (!title) { toast('Escreva o que você lembrou.'); $('cTitle').focus(); break; }
+      const created = touch(sanitizeItem({id: uid(), title, listId: $('cList').value,
+        order: Date.now(), createdAt: Date.now(),
+        history: [{at: Date.now(), text: 'Captura rápida'}]}));
+      state.items.push(created);
+      closeSheet(); saveState();
+      toast(created.listId ? 'Guardado na lista ⚡' : 'Guardado na caixa de entrada ⚡');
+      setView('listas');
+      break;
+    }
+    case 'new-item': itemForm(null, id || openListId); break;
+    case 'edit-item': if (item) itemForm(item, item.listId); break;
+    case 'save-item': {
+      const title = $('iTitle').value.trim();
+      if (!title) { toast('Dê um título ao item.'); $('iTitle').focus(); break; }
+      const link = $('iLink').value.trim();
+      if (link && !/^https?:\/\//i.test(link)) {
+        toast('Cole o link completo, começando com https://'); $('iLink').focus(); break;
+      }
+      const targetListId = $('iList').value;
+      const data = {
+        title, listId: targetListId, priority: formPriority, owner: formOwner,
+        tags: cleanTags($('iTags').value), link, note: $('iNote').value.trim(),
+        fields: readItemFields(targetListId)
+      };
+      if (id && item) {
+        const moved = item.listId !== targetListId;
+        Object.assign(item, data);
+        logHistory(item, moved ? 'Movido para outra lista' : 'Editado');
+        touch(item);
+      } else {
+        state.items.push(touch(sanitizeItem(Object.assign({
+          id: uid(), order: Date.now(), createdAt: Date.now(),
+          history: [{at: Date.now(), text: 'Criado'}]
+        }, data))));
+      }
+      closeSheet(); saveState();
+      toast('Item salvo ✓');
+      if (targetListId) { openListId = targetListId; renderDetalhe(); setView('detalhe'); }
+      else setView('listas');
+      break;
+    }
+    case 'item-detail': if (item) itemDetail(item); break;
+    case 'toggle-item':
+      if (item) {
+        const wasDone = item.done, wasAt = item.doneAt;
+        item.done = !item.done;
+        item.doneAt = item.done ? Date.now() : 0;
+        /* Lembrete que repete: ao concluir, nasce a próxima data. */
+        if (item.done && item.fields.due && item.fields.repeat &&
+            item.fields.repeat !== 'Não repete') {
+          const next = nextDue(item.fields.due, item.fields.repeat);
+          if (next) {
+            item.done = false; item.doneAt = 0; item.fields.due = next;
+            logHistory(item, 'Concluído; próximo lembrete em ' + fmtDate(next));
+            touch(item); closeSheet(); saveState();
+            toast('Feito ✓ Próximo lembrete: ' + fmtDate(next));
+            break;
+          }
+        }
+        logHistory(item, item.done ? 'Marcado feito' : 'Desmarcado');
+        touch(item); closeSheet(); saveState();
+        toast(item.done ? 'Feito ✓' : 'Voltou para pendentes.', () => {
+          item.done = wasDone; item.doneAt = wasAt; touch(item); saveState();
+        });
+      }
+      break;
+    case 'snooze':
+      if (item && item.fields.due) {
+        const d = new Date(item.fields.due);
+        d.setDate(d.getDate() + Number(el.dataset.days));
+        const p = n => String(n).padStart(2, '0');
+        item.fields.due = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+          'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+        logHistory(item, 'Adiado para ' + fmtDate(item.fields.due));
+        touch(item); closeSheet(); saveState();
+        toast('Adiado sem culpa para ' + fmtDate(item.fields.due) + ' ⏰');
+      }
+      break;
+    case 'move-item': {
+      if (!item) break;
+      const siblings = sortItems(itemsOf(item.listId).filter(i => i.done === item.done), 'manual');
+      const idx = siblings.findIndex(i => i.id === item.id);
+      const swap = siblings[idx + Number(el.dataset.dir)];
+      if (swap) {
+        const o = item.order; item.order = swap.order; swap.order = o;
+        if (item.order === swap.order) item.order += Number(el.dataset.dir);
+        touch(item); touch(swap); saveState(); itemDetail(item);
+      } else toast('Já está na ponta.');
+      break;
+    }
+    case 'delete-item':
+      if (item) confirmSheet('Excluir “' + item.title + '”?',
+        'Vai para a lixeira e dá para restaurar em Mais.', 'Excluir item', () => {
+          item.deleted = true; logHistory(item, 'Excluído'); touch(item);
+          saveState();
+          toast('Item excluído.', () => { item.deleted = false; touch(item); saveState(); });
+        }, true);
+      break;
+    case 'dup-template': {
+      const tpl = templateById(state, id);
+      const copy = touch(sanitizeTemplate({
+        id: uid(), name: tpl.name + ' (nosso)', icon: tpl.icon,
+        desc: 'Modelo de vocês, a partir de ' + tpl.name + '.',
+        baseTemplateId: tpl.id, fields: [...tpl.fields], createdAt: Date.now()
+      }));
+      state.templates.push(copy);
+      saveState();
+      toast('Modelo duplicado 📋 Ele já aparece em Adicionar.');
+      break;
+    }
+    case 'del-template': {
+      const tpl = state.templates.find(t => t.id === id && !t.deleted);
+      if (tpl) confirmSheet('Excluir o modelo “' + tpl.name + '”?',
+        'Listas já criadas com ele continuam existindo.', 'Excluir modelo', () => {
+          tpl.deleted = true; touch(tpl); saveState(); toast('Modelo excluído.');
+        }, true);
+      break;
+    }
+    case 'open-trash': trashSheet(); break;
+    case 'restore-list': {
+      const l = state.lists.find(x => x.id === id);
+      if (l) {
+        l.deleted = false; touch(l);
+        state.items.filter(i => i.listId === l.id).forEach(i => { i.deleted = false; touch(i); });
+        saveState(); trashSheet(); toast('Lista restaurada 📋');
+      }
+      break;
+    }
+    case 'restore-item': {
+      const i = state.items.find(x => x.id === id);
+      if (i) { i.deleted = false; touch(i); saveState(); trashSheet(); toast('Item restaurado ✓'); }
+      break;
+    }
+    case 'export': exportJson(); break;
+    case 'confirm-import':
+      if (pendingImport) {
+        try { localStorage.setItem(UNDO_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
+        state = pendingImport; pendingImport = null;
+        openListId = '';
+        closeSheet(); saveState(); setView('listas');
+        toast('Backup importado 📋 Dá para desfazer em Mais.');
+      }
+      break;
+    case 'undo-import': {
+      try {
+        const prev = JSON.parse(localStorage.getItem(UNDO_IMPORT_KEY) || 'null');
+        if (prev) {
+          state = sanitizeListasState(prev);
+          localStorage.removeItem(UNDO_IMPORT_KEY);
+          openListId = '';
+          saveState(); setView('listas');
+          toast('Importação desfeita.');
+        }
+      } catch (e) { toast('Não consegui desfazer a importação.'); }
+      break;
+    }
+  }
+});
+
+/* ---------- Início ---------- */
+renderAll();
+setView('listas');
+setupVoice();
+syncNow();
+</script>
+</body>
+</html>
