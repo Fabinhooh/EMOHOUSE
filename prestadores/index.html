@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prestadores de Serviço — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/theme.js"></script>
+<script src="../shared/session-bridge.js"></script>
+<script src="../shared/guest-gate.js" data-area="prestadores" data-keys="emohouse_prestadores_"></script>
+<style>
+  body{padding-bottom:220px}
+  @media(max-width:560px){body{padding-bottom:300px}}
+  .wrap{max-width:980px}
+  .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
+  .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
+  .summary-card .sub{opacity:.92;margin:0}
+  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  .view{display:none}.view.on{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+  .provider{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;box-shadow:var(--shadow)}
+  .provider.never{opacity:.92;border-style:dashed}
+  .provider-head{display:flex;align-items:flex-start;gap:10px}
+  .provider h3{margin:0;font-size:18px;flex:1;min-width:0;overflow-wrap:anywhere}
+  .fav-toggle{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);width:44px;height:44px;border-radius:50%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;margin:-8px -8px 0 0}
+  .fav-toggle svg{width:23px;height:23px}
+  .fav-toggle[aria-pressed="true"]{color:#d97706}
+  .fav-toggle[aria-pressed="true"] svg path{fill:currentColor}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:800}
+  .chip.amber{background:#fef3c7;color:#92400e}
+  html[data-theme="dark"] .chip.amber{background:rgba(245,158,11,.25);color:#fde68a}
+  .chip.teal{background:#ccfbf1;color:#115e59}
+  html[data-theme="dark"] .chip.teal{background:rgba(20,184,166,.22);color:#99f6e4}
+  .chip.red{background:#fee2e2;color:#991b1b}
+  html[data-theme="dark"] .chip.red{background:rgba(220,38,38,.22);color:#fca5a5}
+  .chip.gray{background:var(--brand-soft);color:var(--muted)}
+  .meta{color:var(--muted);font-size:14px;margin:4px 0;overflow-wrap:anywhere}
+  .never-reason{background:#fef2f2;color:#991b1b;border-radius:1rem;padding:10px 12px;font-size:14px;margin:10px 0 2px}
+  html[data-theme="dark"] .never-reason{background:rgba(220,38,38,.16);color:#fca5a5}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions .btn{min-height:52px;padding:10px 16px;font-size:15px;flex:1 1 auto}
+  .btn.whats{background:#16a34a;color:#fff}
+  .btn.whats:active{background:#15803d}
+  .btn.whats-dim{background:var(--brand-soft);color:var(--muted)}
+  .btn.danger{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .btn.danger{background:rgba(220,38,38,.18);color:#fca5a5}
+  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+  .section-title{margin:22px 0 10px;font-size:19px}
+  .empty{border:1.5px dashed var(--line);border-radius:1.5rem;padding:26px 18px;text-align:center;color:var(--muted);background:var(--card)}
+  .empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+  .empty .btn{margin-top:14px}
+  .big-add{display:grid;gap:10px}
+  @media(min-width:720px){.big-add{grid-template-columns:1fr 1fr}}
+  .big-add button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:18px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);min-height:96px}
+  .big-add button:active{transform:scale(.98)}
+  .big-add b{display:block;font-size:17px;margin-bottom:5px}
+  .big-add span{color:var(--muted);font-size:14px;line-height:1.4;display:block}
+  .big-add .primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .big-add .primary span{color:rgba(255,255,255,.88)}
+  .spec-grid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .spec-grid button{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer;box-shadow:var(--shadow)}
+  .spec-grid button:active{transform:scale(.97)}
+  /* Filtro + busca: logo acima da dock, na zona do polegar */
+  .filterbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:55;width:min(760px,calc(100vw - 20px));display:flex;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;box-shadow:0 16px 40px rgba(49,46,129,.22)}
+  .filterbar.hidden{display:none!important}
+  .filterbar .search-box{flex:1.4;margin:0;min-width:0}
+  .filterbar input,.filterbar select{margin:0;min-height:48px;border-radius:999px;font-size:15px}
+  .filterbar select{flex:1;min-width:0;padding:10px 12px}
+  @media(max-width:560px){.filterbar{flex-wrap:wrap}.filterbar .search-box{flex:1 1 100%}.filterbar select{flex:1 1 40%}}
+  /* Dock inferior fixa */
+  .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:56;width:min(760px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.6rem;box-shadow:0 18px 44px rgba(49,46,129,.26)}
+  .dock button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:800;border-radius:1.1rem;padding:8px 2px 6px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .dock button svg{width:23px;height:23px}
+  .dock button[aria-selected="true"]{background:var(--brand-soft);color:var(--brand)}
+  .dock .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#dc2626;color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}
+  .dock .add-btn{background:#4f46e5;color:#fff}
+  .dock .add-btn[aria-selected="true"]{background:#4338ca;color:#fff}
+  /* Folha inferior */
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-backdrop.hidden{display:none!important}
+  .sheet{background:var(--card);color:var(--ink);width:min(640px,100vw);max-height:92dvh;overflow:auto;border-radius:1.7rem 1.7rem 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.35);animation:sheet-in .22s ease}
+  @keyframes sheet-in{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+  @media(min-width:720px){.sheet-backdrop{align-items:center;padding:20px}.sheet{border-radius:1.7rem}}
+  .grab{width:46px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+  .sheet h2{margin:0 0 4px;font-size:21px;overflow-wrap:anywhere}
+  .sheet .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .form-grid .full{grid-column:1/-1}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+  .sheet .btn{width:100%;margin-top:8px}
+  .sheet .btn-row{display:flex;gap:8px}.sheet .btn-row .btn{flex:1}
+  .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
+  .choice[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .choice.spec[aria-pressed="true"]{background:#0f766e;border-color:#0f766e}
+  .choice.never-choice[aria-pressed="true"]{background:#b91c1c;border-color:#b91c1c}
+  .new-spec{display:flex;gap:8px;align-items:stretch;margin:0 0 12px}
+  .new-spec input{flex:1;margin:0;min-width:0}
+  .new-spec .btn{width:auto;margin:0;flex:none}
+  .toast{bottom:calc(190px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+  .shortcut{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);min-height:60px}
+  .shortcut b{flex:1}.shortcut span{color:var(--muted);font-size:13px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
+  .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;overflow-wrap:anywhere}
+  a.doclink{color:var(--brand);font-weight:800;word-break:break-all}
+  .warn-box{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:1.25rem;padding:14px 16px;margin:12px 0;font-size:15px}
+  html[data-theme="dark"] .warn-box{background:rgba(220,38,38,.16);color:#fca5a5;border-color:rgba(220,38,38,.4)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar">
+    <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <div class="spacer"></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <span class="user-chip hidden" data-user-chip role="status"></span>
+  </div>
+  <h1>Prestadores de Serviço</h1>
+  <p class="muted">A memória de quem cuida da casa com vocês: quem já fez serviço, quem foi indicado e ainda não foi testado — e quem vocês decidiram nunca mais chamar.</p>
+
+  <section class="card summary-card" aria-label="Resumo dos prestadores">
+    <div class="big" id="summaryBig">Contatos da casa</div>
+    <p class="sub" id="summarySub">Carregando…</p>
+    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
+  </section>
+
+  <section class="view on" id="view-prestadores" aria-label="Prestadores"></section>
+  <section class="view" id="view-favoritos" aria-label="Favoritos"></section>
+  <section class="view" id="view-adicionar" aria-label="Adicionar prestador"></section>
+  <section class="view" id="view-nunca" aria-label="Nunca mais chamar"></section>
+  <section class="view" id="view-mais" aria-label="Mais"></section>
+</main>
+
+<div class="filterbar" id="filterbar" role="search">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Buscar nome, especialidade…" aria-label="Buscar prestador">
+  </div>
+  <select id="specialtyFilter" aria-label="Filtrar por especialidade"></select>
+  <select id="statusFilter" aria-label="Filtrar por situação">
+    <option value="">Testados e indicados</option>
+    <option value="testado">Já fez serviço</option>
+    <option value="indicado">Indicado, ainda não testado</option>
+  </select>
+</div>
+
+<nav class="dock" aria-label="Navegação de Prestadores de Serviço">
+  <button type="button" data-view="prestadores" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"/></svg>Prestadores</button>
+  <button type="button" data-view="favoritos" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>Favoritos</button>
+  <button type="button" class="add-btn" data-view="adicionar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+  <button type="button" data-view="nunca" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg>Nunca mais</button>
+  <button type="button" data-view="mais" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>Mais</button>
+</nav>
+
+<div class="sheet-backdrop hidden" id="sheetBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox"><div class="grab" aria-hidden="true"></div><div id="sheetContent"></div></div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+'use strict';
+/* Prestadores de Serviço — fase 1 (desenho aprovado por Fábio em
+   2026-12-30): cadastro, os 3 estados (já fez serviço / indicado ainda
+   não testado / nunca mais chamar com motivo), busca e filtros,
+   WhatsApp direto. Estrelas, selos e histórico são a fase 2 — o modelo
+   de dados já guarda os campos vazios, sem UI deles agora.
+   Dados neste aparelho (prefixo emohouse_prestadores_) e, com login da
+   casa, sincronizados na gaveta providers_state do mesmo Supabase
+   (schema-supabase-prestadores.sql). Enquanto a tabela não existir,
+   funciona neste aparelho e avisa com honestidade. Contato é dado
+   privado da casa: nada de marketplace público. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATE_KEY = 'emohouse_prestadores_state';
+const UNDO_IMPORT_KEY = 'emohouse_prestadores_undo_import';
+const DEFAULT_SPECIALTIES = ['Eletricista','Encanador','Técnico do ar','Internet/fibra','Chaveiro','Assistência de eletros','Pedreiro','Pintor','Limpeza'];
+const STATUS_LABEL = {testado:'Já fez serviço pra gente', indicado:'Indicado — ainda não testado', 'nunca-mais':'Nunca mais chamar'};
+
+/* === PRESTADORES PURE START === */
+const PRESTADORES_FORMAT = 'emohouse-prestadores';
+const PROVIDER_STATUSES = ['testado','indicado','nunca-mais'];
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
+function normText(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function cleanSpecialties(list) {
+  const out = [], seen = new Set();
+  (Array.isArray(list) ? list : []).forEach(s => {
+    const name = str(s, 60).trim();
+    const key = normText(name);
+    if (name && !seen.has(key)) { seen.add(key); out.push(name); }
+  });
+  return out.slice(0, 12);
+}
+function sanitizeProvider(p) {
+  if (!p || typeof p !== 'object' || !str(p.name, 160).trim()) return null;
+  const status = PROVIDER_STATUSES.includes(p.status) ? p.status : 'indicado';
+  const stars = Number(p.stars);
+  return {
+    id: str(p.id, 64) || uid(), name: str(p.name, 160).trim(),
+    specialties: cleanSpecialties(p.specialties),
+    status,
+    neverReason: status === 'nunca-mais' ? str(p.neverReason, 500).trim() : '',
+    lastNeverReason: str(p.lastNeverReason, 500).trim(),
+    whatsapp: str(p.whatsapp, 40).trim(), phone: str(p.phone, 40).trim(),
+    email: str(p.email, 160).trim(), address: str(p.address, 240).trim(),
+    region: str(p.region, 160).trim(), hours: str(p.hours, 160).trim(),
+    urgency: !!p.urgency, referredBy: str(p.referredBy, 160).trim(),
+    notes: str(p.notes, 1000).trim(), favorite: !!p.favorite,
+    /* Fase 2 (estrelas + selos + histórico): campos já no modelo,
+       vazios até a UI deles nascer — nada é inventado agora. */
+    stars: stars >= 1 && stars <= 5 ? stars : null,
+    badges: Array.isArray(p.badges) ? p.badges.map(b => str(b, 60).trim()).filter(Boolean).slice(0, 30) : [],
+    decisionBadge: str(p.decisionBadge, 60).trim(),
+    history: Array.isArray(p.history) ? p.history.filter(h => h && typeof h === 'object').slice(0, 500) : [],
+    deleted: !!p.deleted,
+    createdAt: Number(p.createdAt) || 0, updatedAt: Number(p.updatedAt) || 0
+  };
+}
+function sanitizePrestadoresState(raw) {
+  const out = {format: PRESTADORES_FORMAT, version: 1, providers: [], specialties: [], updatedAt: 0};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  out.providers = Array.isArray(raw.providers) ? raw.providers.map(sanitizeProvider).filter(Boolean) : [];
+  out.specialties = cleanSpecialties(raw.specialties);
+  out.updatedAt = Number(raw.updatedAt) || 0;
+  return out;
+}
+function mergeById(a, b) {
+  const map = new Map();
+  [...a, ...b].forEach(item => {
+    const cur = map.get(item.id);
+    if (!cur || (item.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(item.id, item);
+  });
+  return [...map.values()];
+}
+function mergePrestadoresStates(a, b) {
+  const A = sanitizePrestadoresState(a), B = sanitizePrestadoresState(b);
+  return sanitizePrestadoresState({
+    providers: mergeById(A.providers, B.providers),
+    specialties: cleanSpecialties([...A.specialties, ...B.specialties]),
+    updatedAt: Math.max(A.updatedAt, B.updatedAt)
+  });
+}
+function validatePrestadoresImport(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Arquivo inválido: não é um JSON de Prestadores de Serviço.';
+  if (obj.format !== PRESTADORES_FORMAT && !Array.isArray(obj.providers)) return 'Arquivo inválido: não reconheci a lista de prestadores.';
+  return '';
+}
+/* WhatsApp brasileiro: aceita com/sem +55, com/sem máscara.
+   Devolve só dígitos com 55 na frente, ou '' se não der para confiar. */
+function normalizeWhatsApp(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.startsWith('0055')) d = d.slice(2);
+  if (d.length === 10 || d.length === 11) d = '55' + d;
+  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) {
+    const ddd = Number(d.slice(2, 4));
+    if (ddd >= 11 && ddd <= 99) return d;
+  }
+  return '';
+}
+function whatsAppLink(raw) {
+  const d = normalizeWhatsApp(raw);
+  return d ? 'https://wa.me/' + d : '';
+}
+function telLink(raw) {
+  const d = normalizeWhatsApp(raw);
+  return d ? 'tel:+' + d : '';
+}
+/* Validação do cadastro: só nome + especialidade obrigatórios;
+   "nunca mais" exige motivo. Devolve '' se estiver tudo certo. */
+function validateProviderInput(data) {
+  if (!data || !str(data.name, 160).trim()) return 'Dê um nome ao prestador (pessoa ou empresa).';
+  if (!cleanSpecialties(data.specialties).length) return 'Escolha ou crie pelo menos uma especialidade.';
+  if (data.status === 'nunca-mais' && !str(data.neverReason, 500).trim())
+    return 'Para marcar “nunca mais chamar”, conte o motivo — é ele que protege vocês depois.';
+  return '';
+}
+/* Troca de estado preservando o motivo antigo: sair de "nunca mais"
+   guarda o motivo em lastNeverReason; entrar exige motivo novo. */
+function applyStatusChange(provider, newStatus, reason) {
+  const p = Object.assign({}, provider);
+  if (!PROVIDER_STATUSES.includes(newStatus)) return p;
+  if (p.status === 'nunca-mais' && newStatus !== 'nunca-mais' && p.neverReason)
+    p.lastNeverReason = p.neverReason;
+  p.status = newStatus;
+  p.neverReason = newStatus === 'nunca-mais' ? str(reason, 500).trim() : '';
+  return p;
+}
+function providerMatches(p, query) {
+  const q = normText(query);
+  if (!q) return true;
+  const hay = normText([p.name, p.specialties.join(' '), p.region, p.address,
+    p.referredBy, p.notes, p.email].join(' '));
+  return q.split(/\s+/).every(word => hay.includes(word));
+}
+/* Ordenação: favoritos primeiro, testados antes dos indicados,
+   nome por último. "Nunca mais" nunca entra na lista principal. */
+function sortProviders(list) {
+  const rank = p => p.status === 'testado' ? 0 : p.status === 'indicado' ? 1 : 2;
+  return [...list].sort((a, b) =>
+    (b.favorite - a.favorite) || (rank(a) - rank(b)) ||
+    a.name.localeCompare(b.name, 'pt-BR'));
+}
+function filterProviders(list, opts) {
+  opts = opts || {};
+  const out = (list || []).filter(p => {
+    if (p.deleted) return false;
+    if (opts.neverOnly) { if (p.status !== 'nunca-mais') return false; }
+    else if (p.status === 'nunca-mais') return false;
+    if (opts.favoritesOnly && !p.favorite) return false;
+    if (opts.status && p.status !== opts.status) return false;
+    if (opts.specialty && !p.specialties.some(s => normText(s) === normText(opts.specialty))) return false;
+    return providerMatches(p, opts.query);
+  });
+  return sortProviders(out);
+}
+function knownSpecialties(state) {
+  const used = [];
+  (state.providers || []).forEach(p => { if (!p.deleted) used.push(...p.specialties); });
+  return cleanSpecialties([...DEFAULT_SPECIALTIES, ...(state.specialties || []), ...used])
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+/* === PRESTADORES PURE END === */
+
+/* ---------- Estado local ---------- */
+let state = loadState();
+let currentView = 'prestadores';
+function loadState() {
+  try { return sanitizePrestadoresState(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
+  catch (e) { return sanitizePrestadoresState(null); }
+}
+function saveState(sync) {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+  renderAll();
+  if (sync !== false) scheduleSync();
+}
+function touch(item) { item.updatedAt = Date.now(); return item; }
+const providers = () => state.providers.filter(p => !p.deleted);
+const providerById = id => state.providers.find(p => p.id === id && !p.deleted);
+function rememberSpecialties(list) {
+  cleanSpecialties(list).forEach(s => {
+    if (!knownSpecialties(state).some(k => normText(k) === normText(s))) state.specialties.push(s);
+  });
+}
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add('hidden'), 4200);
+}
+function filters() {
+  return {query: $('searchInput').value, specialty: $('specialtyFilter').value,
+    status: $('statusFilter').value};
+}
+const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>';
+const WHATS_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2.5-1.2-1 .8a6.6 6.6 0 0 1-1.9-1.9l.8-1L9.7 7.7z" fill="currentColor" stroke="none"/></svg>';
+const PHONE_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
+
+function statusChip(p) {
+  if (p.status === 'testado') return '<span class="chip teal">✓ já fez serviço</span>';
+  if (p.status === 'indicado') return '<span class="chip amber">ainda não testado</span>';
+  return '<span class="chip red">nunca mais chamar</span>';
+}
+function contactActions(p) {
+  const wa = whatsAppLink(p.whatsapp || p.phone);
+  const tel = telLink(p.phone || p.whatsapp);
+  let html = '';
+  if (wa && p.status === 'nunca-mais')
+    html += '<button class="btn whats-dim" data-act="whats-never" data-id="' + p.id + '">' + WHATS_SVG + 'WhatsApp</button>';
+  else if (wa)
+    html += '<a class="btn whats" href="' + wa + '" target="_blank" rel="noopener">' + WHATS_SVG + 'WhatsApp</a>';
+  else
+    html += '<button class="btn ghost" data-act="edit" data-id="' + p.id + '">Adicionar WhatsApp</button>';
+  if (tel && p.status !== 'nunca-mais')
+    html += '<a class="btn ghost" href="' + tel + '">' + PHONE_SVG + 'Ligar</a>';
+  html += '<button class="btn ghost" data-act="detail" data-id="' + p.id + '">Ficha</button>';
+  return html;
+}
+function providerCard(p) {
+  const meta = [];
+  if (p.referredBy) meta.push('Indicado por ' + esc(p.referredBy));
+  if (p.region) meta.push('Atende ' + esc(p.region));
+  if (p.hours) meta.push(esc(p.hours));
+  return '<article class="provider' + (p.status === 'nunca-mais' ? ' never' : '') + '">' +
+    '<div class="provider-head"><h3>' + esc(p.name) + '</h3>' +
+    '<button class="fav-toggle" type="button" data-act="fav" data-id="' + p.id + '" aria-pressed="' + !!p.favorite + '" aria-label="' + (p.favorite ? 'Desfavoritar ' : 'Favoritar ') + esc(p.name) + '" title="Favorito">' + STAR_SVG + '</button></div>' +
+    '<div class="chips">' + statusChip(p) +
+    p.specialties.map(s => '<span class="chip">' + esc(s) + '</span>').join('') +
+    (p.urgency ? '<span class="chip amber">atende urgência</span>' : '') + '</div>' +
+    (meta.length ? '<p class="meta">' + meta.join(' · ') + '</p>' : '') +
+    (p.notes ? '<p class="meta">' + esc(p.notes) + '</p>' : '') +
+    (p.status === 'nunca-mais' && p.neverReason
+      ? '<p class="never-reason"><b>Motivo:</b> ' + esc(p.neverReason) + '</p>' : '') +
+    '<div class="actions">' + contactActions(p) + '</div></article>';
+}
+function emptyBox(title, text, act, label) {
+  return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text) +
+    (act ? '<br><button class="btn" data-act="' + act + '">' + esc(label) + '</button>' : '') + '</div>';
+}
+function renderSummary() {
+  const all = providers();
+  const testados = all.filter(p => p.status === 'testado').length;
+  const indicados = all.filter(p => p.status === 'indicado').length;
+  const nunca = all.filter(p => p.status === 'nunca-mais').length;
+  $('summaryBig').textContent = all.length ? 'Contatos da casa' : 'Nenhum prestador ainda';
+  $('summarySub').textContent = all.length
+    ? testados + ' já fez serviço · ' + indicados + ' indicado' + (indicados === 1 ? '' : 's') +
+      ' ainda não testado' + (indicados === 1 ? '' : 's') +
+      (nunca ? ' · ' + nunca + ' na lista nunca mais' : '')
+    : 'Cadastre quem já cuida da casa com vocês e ache o contato num toque, sem caçar no WhatsApp.';
+  const badge = document.querySelector('[data-view="nunca"] .badge');
+  if (badge) badge.remove();
+  if (nunca) {
+    const b = document.createElement('span');
+    b.className = 'badge'; b.textContent = nunca;
+    document.querySelector('[data-view="nunca"]').appendChild(b);
+  }
+}
+function renderList(viewId, list, emptyHtml) {
+  $(viewId).innerHTML = list.length
+    ? '<div class="grid">' + list.map(providerCard).join('') + '</div>'
+    : emptyHtml;
+}
+function renderPrestadores() {
+  const f = filters();
+  const list = filterProviders(providers(), f);
+  const searching = f.query || f.specialty || f.status;
+  renderList('view-prestadores', list, searching
+    ? emptyBox('Nada por aqui com esse filtro', 'Tente outra busca, ou cadastre um prestador novo.', 'goto-add', 'Adicionar prestador')
+    : emptyBox('A lista nasce vazia, do jeitinho de vocês',
+        'Cadastre o eletricista, o encanador, o técnico do ar… Só nome e especialidade são obrigatórios; o WhatsApp deixa o contato a um toque.',
+        'goto-add', 'Adicionar o primeiro'));
+}
+function renderFavoritos() {
+  const f = filters();
+  const list = filterProviders(providers(), Object.assign({}, f, {favoritesOnly: true}));
+  renderList('view-favoritos', list,
+    emptyBox('Nenhum favorito ainda', 'Toque na estrela de um prestador para ele morar aqui, pertinho do polegar.'));
+}
+function renderNunca() {
+  const f = filters();
+  const list = filterProviders(providers(), {query: f.query, specialty: f.specialty, neverOnly: true});
+  $('view-nunca').innerHTML =
+    '<p class="muted">Quem vocês decidiram não chamar de novo, com o motivo guardado. Esta lista fica fora da principal e de qualquer sugestão.</p>' +
+    (list.length ? '<div class="grid">' + list.map(providerCard).join('') + '</div>'
+      : emptyBox('Ninguém aqui — ainda bem', 'Se um dia alguém decepcionar, marque “nunca mais chamar” na ficha e conte o motivo.'));
+}
+function renderAdicionar() {
+  $('view-adicionar').innerHTML =
+    '<div class="big-add">' +
+    '<button type="button" class="primary" data-act="new"><b>+ Novo prestador</b><span>Só nome e especialidade são obrigatórios. O resto vocês completam quando quiserem.</span></button>' +
+    '<button type="button" data-act="new-indicado"><b>Guardar uma indicação</b><span>Alguém indicou uma pessoa boa? Guarde agora com o selo “ainda não testado” e quem indicou.</span></button>' +
+    '</div>' +
+    '<h2 class="section-title">Começar pela especialidade</h2>' +
+    '<div class="spec-grid">' + knownSpecialties(state).map(s =>
+      '<button type="button" data-act="new-spec" data-spec="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>' +
+    '<h2 class="section-title">Como a lista se organiza</h2>' +
+    '<div class="card" style="margin:0"><p class="meta" style="margin-top:0"><b style="color:var(--ink)">Já fez serviço pra gente</b> — a lista principal, favoritos primeiro.</p>' +
+    '<p class="meta"><b style="color:var(--ink)">Indicado, ainda não testado</b> — selo visível, sempre depois dos testados na busca.</p>' +
+    '<p class="meta" style="margin-bottom:0"><b style="color:var(--ink)">Nunca mais chamar</b> — lista separada, com motivo, fora das sugestões.</p></div>';
+}
+function renderMais() {
+  const all = providers();
+  $('view-mais').innerHTML =
+    '<h2 class="section-title" style="margin-top:6px">Backup</h2>' +
+    '<div class="card" style="margin:0"><p class="muted" style="margin-top:0">Exporte a lista em JSON, sem nenhum segredo. Importar mostra uma prévia antes e dá para desfazer.</p>' +
+    '<div class="actions"><button class="btn ghost" data-act="export">Exportar JSON</button>' +
+    (localStorage.getItem(UNDO_IMPORT_KEY) ? '<button class="btn ghost" data-act="undo-import">Desfazer importação</button>' : '') + '</div>' +
+    '<div class="file-field"><label class="file-btn" for="importFile">Escolher arquivo</label>' +
+    '<span class="file-name" id="importFileName">Nenhum arquivo escolhido</span>' +
+    '<input id="importFile" type="file" accept="application/json,.json"></div></div>' +
+    '<h2 class="section-title">Especialidades</h2>' +
+    '<div class="card" style="margin:0"><p class="muted" style="margin-top:0">' +
+    knownSpecialties(state).map(esc).join(' · ') + '</p>' +
+    '<p class="muted" style="margin-bottom:0">Especialidade nova nasce no próprio cadastro do prestador, sem sair do formulário.</p></div>' +
+    '<h2 class="section-title">Atalhos da casa</h2>' +
+    '<a class="shortcut" href="../saude-casa/"><b>Saúde da casa</b><span>manutenção e revisões</span></a>' +
+    '<a class="shortcut" href="../financas/"><b>Finanças</b><span>pagamentos da casa</span></a>' +
+    '<a class="shortcut" href="../"><b>Hub EMOHOUSE</b><span>todas as áreas</span></a>' +
+    '<p class="muted" style="margin-top:18px">' + all.length + ' prestador' + (all.length === 1 ? '' : 'es') +
+    ' guardado' + (all.length === 1 ? '' : 's') + ' · contatos privados da casa, só para vocês.</p>';
+  const file = $('importFile');
+  if (file) file.addEventListener('change', onImportFile);
+}
+
+/* ---------- Folha inferior ---------- */
+let confirmFn = null;
+function openSheet(html) {
+  $('sheetContent').innerHTML = html;
+  $('sheetBackdrop').classList.remove('hidden');
+}
+function closeSheet() {
+  $('sheetBackdrop').classList.add('hidden');
+  $('sheetContent').innerHTML = '';
+}
+$('sheetBackdrop').addEventListener('click', e => { if (e.target === $('sheetBackdrop')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+function sheetHead(title, hint) {
+  return '<h2>' + esc(title) + '</h2>' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '');
+}
+function confirmSheet(title, text, label, fn, danger) {
+  confirmFn = fn;
+  openSheet(sheetHead(title, text) +
+    '<button class="btn' + (danger ? ' danger' : '') + '" data-act="confirm-yes">' + esc(label) + '</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+
+/* ---------- Formulário ---------- */
+let formSpecs = [], formStatus = 'testado';
+function specChoicesHtml() {
+  const all = cleanSpecialties([...knownSpecialties(state), ...formSpecs]);
+  return all.map(s => '<button type="button" class="choice spec" data-act="toggle-spec" data-spec="' + esc(s) +
+    '" aria-pressed="' + formSpecs.some(x => normText(x) === normText(s)) + '">' + esc(s) + '</button>').join('');
+}
+function statusChoicesHtml() {
+  return PROVIDER_STATUSES.map(s => '<button type="button" class="choice' + (s === 'nunca-mais' ? ' never-choice' : '') +
+    '" data-act="set-status" data-status="' + s + '" aria-pressed="' + (formStatus === s) + '">' +
+    esc(STATUS_LABEL[s]) + '</button>').join('');
+}
+function providerForm(p, editingId) {
+  p = p || {};
+  formSpecs = cleanSpecialties(p.specialties);
+  formStatus = PROVIDER_STATUSES.includes(p.status) ? p.status : 'testado';
+  const v = k => esc(p[k] || '');
+  openSheet(sheetHead(editingId ? 'Editar prestador' : 'Novo prestador',
+      'Só nome e especialidade são obrigatórios. O resto é opcional e dá para completar depois.') +
+    '<label for="fName">Nome (pessoa ou empresa) *</label><input id="fName" value="' + v('name') + '" placeholder="Ex.: Seu Zé, Elétrica Silva…" autocomplete="off">' +
+    '<label>Especialidades * (pode marcar várias)</label>' +
+    '<div class="choice-row" id="specChoices">' + specChoicesHtml() + '</div>' +
+    '<div class="new-spec"><input id="fNewSpec" placeholder="Nova especialidade… Ex.: Jardineiro" aria-label="Nova especialidade">' +
+    '<button type="button" class="btn ghost" data-act="add-spec">+ Criar</button></div>' +
+    '<label>Situação</label>' +
+    '<div class="choice-row" id="statusChoices">' + statusChoicesHtml() + '</div>' +
+    '<div id="neverReasonBox" class="' + (formStatus === 'nunca-mais' ? '' : 'hidden') + '">' +
+    '<label for="fNeverReason">Motivo de nunca mais chamar *</label>' +
+    '<textarea id="fNeverReason" rows="2" placeholder="O que aconteceu? É este motivo que protege vocês depois.">' + v('neverReason') + '</textarea></div>' +
+    '<div class="form-grid">' +
+    '<div><label for="fWhatsapp">WhatsApp</label><input id="fWhatsapp" value="' + v('whatsapp') + '" placeholder="(48) 99999-9999" inputmode="tel" autocomplete="off"></div>' +
+    '<div><label for="fPhone">Telefone</label><input id="fPhone" value="' + v('phone') + '" placeholder="Se for outro número" inputmode="tel" autocomplete="off"></div>' +
+    '<div><label for="fEmail">E-mail</label><input id="fEmail" value="' + v('email') + '" placeholder="Opcional" inputmode="email" autocomplete="off"></div>' +
+    '<div><label for="fReferredBy">Quem indicou</label><input id="fReferredBy" value="' + v('referredBy') + '" placeholder="Ex.: vizinha, pai…" autocomplete="off"></div>' +
+    '<div><label for="fAddress">Endereço / bairro</label><input id="fAddress" value="' + v('address') + '" placeholder="Opcional" autocomplete="off"></div>' +
+    '<div><label for="fRegion">Região que atende</label><input id="fRegion" value="' + v('region') + '" placeholder="Ex.: Palhoça e região" autocomplete="off"></div>' +
+    '<div class="full"><label for="fHours">Horário que costuma atender</label><input id="fHours" value="' + v('hours') + '" placeholder="Ex.: seg a sex, horário comercial" autocomplete="off"></div>' +
+    '</div>' +
+    '<label class="checkline"><input type="checkbox" id="fUrgency"' + (p.urgency ? ' checked' : '') + '> Atende urgência</label>' +
+    '<label class="checkline"><input type="checkbox" id="fFavorite"' + (p.favorite ? ' checked' : '') + '> Favorito da casa ⭐</label>' +
+    '<label for="fNotes">Observações práticas</label>' +
+    '<textarea id="fNotes" rows="3" placeholder="Pontual, limpa depois, aceita Pix, cobra visita, traz material, explica antes…">' + v('notes') + '</textarea>' +
+    '<button class="btn" data-act="save" data-id="' + (editingId || '') + '">Salvar prestador</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => { const n = $('fName'); if (n && !editingId) n.focus(); }, 60);
+}
+function readForm() {
+  return {
+    name: $('fName').value.trim(), specialties: [...formSpecs], status: formStatus,
+    neverReason: $('fNeverReason').value.trim(),
+    whatsapp: $('fWhatsapp').value.trim(), phone: $('fPhone').value.trim(),
+    email: $('fEmail').value.trim(), referredBy: $('fReferredBy').value.trim(),
+    address: $('fAddress').value.trim(), region: $('fRegion').value.trim(),
+    hours: $('fHours').value.trim(), urgency: $('fUrgency').checked,
+    favorite: $('fFavorite').checked, notes: $('fNotes').value.trim()
+  };
+}
+
+/* ---------- Ficha ---------- */
+function providerDetail(p) {
+  const wa = whatsAppLink(p.whatsapp || p.phone);
+  const tel = telLink(p.phone || p.whatsapp);
+  const rows = [];
+  const row = (k, val) => { if (val) rows.push('<dt>' + k + '</dt><dd>' + val + '</dd>'); };
+  row('Especialidades', p.specialties.map(esc).join(', '));
+  row('Situação', esc(STATUS_LABEL[p.status]));
+  row('WhatsApp', esc(p.whatsapp));
+  row('Telefone', esc(p.phone));
+  row('E-mail', p.email ? '<a class="doclink" href="mailto:' + esc(p.email) + '">' + esc(p.email) + '</a>' : '');
+  row('Quem indicou', esc(p.referredBy));
+  row('Endereço/bairro', esc(p.address));
+  row('Região', esc(p.region));
+  row('Horário', esc(p.hours));
+  row('Urgência', p.urgency ? 'Atende urgência' : '');
+  row('Observações', esc(p.notes));
+  if (p.status !== 'nunca-mais' && p.lastNeverReason)
+    row('Motivo antigo', 'Já esteve em “nunca mais chamar”: ' + esc(p.lastNeverReason));
+  const statusButtons = PROVIDER_STATUSES.filter(s => s !== p.status).map(s =>
+    '<button class="btn ' + (s === 'nunca-mais' ? 'danger' : 'ghost') + '" data-act="change-status" data-id="' + p.id +
+    '" data-status="' + s + '">' +
+    (s === 'testado' ? 'Marcar: já fez serviço' : s === 'indicado' ? 'Voltar para indicado' : 'Nunca mais chamar') +
+    '</button>').join('');
+  openSheet(sheetHead(p.name) +
+    '<div class="chips">' + statusChip(p) +
+    p.specialties.map(s => '<span class="chip">' + esc(s) + '</span>').join('') +
+    (p.favorite ? '<span class="chip amber">⭐ favorito</span>' : '') +
+    (p.urgency ? '<span class="chip amber">atende urgência</span>' : '') + '</div>' +
+    (p.status === 'nunca-mais' && p.neverReason
+      ? '<div class="warn-box"><b>Nunca mais chamar.</b><br>Motivo: ' + esc(p.neverReason) + '</div>' : '') +
+    '<dl class="kv">' + rows.join('') + '</dl>' +
+    (wa && p.status === 'nunca-mais'
+      ? '<button class="btn whats-dim" data-act="whats-never" data-id="' + p.id + '">' + WHATS_SVG + 'WhatsApp</button>'
+      : wa ? '<a class="btn whats" href="' + wa + '" target="_blank" rel="noopener">' + WHATS_SVG + 'Chamar no WhatsApp</a>' : '') +
+    (tel && p.status !== 'nunca-mais' ? '<a class="btn ghost" href="' + tel + '">' + PHONE_SVG + 'Ligar</a>' : '') +
+    '<div class="btn-row"><button class="btn ghost" data-act="fav" data-id="' + p.id + '">' +
+    (p.favorite ? 'Desfavoritar' : '⭐ Favoritar') + '</button>' +
+    '<button class="btn ghost" data-act="edit" data-id="' + p.id + '">Editar</button></div>' +
+    statusButtons +
+    '<button class="btn danger" data-act="delete" data-id="' + p.id + '">Excluir prestador</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
+}
+function neverReasonSheet(p) {
+  openSheet(sheetHead('Nunca mais chamar: ' + p.name,
+      'Conta o motivo — ele fica guardado na lista separada, fora das sugestões, para vocês não chamarem de novo sem querer.') +
+    '<label for="nReason">Motivo *</label>' +
+    '<textarea id="nReason" rows="3" placeholder="O que aconteceu?"></textarea>' +
+    '<button class="btn danger" data-act="confirm-never" data-id="' + p.id + '">Marcar nunca mais chamar</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => $('nReason').focus(), 60);
+}
+function whatsNeverSheet(p) {
+  const wa = whatsAppLink(p.whatsapp || p.phone);
+  openSheet(sheetHead('Vocês marcaram “nunca mais chamar”') +
+    '<div class="warn-box"><b>' + esc(p.name) + '</b>' +
+    (p.neverReason ? '<br>Motivo guardado: ' + esc(p.neverReason) : '') + '</div>' +
+    '<p class="hint">Se mesmo assim quiserem chamar, o botão abaixo abre o WhatsApp.</p>' +
+    '<a class="btn whats" href="' + wa + '" target="_blank" rel="noopener">' + WHATS_SVG + 'Chamar mesmo assim</a>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar, melhor não</button>');
+}
+
+/* ---------- Backup ---------- */
+function todayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function exportJson() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'emohouse-prestadores-' + todayIso() + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Backup exportado.');
+}
+let pendingImport = null;
+function onImportFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  $('importFileName').textContent = file.name;
+  file.text().then(text => {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
+    const err = validatePrestadoresImport(obj);
+    if (err) { toast(err); return; }
+    pendingImport = sanitizePrestadoresState(obj);
+    const n = pendingImport.providers.filter(p => !p.deleted).length;
+    openSheet(sheetHead('Importar backup',
+        'Prévia do arquivo: ' + n + ' prestador' + (n === 1 ? '' : 'es') +
+        '. Importar substitui o que está aqui — e dá para desfazer depois.') +
+      '<button class="btn" data-act="confirm-import">Importar e substituir</button>' +
+      '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  }).catch(() => toast('Não consegui ler o arquivo.'));
+}
+
+/* ---------- Sincronização (providers_state) ---------- */
+const CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+};
+let session = null, houseId = null, syncTimer = null;
+function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function headers(auth) {
+  const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  return h;
+}
+async function api(path, opts) {
+  const r = await fetch(CFG.url + path, Object.assign({headers: headers(true)}, opts || {}));
+  if (!r.ok) { const err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+async function ensureSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { session = null; }
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if (!r.ok) return false;
+    session = await r.json();
+    session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(session);
+    return true;
+  } catch (e) { return !!session.access_token; }
+}
+async function syncNow() {
+  if (window.EMOHOUSE_GUEST) { setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar'); return; }
+  if (!navigator.onLine) { setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+  if (!(await ensureSession())) { setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa'); return; }
+  try {
+    if (!houseId) {
+      const uidUser = session.user && session.user.id;
+      if (!uidUser) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+      const mine = await api('/rest/v1/house_members?select=house_id&user_id=eq.' + encodeURIComponent(uidUser));
+      houseId = mine && mine[0] ? mine[0].house_id : null;
+      if (!houseId) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+    }
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
+    setSyncStatus('Sincronizando com a casa…');
+    const rows = await api('/rest/v1/providers_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
+    const uidUser = session.user && session.user.id;
+    const payload = data => JSON.stringify({house_id: houseId, data,
+      updated_at: new Date().toISOString(), updated_by: uidUser || null});
+    if (!rows || !rows.length) {
+      await api('/rest/v1/providers_state', {method: 'POST',
+        headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(state)});
+    } else {
+      const remote = sanitizePrestadoresState(rows[0].data);
+      const merged = mergePrestadoresStates(remote, state);
+      state = merged;
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        await api('/rest/v1/providers_state?house_id=eq.' + encodeURIComponent(houseId), {method: 'PATCH',
+          headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(merged)});
+      }
+      renderAll();
+    }
+    setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
+  } catch (e) {
+    if (e.status === 404 || e.status === 400) {
+      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL de Prestadores ser rodado uma vez no Supabase');
+    } else if (!navigator.onLine) {
+      setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
+    } else {
+      setSyncStatus('Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+    }
+  }
+}
+function scheduleSync() {
+  if (window.EMOHOUSE_GUEST) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1200);
+}
+window.addEventListener('online', () => syncNow());
+
+/* ---------- Navegação e cliques ---------- */
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.dock [data-view]').forEach(b =>
+    b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  ['prestadores','favoritos','adicionar','nunca','mais'].forEach(v =>
+    $('view-' + v).classList.toggle('on', v === view));
+  $('filterbar').classList.toggle('hidden', !['prestadores','favoritos','nunca'].includes(view));
+  $('statusFilter').classList.toggle('hidden', view === 'nunca');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.querySelectorAll('.dock [data-view]').forEach(b =>
+  b.addEventListener('click', () => setView(b.dataset.view)));
+['searchInput','specialtyFilter','statusFilter'].forEach(id =>
+  $(id).addEventListener('input', () => { renderPrestadores(); renderFavoritos(); renderNunca(); }));
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  const p = id ? providerById(id) : null;
+  switch (act) {
+    case 'close-sheet': closeSheet(); break;
+    case 'confirm-yes': { const fn = confirmFn; confirmFn = null; closeSheet(); if (fn) fn(); break; }
+    case 'goto-add': setView('adicionar'); break;
+    case 'new': providerForm({status: 'testado'}); break;
+    case 'new-indicado': providerForm({status: 'indicado'}); break;
+    case 'new-spec': providerForm({status: 'testado', specialties: [el.dataset.spec]}); break;
+    case 'toggle-spec': {
+      const spec = el.dataset.spec;
+      if (formSpecs.some(s => normText(s) === normText(spec)))
+        formSpecs = formSpecs.filter(s => normText(s) !== normText(spec));
+      else formSpecs.push(spec);
+      $('specChoices').innerHTML = specChoicesHtml();
+      break;
+    }
+    case 'add-spec': {
+      const name = $('fNewSpec').value.trim();
+      if (!name) { toast('Escreva a nova especialidade.'); $('fNewSpec').focus(); break; }
+      if (!formSpecs.some(s => normText(s) === normText(name))) formSpecs.push(name);
+      $('fNewSpec').value = '';
+      $('specChoices').innerHTML = specChoicesHtml();
+      break;
+    }
+    case 'set-status': {
+      formStatus = el.dataset.status;
+      $('statusChoices').innerHTML = statusChoicesHtml();
+      $('neverReasonBox').classList.toggle('hidden', formStatus !== 'nunca-mais');
+      if (formStatus === 'nunca-mais') setTimeout(() => $('fNeverReason').focus(), 50);
+      break;
+    }
+    case 'save': {
+      const data = readForm();
+      const err = validateProviderInput(data);
+      if (err) { toast(err); break; }
+      if (data.whatsapp && !normalizeWhatsApp(data.whatsapp)) {
+        toast('Confira o WhatsApp: precisa do DDD, tipo (48) 99999-9999.'); $('fWhatsapp').focus(); break;
+      }
+      rememberSpecialties(data.specialties);
+      if (id && p) {
+        const changed = applyStatusChange(p, data.status, data.neverReason);
+        Object.assign(p, data, {neverReason: changed.neverReason, lastNeverReason: changed.lastNeverReason});
+        touch(p);
+      } else {
+        state.providers.push(touch(sanitizeProvider(Object.assign({id: uid(), createdAt: Date.now()}, data))));
+      }
+      closeSheet(); saveState();
+      toast('Prestador salvo 🔧');
+      setView(data.status === 'nunca-mais' ? 'nunca' : 'prestadores');
+      break;
+    }
+    case 'detail': if (p) providerDetail(p); break;
+    case 'edit': if (p) providerForm(p, p.id); break;
+    case 'fav':
+      if (p) {
+        p.favorite = !p.favorite; touch(p); saveState();
+        toast(p.favorite ? 'Favoritado ⭐' : 'Saiu dos favoritos.');
+        if (!$('sheetBackdrop').classList.contains('hidden')) providerDetail(p);
+      }
+      break;
+    case 'whats-never': if (p) whatsNeverSheet(p); break;
+    case 'change-status': {
+      if (!p) break;
+      const next = el.dataset.status;
+      if (next === 'nunca-mais') { neverReasonSheet(p); break; }
+      const changed = applyStatusChange(p, next, '');
+      p.status = changed.status; p.neverReason = ''; p.lastNeverReason = changed.lastNeverReason;
+      touch(p); closeSheet(); saveState();
+      toast(next === 'testado' ? 'Marcado: já fez serviço pra gente ✓' : 'Voltou para indicado, ainda não testado.');
+      setView('prestadores');
+      break;
+    }
+    case 'confirm-never': {
+      if (!p) break;
+      const reason = $('nReason').value.trim();
+      if (!reason) { toast('Conte o motivo — ele é obrigatório aqui.'); $('nReason').focus(); break; }
+      const changed = applyStatusChange(p, 'nunca-mais', reason);
+      p.status = 'nunca-mais'; p.neverReason = changed.neverReason;
+      touch(p); closeSheet(); saveState();
+      toast('Guardado na lista “nunca mais chamar”.');
+      setView('nunca');
+      break;
+    }
+    case 'delete':
+      if (p) confirmSheet('Excluir prestador?',
+        '“' + p.name + '” sai da lista de vocês. Se a ideia é só não chamar de novo, use “Nunca mais chamar” e guarde o motivo.',
+        'Excluir', () => { p.deleted = true; touch(p); saveState(); toast('Prestador excluído.'); }, true);
+      break;
+    case 'export': exportJson(); break;
+    case 'confirm-import':
+      if (pendingImport) {
+        try { localStorage.setItem(UNDO_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
+        state = pendingImport; pendingImport = null;
+        closeSheet(); saveState();
+        toast('Backup importado. Dá para desfazer em Mais › Backup.');
+      }
+      break;
+    case 'undo-import': {
+      try {
+        const prev = JSON.parse(localStorage.getItem(UNDO_IMPORT_KEY) || 'null');
+        if (prev) {
+          state = sanitizePrestadoresState(prev);
+          localStorage.removeItem(UNDO_IMPORT_KEY);
+          saveState(); toast('Importação desfeita. Voltou como estava.');
+        }
+      } catch (e) { toast('Não consegui desfazer a importação.'); }
+      break;
+    }
+  }
+});
+
+/* ---------- Render geral / início ---------- */
+function renderSpecialtyFilter() {
+  const sel = $('specialtyFilter');
+  const current = sel.value;
+  const used = cleanSpecialties(providers().flatMap(p => p.specialties))
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  sel.innerHTML = '<option value="">Todas as especialidades</option>' +
+    used.map(s => '<option' + (s === current ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+}
+function renderAll() {
+  renderSpecialtyFilter();
+  renderSummary();
+  renderPrestadores();
+  renderFavoritos();
+  renderAdicionar();
+  renderNunca();
+  renderMais();
+}
+renderAll();
+setView('prestadores');
+syncNow();
+</script>
+</body>
+</html>

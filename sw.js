@@ -1,7 +1,7 @@
 // EMOHOUSE hub — service worker (casca offline de todas as áreas).
 // Navegações: network-first (online pega versão nova; offline cai no cache).
 // Supabase NUNCA é cacheado. CDNs: cache-first com preenchimento em runtime.
-const VERSION = '3.43';
+const VERSION = '3.44';
 const SHELL_CACHE = 'emohouse-hub-shell-' + VERSION;
 const RUNTIME_CACHE = 'emohouse-hub-runtime-' + VERSION;
 const SHELL_URLS = [
@@ -14,14 +14,23 @@ const SHELL_URLS = [
   './mais/', './mais/index.html',
   './cabelo/', './cabelo/index.html',
   './cronograma/', './cronograma/index.html',
-  './saude-casa/', './saude-casa/index.html'
+  './saude-casa/', './saude-casa/index.html',
+  './prestadores/', './prestadores/index.html'
 ];
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'unpkg.com'];
+// CDN essencial pré-cacheado na instalação (fase 6): sem isso, abrir o
+// Estoque/Finanças pela primeira vez já offline vinha sem Tailwind/ícones.
+const CDN_SHELL_URLS = [
+  'https://cdn.tailwindcss.com',
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const shell = await caches.open(SHELL_CACHE);
     await Promise.allSettled(SHELL_URLS.map(u => shell.add(u)));
+    const runtime = await caches.open(RUNTIME_CACHE);
+    await Promise.allSettled(CDN_SHELL_URLS.map(u => runtime.add(u)));
     self.skipWaiting();
   })());
 });
