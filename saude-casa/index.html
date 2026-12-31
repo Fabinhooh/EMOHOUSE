@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saúde da casa — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/theme.js"></script>
+<script src="../shared/session-bridge.js"></script>
+<script src="../shared/guest-gate.js" data-area="saude-casa" data-keys="emohouse_saude_casa_"></script>
+<style>
+  body{padding-bottom:220px}
+  @media(max-width:560px){body{padding-bottom:280px}}
+  .wrap{max-width:980px}
+  .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
+  .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
+  .summary-card .sub{opacity:.92;margin:0}
+  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  .view{display:none}.view.on{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+  .care{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;box-shadow:var(--shadow)}
+  .care h3{margin:0 0 6px;font-size:18px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:800}
+  .chip.amber{background:#fef3c7;color:#92400e}
+  html[data-theme="dark"] .chip.amber{background:rgba(245,158,11,.25);color:#fde68a}
+  .chip.teal{background:#ccfbf1;color:#115e59}
+  html[data-theme="dark"] .chip.teal{background:rgba(20,184,166,.22);color:#99f6e4}
+  .chip.gray{background:var(--brand-soft);color:var(--muted)}
+  .meta{color:var(--muted);font-size:14px;margin:4px 0}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions .btn{min-height:48px;padding:10px 16px;font-size:15px;flex:1 1 auto}
+  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+  .btn.danger{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .btn.danger{background:rgba(220,38,38,.18);color:#fca5a5}
+  .section-title{margin:22px 0 10px;font-size:19px}
+  .empty{border:1.5px dashed var(--line);border-radius:1.5rem;padding:22px 18px;text-align:center;color:var(--muted);background:var(--card)}
+  .empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+  .suggest{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(min-width:720px){.suggest{grid-template-columns:repeat(3,1fr)}}
+  .suggest button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);min-height:84px}
+  .suggest button:active{transform:scale(.98)}
+  .suggest b{display:block;font-size:15.5px;margin-bottom:4px}
+  .suggest span{color:var(--muted);font-size:13px;line-height:1.35;display:block}
+  .suggest .destaque{border:2px solid var(--brand);background:var(--brand-soft)}
+  .big-add{display:grid;gap:10px}
+  @media(min-width:720px){.big-add{grid-template-columns:repeat(3,1fr)}}
+  .big-add button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:18px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);min-height:96px}
+  .big-add button:active{transform:scale(.98)}
+  .big-add b{display:block;font-size:17px;margin-bottom:5px}
+  .big-add span{color:var(--muted);font-size:14px;line-height:1.4;display:block}
+  .big-add .primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .big-add .primary span{color:rgba(255,255,255,.88)}
+  .rowline{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:1.25rem;margin:8px 0;background:var(--card);min-height:56px;box-shadow:var(--shadow)}
+  .rowline .grow{flex:1;min-width:0}
+  .rowline .grow b{display:block}
+  .rowline .grow span{color:var(--muted);font-size:13.5px}
+  .hist{border-left:3px solid var(--brand-soft);padding:8px 0 8px 14px;margin:0 0 4px 6px}
+  .hist b{font-size:15.5px}.hist .meta{margin:2px 0}
+  /* Filtro + busca: logo acima da dock, na zona do polegar */
+  .filterbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:55;width:min(760px,calc(100vw - 20px));display:flex;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;box-shadow:0 16px 40px rgba(49,46,129,.22)}
+  .filterbar.hidden{display:none!important}
+  .filterbar .search-box{flex:1.4;margin:0;min-width:0}
+  .filterbar input,.filterbar select{margin:0;min-height:48px;border-radius:999px;font-size:15px}
+  .filterbar select{flex:1;min-width:0;padding:10px 12px}
+  @media(max-width:560px){.filterbar{flex-wrap:wrap}.filterbar .search-box{flex:1 1 100%}.filterbar select{flex:1 1 40%}}
+  /* Dock inferior fixa */
+  .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:56;width:min(760px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.6rem;box-shadow:0 18px 44px rgba(49,46,129,.26)}
+  .dock button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:800;border-radius:1.1rem;padding:8px 2px 6px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .dock button svg{width:23px;height:23px}
+  .dock button[aria-selected="true"]{background:var(--brand-soft);color:var(--brand)}
+  .dock .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#f59e0b;color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}
+  .dock .add-btn{background:#4f46e5;color:#fff}
+  .dock .add-btn[aria-selected="true"]{background:#4338ca;color:#fff}
+  /* Folha inferior */
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-backdrop.hidden{display:none!important}
+  .sheet{background:var(--card);color:var(--ink);width:min(640px,100vw);max-height:92dvh;overflow:auto;border-radius:1.7rem 1.7rem 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.35);animation:sheet-in .22s ease}
+  @keyframes sheet-in{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+  @media(min-width:720px){.sheet-backdrop{align-items:center;padding:20px}.sheet{border-radius:1.7rem}}
+  .grab{width:46px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+  .sheet h2{margin:0 0 4px;font-size:21px}
+  .sheet .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .form-grid .full{grid-column:1/-1}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+  .sheet .btn{width:100%;margin-top:8px}
+  .sheet .btn-row{display:flex;gap:8px}.sheet .btn-row .btn{flex:1}
+  .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
+  .choice[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .toast{bottom:calc(168px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+  .toast button{appearance:none;border:0;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
+  .shortcut{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);min-height:60px}
+  .shortcut b{flex:1}.shortcut span{color:var(--muted);font-size:13px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
+  .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0}
+  a.doclink{color:var(--brand);font-weight:800;word-break:break-all}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar">
+    <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <div class="spacer"></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <span class="user-chip hidden" data-user-chip role="status"></span>
+  </div>
+  <h1>Saúde da casa</h1>
+  <p class="muted">A manutenção preventiva da casa, sem precisar guardar tudo na cabeça: o que foi feito, o que vem depois e o que vocês forem lembrando pelo caminho.</p>
+
+  <section class="card summary-card" aria-label="Resumo da casa">
+    <div class="big" id="summaryBig">Casa em dia</div>
+    <p class="sub" id="summarySub">Carregando…</p>
+    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
+  </section>
+
+  <section class="view on" id="view-resumo" aria-label="Resumo"></section>
+  <section class="view" id="view-agenda" aria-label="Agenda de cuidados"></section>
+  <section class="view" id="view-adicionar" aria-label="Adicionar"></section>
+  <section class="view" id="view-historico" aria-label="Histórico"></section>
+  <section class="view" id="view-mais" aria-label="Mais"></section>
+</main>
+
+<div class="filterbar" id="filterbar" role="search">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Buscar cuidado, cômodo…" aria-label="Buscar">
+  </div>
+  <select id="roomFilter" aria-label="Filtrar por cômodo"></select>
+  <select id="statusFilter" aria-label="Filtrar por situação">
+    <option value="">Todas as situações</option>
+    <option value="atencao">Pedindo atenção</option>
+    <option value="embreve">Em breve (30 dias)</option>
+    <option value="emdia">Em dia</option>
+    <option value="semdata">Sem data</option>
+  </select>
+</div>
+
+<nav class="dock" aria-label="Navegação da Saúde da casa">
+  <button type="button" data-view="resumo" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M8.5 15h2l1.2-2.4 1.6 4 1.2-1.6h1"/></svg>Resumo</button>
+  <button type="button" data-view="agenda" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Agenda</button>
+  <button type="button" class="add-btn" data-view="adicionar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+  <button type="button" data-view="historico" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"/><path d="M3.5 12H7M12 7.5V12l3 2"/></svg>Histórico</button>
+  <button type="button" data-view="mais" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>Mais</button>
+</nav>
+
+<div class="sheet-backdrop hidden" id="sheetBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox"><div class="grab" aria-hidden="true"></div><div id="sheetContent"></div></div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+<datalist id="roomList"></datalist>
+<datalist id="whoList"><option value="Fábio"></option><option value="Bruna"></option><option value="Nós dois"></option><option value="Prestador"></option></datalist>
+
+<script>
+'use strict';
+/* Saúde da casa — manutenção preventiva da casa de Fábio e Bruna.
+   Cuidados recorrentes + equipamentos + captura rápida "lembrei de
+   algo". Dados neste aparelho (prefixo emohouse_saude_casa_) e, com
+   login da casa, sincronizados na gaveta home_care_state do mesmo
+   Supabase (schema-supabase-saude-casa.sql). Enquanto a tabela não
+   existir, funciona neste aparelho e avisa com honestidade.
+   Alertas só dentro do app (resumo/agenda): nenhum aviso externo,
+   respeitando o modo quieto do EMOHOUSE. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATE_KEY = 'emohouse_saude_casa_state';
+const UNDO_IMPORT_KEY = 'emohouse_saude_casa_undo_import';
+const TYPES = ['Limpeza','Revisão','Troca','Teste','Inspeção','Vencimento'];
+const DEFAULT_ROOMS = ['Cozinha','Sala','Quarto','Banheiro','Lavanderia','Área de serviço','Quintal','Garagem','Telhado','Casa toda'];
+const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+/* Catálogo de sugestões: tocar abre o formulário pré-preenchido para
+   confirmar. Nada é salvo sozinho e nenhuma data é inventada. */
+const SUGGESTIONS = [
+  {name:'Limpeza da caixa de gordura', type:'Limpeza', room:'Cozinha', every:6, unit:'meses', destaque:true, note:'Sugestão: a cada 6 meses. Ajuste para o ritmo da casa.'},
+  {name:'Filtro do ar-condicionado', type:'Limpeza', room:'Sala', every:1, unit:'meses', note:'Sugestão: todo mês. Ajuste se o uso for menor.'},
+  {name:'Limpeza e revisão do ar-condicionado', type:'Revisão', room:'Sala', every:12, unit:'meses', note:'Sugestão: uma vez por ano, com prestador de confiança.'},
+  {name:'Limpeza da caixa d’água', type:'Limpeza', room:'Casa toda', every:12, unit:'meses', note:'Sugestão: uma vez por ano.'},
+  {name:'Calhas', type:'Limpeza', room:'Telhado', every:6, unit:'meses', note:'Sugestão: antes e depois da época de chuvas.'},
+  {name:'Ralos e sifões', type:'Limpeza', room:'Banheiro', every:3, unit:'meses', note:'Sugestão: a cada 3 meses.'},
+  {name:'Coifa / exaustor', type:'Limpeza', room:'Cozinha', every:3, unit:'meses', note:'Sugestão: a cada 3 meses, conforme o uso.'},
+  {name:'Pilhas das reservas', type:'Troca', room:'Casa toda', every:6, unit:'meses', note:'Conferir/trocar as pilhas do que fica de reserva.'},
+  {name:'Teste das reservas', type:'Teste', room:'Casa toda', every:3, unit:'meses', note:'Ligar/testar o que fica guardado de reserva.'},
+  {name:'Telhado e vedações', type:'Inspeção', room:'Telhado', every:12, unit:'meses', note:'Sugestão: uma vez por ano, de olho em infiltração.'},
+  {name:'Pragas (cupim, barata, formiga)', type:'Inspeção', room:'Casa toda', every:6, unit:'meses', note:'Sugestão: inspeção a cada 6 meses.'},
+  {name:'Vedações de janelas e portas', type:'Inspeção', room:'Casa toda', every:12, unit:'meses', note:'Sugestão: uma vez por ano.'}
+];
+
+/* === SAUDE PURE START === */
+const SAUDE_FORMAT = 'emohouse-saude-casa';
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function isoOk(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
+function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
+function numOrNull(v) { const n = Number(v); return v === '' || v == null || !isFinite(n) || n < 0 ? null : n; }
+function sanitizeRecurrence(r) {
+  r = r && typeof r === 'object' ? r : {};
+  if (r.kind === 'anual') {
+    return {kind:'anual', month: Math.min(12, Math.max(1, parseInt(r.month, 10) || 1)),
+      day: Math.min(31, Math.max(1, parseInt(r.day, 10) || 1))};
+  }
+  if (r.kind === 'intervalo') {
+    const unit = ['dias','semanas','meses'].includes(r.unit) ? r.unit : 'meses';
+    return {kind:'intervalo', every: Math.min(120, Math.max(1, parseInt(r.every, 10) || 1)), unit};
+  }
+  return {kind:'unica'};
+}
+function sanitizeCare(c) {
+  if (!c || typeof c !== 'object' || !str(c.name, 160).trim()) return null;
+  return {
+    id: str(c.id, 64) || uid(), name: str(c.name, 160).trim(),
+    type: str(c.type, 60) || 'Limpeza', room: str(c.room, 80),
+    equipmentId: str(c.equipmentId, 64),
+    lastDone: isoOk(c.lastDone) ? c.lastDone : '',
+    nextDate: isoOk(c.nextDate) ? c.nextDate : '',
+    recurrence: sanitizeRecurrence(c.recurrence),
+    usualWho: str(c.usualWho, 80), estimatedCost: numOrNull(c.estimatedCost),
+    notes: str(c.notes, 1000), archived: !!c.archived, deleted: !!c.deleted,
+    createdAt: Number(c.createdAt) || 0, updatedAt: Number(c.updatedAt) || 0
+  };
+}
+function sanitizeEquipment(e) {
+  if (!e || typeof e !== 'object' || !str(e.name, 160).trim()) return null;
+  return {
+    id: str(e.id, 64) || uid(), name: str(e.name, 160).trim(), room: str(e.room, 80),
+    brandModel: str(e.brandModel, 160),
+    purchaseDate: isoOk(e.purchaseDate) ? e.purchaseDate : '',
+    warrantyUntil: isoOk(e.warrantyUntil) ? e.warrantyUntil : '',
+    notes: str(e.notes, 1000), archived: !!e.archived, deleted: !!e.deleted,
+    createdAt: Number(e.createdAt) || 0, updatedAt: Number(e.updatedAt) || 0
+  };
+}
+function sanitizeInbox(i) {
+  if (!i || typeof i !== 'object' || !str(i.name, 200).trim()) return null;
+  return {id: str(i.id, 64) || uid(), name: str(i.name, 200).trim(), notes: str(i.notes, 1000),
+    deleted: !!i.deleted, createdAt: Number(i.createdAt) || 0, updatedAt: Number(i.updatedAt) || 0};
+}
+function sanitizeHistory(h) {
+  if (!h || typeof h !== 'object' || !str(h.careName, 160).trim()) return null;
+  return {
+    id: str(h.id, 64) || uid(), careId: str(h.careId, 64), careName: str(h.careName, 160).trim(),
+    kind: ['feito','adiado','pulado'].includes(h.kind) ? h.kind : 'feito',
+    date: isoOk(h.date) ? h.date : '', who: str(h.who, 80), provider: str(h.provider, 120),
+    cost: numOrNull(h.cost), documentLink: str(h.documentLink, 500), notes: str(h.notes, 1000),
+    prevNext: isoOk(h.prevNext) ? h.prevNext : '', prevLast: isoOk(h.prevLast) ? h.prevLast : '',
+    newNext: isoOk(h.newNext) ? h.newNext : '',
+    createdAt: Number(h.createdAt) || 0, updatedAt: Number(h.updatedAt) || 0, deleted: !!h.deleted
+  };
+}
+function sanitizeSaudeState(raw) {
+  const out = {format: SAUDE_FORMAT, version: 1, cares: [], equipments: [], inbox: [], history: [], rooms: [], updatedAt: 0};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  const fill = (list, fn) => Array.isArray(list) ? list.map(fn).filter(Boolean) : [];
+  out.cares = fill(raw.cares, sanitizeCare);
+  out.equipments = fill(raw.equipments, sanitizeEquipment);
+  out.inbox = fill(raw.inbox, sanitizeInbox);
+  out.history = fill(raw.history, sanitizeHistory);
+  if (Array.isArray(raw.rooms)) out.rooms = [...new Set(raw.rooms.map(r => str(r, 80).trim()).filter(Boolean))].slice(0, 60);
+  out.updatedAt = Number(raw.updatedAt) || 0;
+  return out;
+}
+function mergeById(a, b) {
+  const map = new Map();
+  [...a, ...b].forEach(item => {
+    const cur = map.get(item.id);
+    if (!cur || (item.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(item.id, item);
+  });
+  return [...map.values()];
+}
+function mergeSaudeStates(a, b) {
+  const A = sanitizeSaudeState(a), B = sanitizeSaudeState(b);
+  return sanitizeSaudeState({
+    cares: mergeById(A.cares, B.cares),
+    equipments: mergeById(A.equipments, B.equipments),
+    inbox: mergeById(A.inbox, B.inbox),
+    history: mergeById(A.history, B.history),
+    rooms: [...new Set([...A.rooms, ...B.rooms])],
+    updatedAt: Math.max(A.updatedAt, B.updatedAt)
+  });
+}
+function validateSaudeImport(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Arquivo inválido: não é um JSON da Saúde da casa.';
+  const known = obj.format === SAUDE_FORMAT || Array.isArray(obj.cares) || Array.isArray(obj.equipments) || Array.isArray(obj.inbox);
+  if (!known) return 'Arquivo inválido: não reconheci cuidados, equipamentos nem lembretes.';
+  return '';
+}
+/* Datas locais (sem fuso escorregando o dia) */
+function todayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function parseIso(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
+function toIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function addDaysIso(iso, days) { const d = parseIso(iso); d.setDate(d.getDate() + days); return toIso(d); }
+function addMonthsIso(iso, months) {
+  const d = parseIso(iso); const day = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + months);
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last)); return toIso(d);
+}
+function diffDays(fromIso, toIsoStr) {
+  return Math.round((parseIso(toIsoStr) - parseIso(fromIso)) / 86400000);
+}
+/* Próxima data a partir da data REAL em que foi feito. */
+function nextFromDone(recurrence, doneIso) {
+  const r = sanitizeRecurrence(recurrence);
+  if (r.kind === 'intervalo') {
+    if (r.unit === 'dias') return addDaysIso(doneIso, r.every);
+    if (r.unit === 'semanas') return addDaysIso(doneIso, r.every * 7);
+    return addMonthsIso(doneIso, r.every);
+  }
+  if (r.kind === 'anual') {
+    const done = parseIso(doneIso);
+    const candidate = y => {
+      const last = new Date(y, r.month, 0).getDate();
+      return toIso(new Date(y, r.month - 1, Math.min(r.day, last)));
+    };
+    let next = candidate(done.getFullYear());
+    if (next <= doneIso) next = candidate(done.getFullYear() + 1);
+    return next;
+  }
+  return '';
+}
+function recurrenceLabel(r) {
+  r = sanitizeRecurrence(r);
+  if (r.kind === 'intervalo') {
+    if (r.every === 1) return {dias:'todo dia', semanas:'toda semana', meses:'todo mês'}[r.unit];
+    return 'a cada ' + r.every + ' ' + r.unit;
+  }
+  if (r.kind === 'anual') return 'todo ano em ' + r.day + ' de ' + MONTHS[r.month - 1];
+  return 'uma vez só';
+}
+/* === SAUDE PURE END === */
+
+/* ---------- Estado local ---------- */
+let state = loadState();
+let currentView = 'resumo';
+let toastAction = null;
+function loadState() {
+  try { return sanitizeSaudeState(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
+  catch (e) { return sanitizeSaudeState(null); }
+}
+function saveState(sync) {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+  renderAll();
+  if (sync !== false) scheduleSync();
+}
+function touch(item) { item.updatedAt = Date.now(); return item; }
+const cares = () => state.cares.filter(c => !c.deleted);
+const activeCares = () => cares().filter(c => !c.archived);
+const equipments = () => state.equipments.filter(e => !e.deleted);
+const inboxItems = () => state.inbox.filter(i => !i.deleted).sort((a, b) => b.createdAt - a.createdAt);
+const historyItems = () => state.history.filter(h => !h.deleted).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt);
+const careById = id => state.cares.find(c => c.id === id && !c.deleted);
+const equipById = id => state.equipments.find(e => e.id === id && !e.deleted);
+function knownRooms() {
+  const used = [...cares().map(c => c.room), ...equipments().map(e => e.room)];
+  return [...new Set([...DEFAULT_ROOMS, ...state.rooms, ...used].map(r => (r || '').trim()).filter(Boolean))];
+}
+function rememberRoom(room) {
+  room = (room || '').trim();
+  if (room && !knownRooms().some(r => r.toLowerCase() === room.toLowerCase())) state.rooms.push(room);
+}
+
+/* ---------- Formatação ---------- */
+function fmtDate(iso) {
+  if (!isoOk(iso)) return '';
+  const d = parseIso(iso);
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+}
+function fmtMoney(v) { return v == null ? '' : Number(v).toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
+function parseMoney(v) {
+  v = String(v || '').replace(/[R$\s]/g, '').replace(/\./g, '').replace(',', '.');
+  const n = parseFloat(v);
+  return isFinite(n) && n >= 0 && v !== '' ? Math.round(n * 100) / 100 : null;
+}
+function whenLabel(iso) {
+  if (!isoOk(iso)) return 'sem data marcada';
+  const diff = diffDays(todayIso(), iso);
+  if (diff < -1) return 'era para ' + fmtDate(iso) + ' (' + Math.abs(diff) + ' dias atrás)';
+  if (diff === -1) return 'era para ontem (' + fmtDate(iso) + ')';
+  if (diff === 0) return 'é hoje (' + fmtDate(iso) + ')';
+  if (diff === 1) return 'é amanhã (' + fmtDate(iso) + ')';
+  if (diff <= 30) return 'em ' + diff + ' dias (' + fmtDate(iso) + ')';
+  return fmtDate(iso);
+}
+function careStatus(c) {
+  if (c.archived) return 'arquivado';
+  if (!c.nextDate) return c.lastDone && c.recurrence.kind === 'unica' ? 'concluido' : 'semdata';
+  const diff = diffDays(todayIso(), c.nextDate);
+  if (diff <= 7) return 'atencao';
+  if (diff <= 30) return 'embreve';
+  return 'emdia';
+}
+function statusChip(c) {
+  const s = careStatus(c);
+  if (s === 'atencao') return '<span class="chip amber">pedindo atenção</span>';
+  if (s === 'embreve') return '<span class="chip">em breve</span>';
+  if (s === 'emdia') return '<span class="chip teal">em dia</span>';
+  if (s === 'concluido') return '<span class="chip teal">feito ✓</span>';
+  if (s === 'arquivado') return '<span class="chip gray">arquivado</span>';
+  return '<span class="chip gray">sem data</span>';
+}
+function sortByNext(list) {
+  return [...list].sort((a, b) => {
+    if (!a.nextDate && !b.nextDate) return a.name.localeCompare(b.name, 'pt-BR');
+    if (!a.nextDate) return 1;
+    if (!b.nextDate) return -1;
+    return a.nextDate.localeCompare(b.nextDate);
+  });
+}
+function matchesFilters(c) {
+  const q = $('searchInput').value.trim().toLowerCase();
+  const room = $('roomFilter').value;
+  const status = $('statusFilter').value;
+  if (room && c.room !== room) return false;
+  if (status && careStatus(c) !== status) return false;
+  if (q) {
+    const eq = equipById(c.equipmentId);
+    const hay = [c.name, c.type, c.room, c.notes, c.usualWho, eq ? eq.name : ''].join(' ').toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+/* ---------- Cartões ---------- */
+function careCard(c) {
+  const eq = equipById(c.equipmentId);
+  const chips = [statusChip(c),
+    c.room ? '<span class="chip gray">📍 ' + esc(c.room) + '</span>' : '',
+    '<span class="chip gray">' + esc(c.type) + '</span>',
+    eq ? '<span class="chip gray">🔧 ' + esc(eq.name) + '</span>' : ''].join('');
+  const next = c.nextDate
+    ? '<p class="meta">Próxima vez: <b>' + esc(whenLabel(c.nextDate)) + '</b> · ' + esc(recurrenceLabel(c.recurrence)) + '</p>'
+    : '<p class="meta">' + (careStatus(c) === 'concluido' ? 'Feito, sem próxima vez marcada.' : 'Sem data marcada ainda.') + ' · ' + esc(recurrenceLabel(c.recurrence)) + '</p>';
+  const last = c.lastDone ? '<p class="meta">Última vez: ' + esc(fmtDate(c.lastDone)) + (c.usualWho ? ' · costuma fazer: ' + esc(c.usualWho) : '') + '</p>' : '';
+  const cost = c.estimatedCost != null ? '<p class="meta">Custo estimado: ' + esc(fmtMoney(c.estimatedCost)) + '</p>' : '';
+  const actions = c.archived
+    ? '<div class="actions"><button class="btn ghost" data-act="unarchive-care" data-id="' + c.id + '">Desarquivar</button>' +
+      '<button class="btn ghost" data-act="care-detail" data-id="' + c.id + '">Detalhes</button></div>'
+    : '<div class="actions">' +
+      '<button class="btn" data-act="done-today" data-id="' + c.id + '">Fiz hoje ✓</button>' +
+      '<button class="btn ghost" data-act="care-detail" data-id="' + c.id + '">Detalhes</button>' +
+      '<button class="btn ghost" data-act="postpone" data-id="' + c.id + '">Adiar</button></div>';
+  return '<article class="care"><h3>' + esc(c.name) + '</h3><div class="chips">' + chips + '</div>' + next + last + cost + actions + '</article>';
+}
+function emptyBox(title, text, btn) {
+  return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text) + (btn || '') + '</div>';
+}
+
+/* ---------- Resumo / Agenda ---------- */
+function renderSummary() {
+  const active = activeCares();
+  const attention = active.filter(c => careStatus(c) === 'atencao');
+  const inbox = inboxItems();
+  $('summaryBig').textContent = attention.length
+    ? attention.length + (attention.length === 1 ? ' coisinha pedindo atenção' : ' coisinhas pedindo atenção')
+    : 'Casa em dia';
+  const parts = [];
+  if (!active.length && !inbox.length) parts.push('Nenhum cuidado cadastrado ainda. Comece por uma sugestão ou anote o que for lembrando.');
+  else {
+    parts.push(active.length + (active.length === 1 ? ' cuidado acompanhado' : ' cuidados acompanhados'));
+    if (inbox.length) parts.push(inbox.length + (inbox.length === 1 ? ' lembrete para organizar' : ' lembretes para organizar'));
+    const next = sortByNext(active.filter(c => c.nextDate))[0];
+    if (next && !attention.length) parts.push('próximo: ' + next.name + ', ' + whenLabel(next.nextDate));
+  }
+  $('summarySub').textContent = parts.join(' · ');
+  const badge = document.querySelector('[data-view="adicionar"] .badge');
+  if (badge) badge.remove();
+  if (inbox.length) {
+    const b = document.createElement('span');
+    b.className = 'badge'; b.textContent = inbox.length;
+    document.querySelector('[data-view="adicionar"]').appendChild(b);
+  }
+}
+function suggestionButtons(limit) {
+  const list = limit ? SUGGESTIONS.slice(0, limit) : SUGGESTIONS;
+  return '<div class="suggest">' + list.map((s, i) =>
+    '<button type="button" class="' + (s.destaque ? 'destaque' : '') + '" data-act="suggestion" data-id="' + SUGGESTIONS.indexOf(s) + '">' +
+    '<b>' + esc(s.name) + '</b><span>sugestão: ' + esc(recurrenceLabel({kind:'intervalo', every:s.every, unit:s.unit})) +
+    (s.room ? ' · ' + esc(s.room) : '') + ' — toque para conferir e salvar</span></button>').join('') + '</div>';
+}
+function renderResumo() {
+  const active = sortByNext(activeCares().filter(matchesFilters));
+  const attention = active.filter(c => careStatus(c) === 'atencao');
+  const upcoming = active.filter(c => ['embreve','emdia'].includes(careStatus(c))).slice(0, 4);
+  const inbox = inboxItems();
+  let html = '';
+  if (inbox.length) {
+    html += '<h2 class="section-title">Para organizar</h2>' + inbox.slice(0, 3).map(inboxRow).join('') +
+      (inbox.length > 3 ? '<p class="muted">E mais ' + (inbox.length - 3) + ' em Adicionar.</p>' : '');
+  }
+  html += '<h2 class="section-title">Pedindo atenção</h2>';
+  html += attention.length
+    ? '<div class="grid">' + attention.map(careCard).join('') + '</div>'
+    : emptyBox('Nada pedindo atenção 🏠', activeCares().length
+        ? 'Os cuidados marcados estão em dia. A casa agradece.'
+        : 'Cadastre o primeiro cuidado ou anote o que for lembrando — sem pressa e sem data inventada.',
+        '<div class="actions"><button class="btn" data-act="goto-add">Adicionar cuidado</button></div>');
+  if (upcoming.length) html += '<h2 class="section-title">Vem aí</h2><div class="grid">' + upcoming.map(careCard).join('') + '</div>';
+  if (!activeCares().length) html += '<h2 class="section-title">Começar por uma sugestão</h2>' + suggestionButtons(6);
+  $('view-resumo').innerHTML = html;
+}
+function renderAgenda() {
+  const active = sortByNext(activeCares().filter(matchesFilters));
+  const groups = [
+    ['Pedindo atenção', active.filter(c => careStatus(c) === 'atencao')],
+    ['Próximos 30 dias', active.filter(c => careStatus(c) === 'embreve')],
+    ['Mais adiante', active.filter(c => careStatus(c) === 'emdia')],
+    ['Sem data marcada', active.filter(c => careStatus(c) === 'semdata')],
+    ['Feitos, sem próxima vez', active.filter(c => careStatus(c) === 'concluido')]
+  ];
+  let html = '';
+  groups.forEach(([title, list]) => {
+    if (list.length) html += '<h2 class="section-title">' + title + '</h2><div class="grid">' + list.map(careCard).join('') + '</div>';
+  });
+  if (!html) html = '<h2 class="section-title">Agenda</h2>' + emptyBox('Nenhum cuidado por aqui',
+    activeCares().length ? 'Nada bate com a busca/filtro agora.' : 'A agenda nasce quando vocês cadastrarem o primeiro cuidado.',
+    '<div class="actions"><button class="btn" data-act="goto-add">Adicionar</button></div>');
+  $('view-agenda').innerHTML = html;
+}
+function inboxRow(i) {
+  return '<div class="rowline"><div class="grow"><b>💭 ' + esc(i.name) + '</b>' +
+    (i.notes ? '<span>' + esc(i.notes) + '</span>' : '<span>lembrado em ' + esc(fmtDate(toIso(new Date(i.createdAt || Date.now())))) + '</span>') + '</div>' +
+    '<button class="btn small" data-act="inbox-convert" data-id="' + i.id + '">Organizar</button>' +
+    '<button class="btn small ghost" data-act="inbox-discard" data-id="' + i.id + '" aria-label="Descartar lembrete">Descartar</button></div>';
+}
+/* ---------- Adicionar / Histórico / Mais ---------- */
+function renderAdicionar() {
+  const inbox = inboxItems();
+  $('view-adicionar').innerHTML =
+    '<h2 class="section-title">Adicionar</h2><div class="big-add">' +
+    '<button type="button" class="primary" data-act="quick-capture"><b>💭 Lembrei de algo</b><span>Só o nome, na hora que lembrar. Organiza depois, sem exigir data.</span></button>' +
+    '<button type="button" data-act="new-care"><b>🏠 Novo cuidado</b><span>Com cômodo, recorrência e próxima data do jeito de vocês.</span></button>' +
+    '<button type="button" data-act="new-equipment"><b>🔧 Novo equipamento</b><span>Ar, geladeira, máquina… para ligar os cuidados ao bem certo.</span></button></div>' +
+    '<h2 class="section-title">Para organizar' + (inbox.length ? ' (' + inbox.length + ')' : '') + '</h2>' +
+    (inbox.length ? inbox.map(inboxRow).join('')
+      : emptyBox('Nada esperando', 'Quando lembrar de um cuidado no meio do dia, jogue aqui em dois toques.')) +
+    '<h2 class="section-title">Sugestões de um toque</h2>' +
+    '<p class="muted">Sugestões editáveis, nada salvo sozinho: tocar abre o formulário para vocês conferirem — inclusive a data, que nunca é inventada.</p>' +
+    suggestionButtons(0);
+}
+function historyRow(h, showCare) {
+  const icon = h.kind === 'feito' ? '✓' : h.kind === 'adiado' ? '↪' : '⏭';
+  const verb = h.kind === 'feito' ? 'feito' : h.kind === 'adiado' ? 'adiado' : 'pulado desta vez';
+  const bits = [];
+  if (h.who) bits.push('quem fez: ' + h.who);
+  if (h.provider) bits.push('prestador: ' + h.provider);
+  if (h.cost != null) bits.push(fmtMoney(h.cost));
+  if (h.newNext) bits.push('próxima: ' + fmtDate(h.newNext));
+  const doc = h.documentLink
+    ? '<p class="meta">Documento: ' + (/^https?:\/\//i.test(h.documentLink)
+        ? '<a class="doclink" href="' + esc(h.documentLink) + '" target="_blank" rel="noopener">' + esc(h.documentLink) + '</a>'
+        : esc(h.documentLink)) + '</p>' : '';
+  const undo = h.kind === 'feito' && careById(h.careId)
+    ? '<button class="btn small ghost" data-act="undo-done" data-id="' + h.id + '">Desfazer este “fiz”</button>' : '';
+  return '<div class="hist"><b>' + icon + ' ' + (showCare ? esc(h.careName) + ' — ' : '') + verb + '</b>' +
+    '<p class="meta">' + esc(fmtDate(h.date)) + (bits.length ? ' · ' + esc(bits.join(' · ')) : '') + '</p>' +
+    (h.notes ? '<p class="meta">' + esc(h.notes) + '</p>' : '') + doc +
+    (undo ? '<div class="actions">' + undo + '</div>' : '') + '</div>';
+}
+function renderHistorico() {
+  const list = historyItems();
+  $('view-historico').innerHTML = '<h2 class="section-title">Histórico da casa</h2>' +
+    (list.length ? list.map(h => historyRow(h, true)).join('')
+      : emptyBox('Nenhum registro ainda', 'Quando um cuidado for feito, adiado ou pulado, fica guardado aqui com quem fez e quanto custou.'));
+}
+function equipmentRow(e) {
+  const linked = activeCares().filter(c => c.equipmentId === e.id);
+  const bits = [e.room, e.brandModel].filter(Boolean).join(' · ');
+  const warranty = e.warrantyUntil
+    ? (diffDays(todayIso(), e.warrantyUntil) >= 0 ? 'garantia até ' + fmtDate(e.warrantyUntil) : 'garantia venceu em ' + fmtDate(e.warrantyUntil)) : '';
+  return '<div class="rowline"><div class="grow"><b>🔧 ' + esc(e.name) + '</b><span>' +
+    esc([bits, warranty, linked.length ? linked.length + (linked.length === 1 ? ' cuidado ligado' : ' cuidados ligados') : 'sem cuidado ligado'].filter(Boolean).join(' · ')) +
+    '</span></div><button class="btn small ghost" data-act="equipment-detail" data-id="' + e.id + '">Abrir</button></div>';
+}
+function renderMais() {
+  const eqs = equipments().filter(e => !e.archived);
+  const archivedCares = cares().filter(c => c.archived);
+  const archivedEqs = equipments().filter(e => e.archived);
+  const undoImport = (() => { try { return !!localStorage.getItem(UNDO_IMPORT_KEY); } catch (e) { return false; } })();
+  $('view-mais').innerHTML =
+    '<h2 class="section-title">Equipamentos</h2>' +
+    (eqs.length ? eqs.map(equipmentRow).join('') : emptyBox('Nenhum equipamento ainda', 'Cadastre o ar, a geladeira, a máquina de lavar… e ligue os cuidados a cada um.')) +
+    '<div class="actions"><button class="btn ghost" data-act="new-equipment">+ Novo equipamento</button></div>' +
+    '<h2 class="section-title">Cômodos</h2><div class="chips">' +
+    knownRooms().map(r => '<span class="chip gray">📍 ' + esc(r) + '</span>').join('') + '</div>' +
+    '<div class="actions"><button class="btn ghost" data-act="new-room">+ Novo cômodo</button></div>' +
+    '<p class="muted">Nos formulários também dá para escrever um cômodo novo na hora — ele fica guardado para as próximas vezes.</p>' +
+    (archivedCares.length || archivedEqs.length
+      ? '<h2 class="section-title">Arquivados</h2>' +
+        archivedCares.map(careCard).join('') +
+        archivedEqs.map(e => '<div class="rowline"><div class="grow"><b>🔧 ' + esc(e.name) + '</b><span>equipamento arquivado</span></div>' +
+          '<button class="btn small ghost" data-act="unarchive-equipment" data-id="' + e.id + '">Desarquivar</button></div>').join('')
+      : '') +
+    '<h2 class="section-title">Backup</h2>' +
+    '<p class="muted">Exporte um JSON com cuidados, equipamentos, lembretes e histórico. Importar mostra uma prévia antes e dá para desfazer.</p>' +
+    '<div class="actions"><button class="btn ghost" data-act="export">Exportar JSON</button>' +
+    (undoImport ? '<button class="btn ghost" data-act="undo-import">Desfazer importação</button>' : '') + '</div>' +
+    '<p><label>Importar JSON</label></p>' +
+    '<div class="file-field"><label class="file-btn" for="importFile">Escolher arquivo</label>' +
+    '<span class="file-name" id="importFileName">Nenhum arquivo escolhido</span>' +
+    '<input id="importFile" type="file" accept="application/json,.json"></div>' +
+    '<h2 class="section-title">Outras áreas</h2>' +
+    '<a class="shortcut" href="../financas/"><b>Finanças</b><span>custos e pagamentos</span></a>' +
+    '<a class="shortcut" href="../estoque/"><b>Estoque</b><span>pilhas e filtros de reserva</span></a>' +
+    '<a class="shortcut" href="../automacoes/"><b>Automações</b><span>cômodos e dispositivos</span></a>' +
+    '<a class="shortcut" href="../"><b>Documentos</b><span>notas e garantias (em desenvolvimento)</span></a>' +
+    '<a class="shortcut" href="../"><b>Prestadores de Serviço</b><span>contatos de confiança (em desenvolvimento)</span></a>' +
+    '<p class="muted">Por enquanto, prestador e documento ficam anotados no registro de cada serviço feito — prontos para ligar às áreas novas quando elas nascerem. Nada é lançado em outra área automaticamente.</p>' +
+    '<h2 class="section-title">Avisos</h2>' +
+    '<p class="muted">Os avisos desta área moram só aqui dentro, no resumo e na agenda — sem notificação empurrada. O modo quieto do EMOHOUSE segue respeitado.</p>';
+  const file = $('importFile');
+  if (file) file.addEventListener('change', onImportFile);
+}
+
+/* ---------- Folha inferior ---------- */
+let sheetOnClose = null;
+function openSheet(html) {
+  $('sheetContent').innerHTML = html;
+  $('sheetBackdrop').classList.remove('hidden');
+  const first = $('sheetContent').querySelector('input,select,textarea,button');
+  if (first && window.innerWidth > 720) first.focus();
+}
+function closeSheet() {
+  $('sheetBackdrop').classList.add('hidden');
+  $('sheetContent').innerHTML = '';
+  if (sheetOnClose) { const fn = sheetOnClose; sheetOnClose = null; fn(); }
+}
+$('sheetBackdrop').addEventListener('click', e => { if (e.target === $('sheetBackdrop')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+function sheetHead(title, hint) {
+  return '<h2>' + esc(title) + '</h2>' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '');
+}
+function toast(msg, actionLabel, actionFn) {
+  const t = $('toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + (actionLabel ? '<button type="button" id="toastBtn">' + esc(actionLabel) + '</button>' : '');
+  t.classList.remove('hidden');
+  toastAction = actionFn || null;
+  const btn = $('toastBtn');
+  if (btn) btn.addEventListener('click', () => { t.classList.add('hidden'); if (toastAction) toastAction(); });
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add('hidden'), 6500);
+}
+let confirmFn = null;
+function confirmSheet(title, text, confirmLabel, fn) {
+  confirmFn = fn;
+  openSheet(sheetHead(title, text) +
+    '<button class="btn" data-act="confirm-yes">' + esc(confirmLabel) + '</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+
+/* ---------- Formulários ---------- */
+function roomField(id, value) {
+  return '<label for="' + id + '">Cômodo</label>' +
+    '<input id="' + id + '" list="roomList" value="' + esc(value || '') + '" placeholder="Ex.: Cozinha — ou escreva um novo" autocomplete="off">';
+}
+function careForm(prefill, editingId, inboxId) {
+  const c = prefill || {};
+  const r = sanitizeRecurrence(c.recurrence);
+  const isCustomType = c.type && !TYPES.includes(c.type);
+  const eqOptions = '<option value="">Nenhum equipamento</option>' + equipments().filter(e => !e.archived)
+    .map(e => '<option value="' + e.id + '"' + (c.equipmentId === e.id ? ' selected' : '') + '>' + esc(e.name) + (e.room ? ' (' + esc(e.room) + ')' : '') + '</option>').join('');
+  openSheet(sheetHead(editingId ? 'Editar cuidado' : 'Novo cuidado',
+      c._hint || 'Só o nome é obrigatório. O resto vocês completam no ritmo da casa.') +
+    '<label for="fName">Nome do cuidado</label><input id="fName" value="' + esc(c.name || '') + '" placeholder="Ex.: Limpeza da caixa de gordura">' +
+    '<div class="form-grid">' +
+    '<div><label for="fType">Tipo</label><select id="fType">' +
+      TYPES.map(t => '<option' + (c.type === t ? ' selected' : '') + '>' + t + '</option>').join('') +
+      '<option value="__outro"' + (isCustomType ? ' selected' : '') + '>Outro (escrever)</option></select></div>' +
+    '<div id="fTypeCustomWrap" class="' + (isCustomType ? '' : 'hidden') + '"><label for="fTypeCustom">Tipo escrito</label>' +
+      '<input id="fTypeCustom" value="' + esc(isCustomType ? c.type : '') + '" placeholder="Ex.: Dedetização"></div>' +
+    '<div>' + roomField('fRoom', c.room) + '</div>' +
+    '<div><label for="fEquipment">Equipamento ligado (opcional)</label><select id="fEquipment">' + eqOptions + '</select></div>' +
+    '<div><label for="fLast">Última vez feita (opcional)</label><input id="fLast" type="date" value="' + esc(c.lastDone || '') + '"></div>' +
+    '<div><label for="fNext">Próxima data (opcional)</label><input id="fNext" type="date" value="' + esc(c.nextDate || '') + '"></div>' +
+    '<div class="full"><label>Recorrência</label><div class="choice-row" id="fRecKind">' +
+      [['unica','Uma vez só'],['intervalo','A cada…'],['anual','Todo ano numa época']].map(([v, label]) =>
+        '<button type="button" class="choice" data-rec="' + v + '" aria-pressed="' + (r.kind === v) + '">' + label + '</button>').join('') +
+      '</div></div>' +
+    '<div id="fIntervalWrap" class="' + (r.kind === 'intervalo' ? '' : 'hidden') + '"><label for="fEvery">A cada</label>' +
+      '<input id="fEvery" type="number" min="1" max="120" inputmode="numeric" value="' + (r.kind === 'intervalo' ? r.every : 6) + '"></div>' +
+    '<div id="fUnitWrap" class="' + (r.kind === 'intervalo' ? '' : 'hidden') + '"><label for="fUnit">Unidade</label><select id="fUnit">' +
+      ['dias','semanas','meses'].map(u => '<option' + (r.kind === 'intervalo' && r.unit === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div>' +
+    '<div id="fAnnualWrap" class="full ' + (r.kind === 'anual' ? '' : 'hidden') + '"><div class="form-grid">' +
+      '<div><label for="fMonth">Mês</label><select id="fMonth">' +
+        MONTHS.map((m, i) => '<option value="' + (i + 1) + '"' + (r.kind === 'anual' && r.month === i + 1 ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></div>' +
+      '<div><label for="fDay">Dia</label><input id="fDay" type="number" min="1" max="31" inputmode="numeric" value="' + (r.kind === 'anual' ? r.day : 1) + '"></div>' +
+      '</div></div>' +
+    '<div><label for="fWho">Quem costuma fazer</label><input id="fWho" list="whoList" value="' + esc(c.usualWho || '') + '" placeholder="Fábio, Bruna, prestador…"></div>' +
+    '<div><label for="fCost">Custo estimado (opcional)</label><input id="fCost" inputmode="decimal" value="' +
+      (c.estimatedCost != null ? String(c.estimatedCost).replace('.', ',') : '') + '" placeholder="Ex.: 250,00"></div>' +
+    '<div class="full"><label for="fNotes">Observações</label><textarea id="fNotes" rows="3" placeholder="Detalhes que ajudam da próxima vez">' + esc(c.notes || '') + '</textarea></div>' +
+    '</div>' +
+    '<button class="btn" data-act="save-care" data-id="' + esc(editingId || '') + '" data-inbox="' + esc(inboxId || '') + '">Salvar cuidado</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fType').addEventListener('change', () => $('fTypeCustomWrap').classList.toggle('hidden', $('fType').value !== '__outro'));
+  $('fRecKind').addEventListener('click', e => {
+    const b = e.target.closest('[data-rec]'); if (!b) return;
+    $('fRecKind').querySelectorAll('.choice').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    $('fIntervalWrap').classList.toggle('hidden', b.dataset.rec !== 'intervalo');
+    $('fUnitWrap').classList.toggle('hidden', b.dataset.rec !== 'intervalo');
+    $('fAnnualWrap').classList.toggle('hidden', b.dataset.rec !== 'anual');
+  });
+  setTimeout(() => { if (window.innerWidth > 720) $('fName').focus(); }, 50);
+}
+function readCareForm() {
+  const kind = $('fRecKind').querySelector('[aria-pressed="true"]').dataset.rec;
+  const recurrence = kind === 'intervalo'
+    ? {kind, every: parseInt($('fEvery').value, 10) || 1, unit: $('fUnit').value}
+    : kind === 'anual'
+      ? {kind, month: parseInt($('fMonth').value, 10) || 1, day: parseInt($('fDay').value, 10) || 1}
+      : {kind:'unica'};
+  return {
+    name: $('fName').value.trim(),
+    type: $('fType').value === '__outro' ? ($('fTypeCustom').value.trim() || 'Outro') : $('fType').value,
+    room: $('fRoom').value.trim(), equipmentId: $('fEquipment').value,
+    lastDone: $('fLast').value, nextDate: $('fNext').value, recurrence,
+    usualWho: $('fWho').value.trim(), estimatedCost: parseMoney($('fCost').value),
+    notes: $('fNotes').value.trim()
+  };
+}
+function equipmentForm(prefill, editingId) {
+  const e = prefill || {};
+  openSheet(sheetHead(editingId ? 'Editar equipamento' : 'Novo equipamento', 'Só o nome é obrigatório.') +
+    '<label for="eName">Nome</label><input id="eName" value="' + esc(e.name || '') + '" placeholder="Ex.: Ar-condicionado da sala">' +
+    '<div class="form-grid"><div>' + roomField('eRoom', e.room) + '</div>' +
+    '<div><label for="eBrand">Marca / modelo (opcional)</label><input id="eBrand" value="' + esc(e.brandModel || '') + '"></div>' +
+    '<div><label for="ePurchase">Data de compra (opcional)</label><input id="ePurchase" type="date" value="' + esc(e.purchaseDate || '') + '"></div>' +
+    '<div><label for="eWarranty">Garantia até (opcional)</label><input id="eWarranty" type="date" value="' + esc(e.warrantyUntil || '') + '"></div>' +
+    '<div class="full"><label for="eNotes">Observações</label><textarea id="eNotes" rows="3">' + esc(e.notes || '') + '</textarea></div></div>' +
+    '<button class="btn" data-act="save-equipment" data-id="' + esc(editingId || '') + '">Salvar equipamento</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function quickCaptureForm() {
+  openSheet(sheetHead('💭 Lembrei de algo', 'Anote agora, organize depois. Sem data, sem recorrência, sem compromisso.') +
+    '<label for="qName">O que você lembrou?</label><input id="qName" placeholder="Ex.: olhar a vedação da janela do quarto">' +
+    '<label for="qNotes">Observação (opcional)</label><textarea id="qNotes" rows="2"></textarea>' +
+    '<button class="btn" data-act="save-quick">Guardar para organizar</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => $('qName').focus(), 50);
+}
+function doneForm(care) {
+  openSheet(sheetHead('Feito: ' + care.name, 'Registra no histórico e já calcula a próxima vez pela recorrência.') +
+    '<div class="form-grid">' +
+    '<div><label for="dDate">Data em que foi feito</label><input id="dDate" type="date" value="' + todayIso() + '"></div>' +
+    '<div><label for="dWho">Quem fez</label><input id="dWho" list="whoList" value="' + esc(care.usualWho || '') + '" placeholder="Fábio, Bruna…"></div>' +
+    '<div><label for="dProvider">Prestador (se foi alguém de fora)</label><input id="dProvider" placeholder="Nome de quem veio fazer"></div>' +
+    '<div><label for="dCost">Custo real (opcional)</label><input id="dCost" inputmode="decimal" placeholder="Ex.: 250,00"></div>' +
+    '<div class="full"><label for="dDoc">Documento / link (nota, garantia…)</label><input id="dDoc" placeholder="Cole um link ou anote onde está guardado"></div>' +
+    '<div class="full"><label for="dNotes">Observação</label><textarea id="dNotes" rows="2"></textarea></div></div>' +
+    '<button class="btn" data-act="save-done" data-id="' + care.id + '">Registrar feito ✓</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function postponeForm(care) {
+  openSheet(sheetHead('Adiar: ' + care.name, 'Sem culpa: a casa espera o momento de vocês.') +
+    '<button class="btn" data-act="postpone-days" data-id="' + care.id + '" data-days="7">Adiar 7 dias</button>' +
+    '<button class="btn ghost" data-act="postpone-days" data-id="' + care.id + '" data-days="30">Adiar 30 dias</button>' +
+    '<label for="pDate" style="display:block;margin-top:14px">Ou escolher a data</label>' +
+    '<input id="pDate" type="date" value="' + esc(care.nextDate || todayIso()) + '">' +
+    '<button class="btn ghost" data-act="postpone-date" data-id="' + care.id + '">Adiar para essa data</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function careDetail(care) {
+  const eq = equipById(care.equipmentId);
+  const hist = historyItems().filter(h => h.careId === care.id);
+  openSheet(sheetHead(care.name) +
+    '<div class="chips">' + statusChip(care) + '<span class="chip gray">' + esc(care.type) + '</span></div>' +
+    '<dl class="kv">' +
+    (care.room ? '<dt>Cômodo</dt><dd>' + esc(care.room) + '</dd>' : '') +
+    (eq ? '<dt>Equipamento</dt><dd>' + esc(eq.name) + '</dd>' : '') +
+    '<dt>Recorrência</dt><dd>' + esc(recurrenceLabel(care.recurrence)) + '</dd>' +
+    '<dt>Próxima vez</dt><dd>' + esc(care.nextDate ? whenLabel(care.nextDate) : 'sem data marcada') + '</dd>' +
+    (care.lastDone ? '<dt>Última vez</dt><dd>' + esc(fmtDate(care.lastDone)) + '</dd>' : '') +
+    (care.usualWho ? '<dt>Costuma fazer</dt><dd>' + esc(care.usualWho) + '</dd>' : '') +
+    (care.estimatedCost != null ? '<dt>Custo estimado</dt><dd>' + esc(fmtMoney(care.estimatedCost)) + '</dd>' : '') +
+    (care.notes ? '<dt>Observações</dt><dd>' + esc(care.notes) + '</dd>' : '') +
+    '</dl>' +
+    (care.archived ? '' :
+      '<button class="btn" data-act="done-today" data-id="' + care.id + '">Fiz hoje ✓</button>' +
+      '<div class="btn-row"><button class="btn ghost" data-act="done-form" data-id="' + care.id + '">Fiz em outra data</button>' +
+      '<button class="btn ghost" data-act="postpone" data-id="' + care.id + '">Adiar</button></div>' +
+      '<div class="btn-row"><button class="btn ghost" data-act="skip-care" data-id="' + care.id + '">Pular desta vez</button>' +
+      '<button class="btn ghost" data-act="edit-care" data-id="' + care.id + '">Editar</button></div>') +
+    '<div class="btn-row">' +
+    (care.archived
+      ? '<button class="btn ghost" data-act="unarchive-care" data-id="' + care.id + '">Desarquivar</button>'
+      : '<button class="btn ghost" data-act="archive-care" data-id="' + care.id + '">Arquivar</button>') +
+    '<button class="btn danger" data-act="delete-care" data-id="' + care.id + '">Excluir</button></div>' +
+    '<h3 class="section-title">Histórico deste cuidado</h3>' +
+    (hist.length ? hist.map(h => historyRow(h, false)).join('') : '<p class="muted">Nenhum registro ainda.</p>') +
+    '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
+}
+function equipmentDetail(e) {
+  const linked = sortByNext(activeCares().filter(c => c.equipmentId === e.id));
+  openSheet(sheetHead('🔧 ' + e.name) +
+    '<dl class="kv">' +
+    (e.room ? '<dt>Cômodo</dt><dd>' + esc(e.room) + '</dd>' : '') +
+    (e.brandModel ? '<dt>Marca/modelo</dt><dd>' + esc(e.brandModel) + '</dd>' : '') +
+    (e.purchaseDate ? '<dt>Comprado em</dt><dd>' + esc(fmtDate(e.purchaseDate)) + '</dd>' : '') +
+    (e.warrantyUntil ? '<dt>Garantia até</dt><dd>' + esc(fmtDate(e.warrantyUntil)) +
+      (diffDays(todayIso(), e.warrantyUntil) < 0 ? ' (vencida)' : '') + '</dd>' : '') +
+    (e.notes ? '<dt>Observações</dt><dd>' + esc(e.notes) + '</dd>' : '') +
+    '</dl>' +
+    '<h3 class="section-title">Cuidados deste equipamento</h3>' +
+    (linked.length ? linked.map(careCard).join('') : '<p class="muted">Nenhum cuidado ligado ainda.</p>') +
+    '<button class="btn" data-act="new-care-for-equipment" data-id="' + e.id + '">+ Cuidado para este equipamento</button>' +
+    '<div class="btn-row"><button class="btn ghost" data-act="edit-equipment" data-id="' + e.id + '">Editar</button>' +
+    '<button class="btn ghost" data-act="archive-equipment" data-id="' + e.id + '">Arquivar</button></div>' +
+    '<button class="btn danger" data-act="delete-equipment" data-id="' + e.id + '">Excluir equipamento</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
+}
+
+/* ---------- Ações de cuidado ---------- */
+function registerDone(care, data) {
+  const prevNext = care.nextDate, prevLast = care.lastDone;
+  const newNext = nextFromDone(care.recurrence, data.date);
+  care.lastDone = data.date;
+  care.nextDate = newNext;
+  touch(care);
+  const entry = touch(sanitizeHistory({
+    id: uid(), careId: care.id, careName: care.name, kind: 'feito', date: data.date,
+    who: data.who || '', provider: data.provider || '', cost: data.cost,
+    documentLink: data.documentLink || '', notes: data.notes || '',
+    prevNext, prevLast, newNext, createdAt: Date.now()
+  }));
+  state.history.push(entry);
+  saveState();
+  toast('Feito ✓ ' + care.name + (newNext ? ' — próxima vez: ' + fmtDate(newNext) : ''),
+    'Desfazer', () => undoDone(entry.id));
+}
+function undoDone(historyId) {
+  const h = state.history.find(x => x.id === historyId && !x.deleted);
+  if (!h) return;
+  const care = careById(h.careId);
+  if (care) { care.nextDate = h.prevNext; care.lastDone = h.prevLast; touch(care); }
+  h.deleted = true; touch(h);
+  saveState();
+  toast('“Fiz” desfeito. Voltou como estava.');
+}
+function registerPostpone(care, newNext) {
+  const prevNext = care.nextDate;
+  care.nextDate = newNext; touch(care);
+  state.history.push(touch(sanitizeHistory({
+    id: uid(), careId: care.id, careName: care.name, kind: 'adiado', date: todayIso(),
+    prevNext, prevLast: care.lastDone, newNext, createdAt: Date.now()
+  })));
+  saveState();
+  toast(care.name + ' adiado para ' + fmtDate(newNext) + '. Sem pressa.');
+}
+function registerSkip(care) {
+  const prevNext = care.nextDate;
+  const base = care.nextDate && care.nextDate > todayIso() ? care.nextDate : todayIso();
+  const newNext = nextFromDone(care.recurrence, base);
+  care.nextDate = newNext; touch(care);
+  state.history.push(touch(sanitizeHistory({
+    id: uid(), careId: care.id, careName: care.name, kind: 'pulado', date: todayIso(),
+    prevNext, prevLast: care.lastDone, newNext, createdAt: Date.now()
+  })));
+  saveState();
+  toast(newNext ? 'Pulou desta vez — próxima: ' + fmtDate(newNext) : 'Pulou desta vez.');
+}
+
+/* ---------- Backup ---------- */
+function exportJson() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'emohouse-saude-casa-' + todayIso() + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Backup exportado.');
+}
+let pendingImport = null;
+function onImportFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  $('importFileName').textContent = file.name;
+  file.text().then(text => {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
+    const err = validateSaudeImport(obj);
+    if (err) { toast(err); return; }
+    pendingImport = sanitizeSaudeState(obj);
+    const count = (list, label) => list.filter(x => !x.deleted).length + ' ' + label;
+    openSheet(sheetHead('Importar backup',
+        'Prévia do arquivo: ' + count(pendingImport.cares, 'cuidados') + ', ' +
+        count(pendingImport.equipments, 'equipamentos') + ', ' +
+        count(pendingImport.inbox, 'lembretes') + ', ' +
+        count(pendingImport.history, 'registros de histórico') +
+        '. Importar substitui o que está aqui — e dá para desfazer depois.') +
+      '<button class="btn" data-act="confirm-import">Importar e substituir</button>' +
+      '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  }).catch(() => toast('Não consegui ler o arquivo.'));
+}
+
+/* ---------- Sincronização (home_care_state) ---------- */
+const CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+};
+let session = null, houseId = null, syncTimer = null;
+function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function headers(auth) {
+  const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  return h;
+}
+async function api(path, opts) {
+  const r = await fetch(CFG.url + path, Object.assign({headers: headers(true)}, opts || {}));
+  if (!r.ok) { const err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+async function ensureSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { session = null; }
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if (!r.ok) return false;
+    session = await r.json();
+    session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(session);
+    return true;
+  } catch (e) { return !!session.access_token; }
+}
+async function syncNow() {
+  if (window.EMOHOUSE_GUEST) { setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar'); return; }
+  if (!navigator.onLine) { setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+  if (!(await ensureSession())) { setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa'); return; }
+  try {
+    if (!houseId) {
+      const uidUser = session.user && session.user.id;
+      if (!uidUser) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+      const mine = await api('/rest/v1/house_members?select=house_id&user_id=eq.' + encodeURIComponent(uidUser));
+      houseId = mine && mine[0] ? mine[0].house_id : null;
+      if (!houseId) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+    }
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
+    setSyncStatus('Sincronizando com a casa…');
+    const rows = await api('/rest/v1/home_care_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
+    const uidUser = session.user && session.user.id;
+    const payload = data => JSON.stringify({house_id: houseId, data,
+      updated_at: new Date().toISOString(), updated_by: uidUser || null});
+    if (!rows || !rows.length) {
+      await api('/rest/v1/home_care_state', {method: 'POST',
+        headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(state)});
+    } else {
+      const remote = sanitizeSaudeState(rows[0].data);
+      const merged = mergeSaudeStates(remote, state);
+      state = merged;
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        await api('/rest/v1/home_care_state?house_id=eq.' + encodeURIComponent(houseId), {method: 'PATCH',
+          headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(merged)});
+      }
+      renderAll();
+    }
+    setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
+  } catch (e) {
+    if (e.status === 404 || e.status === 400) {
+      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL da Saúde da casa ser rodado uma vez no Supabase');
+    } else if (!navigator.onLine) {
+      setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
+    } else {
+      setSyncStatus('Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+    }
+  }
+}
+function scheduleSync() {
+  if (window.EMOHOUSE_GUEST) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1200);
+}
+window.addEventListener('online', () => syncNow());
+
+/* ---------- Navegação e cliques ---------- */
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.dock [data-view]').forEach(b =>
+    b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  ['resumo','agenda','adicionar','historico','mais'].forEach(v =>
+    $('view-' + v).classList.toggle('on', v === view));
+  $('filterbar').classList.toggle('hidden', !['resumo','agenda'].includes(view));
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.querySelectorAll('.dock [data-view]').forEach(b =>
+  b.addEventListener('click', () => setView(b.dataset.view)));
+['searchInput','roomFilter','statusFilter'].forEach(id =>
+  $(id).addEventListener('input', () => { renderResumo(); renderAgenda(); }));
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  const care = id ? careById(id) : null;
+  const equip = id ? equipById(id) : null;
+  switch (act) {
+    case 'close-sheet': closeSheet(); break;
+    case 'confirm-yes': { const fn = confirmFn; confirmFn = null; closeSheet(); if (fn) fn(); break; }
+    case 'goto-add': setView('adicionar'); break;
+    case 'quick-capture': quickCaptureForm(); break;
+    case 'save-quick': {
+      const name = $('qName').value.trim();
+      if (!name) { toast('Escreva o que você lembrou.'); $('qName').focus(); break; }
+      state.inbox.push(touch(sanitizeInbox({id: uid(), name, notes: $('qNotes').value.trim(), createdAt: Date.now()})));
+      closeSheet(); saveState();
+      toast('Guardado para organizar 💭');
+      break;
+    }
+    case 'inbox-convert': {
+      const item = state.inbox.find(i => i.id === id && !i.deleted);
+      if (item) careForm({name: item.name, notes: item.notes,
+        _hint: 'Organizando o lembrete: complete só o que quiser e salve.'}, '', item.id);
+      break;
+    }
+    case 'inbox-discard': {
+      const item = state.inbox.find(i => i.id === id && !i.deleted);
+      if (item) confirmSheet('Descartar lembrete?', '“' + item.name + '” sai da lista para organizar.', 'Descartar', () => {
+        item.deleted = true; touch(item); saveState(); toast('Lembrete descartado.');
+      });
+      break;
+    }
+    case 'suggestion': {
+      const s = SUGGESTIONS[Number(id)];
+      if (s) careForm({name: s.name, type: s.type, room: s.room, notes: s.note,
+        recurrence: {kind:'intervalo', every: s.every, unit: s.unit},
+        _hint: 'Sugestão pré-preenchida — confira nome, cômodo, recorrência e a próxima data antes de salvar.'});
+      break;
+    }
+    case 'new-care': careForm(); break;
+    case 'new-care-for-equipment':
+      if (equip) careForm({room: equip.room, equipmentId: equip.id,
+        _hint: 'Cuidado ligado a ' + equip.name + '.'});
+      break;
+    case 'edit-care': if (care) careForm(care, care.id); break;
+    case 'save-care': {
+      const data = readCareForm();
+      if (!data.name) { toast('Dê um nome ao cuidado.'); $('fName').focus(); break; }
+      rememberRoom(data.room);
+      if (id && care) { Object.assign(care, data); touch(care); }
+      else state.cares.push(touch(sanitizeCare(Object.assign({id: uid(), createdAt: Date.now()}, data))));
+      if (el.dataset.inbox) {
+        const item = state.inbox.find(i => i.id === el.dataset.inbox);
+        if (item) { item.deleted = true; touch(item); }
+      }
+      closeSheet(); saveState();
+      toast('Cuidado salvo 🏠');
+      break;
+    }
+    case 'care-detail': if (care) careDetail(care); break;
+    case 'done-today':
+      if (care) { closeSheet(); registerDone(care, {date: todayIso(), who: care.usualWho || ''}); }
+      break;
+    case 'done-form': if (care) doneForm(care); break;
+    case 'save-done':
+      if (care) {
+        const date = $('dDate').value || todayIso();
+        const data = {date, who: $('dWho').value.trim(), provider: $('dProvider').value.trim(),
+          cost: parseMoney($('dCost').value), documentLink: $('dDoc').value.trim(), notes: $('dNotes').value.trim()};
+        closeSheet(); registerDone(care, data);
+      }
+      break;
+    case 'undo-done': closeSheet(); undoDone(id); break;
+    case 'postpone': if (care) postponeForm(care); break;
+    case 'postpone-days':
+      if (care) {
+        const base = care.nextDate && care.nextDate > todayIso() ? care.nextDate : todayIso();
+        closeSheet(); registerPostpone(care, addDaysIso(base, Number(el.dataset.days) || 7));
+      }
+      break;
+    case 'postpone-date':
+      if (care && $('pDate').value) { const d = $('pDate').value; closeSheet(); registerPostpone(care, d); }
+      break;
+    case 'skip-care':
+      if (care) confirmSheet('Pular desta vez?',
+        '“' + care.name + '” não conta como feito; a próxima data anda pela recorrência.',
+        'Pular desta vez', () => registerSkip(care));
+      break;
+    case 'archive-care':
+      if (care) { care.archived = true; touch(care); closeSheet(); saveState(); toast('Cuidado arquivado. Ele mora em Mais › Arquivados.'); }
+      break;
+    case 'unarchive-care':
+      if (care) { care.archived = false; touch(care); closeSheet(); saveState(); toast('Cuidado de volta à agenda.'); }
+      break;
+    case 'delete-care':
+      if (care) confirmSheet('Excluir cuidado?',
+        '“' + care.name + '” sai da agenda. O histórico do que já foi feito continua guardado.',
+        'Excluir', () => { care.deleted = true; touch(care); saveState(); toast('Cuidado excluído.'); });
+      break;
+    case 'new-equipment': equipmentForm(); break;
+    case 'edit-equipment': if (equip) equipmentForm(equip, equip.id); break;
+    case 'save-equipment': {
+      const data = {name: $('eName').value.trim(), room: $('eRoom').value.trim(),
+        brandModel: $('eBrand').value.trim(), purchaseDate: $('ePurchase').value,
+        warrantyUntil: $('eWarranty').value, notes: $('eNotes').value.trim()};
+      if (!data.name) { toast('Dê um nome ao equipamento.'); $('eName').focus(); break; }
+      rememberRoom(data.room);
+      if (id && equip) { Object.assign(equip, data); touch(equip); }
+      else state.equipments.push(touch(sanitizeEquipment(Object.assign({id: uid(), createdAt: Date.now()}, data))));
+      closeSheet(); saveState();
+      toast('Equipamento salvo 🔧');
+      break;
+    }
+    case 'equipment-detail': if (equip) equipmentDetail(equip); break;
+    case 'archive-equipment':
+      if (equip) { equip.archived = true; touch(equip); closeSheet(); saveState(); toast('Equipamento arquivado.'); }
+      break;
+    case 'unarchive-equipment':
+      if (equip) { equip.archived = false; touch(equip); saveState(); toast('Equipamento de volta.'); }
+      break;
+    case 'delete-equipment':
+      if (equip) confirmSheet('Excluir equipamento?',
+        '“' + equip.name + '” sai da lista. Os cuidados ligados a ele continuam existindo, só desvinculados.',
+        'Excluir', () => {
+          equip.deleted = true; touch(equip);
+          state.cares.forEach(c => { if (c.equipmentId === equip.id) { c.equipmentId = ''; touch(c); } });
+          saveState(); toast('Equipamento excluído.');
+        });
+      break;
+    case 'new-room':
+      openSheet(sheetHead('Novo cômodo', 'Ele passa a aparecer nas sugestões dos formulários.') +
+        '<label for="rName">Nome do cômodo</label><input id="rName" placeholder="Ex.: Escritório">' +
+        '<button class="btn" data-act="save-room">Salvar cômodo</button>' +
+        '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+      setTimeout(() => $('rName').focus(), 50);
+      break;
+    case 'save-room': {
+      const name = $('rName').value.trim();
+      if (!name) { toast('Escreva o nome do cômodo.'); break; }
+      rememberRoom(name); closeSheet(); saveState();
+      toast('Cômodo guardado 📍');
+      break;
+    }
+    case 'export': exportJson(); break;
+    case 'confirm-import':
+      if (pendingImport) {
+        try { localStorage.setItem(UNDO_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
+        state = pendingImport; pendingImport = null;
+        closeSheet(); saveState();
+        toast('Backup importado. Dá para desfazer em Mais › Backup.');
+      }
+      break;
+    case 'undo-import': {
+      try {
+        const prev = JSON.parse(localStorage.getItem(UNDO_IMPORT_KEY) || 'null');
+        if (prev) {
+          state = sanitizeSaudeState(prev);
+          localStorage.removeItem(UNDO_IMPORT_KEY);
+          saveState(); toast('Importação desfeita. Voltou como estava.');
+        }
+      } catch (e) { toast('Não consegui desfazer a importação.'); }
+      break;
+    }
+  }
+});
+
+/* ---------- Render geral / início ---------- */
+function renderRoomFilter() {
+  const sel = $('roomFilter');
+  const current = sel.value;
+  const rooms = [...new Set(activeCares().map(c => c.room).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  sel.innerHTML = '<option value="">Todos os cômodos</option>' +
+    rooms.map(r => '<option' + (r === current ? ' selected' : '') + '>' + esc(r) + '</option>').join('');
+  $('roomList').innerHTML = knownRooms().map(r => '<option value="' + esc(r) + '">').join('');
+}
+function renderAll() {
+  renderRoomFilter();
+  renderSummary();
+  renderResumo();
+  renderAgenda();
+  renderAdicionar();
+  renderHistorico();
+  renderMais();
+}
+renderAll();
+setView('resumo');
+syncNow();
+</script>
+</body>
+</html>

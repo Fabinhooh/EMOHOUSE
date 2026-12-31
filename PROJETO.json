@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T22:36-03:00",
+  "atualizadoEm": "2026-12-30T22:47-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.42",
+  "versaoHub": "3.43",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -49,16 +49,18 @@
       "mais/index.html",
       "cabelo/index.html",
       "cronograma/index.html",
+      "saude-casa/index.html",
       "shared/hub.css",
       "shared/theme.js",
       "shared/session-bridge.js",
       "shared/guest-gate.js",
-      "sw.js (VERSION 3.41)",
+      "sw.js (VERSION 3.43)",
       "shared/vendor/zxing-browser.min.js (ZXing open source MIT, leitor câmera)",
       "shared/vendor/ZXING-LICENSE.txt",
       "manifest.webmanifest",
       "emohouse-nfce.user.js",
       "schema-supabase-cabelo.sql",
+      "schema-supabase-saude-casa.sql",
       "schema-supabase-cronograma.sql",
       "schema-supabase-solicitacoes-acesso.sql",
       "PLANO.md",
@@ -162,11 +164,11 @@
     {
       "id": "saude-casa",
       "nome": "Saúde da casa",
-      "caminho": "index.html (card + tela em desenvolvimento)",
-      "versao": "Hub 3.42",
-      "estado": "em desenvolvimento — desenho no chat da categoria",
-      "sincronizacao": "nenhuma ainda (sem gaveta)",
-      "resumo": "manutenção e revisões da casa"
+      "caminho": "saude-casa/index.html",
+      "versao": "Hub 3.43",
+      "estado": "publicado; sincronização depende de Fábio rodar schema-supabase-saude-casa.sql uma vez",
+      "sincronizacao": "gaveta home_care_state, todos os membros; sem a tabela, funciona neste aparelho avisando",
+      "resumo": "Manutenção preventiva da casa: cuidados recorrentes (caixa de gordura em destaque nas sugestões), equipamentos ligados, captura rápida “lembrei de algo” para organizar depois, histórico com quem fez/prestador/custo/documento, resumo gentil, zona do polegar com dock Resumo/Agenda/Adicionar/Histórico/Mais, alertas só dentro do app e modo quieto respeitado."
     },
     {
       "id": "prestadores",
@@ -606,6 +608,11 @@
       "versao": "3.42",
       "data": "2026-12-30",
       "resumo": "Três áreas novas na inicial a pedido de Fábio (chat Brainstorming, 2026-12-30): Documentos (notas, garantias e manuais), Saúde da casa (manutenção e revisões da casa) e Prestadores de Serviço (contatos de confiança da casa), no padrão único dos cards (ícone/título/descrição à esquerda, estrela/alfinete discretos, Editar Áreas com mostrar/ocultar/renomear, favorito/pin, arrastar/redimensionar). Cada card abre tela honesta de área em desenvolvimento, dizendo que o desenho está sendo feito no chat da categoria; sem gaveta Supabase, sem dado inventado e sem função prometida ainda. Ordem salva existente preservada (novas nascem antes do Mais; ordem padrão as coloca na parte de cima, perto das áreas raras). sw.js VERSION 3.42 (renumerado: Fase 5 do Estoque saiu em paralelo como 3.41; registros fundidos)."
+    },
+    {
+      "versao": "3.43",
+      "data": "2026-12-30",
+      "resumo": "Área Saúde da casa de verdade (autorizada por Fábio em 2026-12-30: “caixa de gordura e também poder adicionar o que for lembrando e ja faça tudo”): pasta saude-casa/ no padrão visual/tema das outras áreas, interface de uma mão com topo de leitura e resumo gentil (“Casa em dia” / “N coisinhas pedindo atenção”, sem vermelho de culpa), dock inferior Resumo/Agenda/Adicionar/Histórico/Mais, busca e filtro por cômodo/situação acima da dock, formulários e detalhes em folhas inferiores e desktop usável. Cuidados CRUD completo (nome, tipo com outro livre, cômodo livre com sugestões e criação inline, equipamento ligado opcional, última vez, próxima data, recorrência única/a cada X dias-semanas-meses/anual em época do ano, quem costuma fazer, custo estimado, observações) com Fiz hoje, Fiz em outra data (quem fez, prestador, custo real, documento/link, observação), Adiar 7/30 dias ou data, Pular desta vez, Editar, Arquivar/Excluir com confirmação e desfazer o “fiz”; marcar feito recalcula a próxima data pela recorrência a partir da data real, histórico por cuidado e geral. Catálogo de sugestões de um toque com a limpeza da caixa de gordura em destaque (filtro/revisão do ar, caixa d’água, calhas, ralos, coifa, pilhas e teste das reservas, telhado, pragas, vedações): tocar abre formulário pré-preenchido editável, nada salvo sozinho e nenhuma data inventada. Captura rápida “Lembrei de algo” só com nome/observação para a lista Para organizar, convertível em cuidado ou descartável. Equipamentos CRUD (nome, cômodo, marca/modelo, compra, garantia, observações) com cuidados ligados na ficha. Dados em localStorage emohouse_saude_casa_ + sincronização Supabase no padrão do Cabelo (sessão emohouse_session, mesma casa, gaveta home_care_state, mescla por item com updatedAt), schema-supabase-saude-casa.sql idempotente entregue para Fábio rodar uma vez; sem a tabela, funciona neste aparelho avisando que aguarda o SQL. Convidado isolado via guest-gate (acesso direto volta pelo hub, voltar=saude-casa), exportar/importar JSON com prévia e desfazer importação, atalhos em Mais para Finanças/Estoque/Automações/Documentos/Prestadores sem lançar nada em outra área (prestador/documento anotados no registro, prontos para ligar depois). Alertas só dentro do app, modo quieto respeitado, sem push. Card do hub abre a área real; Documentos/Prestadores seguem em desenvolvimento. Testado em Chrome celular claro/escuro e desktop (36 verificações: sugestão caixa de gordura, fiz hoje recalculando +6 meses, desfazer, adiar, captura e conversão com cômodo novo, equipamento ligado, feito em outra data com prestador/custo/documento, busca/filtros, histórico, persistência, pular, arquivar/desarquivar, importar com prévia e desfazer, aviso honesto sem tabela, regressão do hub cards/favorito/pin/tema/card abrindo a área, zero erros). Pendente: Fábio rodar o SQL no Supabase e teste real nos aparelhos dele/Bruna. sw.js VERSION 3.43 (saude-casa na casca offline)."
     }
   ]
 }
