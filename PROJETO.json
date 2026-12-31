@@ -5,7 +5,7 @@
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
   "atualizadoEm": "2026-12-30T22:36-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.41",
+  "versaoHub": "3.42",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -154,7 +154,7 @@
       "id": "documentos",
       "nome": "Documentos",
       "caminho": "index.html (card + tela em desenvolvimento)",
-      "versao": "Hub 3.41",
+      "versao": "Hub 3.42",
       "estado": "em desenvolvimento — desenho no chat da categoria",
       "sincronizacao": "nenhuma ainda (sem gaveta)",
       "resumo": "notas, garantias e manuais"
@@ -163,7 +163,7 @@
       "id": "saude-casa",
       "nome": "Saúde da casa",
       "caminho": "index.html (card + tela em desenvolvimento)",
-      "versao": "Hub 3.41",
+      "versao": "Hub 3.42",
       "estado": "em desenvolvimento — desenho no chat da categoria",
       "sincronizacao": "nenhuma ainda (sem gaveta)",
       "resumo": "manutenção e revisões da casa"
@@ -172,7 +172,7 @@
       "id": "prestadores",
       "nome": "Prestadores de Serviço",
       "caminho": "index.html (card + tela em desenvolvimento)",
-      "versao": "Hub 3.41",
+      "versao": "Hub 3.42",
       "estado": "em desenvolvimento — desenho no chat da categoria",
       "sincronizacao": "nenhuma ainda (sem gaveta)",
       "resumo": "contatos de confiança da casa"
@@ -603,9 +603,9 @@
       "resumo": "Fase 5 do Estoque (autorizada por Fábio em 2026-12-30): carga inicial guiada + checklist de inauguração. Guia por local (Despensa, Geladeira, Freezer, Banheiro, Lavanderia e local personalizado) com progresso honesto, pular/pausar/retomar onde parou e estado só neste aparelho por pessoa (nunca na base sincronizada); convite discreto na tela principal quando a base está vazia/quase vazia ou o guia está em andamento, dispensável sem cobrança, e entradas permanentes em Adicionar e Mais › Organizar (desktop: grupo Organizar). Item do lote: nome (voz onde suportada), categoria, unidade, em uso × reserva opcional sem inventar divisão, atalho da dupla redundância 2 em uso + 2 de reserva só preenchendo campos, barcode por câmera/digitação com DV conferido, limite de alerta, validade só se quiser e tamanho de embalagem opcionais; local herdado do passo. Nada é gravado antes da revisão do lote, que mostra por local o que cria, soma (barcode/nome) ou vira variante (mesmo nome, código diferente) e repetido no lote; gravar registra movimentação datada 'carga_inicial' (filtro e nome próprios no Histórico), sem fingir compra/cupom, com desfazer do lote inteiro e sem somar reserva em dobro. Checklist de inauguração com 12 itens (login/PIN nos dois aparelhos, PWA Android/iPhone, carga inicial, câmera código/QR, Tampermonkey, primeiro cupom, XML se a loja enviar, lista de compras, backup + ensaio de restauração numa cópia, sincronização dos dois aparelhos, alertas a partir de 14/01/2027 e relatório mensal retomando em fevereiro/2027), marcar feito/pular com progresso, atalhos internos existentes e estado só neste aparelho; texto sem pressa, uso real só depois de 13/01/2027. Dock/polegar, busca/filtros/seleção, cupons/XML/QR, local/reserva, ritmo, preço normalizado, export/import, sincronização, temas e desktop preservados. Testado com base semeada vazia e com itens em Chrome celular claro/escuro e desktop: banner, guia, padrão 2+2, lote sem gravar, avançar/pular/pausar/retomar após reload, local personalizado, revisão, gravar, desfazer, duplicado somando sem duplicar reserva, variante, checklist feito/pular/progresso, zero erros; regressão das suítes QR (fase 3) e XML/validações (fase 4) passando. Standalone fora do alvo nesta fase. Câmera/voz reais e a contagem da casa só Fábio/Bruna confirmam nos aparelhos. sw.js VERSION 3.41."
     },
     {
-      "versao": "3.41",
+      "versao": "3.42",
       "data": "2026-12-30",
-      "resumo": "Três áreas novas na inicial a pedido de Fábio (chat Brainstorming, 2026-12-30): Documentos (notas, garantias e manuais), Saúde da casa (manutenção e revisões da casa) e Prestadores de Serviço (contatos de confiança da casa), no padrão único dos cards (ícone/título/descrição à esquerda, estrela/alfinete discretos, Editar Áreas com mostrar/ocultar/renomear, favorito/pin, arrastar/redimensionar). Cada card abre tela honesta de área em desenvolvimento, dizendo que o desenho está sendo feito no chat da categoria; sem gaveta Supabase, sem dado inventado e sem função prometida ainda. Ordem salva existente preservada (novas nascem antes do Mais; ordem padrão as coloca na parte de cima, perto das áreas raras). sw.js VERSION 3.41."
+      "resumo": "Três áreas novas na inicial a pedido de Fábio (chat Brainstorming, 2026-12-30): Documentos (notas, garantias e manuais), Saúde da casa (manutenção e revisões da casa) e Prestadores de Serviço (contatos de confiança da casa), no padrão único dos cards (ícone/título/descrição à esquerda, estrela/alfinete discretos, Editar Áreas com mostrar/ocultar/renomear, favorito/pin, arrastar/redimensionar). Cada card abre tela honesta de área em desenvolvimento, dizendo que o desenho está sendo feito no chat da categoria; sem gaveta Supabase, sem dado inventado e sem função prometida ainda. Ordem salva existente preservada (novas nascem antes do Mais; ordem padrão as coloca na parte de cima, perto das áreas raras). sw.js VERSION 3.42 (renumerado: Fase 5 do Estoque saiu em paralelo como 3.41; registros fundidos)."
     }
   ]
 }
