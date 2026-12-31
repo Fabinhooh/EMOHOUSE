@@ -18,7 +18,8 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
+        // Offline sem o CDN em cache, abre sem Tailwind mas sem erro (fase 6).
+        if(window.tailwind) tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: { colors: { primary: '#4f46e5', darkbg: '#14161f', darkcard: '#20222f' } }
@@ -638,6 +639,22 @@
                 <button type="button" id="btnFirstSyncCloud" onclick="chooseFirstSync('cloud')" class="w-full bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 p-3 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition min-h-[2.75rem]">Usar dados da nuvem</button>
                 <button type="button" id="btnFirstSyncLocal" onclick="chooseFirstSync('local')" class="w-full bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 p-3 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition min-h-[2.75rem]">Usar dados deste aparelho</button>
                 <button type="button" id="btnFirstSyncBackup" onclick="downloadPreSyncBackup()" class="w-full text-primary underline p-2 rounded-lg text-sm font-bold min-h-[2.75rem]"><i class="fa-solid fa-download mr-1" aria-hidden="true"></i> Baixar cópia JSON deste aparelho antes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal IMPORTAR JSON (fase 6): prévia com mesclar/substituir/cancelar.
+         Antes importava substituindo a base inteira sem perguntar. -->
+    <div id="importJsonModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 animate-fade backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="importJsonTitle">
+        <div class="relative bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md shadow-2xl border border-gray-100 dark:border-gray-700">
+            <i class="fa-solid fa-file-import text-4xl text-blue-500 mb-3 block text-center"></i>
+            <h2 id="importJsonTitle" class="text-xl font-bold mb-2 text-center">Importar backup JSON</h2>
+            <p id="importJsonInfo" class="text-sm text-gray-600 dark:text-gray-300 mb-3"></p>
+            <p class="text-xs text-gray-500 mb-4">Antes de qualquer escolha, guardamos uma cópia recuperável da base atual deste aparelho. Cancelar não altera nada.</p>
+            <div class="flex flex-col gap-2">
+                <button type="button" id="btnImportJsonMerge" onclick="applyImportJson('merge')" class="w-full bg-primary text-white p-3 rounded-lg font-bold shadow-md hover:bg-indigo-600 transition min-h-[2.75rem]">Mesclar com a base atual <span class="block text-[11px] font-medium opacity-90">junta os dois lados; item repetido fica como está neste aparelho, sem somar quantidades</span></button>
+                <button type="button" id="btnImportJsonReplace" onclick="applyImportJson('replace')" class="w-full bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 p-3 rounded-lg font-bold hover:bg-red-100 dark:hover:bg-red-900/40 transition min-h-[2.75rem]">Substituir a base atual <span class="block text-[11px] font-medium opacity-90">a base passa a ser a do arquivo (e sincroniza assim)</span></button>
+                <button type="button" id="btnImportJsonCancel" onclick="cancelImportJson()" class="w-full bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 p-3 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition min-h-[2.75rem]">Cancelar</button>
             </div>
         </div>
     </div>
@@ -1385,7 +1402,7 @@ Outro item;;1;3,78;Alimentos</pre>
         // ================= ESTRUTURA DE DADOS BASE =================
         let appData = {
             items: [], categories: [{ name: "Alimentos", subcats: ["Despensa"] }, { name: "Limpeza", subcats: [] }],
-            tags: ["Perecível", "Urgente", "Pesado", "Uso Diário"], compendium: ["Arroz", "Feijão", "Detergente"], logs: [], receipts: [], movements: [], removedReceipts: [],
+            tags: ["Perecível", "Urgente", "Pesado", "Uso Diário"], compendium: ["Arroz", "Feijão", "Detergente"], logs: [], receipts: [], movements: [], removedReceipts: [], removedItems: [],
             lastUpdated: null,
             settings: { 
                 showExpiry: false, showEstablishment: false, showPrice: false, 
@@ -1431,6 +1448,7 @@ Outro item;;1;3,78;Alimentos</pre>
             dirty: false,         // há alteração local ainda não enviada
             applyingRemote: false,
             lastRemoteUpdatedAt: null,
+            itemHashes: {},       // hash por item da última base sincronizada (mescla em três vias)
             pushTimer: null,
             pollTimer: null,
             busy: false,
@@ -1442,6 +1460,7 @@ Outro item;;1;3,78;Alimentos</pre>
                     this.houseId = meta.houseId || null;
                     this.displayName = meta.displayName || '';
                     this.lastRemoteUpdatedAt = meta.lastRemoteUpdatedAt || null;
+                    this.itemHashes = (meta.itemHashes && typeof meta.itemHashes === 'object') ? meta.itemHashes : {};
                     this.dirty = !!meta.pendingPush;
                 } catch(e) {}
                 window.addEventListener('online', () => { renderAccessBanner(); if(this.session) { this.syncNow(false); if(typeof processFinanceQueue === 'function') processFinanceQueue(true); } });
@@ -1451,7 +1470,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 this.setStatus(this.session ? (navigator.onLine ? 'sincronizando' : 'offline') : 'local');
             },
             saveMeta() {
-                try { localStorage.setItem('inv_sync_meta', JSON.stringify({ houseId: this.houseId, displayName: this.displayName, lastRemoteUpdatedAt: this.lastRemoteUpdatedAt, pendingPush: this.dirty })); } catch(e) {}
+                try { localStorage.setItem('inv_sync_meta', JSON.stringify({ houseId: this.houseId, displayName: this.displayName, lastRemoteUpdatedAt: this.lastRemoteUpdatedAt, pendingPush: this.dirty, itemHashes: this.itemHashes })); } catch(e) {}
             },
             saveSession() {
                 try {
@@ -1581,14 +1600,22 @@ Outro item;;1;3,78;Alimentos</pre>
                     // outro aparelho: une os tombstones e filtra os cupons.
                     const remoteData = remote.data || {};
                     const removedReceipts = unionRemovedReceipts(appData.removedReceipts, remoteData.removedReceipts);
+                    const removedItems = unionRemovedItems(appData.removedItems, remoteData.removedItems);
                     const remoteReceipts = Array.isArray(remoteData.receipts) ? remoteData.receipts : (appData.receipts || []);
-                    appData = migrateData({ ...appData, ...remoteData, removedReceipts, receipts: filterReceiptsByTombstones(remoteReceipts, removedReceipts), settings: { ...appData.settings, ...(remoteData.settings || {}) } });
+                    const remoteItems = Array.isArray(remoteData.items) ? remoteData.items : (appData.items || []);
+                    appData = migrateData({ ...appData, ...remoteData, removedReceipts, removedItems, items: filterItemsByTombstones(remoteItems, removedItems), receipts: filterReceiptsByTombstones(remoteReceipts, removedReceipts), settings: { ...appData.settings, ...(remoteData.settings || {}) } });
                     appData.lastUpdated = remote.updated_at || appData.lastUpdated;
                     try { localStorage.setItem('inv_data', JSON.stringify(appData)); } catch(e) {}
                 } finally { this.applyingRemote = false; }
                 this.lastRemoteUpdatedAt = remote.updated_at;
+                this.itemHashes = snapshotItemHashes(appData.items);
                 this.dirty = false; this.saveMeta();
                 refreshAllUI();
+                // Tombstone local filtrou o que veio da nuvem: devolve o
+                // estado limpo para o apagado não ficar ressuscitado lá.
+                const remoteTombs = unionRemovedItems(remoteData.removedItems).length + unionRemovedReceipts(remoteData.removedReceipts).length;
+                const localTombs = (appData.removedItems || []).length + (appData.removedReceipts || []).length;
+                if(this.session && (localTombs > remoteTombs || (appData.items || []).length !== remoteItems.length || (appData.receipts || []).length !== remoteReceipts.length)) this.schedulePush();
                 // Foto pode ter mudado no outro aparelho: rebusca e o topo
                 // re-renderiza sozinho, sem clique.
                 if(typeof refreshOwnAvatar === 'function') refreshOwnAvatar();
@@ -1624,6 +1651,15 @@ Outro item;;1;3,78;Alimentos</pre>
                         savePreSyncBackup(appData, 'local');
                         this.applyRemote(remote, false);
                         this.setStatus('sincronizado');
+                    } else if(this.dirty && prevRemote && remote.updated_at && remote.updated_at !== prevRemote && !this.remoteIsEmpty(remote)) {
+                        // Conflito de verdade (fase 6): este aparelho tem
+                        // alteração pendente E a nuvem mudou desde a última
+                        // vez que ele viu. Sobrescrever calado apagaria a
+                        // edição do outro aparelho (ou ressuscitaria item
+                        // apagado/zerado): a pessoa escolhe, com cópias.
+                        toast('Este aparelho e a nuvem mudaram enquanto você estava offline. Escolha como juntar — nada foi sobrescrito ainda.', 'warning');
+                        const choice = await askFirstSyncChoice(remote, { conflict: true });
+                        await applyFirstSyncChoice(choice, remote);
                     } else {
                         const localTs = appData.lastUpdated ? Date.parse(appData.lastUpdated) : 0;
                         const remoteTs = remote.updated_at ? Date.parse(remote.updated_at) : 0;
@@ -1635,7 +1671,9 @@ Outro item;;1;3,78;Alimentos</pre>
                             this.applyRemote(remote, false);
                             this.setStatus('sincronizado');
                         } else {
-                            this.lastRemoteUpdatedAt = remote.updated_at; this.saveMeta();
+                            this.lastRemoteUpdatedAt = remote.updated_at;
+                            if(!Object.keys(this.itemHashes || {}).length) this.itemHashes = snapshotItemHashes(appData.items);
+                            this.saveMeta();
                             this.setStatus('sincronizado');
                         }
                     }
@@ -1658,9 +1696,17 @@ Outro item;;1;3,78;Alimentos</pre>
                     }
                     const byOther = !this.session.user || remote.updated_by !== this.session.user.id;
                     if(this.dirty) {
-                        // Editou aqui enquanto o outro aparelho também salvou:
-                        // last-write-wins — o envio local prevalece, com aviso.
-                        if(byOther) toast('A base foi atualizada pelo outro aparelho. Suas alterações locais serão enviadas e prevalecerão.', 'warning');
+                        // Editou aqui enquanto o outro aparelho também salvou
+                        // (fase 6): mescla os dois lados em vez de sobrescrever
+                        // o estado inteiro — edição do outro não some, item
+                        // apagado/zerado não ressuscita (tombstones) e o
+                        // repetido fica como está na nuvem, com aviso.
+                        const result = mergeHouseData(appData, remote.data || {}, this.itemHashes);
+                        result.data.settings = { ...(remote.data && remote.data.settings || {}), ...(appData.settings || {}) };
+                        appData = migrateData(result.data);
+                        try { localStorage.setItem('inv_data', JSON.stringify(appData)); } catch(e) {}
+                        refreshAllUI();
+                        toast('A base foi atualizada pelo outro aparelho e mesclei com as suas alterações — nada foi apagado. Item repetido ficou como estava na nuvem.', 'warning');
                         await this.push();
                     } else {
                         this.applyRemote(remote, byOther);
@@ -1697,6 +1743,7 @@ Outro item;;1;3,78;Alimentos</pre>
                     this.applyingRemote = false;
                     updateTimestampUI();
                     this.lastRemoteUpdatedAt = (rows && rows[0] && rows[0].updated_at) || ts;
+                    this.itemHashes = snapshotItemHashes(payloadData.items);
                     this.dirty = false; this.saveMeta();
                     this.setStatus('sincronizado');
                 } catch(e) {
@@ -2712,7 +2759,20 @@ Outro item;;1;3,78;Alimentos</pre>
         }
         // Mescla sem duplicar e sem somar: repetido (id, código de barras ou
         // nome normalizado) fica o da nuvem e conta como aviso.
-        function mergeHouseData(localData, remoteData) {
+        // Hash estável de um registro (chaves ordenadas) para a mescla em
+        // três vias: base = última sincronização conhecida neste aparelho.
+        function recordSyncHash(record) {
+            const stable = v => Array.isArray(v) ? v.map(stable)
+                : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o,k) => { o[k] = stable(v[k]); return o; }, {})
+                : v;
+            return JSON.stringify(stable(record || {}));
+        }
+        function snapshotItemHashes(items) {
+            const out = {};
+            (items || []).forEach(i => { if(i && i.id !== null && i.id !== undefined) out[String(i.id)] = recordSyncHash(i); });
+            return out;
+        }
+        function mergeHouseData(localData, remoteData, baseItemHashes) {
             const local = cloneData(localData);
             const remote = cloneData(remoteData);
             let warnings = 0;
@@ -2726,15 +2786,26 @@ Outro item;;1;3,78;Alimentos</pre>
                 itemKeys.add('name:' + normalizeRecordName(i.name));
             });
             (local.items || []).forEach(i => {
+                // Três vias (fase 6): mesmo id nos dois lados — quem mudou
+                // desde a última sincronização vence; os dois mudaram, fica
+                // a nuvem e conta aviso. Sem base conhecida, nuvem vence.
+                const remoteIdx = i.id ? items.findIndex(x => String(x.id) === String(i.id)) : -1;
+                if(remoteIdx >= 0) {
+                    const base = baseItemHashes && baseItemHashes[String(i.id)];
+                    const localHash = recordSyncHash(i), remoteHash = recordSyncHash(items[remoteIdx]);
+                    if(base && localHash !== base && remoteHash === base) items[remoteIdx] = i;
+                    else if(localHash !== remoteHash) warnings++;
+                    return;
+                }
                 const keys = [];
-                if(i.id) keys.push('id:' + i.id);
                 if(i.barcode) keys.push('barcode:' + String(i.barcode).replace(/\D/g, ''));
                 keys.push('name:' + normalizeRecordName(i.name));
                 if(keys.some(k => itemKeys.has(k))) { warnings++; return; }
                 keys.forEach(k => itemKeys.add(k));
                 items.push(i);
             });
-            merged.items = items;
+            merged.removedItems = unionRemovedItems(local.removedItems, remote.removedItems);
+            merged.items = filterItemsByTombstones(items, merged.removedItems);
             // Cupons (id ou chave de acesso)
             const receipts = Array.isArray(remote.receipts) ? remote.receipts.slice() : [];
             const receiptKeys = new Set();
@@ -2809,13 +2880,17 @@ Outro item;;1;3,78;Alimentos</pre>
                 return key;
             } catch(e) { return ''; }
         }
-        function askFirstSyncChoice(remote) {
+        function askFirstSyncChoice(remote, opts) {
             return new Promise(resolve => {
                 const localCount = `${(appData.items || []).length} item(ns) e ${(appData.receipts || []).length} cupom(ns)`;
                 const remoteData = remote.data || {};
                 const remoteCount = `${(remoteData.items || []).length} item(ns) e ${(remoteData.receipts || []).length} cupom(ns)`;
+                const title = document.getElementById('firstSyncTitle');
+                if(title) title.textContent = (opts && opts.conflict) ? 'Este aparelho e a nuvem mudaram' : 'Este aparelho tem dados próprios';
                 const info = document.getElementById('firstSyncInfo');
-                if(info) info.textContent = `Neste aparelho há ${localCount}. Na nuvem da casa há ${remoteCount}. O que você quer fazer com os dados deste aparelho ao sincronizar?`;
+                if(info) info.textContent = (opts && opts.conflict)
+                    ? `Você editou neste aparelho (${localCount}) enquanto a nuvem da casa também mudou (${remoteCount}). Mesclar junta os dois lados sem apagar nada; item repetido fica como está na nuvem.`
+                    : `Neste aparelho há ${localCount}. Na nuvem da casa há ${remoteCount}. O que você quer fazer com os dados deste aparelho ao sincronizar?`;
                 pendingFirstSync = { remote, resolve, localSnapshot: cloneData(appData) };
                 openModal('firstSyncModal');
             });
@@ -2848,7 +2923,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 await Sync.push();
                 toast('Dados deste aparelho enviados para a nuvem da casa.' + backupNote, 'success');
             } else {
-                const result = mergeHouseData(appData, remote.data);
+                const result = mergeHouseData(appData, remote.data, Sync.itemHashes);
                 appData = migrateData(result.data);
                 try { localStorage.setItem('inv_data', JSON.stringify(appData)); } catch(e) {}
                 refreshAllUI();
@@ -3114,6 +3189,34 @@ Outro item;;1;3,78;Alimentos</pre>
             if(!tombs.length) return list.slice();
             return list.filter(r => !tombs.some(t => receiptMatchesTombstone(r, t)));
         }
+        // Itens removidos (fase 6): mesmo desenho dos cupons — excluir ou
+        // zerar itens deixa tombstone por id para estado velho de outro
+        // aparelho não ressuscitar o item numa mescla/sync. Recomprar o
+        // mesmo produto cria id novo e não é barrado.
+        function normalizeRemovedItems(list) {
+            const byId = new Map();
+            (Array.isArray(list) ? list : []).forEach(t => {
+                if(!t || typeof t !== 'object' || t.id === null || t.id === undefined || String(t.id) === '') return;
+                const entry = { id: String(t.id), removedAt: t.removedAt || '' };
+                const existing = byId.get(entry.id);
+                if(!existing || String(entry.removedAt) >= String(existing.removedAt)) byId.set(entry.id, entry);
+            });
+            return [...byId.values()].sort((a,b) => String(a.removedAt).localeCompare(String(b.removedAt))).slice(-500);
+        }
+        function unionRemovedItems() {
+            return normalizeRemovedItems([].concat(...Array.from(arguments).map(l => Array.isArray(l) ? l : [])));
+        }
+        function filterItemsByTombstones(items, tombstones) {
+            const tombs = normalizeRemovedItems(tombstones);
+            const list = Array.isArray(items) ? items : [];
+            if(!tombs.length) return list.slice();
+            const ids = new Set(tombs.map(t => t.id));
+            return list.filter(i => !ids.has(String(i.id)));
+        }
+        function tombstoneItems(items, removedAt) {
+            const at = removedAt || new Date().toISOString();
+            appData.removedItems = unionRemovedItems(appData.removedItems, (items || []).map(i => ({ id: String(i.id), removedAt: at })));
+        }
         function tombstoneForReceipt(receipt, removedAt) {
             return {
                 key: receiptKeyDigits(receipt),
@@ -3268,7 +3371,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 appData.receipts = preview.all ? [] : (appData.receipts || []).filter(r => !zeroStockInRange(r, preview.fromISO, preview.toISO));
                 purgeFinanceArtifactsForRemoved(removedReceipts);
             }
-            if(sel('items')) appData.items = [];
+            if(sel('items')) { tombstoneItems(appData.items || [], removedAt); appData.items = []; }
             if(sel('movements')) appData.movements = preview.all ? [] : (appData.movements || []).filter(m => !zeroStockInRange(m, preview.fromISO, preview.toISO));
             if(sel('logs')) appData.logs = [];
             const periodLabel = zeroStockPeriodLabel(preview);
@@ -3614,6 +3717,7 @@ Outro item;;1;3,78;Alimentos</pre>
             // Preserva e deduplica os tombstones, sem filtrar cupons aqui:
             // importar JSON à mão não pode ter cupom barrado pela migração.
             data.removedReceipts = normalizeRemovedReceipts(data.removedReceipts);
+            data.removedItems = normalizeRemovedItems(data.removedItems);
             data.items.forEach(i => { if(!Array.isArray(i.tags)) i.tags = []; i.barcode = String(i.barcode || '').replace(/\D/g,''); normalizePhase2Item(i); });
             data.receipts.forEach(r => { if(!Array.isArray(r.items)) r.items = []; if(r.financeStatus===undefined) r.financeStatus=''; if(r.financeNoteId===undefined) r.financeNoteId=null; r.time = normalizeReceiptTime(r.time) || r.time || ''; r.items.forEach(i => { i.barcode = String(i.barcode || '').replace(/\D/g,''); i.cat = i.cat || ''; const pack = normalizePack(i.packSize, i.packUnit); if(pack) { i.packSize = pack.packSize; i.packUnit = pack.packUnit; } else { delete i.packSize; delete i.packUnit; } }); });
             if(!data.settings || typeof data.settings !== 'object') data.settings = {};
@@ -7203,7 +7307,7 @@ Outro item;;1;3,78;Alimentos</pre>
             if(!undoEnabled() && !await confirmDialog(`Deletar "${item.name}" permanentemente?`, {title:'Excluir item', danger:true, okLabel:'Deletar'})) return;
             captureUndo('exclusão do item');
             const q = parseQty(item.qty); if(!isNaN(q) && q>0) addMovement('saida', item, q, 'manual');
-            appData.items.splice(i,1); addLog("Deletou", item.name); renderItems(); renderExpiryPanel(); manualSaveSilent();
+            tombstoneItems([item]); appData.items.splice(i,1); addLog("Deletou", item.name); renderItems(); renderExpiryPanel(); manualSaveSilent();
             if(undoEnabled()) toastUndo(`"${item.name}" excluído.`); else toast('Item excluído.', 'success');
         }
 
@@ -8210,7 +8314,7 @@ Outro item;;1;3,78;Alimentos</pre>
         function renderLogs() { const el=document.getElementById('logsContainer'); if(!el) return; if(!(appData.logs||[]).length) { el.innerHTML = '<p class="text-sm text-gray-500 p-4 text-center">Nenhuma ação registrada ainda.</p>'; return; } el.innerHTML = (appData.logs||[]).map(l=>`<div class="border-b dark:border-gray-700 pb-2 text-sm"><div class="text-[10px] text-gray-500">${esc(l.date)} - <b class="text-gray-800 dark:text-gray-300">${esc(l.user)}</b></div><div><span class="font-semibold text-primary">${esc(l.action)}:</span> ${esc(l.details)}</div></div>`).join(''); }
         function exportReport(format) {
             if(format==='csv') downloadCSV([['Nome','Quantidade','Unidade','Categoria','Estabelecimento','Preco','CodigoBarras','Local','Reserva','EmUso','TamanhoEmbalagem','UnidadeEmbalagem','PrecoNormalizado']].concat(appData.items.map(i=>{ const pack=itemPack(i); return [i.name,i.qty||'',i.unit||'',i.cat||'',i.establishment||'',i.price||0,i.barcode||'',itemLocation(i),reserveTracked(i)?itemReserve(i):'',reserveTracked(i)?itemInUse(i):'',pack?pack.packSize:'',pack?pack.packUnit:'',pack?normalizedPriceText(i.price,pack):'']; })), `Relatorio_EMOHOUSE_${getFormattedDateString()}.csv`);
-            else if(format==='pdf') { const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.text("Estoque EMOHOUSE", 14, 15); doc.autoTable({head:[['Item','Qtd','Cat']], body:appData.items.map(i=>[i.name, `${i.qty||0} ${i.unit}`, i.cat||''])}); doc.save(`PDF_EMOHOUSE_${getFormattedDateString()}.pdf`); }
+            else if(format==='pdf') { if(!window.jspdf) { toast('PDF precisa de internet na primeira vez (biblioteca externa). Use a planilha CSV offline.', 'warning'); return; } const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.text("Estoque EMOHOUSE", 14, 15); doc.autoTable({head:[['Item','Qtd','Cat']], body:appData.items.map(i=>[i.name, `${i.qty||0} ${i.unit}`, i.cat||''])}); doc.save(`PDF_EMOHOUSE_${getFormattedDateString()}.pdf`); }
             addLog("Exportação", `Relatório em ${format.toUpperCase()}`); closeModal('filesModal');
         }
 
@@ -8229,23 +8333,53 @@ Outro item;;1;3,78;Alimentos</pre>
                 }, 1000);
             }, 500);
         }
+        // Importação JSON com prévia (fase 6): antes substituía a base
+        // inteira sem perguntar — arquivo errado/velho apagava a despensa
+        // e ainda sincronizava. Agora: prévia com contagens, mesclar ou
+        // substituir, cópia de segurança antes e cancelar sem tocar nada.
+        let pendingImportJson = null;
         function handleJSONUpload(e) {
             const file = e.target.files[0]; if(!file) return; const reader = new FileReader();
             reader.onload = function(evt) {
                 try {
                     const imp = JSON.parse(evt.target.result);
-                    if(imp && typeof imp === 'object') {
-                        appData = migrateData({ ...appData, ...imp, settings: { ...appData.settings, ...(imp.settings || {}) } });
-                        // Importar à mão é restauração explícita: cupom que veio
-                        // no arquivo não pode ser apagado depois pelo tombstone
-                        // de um zerar antigo no próximo sync.
-                        (appData.receipts || []).forEach(r => clearTombstonesForReceipt(r));
-                        appData.lastUpdated = new Date().toISOString();
-                        addMovement('ajuste', { id:'', name:'Importação de base JSON' }, appData.items.length, 'importacao');
-                        saveData(); sessionStorage.setItem('skipStartupModal', 'true'); toast("Base de dados atualizada com sucesso!", 'success'); setTimeout(()=>location.reload(), 900);
-                    } else { toast("Arquivo JSON inválido.", 'error'); }
-                } catch(err) { toast("Erro ao ler o arquivo. Certifique-se de que é o backup do EMOHOUSE.", 'error'); }
+                    if(imp && typeof imp === 'object' && !Array.isArray(imp) && (Array.isArray(imp.items) || Array.isArray(imp.receipts))) {
+                        pendingImportJson = imp;
+                        const info = document.getElementById('importJsonInfo');
+                        if(info) info.textContent = `No arquivo há ${(imp.items || []).length} item(ns) e ${(imp.receipts || []).length} cupom(ns). Neste aparelho há ${(appData.items || []).length} item(ns) e ${(appData.receipts || []).length} cupom(ns). Como você quer importar?`;
+                        openModal('importJsonModal');
+                    } else { toast("Arquivo JSON inválido: não parece um backup do Estoque EMOHOUSE. Nada foi alterado.", 'error'); }
+                } catch(err) { toast("Erro ao ler o arquivo. Certifique-se de que é o backup do EMOHOUSE. Nada foi alterado.", 'error'); }
             }; reader.readAsText(file); e.target.value = '';
+        }
+        function cancelImportJson() {
+            pendingImportJson = null;
+            closeModal('importJsonModal');
+            toast('Importação cancelada. Nada foi alterado.', 'info');
+        }
+        function applyImportJson(choice) {
+            const imp = pendingImportJson; pendingImportJson = null;
+            closeModal('importJsonModal');
+            if(!imp) return;
+            savePreSyncBackup(appData, 'antes-importar');
+            // Importar à mão é restauração explícita: item/cupom que veio no
+            // arquivo não pode ser apagado depois por tombstone antigo.
+            const importedItemIds = new Set((imp.items || []).map(i => String(i.id)));
+            appData.removedItems = (appData.removedItems || []).filter(t => !importedItemIds.has(String(t.id)));
+            (imp.receipts || []).forEach(r => clearTombstonesForReceipt(r));
+            if(choice === 'merge') {
+                const result = mergeHouseData(imp, appData);
+                appData = migrateData(result.data);
+                appData.settings = { ...(imp.settings || {}), ...(appData.settings || {}) };
+            } else {
+                appData = migrateData({ ...appData, ...imp, settings: { ...appData.settings, ...(imp.settings || {}) } });
+                (appData.receipts || []).forEach(r => clearTombstonesForReceipt(r));
+            }
+            appData.lastUpdated = new Date().toISOString();
+            addMovement('ajuste', { id:'', name:'Importação de base JSON' }, appData.items.length, 'importacao');
+            saveData(); sessionStorage.setItem('skipStartupModal', 'true');
+            toast(choice === 'merge' ? "Backup mesclado com a base atual!" : "Base substituída pelo backup importado!", 'success');
+            setTimeout(()=>location.reload(), 900);
         }
 
         // ================= ADMINISTRAÇÃO LOTE (CSV EXCEL COMPLETO) =================
@@ -8259,13 +8393,16 @@ Outro item;;1;3,78;Alimentos</pre>
         function parseCsvRows(text) {
             const rows = []; let row = [], cell = '', quoted = false;
             const src = String(text || '').replace(/^\ufeff/, '');
+            // Excel brasileiro salva com ';' — detecta pelo cabeçalho.
+            const firstLine = src.split(/\r?\n/)[0] || '';
+            const delimiter = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
             for(let i = 0; i < src.length; i++) {
                 const ch = src[i];
                 if(quoted) {
                     if(ch === '"') { if(src[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
                     else cell += ch;
                 } else if(ch === '"') quoted = true;
-                else if(ch === ',') { row.push(cell); cell = ''; }
+                else if(ch === delimiter) { row.push(cell); cell = ''; }
                 else if(ch === '\n' || ch === '\r') {
                     if(ch === '\r' && src[i + 1] === '\n') i++;
                     row.push(cell); cell = '';

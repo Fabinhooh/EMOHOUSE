@@ -4958,7 +4958,7 @@
                 pushDebounceMs: 1500
             },
             session: null, houseId: null, displayName: '', status: 'local', members: [], everSynced: false,
-            dirty: false, applyingRemote: false, lastRemoteUpdatedAt: null,
+            dirty: false, applyingRemote: false, lastRemoteUpdatedAt: null, recordHashes: {},
             pushTimer: null, pollTimer: null, busy: false,
             init() {
                 try { this.session = JSON.parse(localStorage.getItem('sf_sync_session') || 'null'); } catch(e) { this.session = null; }
@@ -4968,6 +4968,7 @@
                     this.displayName = meta.displayName || '';
                     this.lastRemoteUpdatedAt = meta.lastRemoteUpdatedAt || null;
                     this.dirty = !!meta.pendingPush;
+                    this.recordHashes = (meta.recordHashes && typeof meta.recordHashes === 'object') ? meta.recordHashes : {};
                     // Aparelho que já sincronizou (v1.2 inclusive) não vê o modal de primeiro login.
                     this.everSynced = !!meta.everSynced || !!meta.lastRemoteUpdatedAt;
                 } catch(e) {}
@@ -4977,7 +4978,7 @@
                 window.addEventListener('focus', () => { if(this.session) this.pull(); });
                 this.setStatus(this.session ? (navigator.onLine ? 'sincronizando' : 'offline') : 'login');
             },
-            saveMeta() { try { localStorage.setItem('sf_sync_meta', JSON.stringify({ houseId:this.houseId, displayName:this.displayName, lastRemoteUpdatedAt:this.lastRemoteUpdatedAt, pendingPush:this.dirty, everSynced:this.everSynced })); if(this.everSynced && this.houseId) localStorage.setItem('sf_synced_house', this.houseId); } catch(e) {} },
+            saveMeta() { try { localStorage.setItem('sf_sync_meta', JSON.stringify({ houseId:this.houseId, displayName:this.displayName, lastRemoteUpdatedAt:this.lastRemoteUpdatedAt, pendingPush:this.dirty, everSynced:this.everSynced, recordHashes:this.recordHashes })); if(this.everSynced && this.houseId) localStorage.setItem('sf_synced_house', this.houseId); } catch(e) {} },
             saveSession() { try { if(this.session) localStorage.setItem('sf_sync_session', JSON.stringify(this.session)); else localStorage.removeItem('sf_sync_session'); } catch(e) {} },
             setStatus(st) {
                 this.status = st;
@@ -5126,6 +5127,7 @@
                     try { localStorage.setItem('sf_1000', JSON.stringify(db)); } catch(e) {}
                 } finally { this.applyingRemote = false; }
                 this.lastRemoteUpdatedAt = remote.updated_at;
+                this.recordHashes = snapshotRecordHashes(db);
                 this.dirty = false; this.everSynced = true; this.saveMeta();
                 refreshFinanceUI();
                 if(announce) toast('Finanças atualizadas pelo outro aparelho.', 'success');
@@ -5142,6 +5144,7 @@
                     try { localStorage.setItem('sf_1000', JSON.stringify(db)); } catch(e) {}
                 } finally { this.applyingRemote = false; }
                 this.lastRemoteUpdatedAt = remote.updated_at;
+                this.recordHashes = snapshotRecordHashes(db);
                 this.dirty = false; this.everSynced = true; this.saveMeta();
                 refreshFinanceUI();
             },
@@ -5166,7 +5169,7 @@
                         const choice = await askFirstSyncChoice(remote);
                         if(choice === 'cloud') { this.applyCloudChoice(remote); this.setStatus('sincronizado'); }
                         else if(choice === 'merge') {
-                            db = mergeFinanceData(db, remote.data || {}); resetHistorySnapshot();
+                            db = mergeFinanceData(db, remote.data || {}, this.recordHashes); resetHistorySnapshot();
                             this.applyingRemote = true;
                             try { localStorage.setItem('sf_1000', JSON.stringify(db)); } catch(e) {}
                             this.applyingRemote = false;
@@ -5175,9 +5178,25 @@
                         } else { this.dirty = true; await this.push(); }
                         toast('Pronto: finanças sincronizadas com a casa. A cópia de segurança deste aparelho ficou guardada (sf_backup_pre_sync).', 'success', '', null, 9000);
                     }
+                    else if(this.dirty && this.lastRemoteUpdatedAt && remote.updated_at && remote.updated_at !== this.lastRemoteUpdatedAt) {
+                        // Conflito (fase 6): pendência local + nuvem mudou
+                        // desde a última vista — escolha da pessoa, sem
+                        // sobrescrever a edição do outro aparelho calado.
+                        toast('Este aparelho e a nuvem mudaram enquanto você estava offline. Escolha como juntar — nada foi sobrescrito ainda.','warning');
+                        const choice = await askFirstSyncChoice(remote);
+                        if(choice === 'cloud') { this.applyCloudChoice(remote); this.setStatus('sincronizado'); }
+                        else if(choice === 'merge') {
+                            db = mergeFinanceData(db, remote.data || {}, this.recordHashes); resetHistorySnapshot();
+                            this.applyingRemote = true;
+                            try { localStorage.setItem('sf_1000', JSON.stringify(db)); } catch(e) {}
+                            this.applyingRemote = false;
+                            refreshFinanceUI();
+                            this.dirty = true; await this.push();
+                        } else { this.dirty = true; await this.push(); }
+                    }
                     else if(this.dirty || localTs > remoteTs) await this.push();
                     else if(remoteTs > localTs || remote.updated_at !== this.lastRemoteUpdatedAt) { this.applyRemote(remote, false); this.setStatus('sincronizado'); }
-                    else { this.lastRemoteUpdatedAt = remote.updated_at; this.everSynced = true; this.saveMeta(); this.setStatus('sincronizado'); }
+                    else { this.lastRemoteUpdatedAt = remote.updated_at; this.everSynced = true; if(!Object.keys(this.recordHashes || {}).length) this.recordHashes = snapshotRecordHashes(db); this.saveMeta(); this.setStatus('sincronizado'); }
                     return 'ok';
                 } catch(e) { this.handleError(e); return 'error'; }
             },
@@ -5192,7 +5211,14 @@
                     }
                     const byOther = !this.session.user || remote.updated_by !== this.session.user.id;
                     if(this.dirty) {
-                        if(byOther) toast('As finanças foram atualizadas pelo outro aparelho. Suas alterações locais serão enviadas e prevalecerão.', 'warning');
+                        // Conflito no polling (fase 6): mescla os dois lados
+                        // em vez de sobrescrever o estado inteiro.
+                        db = mergeFinanceData(db, remote.data || {}, this.recordHashes); resetHistorySnapshot();
+                        this.applyingRemote = true;
+                        try { localStorage.setItem('sf_1000', JSON.stringify(db)); } catch(e) {}
+                        this.applyingRemote = false;
+                        refreshFinanceUI();
+                        toast('As finanças foram atualizadas pelo outro aparelho e mesclei com as suas alterações — nada foi apagado.','warning');
                         await this.push();
                     } else { this.applyRemote(remote, byOther); this.setStatus('sincronizado'); }
                 } catch(e) { this.handleError(e, true); }
@@ -5228,6 +5254,7 @@
                     try { localStorage.setItem('sf_1000', JSON.stringify(db)); } catch(e) {}
                     this.applyingRemote = false;
                     this.lastRemoteUpdatedAt = (rows && rows[0] && rows[0].updated_at) || ts;
+                    this.recordHashes = snapshotRecordHashes(db);
                     this.dirty = false; this.everSynced = true; this.saveMeta();
                     this.setStatus('sincronizado');
                 } catch(e) { this.dirty = true; this.saveMeta(); this.handleError(e); }
@@ -5542,15 +5569,35 @@
             const copy={...(item || {})}; delete copy.id;
             return JSON.stringify(copy, Object.keys(copy).sort());
         }
-        function mergeFinanceData(localRaw, remoteRaw) {
+        const FINANCE_MERGE_COLLECTIONS = ['notes','vouchers','reminders','fixedExpenses','fixedPayments','reserves','incomes','closings','colorLegends','paymentMethods'];
+        function recordSyncHash(record) {
+            const stable = v => Array.isArray(v) ? v.map(stable)
+                : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o,k) => { o[k] = stable(v[k]); return o; }, {})
+                : v;
+            return JSON.stringify(stable(record || {}));
+        }
+        function snapshotRecordHashes(data) {
+            const out = {};
+            FINANCE_MERGE_COLLECTIONS.forEach(k => (data && data[k] || []).forEach(item => {
+                if(item && item.id !== null && item.id !== undefined) out[k + ':' + String(item.id)] = recordSyncHash(item);
+            }));
+            return out;
+        }
+        function mergeFinanceData(localRaw, remoteRaw, baseRecordHashes) {
             const local=migrateData(JSON.parse(JSON.stringify(localRaw || {})));
             const remote=migrateData(JSON.parse(JSON.stringify(remoteRaw || {})));
             const merged={ ...remote };
-            ['notes','vouchers','reminders','fixedExpenses','fixedPayments','reserves','incomes','closings','colorLegends','paymentMethods'].forEach(k => {
+            FINANCE_MERGE_COLLECTIONS.forEach(k => {
                 const byId=new Map(), signatures=new Set();
                 (remote[k] || []).forEach(item => { byId.set(String(item.id), item); signatures.add(recordSignature(item)); });
                 (local[k] || []).forEach(item => {
-                    if(byId.has(String(item.id))) return; // mesmo id: nuvem vence
+                    if(byId.has(String(item.id))) {
+                        // Três vias (fase 6): quem mudou desde a última
+                        // sincronização vence; os dois, fica a nuvem.
+                        const base = baseRecordHashes && baseRecordHashes[k + ':' + String(item.id)];
+                        if(base && recordSyncHash(item) !== base && recordSyncHash(byId.get(String(item.id))) === base) byId.set(String(item.id), item);
+                        return;
+                    }
                     if(signatures.has(recordSignature(item))) return; // mesmo conteúdo sem id igual: não duplica
                     byId.set(String(item.id), item); signatures.add(recordSignature(item));
                 });
