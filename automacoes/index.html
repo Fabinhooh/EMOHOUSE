@@ -17,9 +17,6 @@
 .auto-banner b{display:block;margin-bottom:4px}
 .auto-banner .btn{margin-top:10px;min-height:44px;padding:10px 16px;font-size:15px}
 .auto-status{font-size:13.5px;color:var(--muted);margin:6px 2px 0}
-.auto-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:10px -2px 2px;scrollbar-width:none}
-.auto-tabs::-webkit-scrollbar{display:none}
-.auto-tabs .filter-chip{flex:none}
 .auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
 @media(min-width:640px){.auto-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .auto-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px 14px;box-shadow:var(--shadow);min-width:0;touch-action:pan-y;-webkit-touch-callout:none}
@@ -177,44 +174,160 @@ html[data-theme="dark"] .reading-meta.warn{color:#fbbf24}
 .sensor-row{border:1px solid var(--line);border-radius:1.25rem;padding:12px 14px;margin:10px 0;background:var(--card)}
 .sensor-row .data-actions{margin:8px 0 0}
 .copy-box{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
+
+/* Hub 3.31 — uma mão: leitura em cima, toque da metade para baixo.
+   Dock, adicionar contextual e microfone moram na zona do polegar. */
+main.wrap{padding-top:18px;padding-bottom:calc(224px + env(safe-area-inset-bottom))}
+body.guest-mode main.wrap{padding-bottom:calc(304px + env(safe-area-inset-bottom))}
+.onehand-hero{min-height:min(47dvh,440px);display:flex;flex-direction:column;padding:2px 2px 18px}
+.onehand-top{display:flex;align-items:center;justify-content:flex-end;min-height:36px}
+.onehand-eyebrow{margin:18px 0 4px;color:var(--brand);font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+.onehand-hero h1{margin:0;font-size:clamp(40px,11vw,58px);line-height:.98;letter-spacing:-.035em}
+.onehand-lead{max-width:34rem;margin:12px 0 0;color:var(--muted);font-size:16px;line-height:1.45}
+.auto-status{margin-top:10px}
+.home-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto;padding-top:22px}
+.home-summary span{min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:1rem;background:color-mix(in srgb,var(--card) 82%,transparent);color:var(--muted);font-size:12.5px;line-height:1.25}
+.home-summary b{display:block;color:var(--ink);font-size:19px;line-height:1.1}
+.auto-banner{margin:16px 0 0;border-radius:1.25rem}
+.auto-banner .btn{display:flex;width:100%;min-height:52px;margin-top:12px}
+.section-head{margin:24px 0 8px}
+.section-head h2{font-size:23px;letter-spacing:-.02em}
+.section-kicker{display:block;margin-bottom:2px;color:var(--brand);font-size:11.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.auto-card{display:flex;flex-direction:column}
+.auto-card b.title{padding-right:0}
+.cmd-btn{min-height:48px;padding:11px 16px}
+.card-tools{align-items:center;margin-top:auto;padding-top:12px}
+.cmd-row+.card-tools,.last+.card-tools,.pill+.card-tools{margin-top:12px}
+.tool-btn{min-height:44px;padding:9px 13px}
+.fav-star{position:static;width:44px;height:44px;flex:none;border:1px solid var(--line);background:var(--card)}
+.fav-star[aria-pressed="true"]{background:#fff7ed;border-color:#fed7aa}
+html[data-theme="dark"] .fav-star[aria-pressed="true"]{background:#431407;border-color:#9a3412}
+.list-row .card-tools{margin-top:12px}
+.hist-subtabs .filter-chip{min-height:48px}
+.data-actions .btn,.export-card .btn{min-height:52px}
+details.icon-picker>summary{min-height:52px}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea{min-height:52px}
+.day-grid label{min-height:52px;justify-content:center}
+.checkline{min-height:52px}
+
+/* Dock inferior: Casa, Cenas, microfone, Rotinas, Mais. */
+.thumb-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:66;width:min(736px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;gap:2px;padding:8px 8px 7px;border:1px solid var(--line);border-radius:1.65rem;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 22px 48px rgba(49,46,129,.28);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
+.dock-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:1.15rem;background:transparent;color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:850;min-height:58px;padding:7px 2px 5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.dock-btn svg{width:23px;height:23px;display:block}
+.dock-btn.is-on{background:var(--brand-soft);color:var(--brand)}
+.dock-btn:active{transform:scale(.96)}
+.dock-voice{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11.5px;font-weight:850}
+.voice-fab-wrap{position:static;pointer-events:auto}
+.voice-btn{width:66px;height:66px;margin-top:-30px;border:4px solid var(--card)}
+.voice-panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(178px + env(safe-area-inset-bottom));z-index:67}
+body.guest-mode .voice-panel{bottom:calc(258px + env(safe-area-inset-bottom))}
+.context-add{appearance:none;-webkit-appearance:none;position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));z-index:65;min-height:56px;padding:13px 19px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:#4f46e5;color:#fff;font-family:inherit;font-size:15.5px;font-weight:900;cursor:pointer;box-shadow:0 16px 34px rgba(49,46,129,.40);display:inline-flex;align-items:center;gap:8px}
+.context-add svg{width:20px;height:20px}
+.context-add:active{transform:scale(.96)}
+body.guest-mode .context-add{bottom:calc(184px + env(safe-area-inset-bottom))}
+#toast{left:16px;right:16px;bottom:calc(178px + env(safe-area-inset-bottom));z-index:95;border-radius:1rem}
+body.guest-mode #toast{bottom:calc(258px + env(safe-area-inset-bottom))}
+/* Aviso de convidado (criado pelo guest-gate) também desce para o polegar. */
+body.guest-mode>div[role="status"]{position:fixed!important;top:auto!important;left:16px;right:16px;bottom:calc(104px + env(safe-area-inset-bottom));z-index:64!important;margin:0!important;box-shadow:0 16px 36px rgba(120,53,15,.22)}
+body.guest-mode>div[role="status"] button{min-height:48px!important}
+
+/* Menu Mais: folha inferior com alvos grandes, sem categorias soltas. */
+.more-group{margin:18px 0 8px;color:var(--muted);font-size:12px;font-weight:900;letter-spacing:.11em;text-transform:uppercase}
+.more-group:first-child{margin-top:2px}
+.more-list{display:grid;gap:8px}
+.more-item{appearance:none;-webkit-appearance:none;width:100%;min-height:60px;padding:12px 14px;border:1px solid var(--line);border-radius:1.15rem;background:var(--card);color:var(--ink);font-family:inherit;text-align:left;text-decoration:none;cursor:pointer;display:flex;align-items:center;gap:12px}
+.more-item:active{transform:scale(.985);background:var(--brand-soft)}
+.more-item .more-ico{width:42px;height:42px;flex:none;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center}
+.more-item .more-ico svg{width:22px;height:22px}
+.more-item b{display:block;font-size:16px}
+.more-item small{display:block;margin-top:1px;color:var(--muted);font-size:13px;line-height:1.3}
+.more-item .more-chev{margin-left:auto;color:var(--muted);font-size:24px;line-height:1}
+.more-item.is-on{border-color:var(--brand);background:var(--brand-soft)}
+.theme-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.theme-seg .btn{min-height:54px}
+.theme-seg .btn.is-on{outline:3px solid #818cf8;outline-offset:2px}
+
+/* Folhas ancoradas embaixo; rodapé de ação sempre alcançável. */
+.modal-backdrop{align-items:flex-end;justify-content:center;z-index:80;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+.modal-card,.modal-sheet{display:flex;flex-direction:column;width:100%;max-width:640px;max-height:92dvh;overflow:hidden;border-radius:1.65rem;padding:18px 16px 14px}
+.modal-head{flex:none;align-items:flex-start}
+.modal-head .icon-btn{width:48px;height:48px;flex:none}
+.modal-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;scroll-padding-bottom:18px}
+.modal-foot{flex:none;position:sticky;bottom:0;margin:14px -2px -2px;padding:12px 2px 2px;background:var(--card)}
+.modal-foot .btn{flex:1;min-height:54px}
+@media(min-width:700px){
+  .modal-backdrop{align-items:center;padding:20px}
+  .modal-card,.modal-sheet{max-height:90dvh}
+  .onehand-hero{min-height:390px}
+}
+@media(max-width:380px){
+  .home-summary{gap:6px}.home-summary span{padding:10px}
+  .dock-btn{font-size:11px}.voice-btn{width:62px;height:62px}
+  .context-add{padding-inline:16px}
+}
 html{color-scheme:light}
 html[data-theme="dark"]{color-scheme:dark}
 </style>
 </head>
 <body>
 <main class="wrap">
-  <div class="topbar">
-    <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
-    <div class="spacer"></div>
-    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
-    <button class="icon-btn" type="button" id="settingsBtn" aria-label="Configurações das Automações" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-    <span class="user-chip hidden" data-user-chip role="status"></span>
-  </div>
-  <h1>Automações</h1>
-  <div id="banner"></div>
-  <p class="auto-status" id="syncStatus" role="status">Carregando…</p>
+  <header class="onehand-hero">
+    <div class="onehand-top">
+      <span class="user-chip hidden" data-user-chip role="status"></span>
+    </div>
+    <p class="onehand-eyebrow">EMOHOUSE · Casa inteligente</p>
+    <h1>Automações</h1>
+    <p class="onehand-lead">Tudo o que você toca fica embaixo, ao alcance do polegar. Em cima, só leitura.</p>
+    <p class="auto-status" id="syncStatus" role="status">Carregando…</p>
+    <div id="banner"></div>
+    <div class="home-summary" id="homeSummary" aria-label="Resumo das Automações"></div>
+  </header>
 
-  <section id="favSection" aria-label="Favoritos"></section>
-
-  <nav class="auto-tabs" id="tabs" aria-label="Exibição das Automações"></nav>
+  <section id="favSection" aria-label="Agora, comandos rápidos"></section>
   <section id="panel" aria-live="polite"></section>
-
 
   <p class="hint" style="margin-top:18px">Último estado conhecido: com base em acionamentos via EMOHOUSE; outras formas de automação não constam aqui.</p>
 </main>
-<section class="voice-fab-wrap" aria-label="Executar por voz">
-  <div class="voice-panel" id="voicePanel" hidden>
-    <button class="voice-panel-close" type="button" id="voicePanelClose" aria-label="Fechar aviso de voz" title="Fechar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-    </button>
-    <b>Executar falando</b>
-    <span id="voiceStatus" role="status">Fale o nome do comando ou da cena, por exemplo “ligar ar”.</span>
-    <div class="voice-options" id="voiceOptions"></div>
-  </div>
-  <button class="voice-btn" type="button" id="voiceBtn" aria-label="Falar um comando" title="Falar um comando" aria-controls="voicePanel" aria-expanded="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+
+<button class="context-add" type="button" id="contextAdd" data-act="add-device">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  <span id="contextAddLabel">Dispositivo</span>
+</button>
+
+<nav class="thumb-dock" aria-label="Navegação das Automações">
+  <button class="dock-btn is-on" type="button" data-act="tab" data-id="dispositivos" data-dock="casa" aria-pressed="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+    <span>Casa</span>
   </button>
-</section>
+  <button class="dock-btn" type="button" data-act="tab" data-id="cenas" data-dock="cenas" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5z"/></svg>
+    <span>Cenas</span>
+  </button>
+  <div class="dock-voice">
+    <section class="voice-fab-wrap" aria-label="Executar por voz">
+      <div class="voice-panel" id="voicePanel" hidden>
+        <button class="voice-panel-close" type="button" id="voicePanelClose" aria-label="Fechar aviso de voz" title="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+        <b>Executar falando</b>
+        <span id="voiceStatus" role="status">Fale o nome do comando ou da cena, por exemplo “ligar ar”.</span>
+        <div class="voice-options" id="voiceOptions"></div>
+      </div>
+      <button class="voice-btn" type="button" id="voiceBtn" aria-label="Falar um comando" title="Falar um comando" aria-controls="voicePanel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+      </button>
+    </section>
+    <span>Voz</span>
+  </div>
+  <button class="dock-btn" type="button" data-act="tab" data-id="rotinas" data-dock="rotinas" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+    <span>Rotinas</span>
+  </button>
+  <button class="dock-btn" type="button" data-act="open-more" data-dock="mais" aria-pressed="false" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+    <span>Mais</span>
+  </button>
+</nav>
 <div id="modalRoot"></div>
 <div id="toast" class="toast hidden" role="status"></div>
 <script>
@@ -1830,12 +1943,15 @@ async function callFunction(payload) {
 }
 
 // ---------- Renderização ----------
-// Histórico não é bubble: mora nas Configurações (engrenagem no topo).
-const TABS = [
-  ['dispositivos', 'Dispositivos'], ['comodos', 'Cômodos'],
-  ['comandos', 'Comandos'], ['cenas', 'Cenas'],
-  ['rotinas', 'Rotinas']
-];
+// Uma mão: dock inferior com Casa/Cenas/Voz/Rotinas/Mais. Cômodos e
+// Comandos moram em Mais › Organizar; histórico, nas Configurações.
+const ADD_ACTIONS = {
+  dispositivos: ['add-device', 'Dispositivo'],
+  comodos: ['add-room', 'Cômodo'],
+  comandos: ['add-command', 'Comando'],
+  cenas: ['add-scene', 'Cena'],
+  rotinas: ['add-routine', 'Rotina']
+};
 function renderBanner() {
   const box = $('banner');
   const status = $('syncStatus');
@@ -1906,9 +2022,13 @@ function cardTools(kind, item, opts) {
     '" data-id="' + esc(item.id) + '" data-dir="' + dir + '" aria-label="' +
     esc(label + ' ' + item.name) + '">' + glyph + '</button>';
   let h = '<div class="card-tools">';
+  if (o.favorite) h += favStar(kind, item);
   h += move(-1, '‹', 'Mover para trás:');
   h += move(1, '›', 'Mover para frente:');
   h += toolBtn('edit', kind, item.id, 'Editar', PENCIL_SVG);
+  if (o.addCommand)
+    h += '<button type="button" class="tool-btn" data-act="add-cmd" data-id="' +
+      esc(item.id) + '">+ Comando</button>';
   if (o.duplicate) h += toolBtn('dup', kind, item.id, 'Duplicar', COPY_SVG);
   h += toolBtn('del', kind, item.id, 'Excluir', TRASH_SVG, ' danger');
   return h + '</div>';
@@ -1941,7 +2061,7 @@ function readingsHtml(dev) {
         esc(r.value) + (r.unit ? ' ' + esc(r.unit) : '')) + '</span></div>';
     h += '<span class="reading-meta' + (stale ? ' warn' : '') + '">' +
       (r.value == null
-        ? 'Sem leitura ainda — gere a chave do sensor na engrenagem (Sensores) para ele contar sozinho via SEQUEmatic, ou informe um valor manual em Editar.'
+        ? 'Sem leitura ainda — gere a chave do sensor em Mais › Configurações › Sensores para ele contar sozinho via SEQUEmatic, ou informe um valor manual em Editar.'
         : (stale ? 'Leitura velha/offline · ' : '') +
           esc(autoFmtBR(r.updated_at)) + ' · ' +
           (r.source === 'sensor' ? 'sensor' : 'manual')) + '</span>';
@@ -1952,7 +2072,6 @@ function deviceCard(dev) {
   const rooms = deviceRoomsOf(dev.id).map(r => r.name).join(' · ');
   const cmds = dev.role === 'exibidor' ? [] : commandsOf(dev.id);
   let h = '<article class="auto-card" data-drag-id="' + esc(dev.id) + '">';
-  h += favStar('devices', dev);
   h += '<span class="ico">' + iconSvg(dev.icon) + '</span>';
   h += '<b class="title">' + esc(dev.name) + '</b>';
   h += '<span class="sub">' + esc([rooms, dev.category].filter(Boolean).join(' · ') || dev.category) + '</span>';
@@ -1960,7 +2079,7 @@ function deviceCard(dev) {
   if (dev.role !== 'acionador')
     h += dev.ingest_enabled
       ? '<span class="pill">sensor ligado (chave ativa)</span>'
-      : '<span class="pill off">sensor sem chave — engrenagem › Sensores</span>';
+      : '<span class="pill off">sensor sem chave — Mais › Configurações › Sensores</span>';
   h += readingsHtml(dev);
   if (cmds.length) {
     h += '<div class="cmd-row">' + cmds.map(c => commandButton(c, dev.name)).join('') + '</div>';
@@ -1978,16 +2097,13 @@ function deviceCard(dev) {
       (dev.last_at ? '<br><span class="muted">' + esc(autoFmtBR(dev.last_at)) +
         (dev.last_by ? ' · ' + esc(dev.last_by) : '') + '</span>' : '') + '</div>';
   }
-  if (dev.role !== 'exibidor')
-    h += '<div class="card-tools">' +
-      '<button type="button" class="tool-btn" data-act="add-cmd" data-id="' + esc(dev.id) + '">+ Comando</button></div>';
-  h += cardTools('devices', dev, { duplicate: true });
+  h += cardTools('devices', dev, { duplicate: true, favorite: true,
+    addCommand: dev.role !== 'exibidor' });
   return h + '</article>';
 }
 function sceneCard(scene) {
   const steps = stepsOf(scene.id);
   let h = '<article class="auto-card" data-drag-id="' + esc(scene.id) + '">';
-  h += favStar('scenes', scene);
   h += '<span class="ico">' + iconSvg(scene.icon) + '</span>';
   h += '<b class="title">' + esc(scene.name) + '</b>';
   h += '<span class="sub">' + steps.length + (steps.length === 1 ? ' passo' : ' passos') +
@@ -1996,16 +2112,20 @@ function sceneCard(scene) {
     esc(scene.id) + '"' + (mode !== 'server' || !steps.length ? ' disabled' : '') +
     ' title="' + (mode !== 'server' ? 'Cenas acionam com o cofre ativo' : 'Executar cena') + '">' +
     iconSvg('play') + '<span>Executar cena</span></button></div>';
-  h += cardTools('scenes', scene, { duplicate: true });
+  h += cardTools('scenes', scene, { duplicate: true, favorite: true });
   return h + '</article>';
 }
 function renderFavorites() {
+  if (!['dispositivos', 'comodos', 'comandos'].includes(activeTab)) {
+    $('favSection').innerHTML = '';
+    return;
+  }
   const favDevs = state.devices.filter(d => d.favorite);
   const favCmds = state.commands.filter(c => c.favorite);
   const favScenes = state.scenes.filter(s => s.favorite);
   const box = $('favSection');
   if (!favDevs.length && !favCmds.length && !favScenes.length) { box.innerHTML = ''; return; }
-  let h = '<div class="section-head"><h2>Favoritos</h2></div>';
+  let h = '<div class="section-head"><h2><span class="section-kicker">Favoritos</span>Agora</h2></div>';
   if (favCmds.length || favScenes.length) {
     h += '<div class="cmd-row" style="margin:6px 0 2px">';
     h += favCmds.map(c => {
@@ -2022,14 +2142,12 @@ function renderFavorites() {
     h += '<div class="auto-grid" data-drag-kind="devices">' + favDevs.map(deviceCard).join('') + '</div>';
   box.innerHTML = h;
 }
-function sectionHead(title, addAct, addLabel) {
-  return '<div class="section-head"><h2>' + esc(title) + '</h2>' +
-    (addAct ? '<button type="button" class="btn" data-act="' + addAct + '">' + esc(addLabel) + '</button>' : '') +
-    '</div>';
+function sectionHead(title) {
+  return '<div class="section-head"><h2>' + esc(title) + '</h2></div>';
 }
 function emptyBox(text) { return '<div class="empty-box">' + esc(text) + '</div>'; }
 function renderDevices() {
-  let h = sectionHead('Dispositivos', 'add-device', '+ Dispositivo');
+  let h = sectionHead('Dispositivos');
   if (!state.devices.length)
     return h + emptyBox('Nenhum dispositivo ainda. Cadastre o primeiro — ele pode ficar em vários cômodos e ter quantos comandos quiser.');
   h += '<div class="auto-grid" data-drag-kind="devices">' + state.devices.map(deviceCard).join('') + '</div>';
@@ -2037,7 +2155,7 @@ function renderDevices() {
   return h;
 }
 function renderRooms() {
-  let h = sectionHead('Cômodos', 'add-room', '+ Cômodo');
+  let h = sectionHead('Cômodos');
   if (!state.rooms.length)
     return h + emptyBox('Nenhum cômodo ainda. Cadastre os cômodos da casa para organizar os dispositivos.');
   h += '<div class="auto-grid" data-drag-kind="rooms">' + state.rooms.map(room => {
@@ -2061,7 +2179,7 @@ function renderRooms() {
   return h;
 }
 function renderCommands() {
-  let h = sectionHead('Comandos', 'add-command', '+ Comando');
+  let h = sectionHead('Comandos');
   if (!state.commands.length)
     return h + emptyBox(state.devices.length
       ? 'Nenhum comando ainda. Adicione um comando a um dispositivo para poder acioná-lo.'
@@ -2078,14 +2196,14 @@ function renderCommands() {
       : '<span class="pill warn">sem webhook — configure</span>';
     if (cmd.favorite) r += '<span class="pill">favorito</span>';
     r += '<div class="cmd-row">' + commandButton(cmd, dev && dev.name) + '</div>';
-    r += '</div>' + favStar('commands', cmd).replace('class="fav-star"', 'class="fav-star" style="position:static"') + '</div>';
-    r += cardTools('commands', cmd, {});
+    r += '</div></div>';
+    r += cardTools('commands', cmd, { favorite: true });
     return r + '</div>';
   }).join('');
   return h;
 }
 function renderScenes() {
-  let h = sectionHead('Cenas', 'add-scene', '+ Cena');
+  let h = sectionHead('Cenas');
   if (!state.scenes.length)
     return h + emptyBox('Nenhuma cena ainda. Uma cena aciona vários comandos em sequência, com intervalo entre eles.');
   h += '<div class="auto-grid" data-drag-kind="scenes">' + state.scenes.map(sceneCard).join('') + '</div>';
@@ -2131,7 +2249,7 @@ function weatherCardHtml() {
   } else {
     h += '<div class="w-sub">' + (weatherLoading
       ? 'Lendo o clima…'
-      : 'Sem leitura ainda. Configure cidade e provedor na engrenagem › Clima, ou toque em Atualizar.') + '</div>';
+      : 'Sem leitura ainda. Configure cidade e provedor em Mais › Configurações › Clima, ou toque em Atualizar.') + '</div>';
   }
   h += '<div class="cmd-row"><button type="button" class="cmd-btn" data-act="weather-refresh"' +
     (mode !== 'server' || weatherLoading ? ' disabled' : '') +
@@ -2184,7 +2302,7 @@ function scheduleSummary(r) {
   return base + period + vezes;
 }
 function renderRoutines() {
-  let h = sectionHead('Rotinas', 'add-routine', '+ Rotina');
+  let h = sectionHead('Rotinas');
   h += '<p class="hint">Rotina executa no servidor após a ativação do cofre/cron — ela não depende deste aparelho aberto. ' +
     (mode === 'server' ? 'Com o cofre ativo, o agendamento vale no servidor.'
       : 'Neste modo local ela fica só cadastrada, sem executar.') + '</p>';
@@ -2231,7 +2349,8 @@ function renderRoutines() {
   return h;
 }
 function renderHistory() {
-  let h = sectionHead('Histórico', mode === 'server' ? 'refresh-history' : '', 'Atualizar');
+  let h = sectionHead('Histórico');
+  if (mode === 'server') h += '<div class="data-actions"><button type="button" class="btn ghost" data-act="refresh-history">Atualizar histórico</button></div>';
   h += '<div class="hist-subtabs" role="tablist" aria-label="Tipo de histórico">' +
     '<button type="button" class="filter-chip' + (histView === 'acionamentos' ? ' is-on' : '') +
     '" data-act="hist-view" data-id="acionamentos" aria-pressed="' + (histView === 'acionamentos') + '">Acionamentos</button>' +
@@ -2273,13 +2392,30 @@ function renderHistory() {
   }).join('');
   return h;
 }
+function renderChrome() {
+  const favCount = state.devices.filter(d => d.favorite).length +
+    state.commands.filter(c => c.favorite).length +
+    state.scenes.filter(s => s.favorite).length;
+  $('homeSummary').innerHTML =
+    '<span><b>' + state.devices.length + '</b>dispositivos</span>' +
+    '<span><b>' + favCount + '</b>em Agora</span>' +
+    '<span><b>' + state.routines.filter(r => r.enabled).length + '</b>rotinas ativas</span>';
+  const dockKey = activeTab === 'cenas' ? 'cenas'
+    : activeTab === 'rotinas' ? 'rotinas' : 'casa';
+  document.querySelectorAll('[data-dock]').forEach(btn => {
+    const on = btn.getAttribute('data-dock') === dockKey;
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
+  const add = ADD_ACTIONS[activeTab] || ADD_ACTIONS.dispositivos;
+  $('contextAdd').setAttribute('data-act', add[0]);
+  $('contextAdd').setAttribute('aria-label', 'Adicionar ' + add[1].toLowerCase());
+  $('contextAddLabel').textContent = add[1];
+}
 function renderAll() {
   renderBanner();
+  renderChrome();
   renderFavorites();
-  $('tabs').innerHTML = TABS.map(([key, label]) =>
-    '<button type="button" class="filter-chip' + (activeTab === key ? ' is-on' : '') +
-    '" data-act="tab" data-id="' + key + '" aria-pressed="' + (activeTab === key) + '">' +
-    label + '</button>').join('');
   $('panel').innerHTML =
     activeTab === 'comodos' ? renderRooms() :
     activeTab === 'comandos' ? renderCommands() :
@@ -2547,7 +2683,7 @@ function openDeviceForm(dev, focusNewCommand) {
     Object.keys(AUTO_DEVICE_ROLES).map(k =>
       '<option value="' + k + '"' + (role === k ? ' selected' : '') + '>' +
       esc(AUTO_DEVICE_ROLES[k]) + '</option>').join('') + '</select>';
-  body += '<p class="hint">Acionador executa comandos. Exibidor mostra informações (temperatura, umidade, luz, estado). Sensor conta sozinho ao servidor pela chave gerada na engrenagem › Sensores (SEQUEmatic); o valor manual continua valendo para exibição e teste.</p>';
+  body += '<p class="hint">Acionador executa comandos. Exibidor mostra informações (temperatura, umidade, luz, estado). Sensor conta sozinho ao servidor pela chave gerada em Mais › Configurações › Sensores (SEQUEmatic); o valor manual continua valendo para exibição e teste.</p>';
   body += '<div data-readings-box><h3>Leituras exibidas</h3>' +
     Object.keys(AUTO_READING_TYPES).map(type => {
       const def = AUTO_READING_TYPES[type];
@@ -2815,7 +2951,7 @@ function openRoutineForm(routine) {
     '<option value="days"' + (sch.unit === 'days' ? ' selected' : '') + '>dias</option></select></div></div>' +
     '<label>Começando em</label><input type="datetime-local" step="1" data-field="sch-start" value="' +
     esc(isoToSpInput(sch.start)) + '"></div>';
-  // Gatilho (fase 4): clima usa cidade/provedor da engrenagem; sensor
+  // Gatilho (fase 4): clima usa cidade/provedor de Mais › Configurações; sensor
   // usa um dispositivo exibidor. Padrão do sensor pensado para o sono:
   // acima de 25 ºC, folga 2, confirmação 2, janela 20:00–08:00.
   const tWeather = trig && trig.kind === 'weather' ? trig : null;
@@ -2866,7 +3002,7 @@ function openRoutineForm(routine) {
     (state.weatherReading && state.weatherReading.temperatura != null
       ? ' — agora ' + esc(fmtWeatherNum(state.weatherReading.temperatura, 'ºC'))
       : '') +
-    '. Cidade e provedor ficam na engrenagem › Clima. O servidor lê com ' +
+    '. Cidade e provedor ficam em Mais › Configurações › Clima. O servidor lê com ' +
     'cache de 12 minutos e avalia a cada minuto.</p>' +
     '<label>Medida do clima</label><select data-field="tw-metric">' +
     metricOptions(AUTO_TRIGGER_WEATHER_METRICS,
@@ -2885,11 +3021,11 @@ function openRoutineForm(routine) {
           esc(d.name) + (d.ingest_enabled ? ' · chave ativa' : ' · sem chave') +
           '</option>').join('') + '</select>' +
         '<p class="hint">A leitura chega pelo SEQUEmatic com a chave gerada ' +
-        'na engrenagem › Sensores. Leitura manual também serve para testar: ' +
+        'em Mais › Configurações › Sensores. Leitura manual também serve para testar: ' +
         'cada valor novo conta como uma leitura.</p>'
       : '<p class="hint"><b>Nenhum dispositivo exibidor ainda.</b> Cadastre um ' +
         'dispositivo com papel Exibidor (temperatura/umidade) e gere a chave ' +
-        'dele na engrenagem › Sensores.</p>') +
+        'dele em Mais › Configurações › Sensores.</p>') +
     '<label>Medida do sensor</label><select data-field="ts-metric">' +
     metricOptions(AUTO_TRIGGER_SENSOR_METRICS,
       tSensor ? tSensor.metric : 'temperatura') + '</select>' +
@@ -4558,10 +4694,38 @@ function wireWeatherSensorsSettings(card) {
   });
 }
 
-// ---------- Configurações (engrenagem no topo) ----------
+// ---------- Configurações (Mais, na dock inferior) ----------
 // Tudo que é gestão mora aqui, como nas outras áreas: cofre, histórico
 // (acionamentos e alterações), backup exportar sem/com senha lado a
 // lado, importar e zerar. Histórico não fica nos bubbles.
+function openMore() {
+  const organizeItem = (tab, icon, title, sub) =>
+    '<button type="button" class="more-item' + (activeTab === tab ? ' is-on' : '') +
+    '" data-act="tab" data-id="' + tab + '" aria-pressed="' + (activeTab === tab) + '">' +
+    '<span class="more-ico">' + iconSvg(icon) + '</span>' +
+    '<span><b>' + title + '</b><small>' + sub + '</small></span>' +
+    '<span class="more-chev" aria-hidden="true">›</span></button>';
+  const body =
+    '<p class="more-group">Organizar</p><div class="more-list">' +
+    organizeItem('dispositivos', 'cpu', 'Dispositivos', 'Cartões, comandos e leituras') +
+    organizeItem('comodos', 'sala', 'Cômodos', 'Onde cada dispositivo fica') +
+    organizeItem('comandos', 'power', 'Comandos', 'Todos os acionamentos, num lugar só') +
+    '</div>' +
+    '<p class="more-group">Casa EMOHOUSE</p><div class="more-list">' +
+    '<a class="more-item" href="../"><span class="more-ico">' + iconSvg('casa') + '</span>' +
+    '<span><b>Voltar ao Hub</b><small>Escolher outra área da casa</small></span>' +
+    '<span class="more-chev" aria-hidden="true">›</span></a>' +
+    '<button type="button" class="more-item" data-act="open-settings">' +
+    '<span class="more-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>' +
+    '<span><b>Configurações e histórico</b><small>Cofre, clima, sensores, backup e zerar</small></span>' +
+    '<span class="more-chev" aria-hidden="true">›</span></button></div>' +
+    '<p class="more-group">Tema</p><div class="theme-seg">' +
+    '<button type="button" class="btn ghost" data-theme-choice="light">Claro</button>' +
+    '<button type="button" class="btn ghost" data-theme-choice="dark">Escuro</button></div>';
+  openModal('Mais', body);
+  if (window.EMOHOUSE_THEME)
+    EMOHOUSE_THEME.apply(EMOHOUSE_THEME.current());
+}
 function openSettings() {
   const cofreTxt = mode === 'server'
     ? 'Cofre ativo e sincronizado — os comandos acionam pelo servidor, sem o endereço sair de lá.'
@@ -4674,7 +4838,14 @@ document.addEventListener('click', ev => {
   const kind = btn.getAttribute('data-kind');
   const id = btn.getAttribute('data-id');
   if (act === 'close-modal') { if (!btn.disabled) closeModal(); return; }
-  if (act === 'tab') { activeTab = id; renderAll(); return; }
+  if (act === 'tab') {
+    activeTab = id;
+    if (btn.closest('[data-modal-backdrop]')) closeModal(true);
+    renderAll();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (act === 'open-more') { openMore(); return; }
   if (act === 'hist-view') { histView = id; renderAll(); return; }
   if (act === 'migrate-server') { migrateLocalToServer(); return; }
   if (act === 'retry-server') { if ($('settingsHistory')) closeModal(true); localReason = 'carregando'; localError = ''; renderAll(); connectServer(); return; }
@@ -4746,7 +4917,6 @@ document.addEventListener('click', ev => {
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && $('modalRoot').firstChild) closeModal();
 });
-$('settingsBtn').addEventListener('click', openSettings);
 
 // ---------- Ligação com o servidor / degradação elegante ----------
 async function connectServer() {
@@ -4818,6 +4988,7 @@ window.addEventListener('online', () => { if (mode !== 'server') connectServer()
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && mode !== 'server') connectServer();
 });
+if (window.EMOHOUSE_GUEST) document.body.classList.add('guest-mode');
 loadLocal();
 state = autoSanitizeState(localState);
 if (!state.weatherConfig.configured) {

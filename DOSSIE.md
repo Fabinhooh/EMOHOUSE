@@ -1,6 +1,6 @@
 # EMOHOUSE — Dossiê consolidado do projeto
 
-> Atualizado em **28/12/2026 (America/Sao_Paulo)** · **Hub 3.29**
+> Atualizado em **30/12/2026 (America/Sao_Paulo)** · **Hub 3.31**
 > Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
 > Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
 > entram neste documento nem no JSON.
@@ -58,7 +58,7 @@ shared/hub.css              tema/estilo comum das telas do hub
 shared/theme.js             tema Claro/Escuro único
 shared/session-bridge.js    ponte de sessão e PINs entre hub e áreas
 shared/guest-gate.js        portão de acesso direto e modo convidado
-sw.js                       service worker único (VERSION 3.29), casca offline
+sw.js                       service worker único (VERSION 3.31), casca offline
 manifest.webmanifest        PWA do hub (standalone, pt-BR)
 icon-*.svg                  ícones any/maskable
 emohouse-nfce.user.js       script Tampermonkey de cupom NFC-e
@@ -292,10 +292,14 @@ SEQUEmatic.
 **Fase 2 (Hub 3.25):** dispositivo com papel acionador, exibidor ou
 ambos; leituras de temperatura (ºC), umidade (%), luminosidade (lux) e
 estado, com último valor conhecido manual, data/hora e aviso de leitura
-velha/offline no cartão (sensor contando sozinho é a fase 4). Microfone
-das Automações como botão flutuante (FAB) só com o ícone, fixo no canto
-inferior direito e respeitando a área segura do aparelho; o retorno da
-voz aparece num painel temporário acima dele. Reconhecimento pt-BR do
+velha/offline no cartão (sensor contando sozinho é a fase 4). Na Hub 3.31 a página
+virou uma-mão: topo só de leitura (título, status, usuário e resumo),
+ações da primeira tela da metade para baixo, dock inferior fixa
+Casa/Cenas/Voz/Rotinas/Mais com microfone em destaque no centro,
+favoritos como **Agora** na Casa, Cômodos/Comandos em Mais › Organizar,
+adicionar contextual flutuante acima da dock, estrela/ferramentas na
+parte inferior dos cartões e folhas ancoradas embaixo com rodapé de ação
+alcançável. O retorno da voz aparece num painel temporário acima da dock. Reconhecimento pt-BR do
 navegador, casa o nome falado com comando/cena, só executa com
 correspondência única e razoável, ambíguo mostra opções sem executar,
 histórico com origem “voz”, sem gravar nem enviar áudio por nós. Papel/leituras sincronizam
@@ -341,7 +345,7 @@ papel/leituras no aparelho, avisa na tela e sobe sozinho depois.
   intervalo mínimo, confirmação em leituras seguidas, janela opcional;
   avaliação no servidor com cache de clima de 12 min; histórico com
   gatilho/cidade/provedor/valor; última leitura com fonte/hora e
-  previsão 24h/dias na engrenagem); sensor Tuya como exibidor+gatilho
+  previsão 24h/dias em Mais › Configurações); sensor Tuya como exibidor+gatilho
   **só via SEQUEmatic por enquanto** (ingestão segura na Edge Function
   com chave própria por sensor mostrada uma vez, servidor guarda só o
   hash; polling de variável/endereço HTTPS como alternativa; leitura
@@ -769,3 +773,4 @@ acréscimos a partir da reescrita.
   sem vazar cronograma de outra pessoa; tocar abre o Cronograma.
   Cards novos no padrão de áreas (favorito, fixar, mostrar/ocultar,
   renomear, arrastar/redimensionar). `sw.js` VERSION 3.30.
+- **2026-12-30 — Hub 3.31:** Automações redesenhadas para uma mão, a pedido do Fábio: topo só de leitura com título/status/usuário/resumo; primeira tela com ações da metade para baixo; dock inferior fixa Casa/Cenas/Voz/Rotinas/Mais (microfone em destaque no centro, painel de retorno acima da dock); favoritos como **Agora** só na Casa; Cômodos e Comandos organizados em Mais › Organizar, junto de Hub, tema Claro/Escuro e Configurações/histórico; adicionar contextual flutuante conforme a tela; estrela, executar e ferramentas na parte inferior dos cartões com alvos maiores; modais/folhas ancorados embaixo no celular com rodapé de ação alcançável e X mantido; toasts e aviso de convidado acima da dock. Nenhuma função/dado removido. `sw.js` VERSION 3.31.

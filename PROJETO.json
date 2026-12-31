@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T21:06-03:00",
+  "atualizadoEm": "2026-12-30T21:08-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.30",
+  "versaoHub": "3.31",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -53,7 +53,7 @@
       "shared/theme.js",
       "shared/session-bridge.js",
       "shared/guest-gate.js",
-      "sw.js (VERSION 3.30)",
+      "sw.js (VERSION 3.31)",
       "manifest.webmanifest",
       "emohouse-nfce.user.js",
       "schema-supabase-cabelo.sql",
@@ -75,7 +75,7 @@
       "id": "casa",
       "nome": "Casa (hub)",
       "caminho": "index.html",
-      "versao": "Hub 3.29",
+      "versao": "Hub 3.31",
       "estado": "publicado",
       "sincronizacao": "sessão/PIN espelhados entre áreas na mesma origem",
       "resumo": "Inicial minimalista, escolha de área sempre, grade arrastável/redimensionável tipo widget Android, favoritos e pin separados, Editar Áreas em grade, Informações importantes desligado por padrão e configurável, modais empilhados, instalar app. Clima por pessoa: junto do widget de data (resumo curto) + até 3 widgets de clima arrastáveis/redimensionáveis (cidade ou localização atual com permissão e sem histórico, provedor e métricas escolhidos, previsão 24h/dias ao tocar, fonte citada, cache 15 min)."
@@ -103,10 +103,10 @@
       "id": "automacoes",
       "nome": "Automações",
       "caminho": "automacoes/index.html",
-      "versao": "3.29",
-      "estado": "Hub 3.29; microfone das Automações como FAB no canto inferior direito; fase 4 entregue; SQL fase4 rodado e clima no Hub testado por Fábio em 2026-12-19; sensor Tuya/termostato via SEQUEmatic é pendência futura para quando der vontade (decisão 13:32), código mantido",
+      "versao": "3.31",
+      "estado": "Hub 3.31; Automações uma-mão com dock inferior Casa/Cenas/Voz/Rotinas/Mais; fase 4 entregue; SQL fase4 rodado e clima no Hub testado por Fábio em 2026-12-19; sensor Tuya/termostato via SEQUEmatic é pendência futura para quando der vontade (decisão 13:32), código mantido",
       "sincronizacao": "tabelas automation_* com RLS de membros; segredos só service_role via Edge Function emohouse-automacoes (publicada via GitHub Actions); Cron de 1 em 1 minuto ativo",
-      "resumo": "Cômodos, dispositivos acionador/exibidor/ambos com leituras, comandos GET/POST com ícones, grade, favoritos, Cenas, Rotinas no servidor, microfone pt-BR em FAB só com ícone no canto inferior direito e painel temporário de retorno acima dele. Gestão na engrenagem de Configurações: cofre, histórico de acionamentos e de alterações, backup exportar sem senha e com senha lado a lado, importar e zerar por categoria/período. Webhook no cofre, nunca em texto no frontend. Fase 4: gatilhos de clima e de sensor nas Rotinas (folga, intervalo mínimo, confirmação, janela, histórico clima/sensor), clima da casa na engrenagem (Open-Meteo/wttr.in sem chave; OpenWeather/WeatherAPI/site personalizado com segredo só no cofre; cache 12 min; previsão 24h/dias), sensor Tuya só via SEQUEmatic (chave própria mostrada uma vez, hash no servidor, polling alternativo, leitura manual continua). Backup/zerar incluindo clima e acessos de sensor.",
+      "resumo": "Cômodos, dispositivos acionador/exibidor/ambos com leituras, comandos GET/POST com ícones, grade, favoritos, Cenas, Rotinas no servidor, microfone pt-BR em destaque no centro da dock inferior e painel temporário de retorno acima dela. Topo só de leitura, Agora com favoritos na Casa, Cômodos/Comandos em Mais › Organizar, adicionar contextual flutuante, estrela/ferramentas embaixo nos cartões e folhas ancoradas embaixo. Gestão em Mais › Configurações: cofre, histórico de acionamentos e de alterações, backup exportar sem senha e com senha lado a lado, importar e zerar por categoria/período. Webhook no cofre, nunca em texto no frontend. Fase 4: gatilhos de clima e de sensor nas Rotinas (folga, intervalo mínimo, confirmação, janela, histórico clima/sensor), clima da casa em Mais › Configurações (Open-Meteo/wttr.in sem chave; OpenWeather/WeatherAPI/site personalizado com segredo só no cofre; cache 12 min; previsão 24h/dias), sensor Tuya só via SEQUEmatic (chave própria mostrada uma vez, hash no servidor, polling alternativo, leitura manual continua). Backup/zerar incluindo clima e acessos de sensor.",
       "detalhe": "Decisão Fábio 2026-12-19 11:42: só SEQUEmatic por enquanto; API Tuya/Smart Life, Alexa e Home Assistant não implementados, cada um só com pedido explícito dele. WeatherKit preferido, sem conta paga Apple não há acesso direto prometido. Limitação: SEQUEmatic pode não entregar o número exato da temperatura ao webhook; guia com caminho por limiar/faixa em AUTOMACOES-ATIVACAO.md."
     },
     {
@@ -517,6 +517,11 @@
       "versao": "3.30",
       "data": "2026-12-30",
       "resumo": "Card Controle TV Box (em breve, endereço local opcional), card Games com My Emoguxo (link colado neste aparelho) e SongGuess, e widget Cronograma nas Informações importantes mostrando tarefas de hoje ou próximas com amanhã/em X dias a partir da gaveta schedule_state do usuário logado; sw.js VERSION 3.30."
+    },
+    {
+      "versao": "3.31",
+      "data": "2026-12-30",
+      "resumo": "Automações uma-mão a pedido de Fábio: topo só de leitura, ações da primeira tela da metade para baixo, dock inferior Casa/Cenas/Voz/Rotinas/Mais com microfone em destaque, favoritos como Agora na Casa, Cômodos/Comandos em Mais › Organizar com Hub/tema/Configurações, adicionar contextual flutuante, estrela/executar/ferramentas embaixo nos cartões, folhas ancoradas embaixo com rodapé alcançável, toasts acima da dock. Nenhuma função removida. sw.js VERSION 3.31."
     }
   ]
 }
