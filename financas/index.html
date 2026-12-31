@@ -8,7 +8,7 @@
     <link rel="manifest" href="../manifest.webmanifest">
     <link rel="icon" href="icon-192.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon-192.svg">
-    <title>Finanças EMOHOUSE 1.5</title>
+    <title>Finanças EMOHOUSE 1.6</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root { --primary: #10b981; --bg: #ffffff; --text: #111827; --card: #f3f4f6; --u-color: #10b981; }
@@ -1213,15 +1213,17 @@
     </div>
 
     <div id="mod-paste-receipt" class="modal no-print">
-        <div class="bg-white p-6 rounded-3xl w-full max-w-md text-black max-h-[95vh] overflow-y-auto">
-            <h3 class="font-black mb-2 uppercase text-center text-lg text-teal-700">Colar cupom inteiro</h3>
-            <p class="text-[11px] font-bold text-gray-500 mb-3">Mesmo bloco do Estoque e do script Tampermonkey da consulta NFC-e: cabeçalho <span class="font-mono">estabelecimento=… data=… hora=… total=… chave=…</span> e um item por linha <span class="font-mono">nome;código;qtd;preço;categoria</span>. Você confere a prévia e escolhe o destino antes de salvar.</p>
+        <div class="bg-white p-6 rounded-3xl w-full max-w-md text-black max-h-[95vh] overflow-y-auto" ondragover="event.preventDefault(); this.classList.add('ring-4','ring-teal-300')" ondragleave="this.classList.remove('ring-4','ring-teal-300')" ondrop="handlePasteXmlDrop(event)">
+            <h3 class="font-black mb-2 uppercase text-center text-lg text-teal-700">Colar cupom ou importar XML</h3>
+            <p class="text-[11px] font-bold text-gray-500 mb-3">Cole o bloco do script Tampermonkey, cole o XML da NF-e/NFC-e, escolha o arquivo .xml ou arraste o arquivo para esta janela. Você confere a prévia e escolhe o destino antes de salvar — nada é salvo sozinho e o XML inteiro não fica guardado.</p>
             <label for="pasteReceiptText" class="field-label">Bloco do cupom</label>
             <textarea id="pasteReceiptText" rows="7" placeholder="estabelecimento=Combo Atacadista&#10;data=13/12/2026&#10;hora=13:31:35&#10;total=81,38&#10;chave=4226…&#10;Farinha de mandioca;07896363800042;1;3,78;Alimentos" class="w-full p-3 border rounded-xl text-xs font-mono mb-2"></textarea>
             <div class="flex gap-2 mb-3">
                 <button type="button" onclick="pasteReceiptFromClipboard()" class="flex-1 py-3 bg-white border border-teal-300 text-teal-700 rounded-xl text-[11px] font-black uppercase">Colar da área de transferência</button>
                 <button type="button" onclick="analyzePasteReceipt()" class="flex-1 py-3 bg-teal-600 text-white rounded-xl text-[11px] font-black uppercase">Conferir prévia</button>
             </div>
+            <label for="pasteXmlFile" class="w-full py-3 mb-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-black uppercase min-h-[3rem] flex items-center justify-center cursor-pointer">📄 Importar XML da nota</label>
+            <input type="file" id="pasteXmlFile" accept=".xml,text/xml,application/xml" class="sr-only" onchange="handlePasteXmlFile(event)">
             <button type="button" onclick="scanNfceQrIntoPaste()" class="w-full py-3 mb-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-[11px] font-black uppercase min-h-[3rem]">▦ Ler QR Code da NFC-e (preenche a chave)</button>
             <button type="button" id="btn-copy-tampermonkey" onclick="copyTampermonkeyScript()" class="w-full py-3 mb-2 bg-white border border-teal-300 text-teal-700 rounded-xl text-[11px] font-black uppercase">📋 Copiar Script Tampermonkey</button>
             <p id="tampermonkey-fallback" class="hidden text-[11px] font-bold text-gray-500 mb-2">Não consegui copiar automaticamente. <a href="../emohouse-nfce.user.js" target="_blank" rel="noopener" download class="text-teal-700 font-black underline">Abrir/baixar o script emohouse-nfce.user.js</a> e copie o conteúdo dele.</p>
@@ -6046,6 +6048,259 @@
             }
         }
 
+        // ================= FASE 4: XML FISCAL + VALIDAÇÕES DA PRÉVIA =================
+        // XML/Tampermonkey/colar convergem para header+items. Nada é salvo
+        // aqui: a prévia do app mostra avisos e a pessoa confirma.
+        function fiscalGtinCheckDigit(dataDigits) {
+            const d = String(dataDigits || '');
+            let sum = 0;
+            for(let i = 0; i < d.length; i++) sum += parseInt(d[d.length - 1 - i], 10) * (i % 2 === 0 ? 3 : 1);
+            return (10 - (sum % 10)) % 10;
+        }
+        function fiscalBarcodeValid(raw) {
+            const code = String(raw || '').replace(/\D/g, '');
+            return [8,12,13,14].includes(code.length) && fiscalGtinCheckDigit(code.slice(0,-1)) === parseInt(code[code.length-1],10);
+        }
+        function fiscalRound2(n) { return Math.round((parseFloat(n) || 0) * 100) / 100; }
+        function fiscalMoneyText(n) {
+            const v = parseFloat(n);
+            return 'R$ ' + (isNaN(v) ? '0,00' : v.toFixed(2).replace('.', ','));
+        }
+        function validateReceiptPreviewData(header, items, opts) {
+            header = header || {}; items = Array.isArray(items) ? items : []; opts = opts || {};
+            const issues = [];
+            const add = (level, msg) => issues.push({ level, msg });
+            const today = opts.today || new Date().toISOString().slice(0,10);
+            if(!String(header.establishment || '').trim()) add('aviso', 'Estabelecimento não informado — confira ou preencha antes de salvar.');
+            if(!header.date) add('aviso', 'Data da compra não informada.');
+            else {
+                const d = new Date(header.date + 'T12:00:00');
+                if(isNaN(d.getTime())) add('erro', 'Data da compra inválida.');
+                else {
+                    const diffDays = Math.round((d - new Date(today + 'T12:00:00')) / 86400000);
+                    if(diffDays > 1) add('aviso', 'A data está no futuro (' + header.date.split('-').reverse().join('/') + ') — confira o dia da compra.');
+                    if(diffDays < -730) add('aviso', 'A data é antiga (mais de 2 anos) — confira se é este cupom mesmo.');
+                }
+            }
+            const total = parseFloat(header.total);
+            const discount = parseFloat(header.discount) || 0;
+            const otherCharges = parseFloat(header.otherCharges) || 0;
+            if(isNaN(total)) add('aviso', 'Total não informado — a soma dos itens será usada como referência.');
+            else if(total < 0) add('erro', 'Total negativo não faz sentido — confira o valor.');
+            if(discount < 0) add('erro', 'Desconto negativo não faz sentido — confira o valor.');
+            if(otherCharges < 0) add('aviso', 'Outros encargos negativos — confira frete/seguro/outros.');
+            const key = String(header.accessKey || '').replace(/\D/g, '');
+            if(key) {
+                const info = parseAccessKey(key);
+                if(!info.valid) add('erro', 'Chave de acesso: ' + info.error);
+                else {
+                    if(info.model !== '55' && info.model !== '65') add('aviso', 'A chave é do modelo ' + info.model + ', não NF-e/NFC-e comum — confira.');
+                    if(header.date && (parseInt(header.date.slice(0,4),10) !== info.year || parseInt(header.date.slice(5,7),10) !== info.month))
+                        add('aviso', 'A data do formulário está em outro mês/ano que o da chave — confira.');
+                    if(header.model && String(header.model) !== String(info.model)) add('aviso', 'O modelo informado (' + header.model + ') difere do modelo da chave (' + info.model + ').');
+                }
+            } else add('info', 'Sem chave de acesso: a duplicidade será conferida por estabelecimento + data + total.');
+            if(opts.duplicate) add('aviso', opts.duplicate);
+            if(!items.length) add('aviso', 'Nenhum item nesta prévia — dá para salvar só o valor, mas a despensa não recebe itens.');
+            let gross = 0, itemDiscounts = 0;
+            items.forEach((it, idx) => {
+                const label = 'Item ' + (idx + 1) + (it.name ? ' (' + it.name + ')' : '');
+                const qty = parseFloat(it.qty), price = parseFloat(it.price);
+                if(!String(it.name || '').trim()) add('erro', label + ': sem nome.');
+                if(isNaN(qty) || qty <= 0) add('erro', label + ': quantidade inválida.');
+                else {
+                    if(qty > 10000) add('aviso', label + ': quantidade muito alta (' + qty + ') — confira se não trocou com preço/código.');
+                    if(!Number.isInteger(qty) && ['un','pct','cx'].includes(String(it.unit || 'un'))) add('aviso', label + ': quantidade fracionada em unidade inteira (' + qty + ' ' + (it.unit || 'un') + ') — confira a unidade.');
+                }
+                if(isNaN(price) || price < 0) add('erro', label + ': preço inválido.');
+                else if(price === 0) add('aviso', label + ': preço zero — pode ser brinde, mas confira.');
+                const unit = String(it.unit || 'un');
+                if(!['un','kg','g','L','ml','pct','cx'].includes(unit)) add('aviso', label + ': unidade “' + unit + '” pouco comum — confira.');
+                const barcode = String(it.barcode || '').replace(/\D/g, '');
+                if(barcode && !fiscalBarcodeValid(barcode)) add('aviso', label + ': código de barras ' + barcode + ' não confere no dígito verificador — pode ser código interno da loja.');
+                const lineGross = (!isNaN(qty) && !isNaN(price)) ? qty * price : 0;
+                gross += lineGross;
+                const itemDiscount = parseFloat(it.itemDiscount) || 0;
+                itemDiscounts += itemDiscount;
+                if(itemDiscount < 0 || itemDiscount > lineGross + 0.005) add('aviso', label + ': desconto do item maior que o valor dele — confira.');
+                const itemTotal = parseFloat(it.itemTotal);
+                if(!isNaN(itemTotal) && lineGross > 0) {
+                    const expected = lineGross; // totalItem/vProd é bruto; desconto do item é detalhe do desconto total
+                    const diff = Math.abs(expected - itemTotal);
+                    if(diff > 0.02 && diff > Math.max(0.05, itemTotal * 0.01))
+                        add('aviso', label + ': qtd × preço = ' + fiscalMoneyText(expected) + ', mas o total do item veio ' + fiscalMoneyText(itemTotal) + '.');
+                }
+            });
+            gross = fiscalRound2(gross); itemDiscounts = fiscalRound2(itemDiscounts);
+            if(discount > gross + otherCharges + 0.005 && gross > 0) add('aviso', 'O desconto total é maior que a soma dos itens — confira.');
+            if(itemDiscounts > 0 && discount > 0 && Math.abs(itemDiscounts - discount) > 0.02)
+                add('info', 'Descontos por item somam ' + fiscalMoneyText(itemDiscounts) + ' e o desconto total informado é ' + fiscalMoneyText(discount) + ' — pode haver desconto geral além dos itens.');
+            const expectedTotal = fiscalRound2(gross - discount + otherCharges);
+            let diff = null;
+            if(!isNaN(total) && items.length) {
+                diff = fiscalRound2(expectedTotal - total);
+                if(Math.abs(diff) <= 0.02) add('info', 'Soma confere: itens ' + fiscalMoneyText(gross) + (discount ? ' − desconto ' + fiscalMoneyText(discount) : '') + (otherCharges ? ' + encargos ' + fiscalMoneyText(otherCharges) : '') + ' = total ' + fiscalMoneyText(total) + (diff ? ' (arredondamento de ' + fiscalMoneyText(Math.abs(diff)) + ')' : '') + '.');
+                else add('aviso', 'Soma não fecha: itens ' + fiscalMoneyText(gross) + (discount ? ' − desconto ' + fiscalMoneyText(discount) : '') + (otherCharges ? ' + encargos ' + fiscalMoneyText(otherCharges) : '') + ' = ' + fiscalMoneyText(expectedTotal) + ', mas o total é ' + fiscalMoneyText(total) + ' (diferença de ' + fiscalMoneyText(Math.abs(diff)) + '). Pode faltar item/desconto ou haver encargo não informado; dá para salvar mesmo assim conferindo.');
+            }
+            if(header.cancelledItems) add('info', header.cancelledItems + ' item(ns) cancelado(s) foram deixados fora da prévia.');
+            return { issues, gross, itemDiscounts, expectedTotal, diff };
+        }
+        function fiscalXmlChildren(el, name) {
+            if(!el) return [];
+            return Array.from(el.children || []).filter(c => (c.localName || c.tagName) === name);
+        }
+        function fiscalXmlFirst(root, name) {
+            if(!root) return null;
+            if(root.getElementsByTagNameNS) {
+                const byNs = root.getElementsByTagNameNS('*', name);
+                if(byNs && byNs.length) return byNs[0];
+            }
+            const byTag = root.getElementsByTagName ? root.getElementsByTagName(name) : [];
+            return byTag && byTag.length ? byTag[0] : null;
+        }
+        function fiscalXmlAll(root, name) {
+            if(!root) return [];
+            if(root.getElementsByTagNameNS) {
+                const byNs = root.getElementsByTagNameNS('*', name);
+                if(byNs && byNs.length) return Array.from(byNs);
+            }
+            return root.getElementsByTagName ? Array.from(root.getElementsByTagName(name)) : [];
+        }
+        function fiscalXmlChildText(el, name) {
+            const child = fiscalXmlChildren(el, name)[0];
+            return child ? String(child.textContent || '').trim() : '';
+        }
+        function fiscalXmlNum(raw) {
+            const n = parseFloat(String(raw || '').trim().replace(',', '.'));
+            return isNaN(n) ? NaN : n;
+        }
+        function fiscalPackSuggestion(name, unit) {
+            if(String(unit || 'un') !== 'un') return null;
+            const text = ' ' + String(name || '').toLowerCase().replace(',', '.') + ' ';
+            const m = text.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|litros?|l|unidades?|un)\b/);
+            if(!m) return null;
+            let packUnit = m[2];
+            if(packUnit.startsWith('litro') || packUnit === 'l') packUnit = 'L';
+            else if(packUnit.startsWith('unidade') || packUnit === 'un') packUnit = 'un';
+            const packSize = parseFloat(m[1]);
+            if(!packSize || packSize <= 0) return null;
+            if(packUnit === 'kg' && packSize > 5) return null;
+            if(packUnit === 'L' && packSize > 5) return null;
+            return { packSize, packUnit };
+        }
+        const FISCAL_PAYMENT_LABELS = { '01':'Dinheiro','02':'Cheque','03':'Cartão de Crédito','04':'Cartão de Débito','05':'Crédito Loja','10':'Vale Alimentação','11':'Vale Refeição','12':'Vale Presente','13':'Vale Combustível','14':'Duplicata Mercantil','15':'Boleto Bancário','16':'Depósito Bancário','17':'PIX','18':'Transferência Bancária','19':'Programa de Fidelidade','90':'Sem Pagamento','99':'Outros' };
+        function parseFiscalXml(text) {
+            const raw = String(text || '').replace(/^\uFEFF/, '').trim();
+            const fail = msg => ({ header: {}, items: [], errors: [{ line: 0, msg }], warnings: [], source: 'xml' });
+            if(!raw) return fail('XML vazio — escolha um arquivo .xml ou cole o conteúdo do XML.');
+            if(raw.length > 2000000) return fail('Arquivo XML muito grande (mais de 2 MB). Confira se é mesmo o XML de uma nota; nada foi alterado.');
+            if(!raw.startsWith('<')) return fail('Isso não parece XML fiscal. Cole o bloco do cupom ou o conteúdo do arquivo .xml da nota.');
+            let doc;
+            try { doc = new DOMParser().parseFromString(raw, 'text/xml'); }
+            catch(e) { return fail('Não consegui ler este XML. Confira se o arquivo está completo; nada foi alterado.'); }
+            if(!doc || fiscalXmlFirst(doc, 'parsererror')) return fail('XML inválido ou incompleto. Confira o arquivo e tente de novo; nada foi alterado.');
+            const warnings = [], errors = [];
+            const eventEl = fiscalXmlFirst(doc, 'infEvento') || fiscalXmlFirst(doc, 'evento');
+            const infNFe = fiscalXmlFirst(doc, 'infNFe');
+            if(eventEl && !infNFe) {
+                const key = (fiscalXmlChildText(eventEl, 'chNFe') || '').replace(/\D/g, '');
+                const tp = fiscalXmlChildText(eventEl, 'tpEvento');
+                const desc = fiscalXmlChildText(eventEl, 'xEvento') || fiscalXmlChildText(eventEl, 'descEvento');
+                const cancelled = tp === '110111' || /cancel/i.test(desc);
+                return { header: { accessKey: key, source: 'xml-evento' }, items: [], warnings,
+                    errors: [{ line: 0, msg: cancelled
+                        ? 'Este XML é um evento de cancelamento' + (key ? ' da chave ' + key : '') + ', não a nota de compra. Nada foi lançado; se a compra foi cancelada, não lance este cupom.'
+                        : 'Este XML é um evento da nota' + (desc ? ' (' + desc + ')' : '') + ', não a nota com itens. Importe o XML da NF-e/NFC-e (nfeProc/NFe).' }],
+                    source: 'xml-evento', event: true, cancelled };
+            }
+            if(!infNFe) return fail('Não encontrei infNFe neste XML. Importe o XML da NF-e/NFC-e (nfeProc ou NFe); nada foi alterado.');
+            const idAttr = infNFe.getAttribute && (infNFe.getAttribute('Id') || infNFe.getAttribute('id') || '');
+            const accessKey = String(idAttr).replace(/\D/g, '').slice(-44);
+            const ide = fiscalXmlFirst(infNFe, 'ide');
+            const emit = fiscalXmlFirst(infNFe, 'emit');
+            const totalEl = fiscalXmlFirst(infNFe, 'ICMSTot');
+            const model = ide ? fiscalXmlChildText(ide, 'mod') : '';
+            let date = '', time = '';
+            const dhEmi = ide ? (fiscalXmlChildText(ide, 'dhEmi') || fiscalXmlChildText(ide, 'dEmi')) : '';
+            const dhMatch = dhEmi.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+            if(dhMatch) {
+                date = dhMatch[1] + '-' + dhMatch[2] + '-' + dhMatch[3];
+                if(dhMatch[4]) time = dhMatch[4] + ':' + dhMatch[5] + (dhMatch[6] ? ':' + dhMatch[6] : '');
+            }
+            if(!time && ide) time = normalizeReceiptTime(fiscalXmlChildText(ide, 'hSaiEnt') || fiscalXmlChildText(ide, 'hEmi'));
+            const establishment = emit ? (fiscalXmlChildText(emit, 'xFant') || fiscalXmlChildText(emit, 'xNome')) : '';
+            const cnpj = emit ? (fiscalXmlChildText(emit, 'CNPJ') || fiscalXmlChildText(emit, 'CPF')).replace(/\D/g, '') : '';
+            const vProd = totalEl ? fiscalXmlNum(fiscalXmlChildText(totalEl, 'vProd')) : NaN;
+            const discount = totalEl ? fiscalXmlNum(fiscalXmlChildText(totalEl, 'vDesc')) : NaN;
+            const vNF = totalEl ? fiscalXmlNum(fiscalXmlChildText(totalEl, 'vNF')) : NaN;
+            const otherCharges = totalEl ? fiscalRound2(['vFrete','vSeg','vOutro'].reduce((s, tag) => s + (fiscalXmlNum(fiscalXmlChildText(totalEl, tag)) || 0), 0)) : 0;
+            let method = '', paymentTotal = 0;
+            fiscalXmlAll(infNFe, 'detPag').forEach(detPag => {
+                const label = fiscalXmlChildText(detPag, 'xPag') || FISCAL_PAYMENT_LABELS[fiscalXmlChildText(detPag, 'tPag').padStart(2,'0')] || '';
+                const value = fiscalXmlNum(fiscalXmlChildText(detPag, 'vPag')) || 0;
+                if(value >= paymentTotal && label) { method = label; paymentTotal = value; }
+            });
+            const prot = fiscalXmlFirst(doc, 'infProt');
+            const cStat = prot ? fiscalXmlChildText(prot, 'cStat') : '';
+            const xMotivo = prot ? fiscalXmlChildText(prot, 'xMotivo') : '';
+            if(['101','151','155'].includes(cStat)) errors.push({ line: 0, msg: 'Este XML indica nota cancelada/homologada como cancelada' + (xMotivo ? ' (' + xMotivo + ')' : '') + '. Nada foi lançado.' });
+            else if(cStat && cStat !== '100' && cStat !== '150') warnings.push({ line: 0, msg: 'Protocolo da nota com status ' + cStat + (xMotivo ? ' (' + xMotivo + ')' : '') + ' — confira antes de salvar.' });
+            const items = [];
+            fiscalXmlAll(infNFe, 'det').forEach((det, idx) => {
+                const prod = fiscalXmlFirst(det, 'prod');
+                if(!prod) { warnings.push({ line: idx + 1, msg: 'Item ' + (idx + 1) + ' do XML sem dados de produto foi ignorado.' }); return; }
+                const name = fiscalXmlChildText(prod, 'xProd');
+                const internalCode = fiscalXmlChildText(prod, 'cProd');
+                let barcode = (fiscalXmlChildText(prod, 'cEAN') || fiscalXmlChildText(prod, 'cEANTrib') || '').replace(/\D/g, '');
+                if(!barcode || /^sem\s*gtin$/i.test(fiscalXmlChildText(prod, 'cEAN'))) barcode = '';
+                if(barcode && !fiscalBarcodeValid(barcode)) {
+                    warnings.push({ line: idx + 1, msg: 'Código de barras do item “' + (name || idx + 1) + '” não confere; mantive como código interno, sem associar como EAN.' });
+                    barcode = '';
+                }
+                const qty = fiscalXmlNum(fiscalXmlChildText(prod, 'qCom'));
+                const unitRaw = fiscalXmlChildText(prod, 'uCom') || 'un';
+                const unit = (typeof UNIT_ALIASES !== 'undefined' && UNIT_ALIASES[String(unitRaw).toLowerCase()]) ||
+                    (typeof UNIT_ALIASES_PANTRY !== 'undefined' && UNIT_ALIASES_PANTRY[String(unitRaw).toLowerCase()]) ||
+                    String(unitRaw).toLowerCase();
+                const price = fiscalXmlNum(fiscalXmlChildText(prod, 'vUnCom'));
+                const itemTotal = fiscalXmlNum(fiscalXmlChildText(prod, 'vProd'));
+                const itemDiscount = fiscalXmlNum(fiscalXmlChildText(prod, 'vDesc')) || 0;
+                const pack = fiscalPackSuggestion(name, unit);
+                if(pack) warnings.push({ line: idx + 1, msg: 'Embalagem sugerida do nome de “' + name + '”: ' + pack.packSize + ' ' + pack.packUnit + ' — confira na prévia; só vale se você salvar assim.' });
+                items.push({
+                    name, barcode, internalCode, ncm: fiscalXmlChildText(prod, 'NCM'),
+                    qty: isNaN(qty) ? 0 : Math.round(qty * 10000) / 10000,
+                    unit, price: isNaN(price) ? 0 : Math.round(price * 10000) / 10000,
+                    cat: '', itemTotal: isNaN(itemTotal) ? undefined : fiscalRound2(itemTotal),
+                    itemDiscount: fiscalRound2(itemDiscount),
+                    ...(pack ? { packSize: pack.packSize, packUnit: pack.packUnit, packSuggested: true } : {})
+                });
+            });
+            if(!items.length) warnings.push({ line: 0, msg: 'XML sem itens (det/prod). Dá para conferir o total, mas a despensa não recebe itens.' });
+            if(!isNaN(vProd) && items.length) {
+                const gross = fiscalRound2(items.reduce((s, i) => s + (parseFloat(i.itemTotal) || (i.qty * i.price) || 0), 0));
+                if(Math.abs(gross - vProd) > 0.02) warnings.push({ line: 0, msg: 'Soma dos itens do XML (' + fiscalMoneyText(gross) + ') difere do vProd (' + fiscalMoneyText(vProd) + ') — confira a prévia.' });
+            }
+            const notesParts = [];
+            if(cnpj) notesParts.push('CNPJ ' + cnpj);
+            notesParts.push('Importado do XML ' + (model === '55' ? 'NF-e' : model === '65' ? 'NFC-e' : 'fiscal'));
+            if(method) notesParts.push('Pagamento: ' + method);
+            const header = {
+                establishment, cnpj, date, time,
+                total: isNaN(vNF) ? undefined : fiscalRound2(vNF),
+                discount: isNaN(discount) ? 0 : fiscalRound2(discount),
+                otherCharges, accessKey, method, model, source: 'xml',
+                notes: notesParts.join(' · ')
+            };
+            return { header, items, errors, warnings, source: 'xml' };
+        }
+        function fiscalXmlFileError(file) {
+            if(!file) return 'Nenhum arquivo escolhido.';
+            if(file.size > 2000000) return 'Arquivo muito grande (mais de 2 MB). Confira se é o XML de uma nota; nada foi alterado.';
+            if(file.name && !/\.xml$/i.test(file.name) && file.type && !/xml/i.test(file.type)) return 'Este arquivo não parece XML. Escolha o .xml da NF-e/NFC-e; nada foi alterado.';
+            return '';
+        }
+
         // ===== Parte 3 — Colar cupom inteiro (mesmo bloco do Estoque/Tampermonkey) =====
         const UNIT_ALIASES_PANTRY = { un:'un', unidade:'un', unidades:'un', kg:'kg', quilo:'kg', quilos:'kg', g:'g', grama:'g', gramas:'g', l:'L', litro:'L', litros:'L', ml:'ml', pct:'pct', pacote:'pct', pacotes:'pct', cx:'cx', caixa:'cx', caixas:'cx' };
         function normalizeReceiptTime(raw) {
@@ -6105,7 +6360,7 @@
             observacoes:'notes', observacao:'notes', obs:'notes', notes:'notes',
             pagamento:'method', formadepagamento:'method', method:'method',
             banco:'bank', instituicao:'bank', bank:'bank',
-            categoriafinanceira:'finCategory', corfinanceira:'finCategory'
+            categoriafinanceira:'finCategory', corfinanceira:'finCategory', cnpj:'cnpj', origem:'source', source:'source', modelo:'model', model:'model', outrosencargos:'otherCharges', encargos:'otherCharges', frete:'otherCharges'
         };
         function normalizeHeaderKey(raw) { return String(raw || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, ''); }
         function parseReceiptPasteItem(parts, lineNo, errors, warnings) {
@@ -6123,11 +6378,11 @@
             } else if(parts.length === 4 && isInt(parts[2]) && isCents(parts[3]) && !/^\d{8,14}$/.test(parts[1].replace(/\D/g, '')) && parts[1] !== '') {
                 parts = [parts[0], parts[1], parts[2] + ',' + parts[3]];
             }
-            let name = '', barcode = '', qtyRaw = '', priceRaw = '', cat = '', unit = '';
+            let name = '', barcode = '', qtyRaw = '', priceRaw = '', cat = '', unit = '', itemTotalRaw = '', itemDiscountRaw = '', internalCode = '', ncm = '', packSizeRaw = '', packUnit = '';
             const secondIsBarcode = parts[1] === '' || /^\d{8,14}$/.test(String(parts[1] || '').replace(/\D/g, ''));
-            if(parts.length >= 4 && secondIsBarcode) [name, barcode, qtyRaw, priceRaw, cat = '', unit = ''] = parts;
+            if(parts.length >= 4 && secondIsBarcode) [name, barcode, qtyRaw, priceRaw, cat = '', unit = '', itemTotalRaw = '', itemDiscountRaw = '', internalCode = '', ncm = '', packSizeRaw = '', packUnit = ''] = parts;
             else if(parts.length === 3 && /^\d{8,14}$/.test(String(parts[1] || '').replace(/\D/g, ''))) [name, barcode, qtyRaw] = parts;
-            else if(parts.length >= 3) [name, qtyRaw, priceRaw, cat = '', unit = ''] = parts;
+            else if(parts.length >= 3) [name, qtyRaw, priceRaw, cat = '', unit = '', itemTotalRaw = '', itemDiscountRaw = '', internalCode = '', ncm = '', packSizeRaw = '', packUnit = ''] = parts;
             else if(parts.length === 2) [name, qtyRaw] = parts;
             else { errors.push({ line:lineNo, msg:'linha sem separador reconhecido (esperado nome;código;qtd;preço;categoria)' }); return null; }
             name = String(name || '').trim();
@@ -6140,10 +6395,14 @@
                 if(isNaN(price) || price < 0) { errors.push({ line:lineNo, msg:'preço inválido em "' + name + '": "' + priceRaw + '"' }); return null; }
             }
             barcode = barcodeDigits(barcode);
-            if(barcode && ![8,12,13,14].includes(barcode.length)) warnings.push({ line:lineNo, msg:'código de "' + name + '" tem ' + barcode.length + ' dígitos (pode ser código interno da loja; mantido)' });
+            if(barcode && !fiscalBarcodeValid(barcode)) { warnings.push({ line:lineNo, msg:'código de "' + name + '" não confere como código de barras; mantido como código interno, sem associar como EAN' }); if(!internalCode) internalCode = barcode; barcode = ''; }
             cat = String(cat || '').trim(); unit = String(unit || '').trim().toLowerCase();
             if(unit && !UNIT_ALIASES_PANTRY[unit] && !['un','kg','g','L','ml','pct','cx'].includes(unit)) { warnings.push({ line:lineNo, msg:'unidade "' + unit + '" de "' + name + '" não reconhecida; usando "un"' }); unit = 'un'; }
-            return { name, barcode, qty, price:Math.round(price * 100) / 100, cat, unit:UNIT_ALIASES_PANTRY[unit] || unit || 'un' };
+            const itemTotal = itemTotalRaw === '' || itemTotalRaw === undefined ? undefined : parseMoneyBR(itemTotalRaw);
+            const itemDiscount = itemDiscountRaw === '' || itemDiscountRaw === undefined ? 0 : parseMoneyBR(itemDiscountRaw);
+            const packSize = parseFloat(String(packSizeRaw || '').replace(',', '.'));
+            const packUnitNorm = ['g','kg','ml','L','un'].includes(String(packUnit || '').trim()) ? String(packUnit).trim() : '';
+            return { name, barcode, internalCode:String(internalCode || '').trim(), ncm:String(ncm || '').trim(), qty, price:Math.round(price * 10000) / 10000, cat, unit:UNIT_ALIASES_PANTRY[unit] || unit || 'un', ...(isNaN(itemTotal) ? {} : { itemTotal:Math.round(itemTotal * 100) / 100 }), itemDiscount:isNaN(itemDiscount) ? 0 : Math.round(itemDiscount * 100) / 100, ...(packSize > 0 && packUnitNorm ? { packSize, packUnit:packUnitNorm } : {}) };
         }
         function extractDiscountFromNotes(notes) {
             const m = String(notes || '').match(/desconto[^0-9R$]*R?\$?\s*(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2}|\d+)/i);
@@ -6168,8 +6427,11 @@
                     if(hj.observacoes || hj.notes) header.notes = String(hj.observacoes || hj.notes);
                     if(hj.pagamento || hj.method) header.method = String(hj.pagamento || hj.method);
                     if(hj.banco || hj.bank) header.bank = String(hj.banco || hj.bank);
+                    if(hj.cnpj) header.cnpj = String(hj.cnpj).replace(/\D/g, '');
+                    if(hj.origem || hj.source) header.source = String(hj.origem || hj.source);
+                    if(hj.modelo || hj.model) header.model = String(hj.modelo || hj.model);
                     (j.itens || j.items || []).forEach((it, idx) => {
-                        const parsed = parseReceiptPasteItem([it.nome || it.name || '', it.codigo || it.barcode || '', String(it.quantidade ?? it.qty ?? 1), String(it.preco ?? it.price ?? ''), it.categoria || it.cat || '', it.unidade || it.unit || ''], idx + 1, errors, warnings);
+                        const parsed = parseReceiptPasteItem([it.nome || it.name || '', it.codigo || it.barcode || '', String(it.quantidade ?? it.qty ?? 1), String(it.preco ?? it.price ?? ''), it.categoria || it.cat || '', it.unidade || it.unit || '', String(it.totalItem ?? it.itemTotal ?? ''), String(it.descontoItem ?? it.itemDiscount ?? ''), String(it.codigoInterno ?? it.internalCode ?? ''), String(it.ncm ?? ''), String(it.embalagemQtd ?? it.packSize ?? ''), String(it.embalagemUnidade ?? it.packUnit ?? '')], idx + 1, errors, warnings);
                         if(parsed) items.push(parsed);
                     });
                     if(header.discount === undefined) { const d = extractDiscountFromNotes(header.notes); if(!isNaN(d)) header.discount = d; }
@@ -6187,8 +6449,9 @@
                     const value = hm[2].trim();
                     if(field === 'date') { const d = parseReceiptDateBR(value); if(d) header.date = d; else errors.push({ line:lineNo, msg:'data não reconhecida: "' + value + '" (use DD/MM/AAAA)' }); }
                     else if(field === 'time') { const t = normalizeReceiptTime(value); if(t) header.time = t; else errors.push({ line:lineNo, msg:'horário não reconhecido: "' + value + '" (use HH:MM:SS)' }); }
-                    else if(field === 'total' || field === 'discount') { const v = parseMoneyBR(value); if(!isNaN(v)) header[field] = Math.round(v * 100) / 100; else errors.push({ line:lineNo, msg:(field === 'total' ? 'total' : 'desconto') + ' não reconhecido: "' + value + '"' }); }
+                    else if(field === 'total' || field === 'discount' || field === 'otherCharges') { const v = parseMoneyBR(value); if(!isNaN(v)) header[field] = Math.round(v * 100) / 100; else errors.push({ line:lineNo, msg:(field === 'total' ? 'total' : 'desconto') + ' não reconhecido: "' + value + '"' }); }
                     else if(field === 'accessKey') { header.accessKey = value.replace(/\D/g, ''); if(header.accessKey.length !== 44) warnings.push({ line:lineNo, msg:'chave com ' + header.accessKey.length + ' dígitos (o esperado é 44)' }); }
+                    else if(field === 'cnpj') header.cnpj = value.replace(/\D/g, '');
                     else header[field] = value;
                     return;
                 }
@@ -6304,9 +6567,9 @@
                     appData.movements.unshift({ id:Date.now().toString() + Math.random().toString(36).slice(2, 7), date:new Date().toISOString(), type:'entrada', itemId:item.id, itemName:item.name, qty:Math.round(i.qty * 1000) / 1000, source:'cupom', receiptId, user:userName || '' });
                     if(!appData.compendium.includes(item.name)) appData.compendium.push(item.name);
                 }
-                return { itemId:item.id || '', name:i.name, barcode:barcode || '', qty:i.qty, unit:i.unit || 'un', price:i.price || 0, cat:i.cat || '', ...(i.packSize && i.packUnit ? { packSize:i.packSize, packUnit:i.packUnit } : {}) };
+                return { itemId:item.id || '', name:i.name, barcode:barcode || '', internalCode:i.internalCode || '', ncm:i.ncm || '', qty:i.qty, unit:i.unit || 'un', price:i.price || 0, cat:i.cat || '', ...(i.itemTotal === undefined ? {} : { itemTotal:i.itemTotal }), itemDiscount:i.itemDiscount || 0, ...(i.packSize && i.packUnit ? { packSize:i.packSize, packUnit:i.packUnit } : {}) };
             });
-            const receipt = { id:receiptId, establishment:payload.establishment || '', date:payload.date || '', time:payload.time || '', total:Math.round((parseFloat(payload.total) || 0) * 100) / 100, accessKey:accessKeyDigits(payload.accessKey || ''), photo:'', notes:payload.notes || '', items:receiptItems, appliedToStock:true, source:'soberania', financeNoteId:payload.financeNoteId || null, discount:Math.round((parseFloat(payload.discount) || 0) * 100) / 100 };
+            const receipt = { id:receiptId, establishment:payload.establishment || '', date:payload.date || '', time:payload.time || '', total:Math.round((parseFloat(payload.total) || 0) * 100) / 100, accessKey:accessKeyDigits(payload.accessKey || ''), photo:'', notes:payload.notes || '', items:receiptItems, appliedToStock:true, source:payload.source || 'soberania', model:payload.model || '', cnpj:payload.cnpj || '', method:payload.method || '', otherCharges:Math.round((parseFloat(payload.otherCharges) || 0) * 100) / 100, financeNoteId:payload.financeNoteId || null, discount:Math.round((parseFloat(payload.discount) || 0) * 100) / 100 };
             appData.receipts.unshift(receipt);
             appData.logs.unshift({ date:new Date().toLocaleString('pt-BR'), user:userName || '', action:'Novo Cupom', details:(payload.establishment || '') + ' — ' + money(receipt.total) + ' (' + receiptItems.length + ' item(ns)) lançado no estoque via Finanças' });
             if(appData.logs.length > 100) appData.logs.length = 100;
@@ -6518,16 +6781,77 @@
                 toast('Não consegui ler a área de transferência aqui. Toque e segure na caixa e escolha Colar, depois "Conferir prévia".', 'warning');
             }
         }
-        function analyzePasteReceipt() {
-            const text = document.getElementById('pasteReceiptText').value;
-            const result = parseReceiptPasteBlock(text);
+
+        function analyzePasteResult(result) {
             const h = result.header;
             const items = result.items.map(i => ({ ...i, send:true }));
-            if(h.total === undefined && items.length) h.total = Math.round((receiptItemsSum(items) - (h.discount || 0)) * 100) / 100;
-            pastePreview = { header:h, items, errors:result.errors, warnings:result.warnings, dupFinance:findFinanceDuplicate(h), dupPantry:null, pantryChecked:false };
+            if(h.total === undefined && items.length) h.total = Math.round((receiptItemsSum(items) - (h.discount || 0) + (h.otherCharges || 0)) * 100) / 100;
+            pastePreview = { header:h, items, errors:result.errors, warnings:result.warnings, dupFinance:findFinanceDuplicate(h), dupPantry:null, pantryChecked:false, source:result.source || h.source || 'colar' };
             renderPastePreview();
             checkPastePantryDuplicate();
             return pastePreview;
+        }
+        async function handlePasteXmlFile(event) {
+            const file = event.target.files && event.target.files[0];
+            event.target.value = '';
+            if(!file) return;
+            const fileError = fiscalXmlFileError(file);
+            if(fileError) { document.getElementById('pasteMsg').textContent = fileError; toast(fileError, 'warning', '', null, 9000); return; }
+            try {
+                const text = await file.text();
+                document.getElementById('pasteReceiptText').value = text;
+                analyzePasteReceipt();
+            } catch(e) { document.getElementById('pasteMsg').textContent = 'Não consegui ler este arquivo XML. Nada foi alterado.'; }
+        }
+        async function handlePasteXmlDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('ring-4','ring-teal-300');
+            const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+            if(!file) return;
+            const fileError = fiscalXmlFileError(file);
+            if(fileError) { document.getElementById('pasteMsg').textContent = fileError; toast(fileError, 'warning', '', null, 9000); return; }
+            try {
+                const text = await file.text();
+                document.getElementById('pasteReceiptText').value = text;
+                analyzePasteReceipt();
+            } catch(e) { document.getElementById('pasteMsg').textContent = 'Não consegui ler este arquivo XML. Nada foi alterado.'; }
+        }
+        function renderPasteValidation() {
+            const box = document.getElementById('pasteValidation');
+            if(!box || !pastePreview) return null;
+            const totalEl = document.getElementById('pasteTotal');
+            const discountEl = document.getElementById('pasteDiscount');
+            const header = {
+                ...pastePreview.header,
+                establishment: (document.getElementById('pasteStore') || {}).value || pastePreview.header.establishment || '',
+                date: document.getElementById('pasteDate') ? getRawDate('pasteDate') : pastePreview.header.date,
+                total: totalEl ? parseMoneyBR(totalEl.value) : pastePreview.header.total,
+                discount: discountEl ? (parseMoneyBR(discountEl.value) || 0) : (pastePreview.header.discount || 0),
+                accessKey: document.getElementById('pasteKey') ? accessKeyDigits(document.getElementById('pasteKey').value) : pastePreview.header.accessKey
+            };
+            const dupMsgs = [];
+            if(pastePreview.dupFinance) dupMsgs.push('Já existe nota nas Finanças com esta chave/identificação.');
+            if(pastePreview.dupPantry) dupMsgs.push('Já existe cupom na Despensa com esta chave/identificação.');
+            const validation = validateReceiptPreviewData(header, pastePreview.items, { duplicate: dupMsgs.join(' ') });
+            const hasError = validation.issues.some(i => i.level === 'erro');
+            const hasWarning = validation.issues.some(i => i.level === 'aviso');
+            box.className = 'text-xs font-bold rounded-2xl p-3 border ' + (hasError ? 'bg-red-50 border-red-200 text-red-800' : hasWarning ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800');
+            box.innerHTML = '<b>Conferência da prévia</b>' + validation.issues.map(i => '<br>' + (i.level === 'erro' ? '⛔ ' : i.level === 'aviso' ? '⚠️ ' : 'ℹ️ ') + esc(i.msg)).join('');
+            return validation;
+        }
+
+        function analyzePasteReceipt() {
+            const text = document.getElementById('pasteReceiptText').value;
+            const result = String(text || '').trim().startsWith('<') ? parseFiscalXml(text) : parseReceiptPasteBlock(text);
+            if(result.errors.length && !result.items.length && !result.header.establishment) {
+                pastePreview = null;
+                document.getElementById('pastePreview').innerHTML = '';
+                document.getElementById('pasteMsg').textContent = result.errors.map(e => e.msg).join(' ');
+                toast(result.errors[0].msg, 'warning', '', null, 9000);
+                return null;
+            }
+            document.getElementById('pasteMsg').textContent = '';
+            return analyzePasteResult(result);
         }
         async function checkPastePantryDuplicate() {
             if(!pastePreview || !Sync.session || !navigator.onLine) return;
@@ -6559,13 +6883,15 @@
             const discount = parseMoneyBR(document.getElementById('pasteDiscount').value) || 0;
             const sumAll = receiptItemsSum(pastePreview.items);
             const sumSel = receiptItemsSum(pastePreview.items.filter(i => i.send));
-            const diff = Math.round((sumAll - discount - (isNaN(total) ? 0 : total)) * 100) / 100;
+            const otherCharges = parseFloat(pastePreview.header.otherCharges) || 0;
+            const diff = Math.round((sumAll - discount + otherCharges - (isNaN(total) ? 0 : total)) * 100) / 100;
             const el = document.getElementById('pasteReconciliation');
             if(el) el.innerHTML = 'Soma dos itens: <b>' + esc(money(sumAll)) + '</b>'
-                + (discount ? ' − desconto <b>' + esc(money(discount)) + '</b>' : '')
+                + (discount ? ' − desconto <b>' + esc(money(discount)) + '</b>' : '') + (otherCharges ? ' + encargos <b>' + esc(money(otherCharges)) + '</b>' : '')
                 + ' × total <b>' + esc(money(isNaN(total) ? 0 : total)) + '</b>'
                 + (Math.abs(diff) < 0.005 ? ' · <span class="text-emerald-700">confere ✓</span>' : ' · <span class="text-amber-700">diferença de ' + esc(money(diff)) + (diff > 0 ? ' (pode ser desconto não informado)' : ' (total maior que os itens)') + '</span>')
                 + '<br>Itens marcados p/ despensa somam ' + esc(money(sumSel)) + '.';
+            renderPasteValidation();
             const dest = pasteDestination();
             const hint = document.getElementById('pasteDestHint');
             if(hint) hint.textContent = dest === 'despensa'
@@ -6592,12 +6918,13 @@
                 + '<div><label for="pasteKey" class="field-label">Chave de acesso (44 dígitos)</label><div class="flex gap-2"><input id="pasteKey" type="text" inputmode="numeric" value="' + esc(h.accessKey || '') + '" oninput="onPasteKeyInput()" class="w-full p-3 border rounded-xl text-[10px] font-mono tracking-widest"><button type="button" onclick="scanNfceQrInto(document.getElementById(\'pasteKey\'))" aria-label="Ler QR Code da NFC-e para preencher a chave" title="Ler QR Code da NFC-e" class="flex-none min-h-[3rem] px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs">▦ Ler QR Code</button></div>'
                 + '<p id="pasteKeyMsg" class="text-[10px] font-bold mt-1 ' + (keyInfo ? (keyInfo.valid ? 'text-emerald-600' : 'text-red-500') : 'opacity-60') + '">' + esc(keyInfo ? (keyInfo.valid ? 'Chave válida: ' + keyInfo.modelName + ' de ' + keyInfo.uf + ' · ' + String(keyInfo.month).padStart(2, '0') + '/' + keyInfo.year + ' · nº ' + keyInfo.number + '.' : keyInfo.error) : 'Sem chave: a duplicidade é conferida por estabelecimento+data+total.') + '</p></div>'
                 + (h.notes ? '<p class="text-[11px] font-bold opacity-60">Observações: ' + esc(h.notes) + '</p>' : '')
+                + '<div id="pasteValidation" class="text-xs font-bold rounded-2xl p-3 border" role="status" aria-live="polite"></div>'
                 + '<p id="pasteReconciliation" class="text-xs font-bold bg-gray-50 border border-gray-100 rounded-2xl p-3"></p>'
                 + '<details class="bg-gray-50 border border-gray-100 rounded-2xl p-3"><summary class="text-xs font-black uppercase cursor-pointer">Ver itens desta nota (' + items.length + ')</summary>'
                 + '<p class="text-[10px] font-bold opacity-60 mt-1">Desmarque o que NÃO vai para a despensa. A categoria de cada item é da despensa (separada da categoria financeira).</p>'
                 + '<div class="space-y-2 mt-2">' + (items.length ? items.map((i, idx) =>
                     '<label class="flex items-center gap-2 bg-white border border-gray-100 rounded-xl p-2 cursor-pointer"><input type="checkbox" class="w-5 h-5 accent-emerald-600 shrink-0" ' + (i.send ? 'checked' : '') + ' onchange="togglePasteItem(' + idx + ', this.checked)">'
-                    + '<span class="flex-1 min-w-0"><span class="block text-xs font-black truncate">' + esc(i.name) + '</span><span class="block text-[10px] font-bold opacity-50">' + esc(fmtQtyPantry(i.qty) + ' ' + i.unit + ' × ' + money(i.price) + (i.barcode ? ' · cód. ' + i.barcode : '') + (i.cat ? ' · ' + i.cat : '')) + '</span></span>'
+                    + '<span class="flex-1 min-w-0"><span class="block text-xs font-black truncate">' + esc(i.name) + '</span><span class="block text-[10px] font-bold opacity-50">' + esc(fmtQtyPantry(i.qty) + ' ' + i.unit + ' × ' + money(i.price) + (i.barcode ? ' · cód. ' + i.barcode : '') + (i.internalCode ? ' · cód. interno ' + i.internalCode : '') + (i.ncm ? ' · NCM ' + i.ncm : '') + (i.itemDiscount ? ' · desconto ' + money(i.itemDiscount) : '') + (i.packSize ? ' · emb. ' + i.packSize + ' ' + i.packUnit : '') + (i.cat ? ' · ' + i.cat : '')) + '</span></span>'
                     + '<span class="text-xs font-black text-emerald-600">' + esc(money(i.qty * i.price)) + '</span></label>').join('')
                     : '<p class="text-xs font-bold opacity-60">Nenhum item no bloco.</p>') + '</div></details>'
                 + '<fieldset class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3"><legend class="text-[10px] font-black uppercase px-1">Destino</legend>'
@@ -6641,7 +6968,7 @@
                 toast('Este cupom já existe. Confira o aviso na prévia e confirme explicitamente se quiser duplicar.', 'warning', '', null, 9000);
                 return;
             }
-            const items = pastePreview.items.map(i => ({ name:i.name, barcode:i.barcode || '', qty:i.qty, unit:i.unit || 'un', price:i.price || 0, cat:i.cat || '', send:!!i.send }));
+            const items = pastePreview.items.map(i => ({ name:i.name, barcode:i.barcode || '', internalCode:i.internalCode || '', ncm:i.ncm || '', qty:i.qty, unit:i.unit || 'un', price:i.price || 0, cat:i.cat || '', itemTotal:i.itemTotal, itemDiscount:i.itemDiscount || 0, packSize:i.packSize, packUnit:i.packUnit, send:!!i.send }));
             const selected = items.filter(i => i.send);
             let note = null;
             if(dest !== 'despensa') {
@@ -6653,7 +6980,7 @@
                     color:document.getElementById('pasteFinCat').value || '',
                     photos:[], user:(db.profiles[currentUser] && db.profiles[currentUser].name) || currentUser || '',
                     items, pantryStatus:dest === 'financas' ? 'financas' : 'pendente',
-                    destination:dest, notes:h.notes, source:'colar-cupom'
+                    destination:dest, notes:h.notes, source:pastePreview.source === 'xml' ? 'xml' : 'colar-cupom', cnpj:pastePreview.header.cnpj || '', model:pastePreview.header.model || '', otherCharges:pastePreview.header.otherCharges || 0
                 };
                 clearFinanceTombstoneForNote(note);
                 db.notes.push(note);
@@ -6667,7 +6994,7 @@
                 toast(msg, 'success', '', null, 8000);
             };
             if(dest === 'financas') { finish('Nota salva só nas Finanças, com os itens guardados na nota.'); return; }
-            const payload = { establishment:h.establishment, date:h.date, time:h.time || '', total:Math.round(h.total * 100) / 100, discount:Math.round(h.discount * 100) / 100, accessKey:h.accessKey, notes:h.notes, items:selected, financeNoteId:note ? note.id : null };
+            const payload = { establishment:h.establishment, date:h.date, time:h.time || '', total:Math.round(h.total * 100) / 100, discount:Math.round(h.discount * 100) / 100, otherCharges:pastePreview.header.otherCharges || 0, accessKey:h.accessKey, notes:h.notes, source:pastePreview.source || 'colar', model:pastePreview.header.model || '', cnpj:pastePreview.header.cnpj || '', method:document.getElementById('pasteMethod').value, items:selected, financeNoteId:note ? note.id : null };
             if(!Sync.session || localMode || !navigator.onLine) {
                 enqueuePantry(payload, note ? note.id : null, confirmedDup);
                 finish(dest === 'despensa'
@@ -6695,6 +7022,7 @@
         window.addEventListener('online', () => { processPantryQueue(); });
 
 
+        window.__emohouseFiscal = { parseFiscalXml, validateReceiptPreviewData, parseReceiptPasteBlock, analyzePasteReceipt, analyzePasteResult, renderPasteValidation };
         enhanceAccessibility();
         try { setTheme(localStorage.getItem('sf_theme') || 'light'); } catch(e) { updateThemeToggle(document.body.classList.contains('theme-dark') ? 'dark' : 'light'); }
         setupPWA();

@@ -1205,13 +1205,15 @@
         <div class="relative bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-2xl border dark:border-gray-700 shadow-2xl max-h-[95vh] overflow-y-auto"><button type="button" onclick="closeModal('receiptModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             <h2 class="text-xl font-bold mb-4" id="receiptModalTitle">Novo Cupom Fiscal</h2>
             <input type="hidden" id="receiptId">
-            <div id="receiptPasteBox" class="mb-4 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl p-3">
-                <label for="receiptPasteText" class="text-sm font-bold block mb-1"><i class="fa-solid fa-paste mr-1 text-teal-600"></i>Colar cupom inteiro</label>
-                <p class="text-xs text-gray-600 dark:text-gray-400 mb-2">Cole o bloco gerado pelo script (Tampermonkey) ou montado à mão e o formulário inteiro se preenche: cabeçalho em <code>chave=valor</code> e um item por linha, <code>nome;código;quantidade;preço;categoria</code>.</p>
+            <div id="receiptPasteBox" ondragover="event.preventDefault(); this.classList.add('ring-2','ring-teal-400')" ondragleave="this.classList.remove('ring-2','ring-teal-400')" ondrop="handleReceiptXmlDrop(event)" class="mb-4 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl p-3">
+                <label for="receiptPasteText" class="text-sm font-bold block mb-1"><i class="fa-solid fa-paste mr-1 text-teal-600"></i>Colar cupom inteiro ou importar XML</label>
+                <p class="text-xs text-gray-600 dark:text-gray-400 mb-2">Cole o bloco do script (Tampermonkey), cole o XML da NF-e/NFC-e, escolha o arquivo .xml ou arraste o arquivo para cá. O formulário se preenche para você conferir — nada é salvo sozinho e o XML inteiro não fica guardado.</p>
                 <textarea id="receiptPasteText" rows="5" placeholder="estabelecimento=Combo Atacadista&#10;data=13/12/2026&#10;hora=13:31:35&#10;total=81,38&#10;chave=4226 1283 6484 7700 2906 6501 2000 0179 4010 0437 5917&#10;Saco de algodão;00602883290181;2;6,68;Utilidades&#10;Batata palha;07898432070707;2;11,98;Alimentos" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-xs font-mono"></textarea>
                 <div class="flex flex-wrap gap-2 mt-2">
                     <button type="button" onclick="pasteReceiptFromClipboard()" class="px-3 py-2 bg-white dark:bg-gray-800 border border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300 rounded-lg text-xs font-bold min-h-[2.75rem]"><i class="fa-solid fa-clipboard mr-1"></i>Colar da área de transferência</button>
                     <button type="button" onclick="applyReceiptPaste()" class="px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold min-h-[2.75rem]"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Preencher formulário</button>
+                    <label for="receiptXmlFile" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold min-h-[2.75rem] inline-flex items-center cursor-pointer"><i class="fa-solid fa-file-code mr-1" aria-hidden="true"></i>Importar XML</label>
+                    <input type="file" id="receiptXmlFile" accept=".xml,text/xml,application/xml" class="sr-only" onchange="handleReceiptXmlFile(event)">
                     <button type="button" onclick="clearReceiptPaste()" class="px-3 py-2 bg-gray-100 dark:bg-gray-800 border dark:border-gray-600 rounded-lg text-xs font-bold min-h-[2.75rem]">Limpar</button>
                     <button type="button" id="btnCopyTampermonkeyScript" onclick="copyTampermonkeyScript()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold min-h-[2.75rem]"><i class="fa-solid fa-copy mr-1" aria-hidden="true"></i>Copiar Script Tampermonkey</button>
                 </div>
@@ -1224,18 +1226,20 @@
 data=13/12/2026
 hora=13:31:35
 total=81,38
+desconto=1,80 (opcional)
 chave=44 dígitos da chave de acesso
 observacoes=texto livre (opcional)
-Nome do item;código de barras;qtd;preço un.;categoria
+Nome do item;código de barras;qtd;preço un.;categoria;unidade;total bruto;desconto do item;cód. interno;NCM;embalagem;un. emb.
 Outro item;;1;3,78;Alimentos</pre>
-                    <p class="mt-1">Cabeçalho é opcional (dá para colar só os itens). Categoria é opcional e pode ser nova — ela é criada ao salvar. Preço aceita vírgula ou ponto. Sem código de barras, deixe o campo vazio entre os <code>;;</code>.</p>
+                    <p class="mt-1">Cabeçalho é opcional (dá para colar só os itens). Categoria é opcional e pode ser nova — ela é criada ao salvar. Preço aceita vírgula ou ponto. Sem código de barras, deixe o campo vazio entre os <code>;;</code>. Os campos depois da categoria são opcionais (script novo e XML preenchem). Também dá para colar o XML inteiro da nota nesta caixa.</p>
                 </details>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="sm:col-span-2"><label for="receiptEstablishment" class="text-xs text-gray-500 uppercase block mb-1">Estabelecimento *</label><input type="text" id="receiptEstablishment" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
                 <div><label for="receiptDate" class="text-xs text-gray-500 uppercase block mb-1">Data * (dd/mm/aaaa)</label><input type="text" id="receiptDate" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this)" onchange="this.dataset.auto=''" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
                 <div><label for="receiptTime" class="text-xs text-gray-500 uppercase block mb-1">Horário (com segundos)</label><input type="time" step="1" id="receiptTime" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
-                <div><label for="receiptTotal" class="text-xs text-gray-500 uppercase block mb-1">Valor total (R$)</label><input type="number" step="0.01" min="0" id="receiptTotal" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
+                <div><label for="receiptTotal" class="text-xs text-gray-500 uppercase block mb-1">Valor total (R$)</label><input type="number" step="0.01" min="0" id="receiptTotal" oninput="renderReceiptValidation()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
+                <div><label for="receiptDiscount" class="text-xs text-gray-500 uppercase block mb-1">Desconto total (R$)</label><input type="number" step="0.01" min="0" id="receiptDiscount" oninput="renderReceiptValidation()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm"></div>
                 <div class="sm:col-span-2"><label for="receiptAccessKey" class="text-xs text-gray-500 uppercase block mb-1">Chave de acesso (44 dígitos) — é o registro oficial do cupom</label><div class="flex gap-2"><input type="text" inputmode="numeric" id="receiptAccessKey" maxlength="70" placeholder="Cole a chave, com ou sem espaços: 0000 0000 0000 ..." oninput="onAccessKeyInput()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm min-h-[2.75rem]"><button type="button" onclick="scanNfceQrInto(document.getElementById('receiptAccessKey'))" aria-label="Ler QR Code da NFC-e para preencher a chave de acesso" title="Ler QR Code da NFC-e" class="flex-none min-h-[2.75rem] px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm"><i class="fa-solid fa-qrcode mr-1" aria-hidden="true"></i>Ler QR Code</button></div>
                     <div id="accessKeyInfo" class="hidden text-xs mt-1 rounded-lg p-2 border"></div>
                     <button type="button" id="btnConsultNfce" onclick="openNfceConsultFromForm()" class="hidden mt-2 px-3 py-2 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 rounded-lg text-xs font-bold min-h-[2.75rem]"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Consultar NFC-e no site da SEFAZ</button></div>
@@ -1279,6 +1283,7 @@ Outro item;;1;3,78;Alimentos</pre>
                     <p class="text-[11px] text-gray-500 mt-1">Só preenche item novo ou sem local; cupom não inventa local.</p>
                 </div>
             </div>
+            <div id="receiptValidationInfo" class="hidden text-xs mt-3 rounded-lg p-3 border" role="status" aria-live="polite"></div>
             <p id="receiptAppliedNote" class="hidden text-xs text-amber-600 mt-2">Este cupom já foi lançado no estoque; salvar de novo não soma outra vez.</p>
             <div class="flex justify-end gap-2 mt-5">
                 <button onclick="closeModal('receiptModal')" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg text-sm font-medium btn-fechar">Cancelar</button>
@@ -4243,6 +4248,7 @@ Outro item;;1;3,78;Alimentos</pre>
         });
         window.addEventListener('pagehide', () => stopBarcodeScanner());
         window.__emohouseBarcode = { validateScannedCode, extractAccessKeyFromQr, handleDetectedCode, openBarcodeScanner, scanNfceQrInto, closeBarcodeScanner, stopBarcodeScanner, useManualBarcode, state: barcodeScan };
+        window.__emohouseFiscal = { parseFiscalXml, validateReceiptPreviewData, parseReceiptPasteBlock, applyReceiptPaste, applyReceiptImportResult, collectReceiptFormData, renderReceiptValidation };
 
 
         // ================= CADASTRO RÁPIDO (v3.0) =================
@@ -4362,6 +4368,259 @@ Outro item;;1;3,78;Alimentos</pre>
         }
 
         // ================= CUPOM INTEIRO COLÁVEL + SEGUNDOS + CATEGORIA (v3.6) =================
+        // ================= FASE 4: XML FISCAL + VALIDAÇÕES DA PRÉVIA =================
+        // XML/Tampermonkey/colar convergem para header+items. Nada é salvo
+        // aqui: a prévia do app mostra avisos e a pessoa confirma.
+        function fiscalGtinCheckDigit(dataDigits) {
+            const d = String(dataDigits || '');
+            let sum = 0;
+            for(let i = 0; i < d.length; i++) sum += parseInt(d[d.length - 1 - i], 10) * (i % 2 === 0 ? 3 : 1);
+            return (10 - (sum % 10)) % 10;
+        }
+        function fiscalBarcodeValid(raw) {
+            const code = String(raw || '').replace(/\D/g, '');
+            return [8,12,13,14].includes(code.length) && fiscalGtinCheckDigit(code.slice(0,-1)) === parseInt(code[code.length-1],10);
+        }
+        function fiscalRound2(n) { return Math.round((parseFloat(n) || 0) * 100) / 100; }
+        function fiscalMoneyText(n) {
+            const v = parseFloat(n);
+            return 'R$ ' + (isNaN(v) ? '0,00' : v.toFixed(2).replace('.', ','));
+        }
+        function validateReceiptPreviewData(header, items, opts) {
+            header = header || {}; items = Array.isArray(items) ? items : []; opts = opts || {};
+            const issues = [];
+            const add = (level, msg) => issues.push({ level, msg });
+            const today = opts.today || new Date().toISOString().slice(0,10);
+            if(!String(header.establishment || '').trim()) add('aviso', 'Estabelecimento não informado — confira ou preencha antes de salvar.');
+            if(!header.date) add('aviso', 'Data da compra não informada.');
+            else {
+                const d = new Date(header.date + 'T12:00:00');
+                if(isNaN(d.getTime())) add('erro', 'Data da compra inválida.');
+                else {
+                    const diffDays = Math.round((d - new Date(today + 'T12:00:00')) / 86400000);
+                    if(diffDays > 1) add('aviso', 'A data está no futuro (' + header.date.split('-').reverse().join('/') + ') — confira o dia da compra.');
+                    if(diffDays < -730) add('aviso', 'A data é antiga (mais de 2 anos) — confira se é este cupom mesmo.');
+                }
+            }
+            const total = parseFloat(header.total);
+            const discount = parseFloat(header.discount) || 0;
+            const otherCharges = parseFloat(header.otherCharges) || 0;
+            if(isNaN(total)) add('aviso', 'Total não informado — a soma dos itens será usada como referência.');
+            else if(total < 0) add('erro', 'Total negativo não faz sentido — confira o valor.');
+            if(discount < 0) add('erro', 'Desconto negativo não faz sentido — confira o valor.');
+            if(otherCharges < 0) add('aviso', 'Outros encargos negativos — confira frete/seguro/outros.');
+            const key = String(header.accessKey || '').replace(/\D/g, '');
+            if(key) {
+                const info = parseAccessKey(key);
+                if(!info.valid) add('erro', 'Chave de acesso: ' + info.error);
+                else {
+                    if(info.model !== '55' && info.model !== '65') add('aviso', 'A chave é do modelo ' + info.model + ', não NF-e/NFC-e comum — confira.');
+                    if(header.date && (parseInt(header.date.slice(0,4),10) !== info.year || parseInt(header.date.slice(5,7),10) !== info.month))
+                        add('aviso', 'A data do formulário está em outro mês/ano que o da chave — confira.');
+                    if(header.model && String(header.model) !== String(info.model)) add('aviso', 'O modelo informado (' + header.model + ') difere do modelo da chave (' + info.model + ').');
+                }
+            } else add('info', 'Sem chave de acesso: a duplicidade será conferida por estabelecimento + data + total.');
+            if(opts.duplicate) add('aviso', opts.duplicate);
+            if(!items.length) add('aviso', 'Nenhum item nesta prévia — dá para salvar só o valor, mas a despensa não recebe itens.');
+            let gross = 0, itemDiscounts = 0;
+            items.forEach((it, idx) => {
+                const label = 'Item ' + (idx + 1) + (it.name ? ' (' + it.name + ')' : '');
+                const qty = parseFloat(it.qty), price = parseFloat(it.price);
+                if(!String(it.name || '').trim()) add('erro', label + ': sem nome.');
+                if(isNaN(qty) || qty <= 0) add('erro', label + ': quantidade inválida.');
+                else {
+                    if(qty > 10000) add('aviso', label + ': quantidade muito alta (' + qty + ') — confira se não trocou com preço/código.');
+                    if(!Number.isInteger(qty) && ['un','pct','cx'].includes(String(it.unit || 'un'))) add('aviso', label + ': quantidade fracionada em unidade inteira (' + qty + ' ' + (it.unit || 'un') + ') — confira a unidade.');
+                }
+                if(isNaN(price) || price < 0) add('erro', label + ': preço inválido.');
+                else if(price === 0) add('aviso', label + ': preço zero — pode ser brinde, mas confira.');
+                const unit = String(it.unit || 'un');
+                if(!['un','kg','g','L','ml','pct','cx'].includes(unit)) add('aviso', label + ': unidade “' + unit + '” pouco comum — confira.');
+                const barcode = String(it.barcode || '').replace(/\D/g, '');
+                if(barcode && !fiscalBarcodeValid(barcode)) add('aviso', label + ': código de barras ' + barcode + ' não confere no dígito verificador — pode ser código interno da loja.');
+                const lineGross = (!isNaN(qty) && !isNaN(price)) ? qty * price : 0;
+                gross += lineGross;
+                const itemDiscount = parseFloat(it.itemDiscount) || 0;
+                itemDiscounts += itemDiscount;
+                if(itemDiscount < 0 || itemDiscount > lineGross + 0.005) add('aviso', label + ': desconto do item maior que o valor dele — confira.');
+                const itemTotal = parseFloat(it.itemTotal);
+                if(!isNaN(itemTotal) && lineGross > 0) {
+                    const expected = lineGross; // totalItem/vProd é bruto; desconto do item é detalhe do desconto total
+                    const diff = Math.abs(expected - itemTotal);
+                    if(diff > 0.02 && diff > Math.max(0.05, itemTotal * 0.01))
+                        add('aviso', label + ': qtd × preço = ' + fiscalMoneyText(expected) + ', mas o total do item veio ' + fiscalMoneyText(itemTotal) + '.');
+                }
+            });
+            gross = fiscalRound2(gross); itemDiscounts = fiscalRound2(itemDiscounts);
+            if(discount > gross + otherCharges + 0.005 && gross > 0) add('aviso', 'O desconto total é maior que a soma dos itens — confira.');
+            if(itemDiscounts > 0 && discount > 0 && Math.abs(itemDiscounts - discount) > 0.02)
+                add('info', 'Descontos por item somam ' + fiscalMoneyText(itemDiscounts) + ' e o desconto total informado é ' + fiscalMoneyText(discount) + ' — pode haver desconto geral além dos itens.');
+            const expectedTotal = fiscalRound2(gross - discount + otherCharges);
+            let diff = null;
+            if(!isNaN(total) && items.length) {
+                diff = fiscalRound2(expectedTotal - total);
+                if(Math.abs(diff) <= 0.02) add('info', 'Soma confere: itens ' + fiscalMoneyText(gross) + (discount ? ' − desconto ' + fiscalMoneyText(discount) : '') + (otherCharges ? ' + encargos ' + fiscalMoneyText(otherCharges) : '') + ' = total ' + fiscalMoneyText(total) + (diff ? ' (arredondamento de ' + fiscalMoneyText(Math.abs(diff)) + ')' : '') + '.');
+                else add('aviso', 'Soma não fecha: itens ' + fiscalMoneyText(gross) + (discount ? ' − desconto ' + fiscalMoneyText(discount) : '') + (otherCharges ? ' + encargos ' + fiscalMoneyText(otherCharges) : '') + ' = ' + fiscalMoneyText(expectedTotal) + ', mas o total é ' + fiscalMoneyText(total) + ' (diferença de ' + fiscalMoneyText(Math.abs(diff)) + '). Pode faltar item/desconto ou haver encargo não informado; dá para salvar mesmo assim conferindo.');
+            }
+            if(header.cancelledItems) add('info', header.cancelledItems + ' item(ns) cancelado(s) foram deixados fora da prévia.');
+            return { issues, gross, itemDiscounts, expectedTotal, diff };
+        }
+        function fiscalXmlChildren(el, name) {
+            if(!el) return [];
+            return Array.from(el.children || []).filter(c => (c.localName || c.tagName) === name);
+        }
+        function fiscalXmlFirst(root, name) {
+            if(!root) return null;
+            if(root.getElementsByTagNameNS) {
+                const byNs = root.getElementsByTagNameNS('*', name);
+                if(byNs && byNs.length) return byNs[0];
+            }
+            const byTag = root.getElementsByTagName ? root.getElementsByTagName(name) : [];
+            return byTag && byTag.length ? byTag[0] : null;
+        }
+        function fiscalXmlAll(root, name) {
+            if(!root) return [];
+            if(root.getElementsByTagNameNS) {
+                const byNs = root.getElementsByTagNameNS('*', name);
+                if(byNs && byNs.length) return Array.from(byNs);
+            }
+            return root.getElementsByTagName ? Array.from(root.getElementsByTagName(name)) : [];
+        }
+        function fiscalXmlChildText(el, name) {
+            const child = fiscalXmlChildren(el, name)[0];
+            return child ? String(child.textContent || '').trim() : '';
+        }
+        function fiscalXmlNum(raw) {
+            const n = parseFloat(String(raw || '').trim().replace(',', '.'));
+            return isNaN(n) ? NaN : n;
+        }
+        function fiscalPackSuggestion(name, unit) {
+            if(String(unit || 'un') !== 'un') return null;
+            const text = ' ' + String(name || '').toLowerCase().replace(',', '.') + ' ';
+            const m = text.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|litros?|l|unidades?|un)\b/);
+            if(!m) return null;
+            let packUnit = m[2];
+            if(packUnit.startsWith('litro') || packUnit === 'l') packUnit = 'L';
+            else if(packUnit.startsWith('unidade') || packUnit === 'un') packUnit = 'un';
+            const packSize = parseFloat(m[1]);
+            if(!packSize || packSize <= 0) return null;
+            if(packUnit === 'kg' && packSize > 5) return null;
+            if(packUnit === 'L' && packSize > 5) return null;
+            return { packSize, packUnit };
+        }
+        const FISCAL_PAYMENT_LABELS = { '01':'Dinheiro','02':'Cheque','03':'Cartão de Crédito','04':'Cartão de Débito','05':'Crédito Loja','10':'Vale Alimentação','11':'Vale Refeição','12':'Vale Presente','13':'Vale Combustível','14':'Duplicata Mercantil','15':'Boleto Bancário','16':'Depósito Bancário','17':'PIX','18':'Transferência Bancária','19':'Programa de Fidelidade','90':'Sem Pagamento','99':'Outros' };
+        function parseFiscalXml(text) {
+            const raw = String(text || '').replace(/^\uFEFF/, '').trim();
+            const fail = msg => ({ header: {}, items: [], errors: [{ line: 0, msg }], warnings: [], source: 'xml' });
+            if(!raw) return fail('XML vazio — escolha um arquivo .xml ou cole o conteúdo do XML.');
+            if(raw.length > 2000000) return fail('Arquivo XML muito grande (mais de 2 MB). Confira se é mesmo o XML de uma nota; nada foi alterado.');
+            if(!raw.startsWith('<')) return fail('Isso não parece XML fiscal. Cole o bloco do cupom ou o conteúdo do arquivo .xml da nota.');
+            let doc;
+            try { doc = new DOMParser().parseFromString(raw, 'text/xml'); }
+            catch(e) { return fail('Não consegui ler este XML. Confira se o arquivo está completo; nada foi alterado.'); }
+            if(!doc || fiscalXmlFirst(doc, 'parsererror')) return fail('XML inválido ou incompleto. Confira o arquivo e tente de novo; nada foi alterado.');
+            const warnings = [], errors = [];
+            const eventEl = fiscalXmlFirst(doc, 'infEvento') || fiscalXmlFirst(doc, 'evento');
+            const infNFe = fiscalXmlFirst(doc, 'infNFe');
+            if(eventEl && !infNFe) {
+                const key = (fiscalXmlChildText(eventEl, 'chNFe') || '').replace(/\D/g, '');
+                const tp = fiscalXmlChildText(eventEl, 'tpEvento');
+                const desc = fiscalXmlChildText(eventEl, 'xEvento') || fiscalXmlChildText(eventEl, 'descEvento');
+                const cancelled = tp === '110111' || /cancel/i.test(desc);
+                return { header: { accessKey: key, source: 'xml-evento' }, items: [], warnings,
+                    errors: [{ line: 0, msg: cancelled
+                        ? 'Este XML é um evento de cancelamento' + (key ? ' da chave ' + key : '') + ', não a nota de compra. Nada foi lançado; se a compra foi cancelada, não lance este cupom.'
+                        : 'Este XML é um evento da nota' + (desc ? ' (' + desc + ')' : '') + ', não a nota com itens. Importe o XML da NF-e/NFC-e (nfeProc/NFe).' }],
+                    source: 'xml-evento', event: true, cancelled };
+            }
+            if(!infNFe) return fail('Não encontrei infNFe neste XML. Importe o XML da NF-e/NFC-e (nfeProc ou NFe); nada foi alterado.');
+            const idAttr = infNFe.getAttribute && (infNFe.getAttribute('Id') || infNFe.getAttribute('id') || '');
+            const accessKey = String(idAttr).replace(/\D/g, '').slice(-44);
+            const ide = fiscalXmlFirst(infNFe, 'ide');
+            const emit = fiscalXmlFirst(infNFe, 'emit');
+            const totalEl = fiscalXmlFirst(infNFe, 'ICMSTot');
+            const model = ide ? fiscalXmlChildText(ide, 'mod') : '';
+            let date = '', time = '';
+            const dhEmi = ide ? (fiscalXmlChildText(ide, 'dhEmi') || fiscalXmlChildText(ide, 'dEmi')) : '';
+            const dhMatch = dhEmi.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+            if(dhMatch) {
+                date = dhMatch[1] + '-' + dhMatch[2] + '-' + dhMatch[3];
+                if(dhMatch[4]) time = dhMatch[4] + ':' + dhMatch[5] + (dhMatch[6] ? ':' + dhMatch[6] : '');
+            }
+            if(!time && ide) time = normalizeReceiptTime(fiscalXmlChildText(ide, 'hSaiEnt') || fiscalXmlChildText(ide, 'hEmi'));
+            const establishment = emit ? (fiscalXmlChildText(emit, 'xFant') || fiscalXmlChildText(emit, 'xNome')) : '';
+            const cnpj = emit ? (fiscalXmlChildText(emit, 'CNPJ') || fiscalXmlChildText(emit, 'CPF')).replace(/\D/g, '') : '';
+            const vProd = totalEl ? fiscalXmlNum(fiscalXmlChildText(totalEl, 'vProd')) : NaN;
+            const discount = totalEl ? fiscalXmlNum(fiscalXmlChildText(totalEl, 'vDesc')) : NaN;
+            const vNF = totalEl ? fiscalXmlNum(fiscalXmlChildText(totalEl, 'vNF')) : NaN;
+            const otherCharges = totalEl ? fiscalRound2(['vFrete','vSeg','vOutro'].reduce((s, tag) => s + (fiscalXmlNum(fiscalXmlChildText(totalEl, tag)) || 0), 0)) : 0;
+            let method = '', paymentTotal = 0;
+            fiscalXmlAll(infNFe, 'detPag').forEach(detPag => {
+                const label = fiscalXmlChildText(detPag, 'xPag') || FISCAL_PAYMENT_LABELS[fiscalXmlChildText(detPag, 'tPag').padStart(2,'0')] || '';
+                const value = fiscalXmlNum(fiscalXmlChildText(detPag, 'vPag')) || 0;
+                if(value >= paymentTotal && label) { method = label; paymentTotal = value; }
+            });
+            const prot = fiscalXmlFirst(doc, 'infProt');
+            const cStat = prot ? fiscalXmlChildText(prot, 'cStat') : '';
+            const xMotivo = prot ? fiscalXmlChildText(prot, 'xMotivo') : '';
+            if(['101','151','155'].includes(cStat)) errors.push({ line: 0, msg: 'Este XML indica nota cancelada/homologada como cancelada' + (xMotivo ? ' (' + xMotivo + ')' : '') + '. Nada foi lançado.' });
+            else if(cStat && cStat !== '100' && cStat !== '150') warnings.push({ line: 0, msg: 'Protocolo da nota com status ' + cStat + (xMotivo ? ' (' + xMotivo + ')' : '') + ' — confira antes de salvar.' });
+            const items = [];
+            fiscalXmlAll(infNFe, 'det').forEach((det, idx) => {
+                const prod = fiscalXmlFirst(det, 'prod');
+                if(!prod) { warnings.push({ line: idx + 1, msg: 'Item ' + (idx + 1) + ' do XML sem dados de produto foi ignorado.' }); return; }
+                const name = fiscalXmlChildText(prod, 'xProd');
+                const internalCode = fiscalXmlChildText(prod, 'cProd');
+                let barcode = (fiscalXmlChildText(prod, 'cEAN') || fiscalXmlChildText(prod, 'cEANTrib') || '').replace(/\D/g, '');
+                if(!barcode || /^sem\s*gtin$/i.test(fiscalXmlChildText(prod, 'cEAN'))) barcode = '';
+                if(barcode && !fiscalBarcodeValid(barcode)) {
+                    warnings.push({ line: idx + 1, msg: 'Código de barras do item “' + (name || idx + 1) + '” não confere; mantive como código interno, sem associar como EAN.' });
+                    barcode = '';
+                }
+                const qty = fiscalXmlNum(fiscalXmlChildText(prod, 'qCom'));
+                const unitRaw = fiscalXmlChildText(prod, 'uCom') || 'un';
+                const unit = (typeof UNIT_ALIASES !== 'undefined' && UNIT_ALIASES[String(unitRaw).toLowerCase()]) ||
+                    (typeof UNIT_ALIASES_PANTRY !== 'undefined' && UNIT_ALIASES_PANTRY[String(unitRaw).toLowerCase()]) ||
+                    String(unitRaw).toLowerCase();
+                const price = fiscalXmlNum(fiscalXmlChildText(prod, 'vUnCom'));
+                const itemTotal = fiscalXmlNum(fiscalXmlChildText(prod, 'vProd'));
+                const itemDiscount = fiscalXmlNum(fiscalXmlChildText(prod, 'vDesc')) || 0;
+                const pack = fiscalPackSuggestion(name, unit);
+                if(pack) warnings.push({ line: idx + 1, msg: 'Embalagem sugerida do nome de “' + name + '”: ' + pack.packSize + ' ' + pack.packUnit + ' — confira na prévia; só vale se você salvar assim.' });
+                items.push({
+                    name, barcode, internalCode, ncm: fiscalXmlChildText(prod, 'NCM'),
+                    qty: isNaN(qty) ? 0 : Math.round(qty * 10000) / 10000,
+                    unit, price: isNaN(price) ? 0 : Math.round(price * 10000) / 10000,
+                    cat: '', itemTotal: isNaN(itemTotal) ? undefined : fiscalRound2(itemTotal),
+                    itemDiscount: fiscalRound2(itemDiscount),
+                    ...(pack ? { packSize: pack.packSize, packUnit: pack.packUnit, packSuggested: true } : {})
+                });
+            });
+            if(!items.length) warnings.push({ line: 0, msg: 'XML sem itens (det/prod). Dá para conferir o total, mas a despensa não recebe itens.' });
+            if(!isNaN(vProd) && items.length) {
+                const gross = fiscalRound2(items.reduce((s, i) => s + (parseFloat(i.itemTotal) || (i.qty * i.price) || 0), 0));
+                if(Math.abs(gross - vProd) > 0.02) warnings.push({ line: 0, msg: 'Soma dos itens do XML (' + fiscalMoneyText(gross) + ') difere do vProd (' + fiscalMoneyText(vProd) + ') — confira a prévia.' });
+            }
+            const notesParts = [];
+            if(cnpj) notesParts.push('CNPJ ' + cnpj);
+            notesParts.push('Importado do XML ' + (model === '55' ? 'NF-e' : model === '65' ? 'NFC-e' : 'fiscal'));
+            if(method) notesParts.push('Pagamento: ' + method);
+            const header = {
+                establishment, cnpj, date, time,
+                total: isNaN(vNF) ? undefined : fiscalRound2(vNF),
+                discount: isNaN(discount) ? 0 : fiscalRound2(discount),
+                otherCharges, accessKey, method, model, source: 'xml',
+                notes: notesParts.join(' · ')
+            };
+            return { header, items, errors, warnings, source: 'xml' };
+        }
+        function fiscalXmlFileError(file) {
+            if(!file) return 'Nenhum arquivo escolhido.';
+            if(file.size > 2000000) return 'Arquivo muito grande (mais de 2 MB). Confira se é o XML de uma nota; nada foi alterado.';
+            if(file.name && !/\.xml$/i.test(file.name) && file.type && !/xml/i.test(file.type)) return 'Este arquivo não parece XML. Escolha o .xml da NF-e/NFC-e; nada foi alterado.';
+            return '';
+        }
+
         // Contrato com o script Tampermonkey (parte 4): bloco de texto com cabeçalho
         // chave=valor (opcional) e um item por linha separado por ponto e vírgula:
         //   estabelecimento=Combo Atacadista
@@ -4430,7 +4689,10 @@ Outro item;;1;3,78;Alimentos</pre>
             hora: 'time', horario: 'time', time: 'time',
             total: 'total', valor: 'total', valortotal: 'total', valordacompra: 'total',
             chave: 'accessKey', chavedeacesso: 'accessKey', chaveacesso: 'accessKey', accesskey: 'accessKey',
-            observacoes: 'notes', observacao: 'notes', obs: 'notes', notes: 'notes'
+            observacoes: 'notes', observacao: 'notes', obs: 'notes', notes: 'notes',
+            desconto: 'discount', abatimento: 'discount', discount: 'discount', cnpj: 'cnpj',
+            pagamento: 'method', formadepagamento: 'method', method: 'method', origem: 'source', source: 'source',
+            modelo: 'model', model: 'model', outrosencargos: 'otherCharges', encargos: 'otherCharges', frete: 'otherCharges'
         };
         function normalizeHeaderKey(raw) {
             return String(raw || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
@@ -4453,14 +4715,14 @@ Outro item;;1;3,78;Alimentos</pre>
             } else if(parts.length === 4 && isInt(parts[2]) && isCents(parts[3]) && !/^\d{8,14}$/.test(parts[1].replace(/\D/g, '')) && parts[1] !== '') {
                 parts = [parts[0], parts[1], parts[2] + ',' + parts[3]];
             }
-            let name = '', barcode = '', qtyRaw = '', priceRaw = '', cat = '', unit = '';
+            let name = '', barcode = '', qtyRaw = '', priceRaw = '', cat = '', unit = '', itemTotalRaw = '', itemDiscountRaw = '', internalCode = '', ncm = '', packSizeRaw = '', packUnit = '';
             const secondIsBarcode = parts[1] === '' || /^\d{8,14}$/.test(String(parts[1] || '').replace(/\D/g, ''));
             if(parts.length >= 4 && secondIsBarcode) {
-                [name, barcode, qtyRaw, priceRaw, cat = '', unit = ''] = parts;
+                [name, barcode, qtyRaw, priceRaw, cat = '', unit = '', itemTotalRaw = '', itemDiscountRaw = '', internalCode = '', ncm = '', packSizeRaw = '', packUnit = ''] = parts;
             } else if(parts.length === 3 && /^\d{8,14}$/.test(String(parts[1] || '').replace(/\D/g, ''))) {
                 [name, barcode, qtyRaw] = parts;
             } else if(parts.length >= 3) {
-                [name, qtyRaw, priceRaw, cat = '', unit = ''] = parts;
+                [name, qtyRaw, priceRaw, cat = '', unit = '', itemTotalRaw = '', itemDiscountRaw = '', internalCode = '', ncm = '', packSizeRaw = '', packUnit = ''] = parts;
             } else if(parts.length === 2) {
                 [name, qtyRaw] = parts;
             } else {
@@ -4477,10 +4739,13 @@ Outro item;;1;3,78;Alimentos</pre>
                 if(isNaN(price) || price < 0) { errors.push({ line: lineNo, msg: `preço inválido em "${name}": "${priceRaw}"` }); return null; }
             }
             barcode = barcodeDigits(barcode);
-            if(barcode && ![8,12,13,14].includes(barcode.length)) warnings.push({ line: lineNo, msg: `código de "${name}" tem ${barcode.length} dígitos (pode ser código interno da loja; mantido)` });
+            if(barcode && !fiscalBarcodeValid(barcode)) { warnings.push({ line: lineNo, msg: `código de "${name}" não confere como código de barras; mantido como código interno, sem associar como EAN` }); if(!internalCode) internalCode = barcode; barcode = ''; }
             cat = String(cat || '').trim(); unit = String(unit || '').trim().toLowerCase();
             if(unit && !UNIT_ALIASES[unit] && !['un','kg','g','L','ml','pct','cx'].includes(unit)) { warnings.push({ line: lineNo, msg: `unidade "${unit}" de "${name}" não reconhecida; usando "un"` }); unit = 'un'; }
-            return { name, barcode, qty, price: Math.round(price * 100) / 100, cat, unit: UNIT_ALIASES[unit] || unit || 'un' };
+            const itemTotal = itemTotalRaw === '' || itemTotalRaw === undefined ? undefined : parseMoneyBR(itemTotalRaw);
+            const itemDiscount = itemDiscountRaw === '' || itemDiscountRaw === undefined ? 0 : parseMoneyBR(itemDiscountRaw);
+            const pack = normalizePack(parseFloat(String(packSizeRaw || '').replace(',', '.')), String(packUnit || '').trim());
+            return { name, barcode, internalCode: String(internalCode || '').trim(), ncm: String(ncm || '').trim(), qty, price: Math.round(price * 10000) / 10000, cat, unit: UNIT_ALIASES[unit] || unit || 'un', ...(isNaN(itemTotal) ? {} : { itemTotal: Math.round(itemTotal * 100) / 100 }), itemDiscount: isNaN(itemDiscount) ? 0 : Math.round(itemDiscount * 100) / 100, ...(pack ? { packSize: pack.packSize, packUnit: pack.packUnit } : {}) };
         }
         function parseReceiptPasteBlock(text) {
             const header = {}; const items = []; const errors = []; const warnings = [];
@@ -4494,10 +4759,14 @@ Outro item;;1;3,78;Alimentos</pre>
                     const dj = parseReceiptDateBR(hj.data || hj.date || ''); if(dj) header.date = dj;
                     const tj = normalizeReceiptTime(hj.hora || hj.horario || hj.time || ''); if(tj) header.time = tj;
                     const vj = parseMoneyBR(hj.total ?? hj.valor ?? ''); if(!isNaN(vj)) header.total = vj;
+                    const dj2 = parseMoneyBR(hj.desconto ?? hj.discount ?? ''); if(!isNaN(dj2)) header.discount = dj2;
+                    if(hj.cnpj) header.cnpj = String(hj.cnpj).replace(/\D/g, '');
+                    if(hj.pagamento || hj.method) header.method = String(hj.pagamento || hj.method);
+                    if(hj.origem || hj.source) header.source = String(hj.origem || hj.source);
                     const kj = String(hj.chave || hj.accessKey || '').replace(/\D/g, ''); if(kj) header.accessKey = kj;
                     if(hj.observacoes || hj.notes) header.notes = String(hj.observacoes || hj.notes);
                     (j.itens || j.items || []).forEach((it, idx) => {
-                        const parsed = parseReceiptPasteItem([it.nome || it.name || '', it.codigo || it.barcode || '', String(it.quantidade ?? it.qty ?? 1), String(it.preco ?? it.price ?? ''), it.categoria || it.cat || '', it.unidade || it.unit || ''], idx + 1, errors, warnings);
+                        const parsed = parseReceiptPasteItem([it.nome || it.name || '', it.codigo || it.barcode || '', String(it.quantidade ?? it.qty ?? 1), String(it.preco ?? it.price ?? ''), it.categoria || it.cat || '', it.unidade || it.unit || '', String(it.totalItem ?? it.itemTotal ?? ''), String(it.descontoItem ?? it.itemDiscount ?? ''), String(it.codigoInterno ?? it.internalCode ?? ''), String(it.ncm ?? ''), String(it.embalagemQtd ?? it.packSize ?? ''), String(it.embalagemUnidade ?? it.packUnit ?? '')], idx + 1, errors, warnings);
                         if(parsed) items.push(parsed);
                     });
                     return { header, items, errors, warnings };
@@ -4514,7 +4783,8 @@ Outro item;;1;3,78;Alimentos</pre>
                     const value = hm[2].trim();
                     if(field === 'date') { const d = parseReceiptDateBR(value); if(d) header.date = d; else errors.push({ line: lineNo, msg: `data não reconhecida: "${value}" (use DD/MM/AAAA)` }); }
                     else if(field === 'time') { const t = normalizeReceiptTime(value); if(t) header.time = t; else errors.push({ line: lineNo, msg: `horário não reconhecido: "${value}" (use HH:MM:SS)` }); }
-                    else if(field === 'total') { const v = parseMoneyBR(value); if(!isNaN(v)) header.total = Math.round(v * 100) / 100; else errors.push({ line: lineNo, msg: `total não reconhecido: "${value}"` }); }
+                    else if(field === 'total' || field === 'discount' || field === 'otherCharges') { const v = parseMoneyBR(value); if(!isNaN(v)) header[field] = Math.round(v * 100) / 100; else errors.push({ line: lineNo, msg: `${field === 'total' ? 'total' : field === 'discount' ? 'desconto' : 'encargos'} não reconhecido: "${value}"` }); }
+                    else if(field === 'cnpj') header.cnpj = value.replace(/\D/g, '');
                     else if(field === 'accessKey') { header.accessKey = value.replace(/\D/g, ''); if(header.accessKey.length !== 44) warnings.push({ line: lineNo, msg: `chave com ${header.accessKey.length} dígitos (o esperado é 44)` }); }
                     else header[field] = value;
                     return;
@@ -4533,9 +4803,141 @@ Outro item;;1;3,78;Alimentos</pre>
             const info = document.getElementById('receiptPasteInfo');
             if(info) { info.className = 'hidden text-xs mt-2 rounded-lg p-2 border'; info.innerHTML = ''; }
         }
+
+        let receiptImportMeta = {};
+        function collectReceiptFormData() {
+            const rows = Array.from(document.querySelectorAll('.receipt-item-row')).map(row => {
+                const catSel = row.querySelector('.ri-cat');
+                const catNew = row.querySelector('.ri-cat-new');
+                return {
+                    name: row.querySelector('.ri-name').value.trim(),
+                    barcode: barcodeDigits(row.querySelector('.ri-barcode') ? row.querySelector('.ri-barcode').value : ''),
+                    internalCode: row.dataset.internalCode || '', ncm: row.dataset.ncm || '',
+                    qty: parseQty(row.querySelector('.ri-qty').value),
+                    unit: row.querySelector('.ri-unit').value,
+                    price: parseFloat(row.querySelector('.ri-price').value) || 0,
+                    cat: catSel && catSel.value === '__new__' ? (catNew ? catNew.value.trim() : '') : (catSel ? catSel.value : ''),
+                    itemTotal: row.dataset.itemTotal === undefined || row.dataset.itemTotal === '' ? undefined : parseFloat(row.dataset.itemTotal),
+                    itemDiscount: parseFloat(row.dataset.itemDiscount) || 0,
+                    packSize: row.querySelector('.ri-pack-size') ? parseFloat(row.querySelector('.ri-pack-size').value) : NaN,
+                    packUnit: row.querySelector('.ri-pack-unit') ? row.querySelector('.ri-pack-unit').value : '',
+                    internalCode: row.dataset.internalCode || '', ncm: row.dataset.ncm || '',
+                    itemTotal: row.dataset.itemTotal === '' || row.dataset.itemTotal === undefined ? undefined : parseFloat(row.dataset.itemTotal),
+                    itemDiscount: parseFloat(row.dataset.itemDiscount) || 0
+                };
+            }).filter(i => i.name);
+            const totalRaw = parseFloat(document.getElementById('receiptTotal').value);
+            return {
+                header: {
+                    establishment: document.getElementById('receiptEstablishment').value.trim(),
+                    date: getDateInputISO(document.getElementById('receiptDate')),
+                    time: normalizeReceiptTime(document.getElementById('receiptTime').value),
+                    total: isNaN(totalRaw) ? undefined : totalRaw,
+                    discount: parseFloat(document.getElementById('receiptDiscount').value) || 0,
+                    otherCharges: parseFloat(receiptImportMeta.otherCharges) || 0,
+                    accessKey: document.getElementById('receiptAccessKey').value.replace(/\D/g,''),
+                    model: receiptImportMeta.model || '', source: receiptImportMeta.source || ''
+                },
+                items: rows
+            };
+        }
+        function renderReceiptValidation(result) {
+            const box = document.getElementById('receiptValidationInfo');
+            if(!box) return null;
+            const data = result && result.header ? result : collectReceiptFormData();
+            const dup = data.header.accessKey ? findDuplicateAccessKey(data.header.accessKey, document.getElementById('receiptId').value) : null;
+            const validation = validateReceiptPreviewData(data.header, data.items, {
+                duplicate: dup ? 'Já existe cupom na Despensa com esta chave: ' + (dup.establishment || 'sem estabelecimento') + ' (' + fmtMoney(dup.total) + '). Salvar de novo duplica e pede confirmação.' : ''
+            });
+            const hasError = validation.issues.some(i => i.level === 'erro');
+            const hasWarning = validation.issues.some(i => i.level === 'aviso');
+            box.className = 'text-xs mt-3 rounded-lg p-3 border ' + (hasError
+                ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200'
+                : hasWarning ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-200'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-200');
+            box.innerHTML = '<b>Conferência da prévia</b>' + validation.issues.map(i =>
+                '<br>' + (i.level === 'erro' ? '⛔ ' : i.level === 'aviso' ? '⚠️ ' : 'ℹ️ ') + esc(i.msg)).join('');
+            return validation;
+        }
+        function applyReceiptImportResult(result, originLabel) {
+            const info = document.getElementById('receiptPasteInfo');
+            const { header, items, errors, warnings } = result;
+            if(errors.length && !items.length && !header.establishment) {
+                if(info) {
+                    info.className = 'text-xs mt-2 rounded-lg p-2 border bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300';
+                    info.innerHTML = '<b>Não importei.</b>' + errors.map(e => `<br>${esc(e.msg)}`).join('') + '<br>Nada do formulário foi alterado.';
+                }
+                toast(errors[0].msg, 'warning', { duration: 9000 });
+                return result;
+            }
+            receiptImportMeta = { source: header.source || originLabel || '', model: header.model || '', cnpj: header.cnpj || '', method: header.method || '', otherCharges: header.otherCharges || 0 };
+            if(header.establishment) document.getElementById('receiptEstablishment').value = header.establishment;
+            if(header.date) { const d = document.getElementById('receiptDate'); setDateInputISO(d, header.date); d.dataset.auto = ''; }
+            if(header.time) document.getElementById('receiptTime').value = header.time;
+            if(header.total !== undefined) document.getElementById('receiptTotal').value = header.total.toFixed(2);
+            document.getElementById('receiptDiscount').value = header.discount ? Number(header.discount).toFixed(2) : '';
+            if(header.accessKey) { document.getElementById('receiptAccessKey').value = header.accessKey; onAccessKeyInput(); }
+            if(header.notes) document.getElementById('receiptNotes').value = header.notes;
+            if(items.length) {
+                document.getElementById('receiptItemsRows').innerHTML = '';
+                items.forEach(i => {
+                    if(!i.cat) {
+                        const known = (i.barcode && findItemByBarcode(i.barcode)) || appData.items.find(x => normalizeNameKey(x.name) === normalizeNameKey(i.name));
+                        if(known && known.cat) i = { ...i, cat: known.cat };
+                    }
+                    addReceiptItemRow(i);
+                });
+            }
+            const validation = renderReceiptValidation({ header, items });
+            receiptImportMeta = { source: header.source || 'colar', model: header.model || '', cnpj: header.cnpj || '', method: header.method || '', otherCharges: header.otherCharges || 0 };
+            document.getElementById('receiptDiscount').value = header.discount ? Number(header.discount).toFixed(2) : '';
+            renderReceiptValidation({ header, items });
+            const newCats = [...new Set(items.map(i => i.cat).filter(c => c && !appData.categories.some(x => x.name.toLowerCase() === c.toLowerCase())))];
+            if(info) {
+                info.className = 'text-xs mt-2 rounded-lg p-2 border ' + ((errors.length || validation.issues.some(i => i.level !== 'info'))
+                    ? 'bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-300');
+                info.innerHTML = `✅ Prévia pronta (${esc(originLabel || 'cupom')}): <b>${items.length} item(ns)</b>${header.total !== undefined ? ' · total <b>' + esc(fmtMoney(header.total)) + '</b>' : ''}. Confira abaixo e salve — nada foi salvo ainda.` +
+                    (newCats.length ? `<br>Categoria(s) nova(s) serão criadas ao salvar: <b>${newCats.map(esc).join(', ')}</b>.` : '') +
+                    errors.map(e => `<br>⚠️ ${esc(e.msg)}`).join('') +
+                    warnings.map(w => `<br>⚠️ ${esc(w.msg)}`).join('');
+            }
+            toast(`Prévia pronta: ${items.length} item(ns). Confira e salve.`, errors.length ? 'warning' : 'success');
+            return result;
+        }
+        async function handleReceiptXmlFile(event) {
+            const file = event.target.files && event.target.files[0];
+            event.target.value = '';
+            if(!file) return;
+            const fileError = fiscalXmlFileError(file);
+            if(fileError) { toast(fileError, 'warning', { duration: 9000 }); return; }
+            try {
+                const text = await file.text();
+                const ta = document.getElementById('receiptPasteText');
+                if(ta) ta.value = text;
+                applyReceiptImportResult(parseFiscalXml(text), 'XML');
+            } catch(e) { toast('Não consegui ler este arquivo XML. Nada foi alterado.', 'warning'); }
+        }
+        async function handleReceiptXmlDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('ring-2','ring-teal-400');
+            const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+            if(!file) return;
+            const fileError = fiscalXmlFileError(file);
+            if(fileError) { toast(fileError, 'warning', { duration: 9000 }); return; }
+            try {
+                const text = await file.text();
+                const ta = document.getElementById('receiptPasteText');
+                if(ta) ta.value = text;
+                applyReceiptImportResult(parseFiscalXml(text), 'XML');
+            } catch(e) { toast('Não consegui ler este arquivo XML. Nada foi alterado.', 'warning'); }
+        }
+
         function applyReceiptPaste() {
             const ta = document.getElementById('receiptPasteText');
-            const result = parseReceiptPasteBlock(ta ? ta.value : '');
+            const rawPaste = ta ? ta.value : '';
+            if(String(rawPaste).trim().startsWith('<')) return applyReceiptImportResult(parseFiscalXml(rawPaste), 'XML');
+            const result = parseReceiptPasteBlock(rawPaste);
             const info = document.getElementById('receiptPasteInfo');
             const { header, items, errors, warnings } = result;
             if(!items.length && !Object.keys(header).length) {
@@ -4554,8 +4956,17 @@ Outro item;;1;3,78;Alimentos</pre>
             if(header.notes) document.getElementById('receiptNotes').value = header.notes;
             if(items.length) {
                 document.getElementById('receiptItemsRows').innerHTML = '';
-                items.forEach(i => addReceiptItemRow(i));
+                items.forEach(i => {
+                    if(!i.cat) {
+                        const known = (i.barcode && findItemByBarcode(i.barcode)) || appData.items.find(x => normalizeNameKey(x.name) === normalizeNameKey(i.name));
+                        if(known && known.cat) i = { ...i, cat: known.cat };
+                    }
+                    addReceiptItemRow(i);
+                });
             }
+            receiptImportMeta = { source: header.source || 'colar', model: header.model || '', cnpj: header.cnpj || '', method: header.method || '', otherCharges: header.otherCharges || 0 };
+            document.getElementById('receiptDiscount').value = header.discount ? Number(header.discount).toFixed(2) : '';
+            renderReceiptValidation({ header, items });
             const newCats = [...new Set(items.map(i => i.cat).filter(c => c && !appData.categories.some(x => x.name.toLowerCase() === c.toLowerCase())))];
             const parts = [];
             if(header.establishment) parts.push(`estabelecimento <b>${esc(header.establishment)}</b>`);
@@ -4774,6 +5185,9 @@ Outro item;;1;3,78;Alimentos</pre>
         function addReceiptItemRow(data={}) {
             const wrap = document.getElementById('receiptItemsRows');
             const row = document.createElement('div'); row.className = 'receipt-item-row border border-gray-100 dark:border-gray-700 rounded-lg p-1.5 space-y-1';
+            row.dataset.internalCode = data.internalCode || ''; row.dataset.ncm = data.ncm || '';
+            row.dataset.itemTotal = data.itemTotal === undefined || data.itemTotal === null ? '' : data.itemTotal;
+            row.dataset.itemDiscount = data.itemDiscount || 0;
             const units = ['un','kg','g','L','ml','pct','cx'];
             const cat = String(data.cat || '').trim();
             const catExists = cat && appData.categories.some(c => c.name.toLowerCase() === cat.toLowerCase());
@@ -4818,6 +5232,9 @@ Outro item;;1;3,78;Alimentos</pre>
             const pasteBox = document.getElementById('receiptPasteBox'); if(pasteBox) pasteBox.classList.remove('hidden');
             clearReceiptPaste();
             document.getElementById('receiptTotal').value = receipt ? (receipt.total ?? '') : '';
+            document.getElementById('receiptDiscount').value = receipt && receipt.discount ? Number(receipt.discount).toFixed(2) : '';
+            receiptImportMeta = receipt ? { source: receipt.source || '', model: receipt.model || '', cnpj: receipt.cnpj || '', method: receipt.method || '', otherCharges: receipt.otherCharges || 0 } : {};
+            const validationBox = document.getElementById('receiptValidationInfo'); if(validationBox) { validationBox.className = 'hidden text-xs mt-3 rounded-lg p-3 border'; validationBox.innerHTML = ''; }
             document.getElementById('receiptAccessKey').value = receipt ? (receipt.accessKey||'') : '';
             document.getElementById('receiptNotes').value = receipt ? (receipt.notes||'') : '';
             document.getElementById('receiptPhoto').value = '';
@@ -4887,7 +5304,10 @@ Outro item;;1;3,78;Alimentos</pre>
                     price: parseFloat(row.querySelector('.ri-price').value) || 0,
                     cat,
                     packSize: row.querySelector('.ri-pack-size') ? parseFloat(row.querySelector('.ri-pack-size').value) : NaN,
-                    packUnit: row.querySelector('.ri-pack-unit') ? row.querySelector('.ri-pack-unit').value : ''
+                    packUnit: row.querySelector('.ri-pack-unit') ? row.querySelector('.ri-pack-unit').value : '',
+                    internalCode: row.dataset.internalCode || '', ncm: row.dataset.ncm || '',
+                    itemTotal: row.dataset.itemTotal === '' || row.dataset.itemTotal === undefined ? undefined : parseFloat(row.dataset.itemTotal),
+                    itemDiscount: parseFloat(row.dataset.itemDiscount) || 0
                 };
             }).filter(i => i.name);
             rows.forEach(i => { if(isNaN(i.qty)) i.qty = 1; });
@@ -4904,7 +5324,8 @@ Outro item;;1;3,78;Alimentos</pre>
             const existing = (appData.receipts||[]).find(r=>r.id===id);
             const destination = getReceiptDestinationUI();
             saveReceiptDestination(destination);
-            const receipt = { id, establishment, date, time: time || '', total: Math.round(total*100)/100, accessKey, photo: receiptPhotoData || '', notes: document.getElementById('receiptNotes').value.trim(), items: rows.map(i=>{ const pack = normalizePack(i.packSize, i.packUnit); return { itemId: '', name: i.name, barcode: i.barcode || '', qty: i.qty, unit: i.unit, price: i.price, cat: i.cat || '', ...(pack ? { packSize: pack.packSize, packUnit: pack.packUnit } : {}) }; }), appliedToStock: existing ? !!existing.appliedToStock : false, destination, financeStatus: existing ? (existing.financeStatus || '') : '', financeNoteId: existing ? (existing.financeNoteId ?? null) : null };
+            const discount = Math.round((parseFloat(document.getElementById('receiptDiscount').value) || 0) * 100) / 100;
+            const receipt = { id, establishment, date, time: time || '', total: Math.round(total*100)/100, discount, otherCharges: Math.round((parseFloat(receiptImportMeta.otherCharges) || 0) * 100) / 100, accessKey, photo: receiptPhotoData || '', notes: document.getElementById('receiptNotes').value.trim(), source: receiptImportMeta.source || (existing && existing.source) || '', model: receiptImportMeta.model || (existing && existing.model) || '', cnpj: receiptImportMeta.cnpj || (existing && existing.cnpj) || '', method: receiptImportMeta.method || (existing && existing.method) || '', items: rows.map(i=>{ const pack = normalizePack(i.packSize, i.packUnit); return { itemId: '', name: i.name, barcode: i.barcode || '', internalCode: i.internalCode || '', ncm: i.ncm || '', qty: i.qty, unit: i.unit, price: i.price, cat: i.cat || '', ...(i.itemTotal === undefined || isNaN(i.itemTotal) ? {} : { itemTotal: Math.round(i.itemTotal * 100) / 100 }), itemDiscount: Math.round((i.itemDiscount || 0) * 100) / 100, ...(pack ? { packSize: pack.packSize, packUnit: pack.packUnit } : {}) }; }), appliedToStock: existing ? !!existing.appliedToStock : false, destination, financeStatus: existing ? (existing.financeStatus || '') : '', financeNoteId: existing ? (existing.financeNoteId ?? null) : null };
             const apply = destination !== 'finance' && document.getElementById('receiptApplyStock').checked && !receipt.appliedToStock;
             if(apply) {
                 const entryDestEl = document.querySelector('input[name="receiptEntryDest"]:checked');
@@ -5323,16 +5744,17 @@ Outro item;;1;3,78;Alimentos</pre>
                 date: receipt.date || '',
                 store: receipt.establishment || '',
                 val: (parseFloat(receipt.total) || 0).toFixed(2),
+                discount: Math.round((parseFloat(receipt.discount) || 0) * 100) / 100,
                 key: accessKeyDigits(receipt.accessKey),
-                method: opts.method || 'Cartão de Crédito',
+                method: opts.method || receipt.method || 'Cartão de Crédito',
                 bank: opts.bank || '',
                 color: opts.color || 'NONE',
                 photos: [],
                 user: opts.user || currentPersonName() || currentUser || Sync.displayName || '',
                 time: normalizeReceiptTime(receipt.time) || receipt.time || '',
                 items: (receipt.items || []).map(i => ({
-                    name: i.name || '', barcode: barcodeDigits(i.barcode), qty: parseQty(i.qty) || 0,
-                    price: parseFloat(i.price) || 0, cat: i.cat || '', unit: i.unit || 'un',
+                    name: i.name || '', barcode: barcodeDigits(i.barcode), internalCode: i.internalCode || '', ncm: i.ncm || '', qty: parseQty(i.qty) || 0,
+                    price: parseFloat(i.price) || 0, cat: i.cat || '', unit: i.unit || 'un', itemTotal: i.itemTotal, itemDiscount: i.itemDiscount || 0, packSize: i.packSize, packUnit: i.packUnit,
                     toPantry: destination !== 'finance'
                 })),
                 destination,
