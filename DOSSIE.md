@@ -1,6 +1,6 @@
 # EMOHOUSE — Dossiê consolidado do projeto
 
-> Atualizado em **30/12/2026 (America/Sao_Paulo)** · **Hub 3.36**
+> Atualizado em **30/12/2026 (America/Sao_Paulo)** · **Hub 3.37**
 > Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
 > Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
 > entram neste documento nem no JSON.
@@ -58,7 +58,7 @@ shared/hub.css              tema/estilo comum das telas do hub
 shared/theme.js             tema Claro/Escuro único
 shared/session-bridge.js    ponte de sessão e PINs entre hub e áreas
 shared/guest-gate.js        portão de acesso direto e modo convidado
-sw.js                       service worker único (VERSION 3.36), casca offline
+sw.js                       service worker único (VERSION 3.37), casca offline
 manifest.webmanifest        PWA do hub (standalone, pt-BR)
 icon-*.svg                  ícones any/maskable
 emohouse-nfce.user.js       script Tampermonkey de cupom NFC-e
@@ -850,3 +850,4 @@ acréscimos a partir da reescrita.
   claro/escuro e desktop conferidos com base semeada. Estoque standalone
   não alterado nesta fase. `sw.js` VERSION 3.35.
 - **2026-12-30 — Hub 3.36:** correção de nomenclatura nas Automações a pedido do Fábio: a seção de favoritos rápidos passa a se chamar **Comandos Favoritos** (sem kicker repetido) e o cartão do resumo superior mostra a contagem de comandos/cenas favoritos como “comandos”. Comportamento, favoritos, dock e dados inalterados. `sw.js` VERSION 3.36.
+- **2026-12-30 — Hub 3.37:** criar cômodo por dentro do formulário de dispositivo, a pedido do Fábio (“Criar cômodo por aí”): em Novo/Editar dispositivo, abaixo dos checkboxes de cômodos, botão grande **+ Novo cômodo** expande mini-formulário inline com nome e ícone (iconPicker existente), **Criar e marcar** e Cancelar, sem fechar o modal nem perder dispositivo/comandos já digitados. Criar salva pelo mesmo caminho do formulário de cômodo (`persistRow('rooms')`, `autoUpsert`, `recordChange`), acrescenta o checkbox já marcado e recolhe com toast; fechar o dispositivo depois não apaga o cômodo, que segue em Mais › Organizar › Cômodos. Nome vazio não cria; duplicado sem caixa/acentos/espaços extras não duplica, só marca o existente e avisa; Enter no nome cria sem salvar o dispositivo; erro mantém mini-formulário e texto; clique duplo bloqueado durante o salvamento; funciona com zero cômodos. Comandos, webhook/cofre, papéis, leituras e favoritos inalterados. `sw.js` VERSION 3.37.

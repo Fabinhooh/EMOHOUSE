@@ -210,6 +210,16 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,texta
 .day-grid label{min-height:52px;justify-content:center}
 .checkline{min-height:52px}
 
+/* Criar cômodo sem sair do formulário do dispositivo. */
+.room-create-toggle{display:flex;width:100%;min-height:54px;margin:2px 0 12px}
+.inline-room-form{border:1px solid var(--line);border-radius:1.25rem;padding:14px;margin:0 0 14px;background:color-mix(in srgb,var(--card) 88%,var(--brand-soft))}
+.inline-room-form[hidden]{display:none}
+.inline-room-form>label:first-child{margin-top:0}
+.inline-room-actions{display:grid;grid-template-columns:1fr 1.45fr;gap:8px;margin-top:4px}
+.inline-room-actions .btn{min-height:54px}
+.inline-room-msg{margin:0 0 10px;color:#b91c1c;font-weight:650}
+html[data-theme="dark"] .inline-room-msg{color:#fca5a5}
+
 /* Dock inferior: Casa, Cenas, microfone, Rotinas, Mais. */
 .thumb-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:66;width:min(736px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;gap:2px;padding:8px 8px 7px;border:1px solid var(--line);border-radius:1.65rem;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 22px 48px rgba(49,46,129,.28);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
 .dock-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:1.15rem;background:transparent;color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:850;min-height:58px;padding:7px 2px 5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
@@ -1124,6 +1134,15 @@ function autoNormalizeVoice(text) {
   return String(text == null ? '' : text).toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function autoNormalizeRoomName(text) {
+  return String(text == null ? '' : text).trim().replace(/\s+/g, ' ')
+    .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+function autoFindRoomByName(rooms, name) {
+  const wanted = autoNormalizeRoomName(name);
+  if (!wanted) return null;
+  return (rooms || []).find(r => autoNormalizeRoomName(r && r.name) === wanted) || null;
 }
 function autoVoicePhrase(text) {
   let t = autoNormalizeVoice(text);
@@ -2664,6 +2683,116 @@ function wireCommandFormEvents(card) {
   });
 }
 
+// Criar cômodo dentro do formulário do dispositivo, sem fechar o
+// modal nem perder o que já foi digitado. O cômodo nasce de verdade:
+// se a pessoa fechar o dispositivo depois, ele continua cadastrado.
+function wireInlineRoomForm(card) {
+  const toggle = card.querySelector('[data-open-new-room]');
+  const form = card.querySelector('[data-new-room-form]');
+  const nameInput = card.querySelector('[data-new-room-name]');
+  const msg = card.querySelector('[data-new-room-msg]');
+  const createBtn = card.querySelector('[data-create-new-room]');
+  const cancelBtn = card.querySelector('[data-cancel-new-room]');
+  const list = card.querySelector('[data-room-list]');
+  if (!toggle || !form || !nameInput || !createBtn || !cancelBtn || !list) return;
+  let saving = false;
+  const showMsg = text => {
+    msg.textContent = text || '';
+    msg.hidden = !text;
+  };
+  const setOpen = open => {
+    form.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) {
+      showMsg('');
+      setTimeout(() => {
+        try { nameInput.focus({ preventScroll: true }); } catch (e) {}
+        form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 30);
+    }
+  };
+  const ensureRoomCheck = room => {
+    let input = Array.from(list.querySelectorAll('[data-room-check]'))
+      .find(el => el.value === String(room.id));
+    if (!input) {
+      const label = document.createElement('label');
+      label.className = 'checkline';
+      input = document.createElement('input');
+      input.type = 'checkbox';
+      input.setAttribute('data-room-check', '');
+      input.value = room.id;
+      label.appendChild(input);
+      label.appendChild(document.createTextNode(' ' + room.name));
+      list.appendChild(label);
+    }
+    input.checked = true;
+    list.classList.remove('hidden');
+    const empty = card.querySelector('[data-room-empty]');
+    if (empty) empty.remove();
+    return input;
+  };
+  const collapseAndClear = () => {
+    nameInput.value = '';
+    showMsg('');
+    setOpen(false);
+    try { toggle.focus({ preventScroll: true }); } catch (e) {}
+  };
+  const createRoom = async () => {
+    if (saving) return;
+    const name = nameInput.value.trim().replace(/\s+/g, ' ');
+    if (!name) {
+      showMsg('Informe o nome do cômodo para criar.');
+      nameInput.focus();
+      return;
+    }
+    const existing = autoFindRoomByName(state.rooms, name);
+    if (existing) {
+      ensureRoomCheck(existing);
+      collapseAndClear();
+      toast('Esse cômodo já existe — marquei ele para você.');
+      return;
+    }
+    saving = true;
+    createBtn.disabled = true;
+    cancelBtn.disabled = true;
+    nameInput.disabled = true;
+    createBtn.textContent = 'Criando…';
+    showMsg('');
+    try {
+      const row = { id: autoUid(), name,
+        icon: fieldVal(form, 'new-room-icon') || 'casa',
+        sort: state.rooms.reduce((max, r) =>
+          Math.max(max, Number(r.sort) || 0), -10) + 10,
+        created_at: new Date().toISOString() };
+      await persistRow('rooms', row, true);
+      autoUpsert(state.rooms, row);
+      await recordChange('rooms', 'criou', name, '', row.id);
+      afterChange();
+      ensureRoomCheck(row);
+      collapseAndClear();
+      toast('Cômodo criado e marcado.');
+    } catch (e) {
+      showMsg('Não consegui criar o cômodo: ' +
+        ((e && e.message) || 'erro inesperado') +
+        '. O nome ficou aqui para você tentar de novo.');
+    } finally {
+      saving = false;
+      createBtn.disabled = false;
+      cancelBtn.disabled = false;
+      nameInput.disabled = false;
+      createBtn.textContent = 'Criar e marcar';
+    }
+  };
+  toggle.addEventListener('click', () => { if (!saving) setOpen(form.hidden); });
+  cancelBtn.addEventListener('click', () => { if (!saving) setOpen(false); });
+  createBtn.addEventListener('click', createRoom);
+  nameInput.addEventListener('keydown', ev => {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    createRoom();
+  });
+}
+
 // ---------- Formulário de dispositivo (com comandos) ----------
 function openDeviceForm(dev, focusNewCommand) {
   const isNew = !dev;
@@ -2700,12 +2829,23 @@ function openDeviceForm(dev, focusNewCommand) {
         'placeholder="' + (type === 'estado' ? 'Ex.: fechada' : 'Ex.: 24,5') + '" value="' +
         esc(cur && cur.value != null ? cur.value : '') + '"></div></div></div>';
     }).join('') + '</div>';
-  body += '<label>Cômodos (pode ser mais de um)</label>';
-  body += state.rooms.length
-    ? '<div class="check-grid">' + state.rooms.map(r =>
-        '<label class="checkline"><input type="checkbox" data-room-check value="' + esc(r.id) + '"' +
-        (myRooms.includes(r.id) ? ' checked' : '') + '> ' + esc(r.name) + '</label>').join('') + '</div>'
-    : '<p class="hint">Nenhum cômodo cadastrado ainda — dá para salvar sem cômodo e ligar depois.</p>';
+  body += '<div data-rooms-box><label>Cômodos (pode ser mais de um)</label>';
+  body += '<div class="check-grid' + (state.rooms.length ? '' : ' hidden') + '" data-room-list>' +
+    state.rooms.map(r =>
+      '<label class="checkline"><input type="checkbox" data-room-check value="' + esc(r.id) + '"' +
+      (myRooms.includes(r.id) ? ' checked' : '') + '> ' + esc(r.name) + '</label>').join('') + '</div>';
+  if (!state.rooms.length)
+    body += '<p class="hint" data-room-empty>Nenhum cômodo cadastrado ainda — crie o primeiro aqui mesmo, sem sair deste formulário.</p>';
+  body += '<button type="button" class="btn ghost room-create-toggle" data-open-new-room aria-expanded="false">+ Novo cômodo</button>';
+  body += '<div class="inline-room-form" data-new-room-form hidden>' +
+    '<label>Nome do novo cômodo</label>' +
+    '<input type="text" data-new-room-name maxlength="120" autocomplete="off" placeholder="Ex.: Escritório">' +
+    '<label>Ícone</label>' + iconPickerHtml('new-room-icon', 'casa') +
+    '<p class="hint inline-room-msg" data-new-room-msg role="status" aria-live="polite" hidden></p>' +
+    '<div class="inline-room-actions">' +
+    '<button type="button" class="btn ghost" data-cancel-new-room>Cancelar</button>' +
+    '<button type="button" class="btn" data-create-new-room>Criar e marcar</button>' +
+    '</div></div></div>';
   body += '<div data-commands-box><h3>Comandos</h3><div data-cmd-list>' +
     (myCmds.length || focusNewCommand
       ? myCmds.map(commandFormHtml).join('') + (focusNewCommand ? commandFormHtml(null) : '')
@@ -2713,6 +2853,7 @@ function openDeviceForm(dev, focusNewCommand) {
   body += '<p><button type="button" class="btn ghost" data-add-cmd-form>+ Adicionar outro comando</button></p></div>';
   const card = openModal(isNew ? 'Novo dispositivo' : 'Editar dispositivo', body, saveFoot());
   wireCommandFormEvents(card);
+  wireInlineRoomForm(card);
   const syncRoleBoxes = () => {
     const r = fieldVal(card, 'role');
     card.querySelector('[data-readings-box]').classList.toggle('hidden', r === 'acionador');
