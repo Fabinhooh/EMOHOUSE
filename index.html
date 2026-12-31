@@ -127,6 +127,8 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
 .widgets-grid{margin:0 0 14px}
 .widgets-grid:not(:has(.area-wrap:not(.hidden))){margin:0}
 .home-date{margin-top:12px}
+.home-shoe{margin-top:6px;color:var(--muted);font-size:14.5px}
+.home-shoe strong{color:var(--brand)}
 .home-date b{display:block;font-size:21px;line-height:1.2;text-transform:capitalize}
 .home-date span{color:var(--muted);font-size:14.5px}
 .home-date span strong{color:var(--brand);font-size:17px}
@@ -225,6 +227,7 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
         <button class="icon-btn edit-areas-btn" id="editAreasBtn" type="button" aria-label="Editar áreas" title="Editar áreas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
       </div>
       <div class="home-date" id="homeDateLine" aria-label="Data e clima de hoje"></div>
+      <div class="home-shoe hidden" id="homeShoeLine" aria-label="Calçado de hoje"></div>
     </div>
     <div class="thumb-spacer" aria-hidden="true"></div>
     <nav class="areas widgets-grid" id="widgetsNav" aria-label="Widgets do EMOHOUSE">
@@ -442,6 +445,14 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
     </div>
     <h3>Clima</h3>
     <div id="climaSettings"></div>
+    <h3>👟 Calçado do dia</h3>
+    <p class="muted">Para quem alterna o calçado conforme o dia do mês: informe qual veste em dia <b>par</b> e qual em dia <b>ímpar</b> (padrão do Fábio já preenchido: Sapato 2 no par, Sapato 1 no ímpar — editável). A inicial mostra discretamente o de hoje, junto da data. Para o Fábio já vem ligado com esse padrão; dá para desligar ou trocar os nomes quando quiser. Fica lembrado para você neste aparelho e entra no backup.</p>
+    <label class="checkline switch-row"><input type="checkbox" id="calcadoEnabled"> Mostrar o calçado de hoje na inicial</label>
+    <label for="calcadoPar">Calçado em dia par</label>
+    <input id="calcadoPar" type="text" maxlength="48" placeholder="Ex.: Sapato 2" autocomplete="off">
+    <label for="calcadoImpar">Calçado em dia ímpar</label>
+    <input id="calcadoImpar" type="text" maxlength="48" placeholder="Ex.: Sapato 1" autocomplete="off">
+    <p class="muted" id="calcadoPreview" role="status"></p>
     <h3>Editar áreas</h3>
     <p class="muted">Escolha quais áreas aparecem na inicial, renomeie cada uma e mude a descrição. Vale só para você neste aparelho; área oculta continua existindo com todos os dados.</p>
     <p><button class="btn ghost" id="editAreasBtn2" type="button">Editar áreas</button></p>
@@ -1062,6 +1073,7 @@ $('gearBtn').addEventListener('click', () => {
   $('rememberPinSet').checked = !!(r && r.name === myName);
   syncCasaHojeSettings();
   syncClimaSettings();
+  syncCalcadoSettings();
   openModal('settingsModal');
   loadAccessRequests();
 });
@@ -1239,6 +1251,7 @@ function casaHojeKey(name) { return 'emohouse_hub_casa_hoje_' + personSuffix(nam
 function climaKey(name) { return 'emohouse_hub_clima_' + personSuffix(name); }
 function areaPrefsKey(name) { return 'emohouse_hub_area_prefs_' + personSuffix(name); }
 function sizesKey(name) { return 'emohouse_hub_sizes_' + personSuffix(name); }
+function calcadoKey(name) { return 'emohouse_hub_calcado_' + personSuffix(name); }
 const WIDGET_ID = 'informacoes';
 const INFO_ITEMS = ['saudacao','financas','estoque','cabelo','automacoes','cronograma','clima','clima2','clima3'];
 const INFO_WIDGET_IDS = INFO_ITEMS.map(k => 'info-' + k);
@@ -1609,7 +1622,7 @@ $('resetAreaPrefsBtn').addEventListener('click', () => {
 
 function migratePersonHubPrefs(oldName, newName) {
   if (!oldName || !newName || oldName === newName) return;
-  [favKey, pinnedKey, favFilterKey, orderKey, casaHojeKey, areaPrefsKey, sizesKey, climaKey].forEach(fn => {
+  [favKey, pinnedKey, favFilterKey, orderKey, casaHojeKey, areaPrefsKey, sizesKey, climaKey, calcadoKey].forEach(fn => {
     try {
       const v = localStorage.getItem(fn(oldName));
       if (v != null && localStorage.getItem(fn(newName)) == null) localStorage.setItem(fn(newName), v);
@@ -3082,6 +3095,69 @@ async function renderCasaHoje() {
 $('dragHintClose').addEventListener('click', () => {
   dragHintVisible = false; refreshAreaVisibility();
 });
+// ---------- Calçado do dia (par/ímpar) ----------
+// === CALCADO PURE START ===
+function sanitizeCalcadoCfg(v) {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  return {enabled: o.enabled === true,
+    par: String(o.par || '').trim().slice(0, 48),
+    impar: String(o.impar || '').trim().slice(0, 48)};
+}
+function calcadoDeHoje(cfg, date) {
+  const c = sanitizeCalcadoCfg(cfg);
+  if (!c.enabled) return null;
+  const dia = (date || new Date()).getDate();
+  const paridade = dia % 2 === 0 ? 'par' : 'ímpar';
+  const nome = paridade === 'par' ? c.par : c.impar;
+  return nome ? {dia, paridade, nome} : null;
+}
+// === CALCADO PURE END ===
+function loadCalcadoCfg() {
+  try {
+    const raw = localStorage.getItem(calcadoKey());
+    if (raw != null) return sanitizeCalcadoCfg(JSON.parse(raw));
+  } catch(e) {}
+  // Padrão do Fábio (2026-12-30): Sapato 1 no dia ímpar, Sapato 2 no par,
+  // já ligado e pré-preenchido nos Ajustes, editável. Outra pessoa começa
+  // desligado e sem nomes; desligar/trocar guarda a escolha dela.
+  const nome = String(myName || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (nome.indexOf('fabio') === 0)
+    return {enabled: true, par: 'Sapato 2', impar: 'Sapato 1'};
+  return sanitizeCalcadoCfg(null);
+}
+function renderHomeShoe() {
+  const el = $('homeShoeLine'); if (!el) return;
+  const hoje = calcadoDeHoje(loadCalcadoCfg());
+  el.classList.toggle('hidden', !hoje);
+  el.innerHTML = hoje ? '👟 Hoje, dia ' + hoje.dia + ' (' + hoje.paridade + '): <strong>' + esc(hoje.nome) + '</strong>' : '';
+}
+function syncCalcadoSettings() {
+  const cfg = loadCalcadoCfg();
+  $('calcadoEnabled').checked = cfg.enabled;
+  $('calcadoPar').value = cfg.par;
+  $('calcadoImpar').value = cfg.impar;
+  calcadoPreview();
+}
+function calcadoPreview() {
+  const cfg = sanitizeCalcadoCfg({enabled: $('calcadoEnabled').checked,
+    par: $('calcadoPar').value, impar: $('calcadoImpar').value});
+  const hoje = calcadoDeHoje(cfg);
+  $('calcadoPreview').textContent = !cfg.enabled
+    ? 'Desligado: nada aparece na inicial.'
+    : hoje ? '👟 Hoje, dia ' + hoje.dia + ' (' + hoje.paridade + '), a inicial mostra: ' + hoje.nome + '.'
+    : 'Ligado, mas falta o nome do calçado de hoje — nada aparece até preencher.';
+}
+function calcadoSettingsChanged() {
+  const cfg = sanitizeCalcadoCfg({enabled: $('calcadoEnabled').checked,
+    par: $('calcadoPar').value, impar: $('calcadoImpar').value});
+  try { localStorage.setItem(calcadoKey(), JSON.stringify(cfg)); } catch(e) {}
+  calcadoPreview();
+  renderHomeShoe();
+}
+['calcadoEnabled','calcadoPar','calcadoImpar'].forEach(id => {
+  $(id).addEventListener('change', calcadoSettingsChanged);
+  $(id).addEventListener('input', calcadoSettingsChanged);
+});
 async function renderHomeDate() {
   const el = $('homeDateLine'); if (!el) return;
   const now = new Date();
@@ -3111,6 +3187,7 @@ async function enterHome() {
   $('helloName').textContent = 'Olá, ' + (myName || 'casa') + '!';
   applyDragHint();
   applyAreaLayout();
+  renderHomeShoe();
   renderHomeDate();
   $('myAvatar').innerHTML = avatarHtml(myName);
   $('syncState').textContent = navigator.onLine ? 'Casa EMOHOUSE · conectado' : 'Casa EMOHOUSE · offline, sincroniza ao voltar';
@@ -3131,7 +3208,7 @@ function localBackupData() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && (k.indexOf('emohouse_hub_favorites_') === 0 || k.indexOf('emohouse_hub_pinned_') === 0 || k.indexOf('emohouse_hub_fav_filter_') === 0 || k.indexOf('emohouse_hub_order_') === 0 || k.indexOf('emohouse_hub_casa_hoje_') === 0 || k.indexOf('emohouse_hub_area_prefs_') === 0 || k.indexOf('emohouse_hub_sizes_') === 0 || (k.indexOf('emohouse_hub_clima_') === 0 && k.indexOf('emohouse_hub_clima_cache_') !== 0) || k.indexOf('emohouse_hub_tvbox_') === 0 || k.indexOf('emohouse_hub_games_') === 0)) keys.add(k);
+      if (k && (k.indexOf('emohouse_hub_favorites_') === 0 || k.indexOf('emohouse_hub_pinned_') === 0 || k.indexOf('emohouse_hub_fav_filter_') === 0 || k.indexOf('emohouse_hub_order_') === 0 || k.indexOf('emohouse_hub_casa_hoje_') === 0 || k.indexOf('emohouse_hub_area_prefs_') === 0 || k.indexOf('emohouse_hub_sizes_') === 0 || (k.indexOf('emohouse_hub_clima_') === 0 && k.indexOf('emohouse_hub_clima_cache_') !== 0) || k.indexOf('emohouse_hub_tvbox_') === 0 || k.indexOf('emohouse_hub_games_') === 0 || k.indexOf('emohouse_hub_calcado_') === 0)) keys.add(k);
     }
   } catch(e) {}
   keys.forEach(k => {
@@ -3311,7 +3388,7 @@ async function writeDrawer(area, data) {
 }
 function applyLocalBackup(local) {
   Object.keys(local || {}).forEach(k => {
-    if (LOCAL_BACKUP_KEYS.indexOf(k) === -1 && k.indexOf('emohouse_hub_favorites_') !== 0 && k.indexOf('emohouse_hub_pinned_') !== 0 && k.indexOf('emohouse_hub_fav_filter_') !== 0 && k.indexOf('emohouse_hub_order_') !== 0 && k.indexOf('emohouse_hub_casa_hoje_') !== 0 && k.indexOf('emohouse_hub_area_prefs_') !== 0 && k.indexOf('emohouse_hub_sizes_') !== 0 && !(k.indexOf('emohouse_hub_clima_') === 0 && k.indexOf('emohouse_hub_clima_cache_') !== 0)) return;
+    if (LOCAL_BACKUP_KEYS.indexOf(k) === -1 && k.indexOf('emohouse_hub_favorites_') !== 0 && k.indexOf('emohouse_hub_pinned_') !== 0 && k.indexOf('emohouse_hub_fav_filter_') !== 0 && k.indexOf('emohouse_hub_order_') !== 0 && k.indexOf('emohouse_hub_casa_hoje_') !== 0 && k.indexOf('emohouse_hub_area_prefs_') !== 0 && k.indexOf('emohouse_hub_sizes_') !== 0 && !(k.indexOf('emohouse_hub_clima_') === 0 && k.indexOf('emohouse_hub_clima_cache_') !== 0) && k.indexOf('emohouse_hub_calcado_') !== 0) return;
     const v = local[k];
     try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch(e) {}
   });

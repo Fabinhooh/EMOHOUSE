@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T23:09-03:00",
+  "atualizadoEm": "2026-12-30T23:11-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.47",
+  "versaoHub": "3.48",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -56,7 +56,7 @@
       "shared/theme.js",
       "shared/session-bridge.js",
       "shared/guest-gate.js",
-      "sw.js (VERSION 3.47)",
+      "sw.js (VERSION 3.48)",
       "shared/vendor/zxing-browser.min.js (ZXing open source MIT, leitor câmera)",
       "shared/vendor/ZXING-LICENSE.txt",
       "manifest.webmanifest",
@@ -637,6 +637,11 @@
       "versao": "3.47",
       "data": "2026-12-30",
       "resumo": "Reorganização do topo/inicial a pedido de Fábio (print de 2026-12-30 23:09): “Olá, Fábio!” e “Casa EMOHOUSE · conectado” começando ao lado da foto de perfil, na mesma linha; data/clima (dia da semana, data por extenso, temperatura/cidade/condição/chuva) como segundo parágrafo abaixo desse bloco; widgets Informações importantes (inclusive Cronograma e clima) movidos para grade própria acima da barra de pesquisa; abaixo da pesquisa ficam Todas/Favoritos e os cards das áreas. Espaço vazio entre topo e conteúdo reduzido (espaçador do polegar com teto de 56px), mantendo zona do polegar/dock. Arrastar/redimensionar funciona nas duas grades (widgets entre si, cards entre si), ordem guardada continua uma só e a ordem relativa de cada grade é preservada ao migrar; pin continua no topo dos cards, busca/favoritos seguem escondendo widgets, Claro/Escuro e login/PIN inalterados. Testado: sintaxe JS, harness estrutural da ordem (11/11) e lógica pura de layout; tela logada no aparelho dele ainda é o teste dele. sw.js VERSION 3.47."
+    },
+    {
+      "versao": "3.48",
+      "data": "2026-12-30",
+      "resumo": "Calçado do dia na inicial, a pedido de Fábio (2026-12-30 23:10, correção 23:11): ele alterna sapato pelo dia do mês — **Sapato 1 no dia ímpar, Sapato 2 no dia par**. Ajustes → Calçado do dia com liga/desliga e nomes editáveis do par e do ímpar; para o Fábio já vem ligado e pré-preenchido com esse padrão (hoje 30/12, par, a inicial mostra Sapato 2), outra pessoa começa desligado/sem nomes e desligar ou trocar os nomes guarda a escolha. Linha discreta “👟 Hoje, dia N (par/ímpar): Sapato X” logo abaixo do parágrafo data/clima; desligado ou sem nome do dia, nada aparece. Guardado por pessoa neste aparelho (emohouse_hub_calcado_), entra no backup completo e acompanha troca de nome; sem Supabase novo. Testado: sintaxe JS, harness par/ímpar 6/6 (30 par=Sapato 2, 31 ímpar=Sapato 1, virada de mês, desligado/vazio não mostra) e estrutural; tela logada no aparelho dele ainda é o teste dele. sw.js VERSION 3.48."
     }
   ]
 }
