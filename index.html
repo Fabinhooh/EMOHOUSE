@@ -289,7 +289,7 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
   <section class="modal-card" aria-label="Editar áreas">
     <div class="modal-head"><h2 id="editAreasTitle">Editar áreas</h2>
       <button class="icon-btn" id="editAreasCloseBtn" type="button" aria-label="Fechar editar áreas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <p class="muted">Toque num cartão para editar aquela área — inclusive o card Informações importantes: mostrar ou ocultar da inicial, renomear, mudar a descrição e o tamanho. Fica lembrado para você neste aparelho e entra no backup; área oculta continua existindo com todos os dados.</p>
+    <p class="muted">Toque num cartão para editar aquela área — inclusive o card Informações importantes: mostrar ou ocultar da inicial, mover para o Mais, renomear, mudar a descrição e o tamanho. Fica lembrado para você neste aparelho e entra no backup; área oculta continua existindo com todos os dados.</p>
     <div class="areas edit-areas-grid" id="editAreasList"></div>
     <p><button class="btn ghost" id="resetAreaPrefsBtn" type="button">Restaurar padrão</button></p>
     <div class="modal-foot"><button class="btn ghost" id="editAreasBackBtn" type="button">Fechar</button></div>
@@ -302,6 +302,7 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
     <div class="modal-head"><h2 id="editOneAreaTitle">Editar área</h2>
       <button class="icon-btn" id="editOneAreaCloseBtn" type="button" aria-label="Fechar edição da área"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <label class="checkline"><input type="checkbox" id="editOneShow"> Mostrar na inicial</label>
+    <label class="checkline" id="editOneInMaisWrap"><input type="checkbox" id="editOneInMais"> Mover para o Mais <span class="muted">(sai da inicial e aparece no Mais)</span></label>
     <label for="editOneName">Nome</label>
     <input id="editOneName" type="text" maxlength="40">
     <label for="editOneDesc">Descrição</label>
@@ -1439,6 +1440,7 @@ function applyAreaPrefs() {
     if (!desc && descText) { desc = document.createElement('span'); w.querySelector('.area').appendChild(desc); }
     if (desc) { desc.textContent = descText; desc.classList.toggle('hidden', !descText); }
     w.dataset.hiddenPref = pref.hidden ? '1' : '';
+    w.dataset.inMais = pref.inMais && id !== 'mais' ? '1' : '';
   });
   refreshAreaVisibility();
 }
@@ -1456,7 +1458,7 @@ function refreshAreaVisibility() {
   const favs = loadFavs(), onlyFavs = loadFavFilter();
   let visible = 0;
   document.querySelectorAll('#areasNav .area-wrap:not(.widget-wrap)').forEach(w => {
-    const showIt = w.dataset.hiddenPref !== '1'
+    const showIt = w.dataset.hiddenPref !== '1' && w.dataset.inMais !== '1'
       && (!onlyFavs || favs.includes(w.dataset.area))
       && (!q || w.textContent.toLowerCase().includes(q));
     w.classList.toggle('hidden', !showIt);
@@ -1495,7 +1497,7 @@ function renderEditAreas() {
     const desc = pref.desc != null ? String(pref.desc) : def.desc;
     return '<div class="area-wrap"><button class="area edit-area-card' + (pref.hidden ? ' is-hidden-area' : '') + '" type="button" data-edit-card="' + id + '" aria-label="Editar ' + esc(name) + '">' +
       ico + '<b>' + esc(name) + '</b>' + (desc ? '<span>' + esc(desc) + '</span>' : '') +
-      (pref.hidden ? '<span class="edit-area-badge">Oculta da inicial</span>' : '') +
+      (pref.inMais && id !== 'mais' ? '<span class="edit-area-badge">No Mais</span>' : pref.hidden ? '<span class="edit-area-badge">Oculta da inicial</span>' : '') +
       '<span class="edit-area-pencil" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></span></button></div>';
   }).join('') + widgetCard + INFO_ITEMS.map(k => {
     const label = (casaCfg.labels[k] || '').trim() || CASA_LABEL_DEFAULTS[k] || k;
@@ -1515,6 +1517,7 @@ let editingAreaId = null;
 function openEditOneArea(id) {
   editingAreaId = id;
   $('editWidgetOptions').classList.toggle('hidden', id !== WIDGET_ID);
+  $('editOneInMaisWrap').classList.toggle('hidden', id === WIDGET_ID || id === 'mais');
   if (id === WIDGET_ID) {
     const cfg = loadCasaHojeCfg();
     $('editOneAreaTitle').textContent = 'Editar ' + cfg.title;
@@ -1544,6 +1547,7 @@ function openEditOneArea(id) {
   const def = AREA_DEFAULTS[id], pref = loadAreaPrefs()[id] || {};
   $('editOneAreaTitle').textContent = 'Editar ' + ((pref.name || '').trim() || def.name);
   $('editOneShow').checked = !pref.hidden;
+  $('editOneInMais').checked = !!pref.inMais;
   $('editOneName').value = pref.name || def.name;
   $('editOneDesc').value = pref.desc != null ? pref.desc : def.desc;
   $('editOneSize').value = sizeFor(id, loadSizes());
@@ -1600,15 +1604,16 @@ $('editOneSaveBtn').addEventListener('click', () => {
   const def = AREA_DEFAULTS[id], prefs = loadAreaPrefs();
   const name = $('editOneName').value.trim();
   const desc = $('editOneDesc').value.trim();
-  prefs[id] = {hidden: !$('editOneShow').checked,
+  const inMais = id !== 'mais' && $('editOneInMais').checked;
+  prefs[id] = {hidden: !$('editOneShow').checked, inMais,
     name: name && name !== def.name ? name : '', desc: desc !== def.desc ? desc : def.desc};
-  if (!prefs[id].hidden && !prefs[id].name && prefs[id].desc === def.desc) delete prefs[id];
+  if (!prefs[id].hidden && !prefs[id].inMais && !prefs[id].name && prefs[id].desc === def.desc) delete prefs[id];
   saveAreaPrefs(prefs);
   setItemSize(id, $('editOneSize').value);
   applyAreaLayout();
   renderEditAreas();
   closeEditOneArea();
-  toast('Área atualizada para você neste aparelho.');
+  toast(inMais ? def.name + ' agora mora no Mais.' : 'Área atualizada para você neste aparelho.');
 });
 $('editOneCancelBtn').addEventListener('click', closeEditOneArea);
 $('editOneAreaCloseBtn').addEventListener('click', closeEditOneArea);
@@ -3200,6 +3205,11 @@ async function enterHome() {
   $('syncState').textContent = navigator.onLine ? 'Casa EMOHOUSE · conectado' : 'Casa EMOHOUSE · offline, sincroniza ao voltar';
   if (!houseId) { try { await loadHouse(); } catch(e) {} }
   renderCasaHoje(); // desligado por padrão: inicial minimalista, sem buscar nada
+  const abrir = new URLSearchParams(location.search).get('abrir');
+  if (abrir === 'tvbox' || abrir === 'games') {
+    history.replaceState(null, '', location.pathname);
+    if (abrir === 'tvbox') openTvbox(); else openGames();
+  }
 }
 
 // ---------- Backup completo (JSON) ----------

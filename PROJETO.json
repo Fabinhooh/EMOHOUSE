@@ -5,7 +5,7 @@
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
   "atualizadoEm": "2026-12-30T23:46-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.55",
+  "versaoHub": "3.56",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -708,6 +708,11 @@
       "versao": "3.55",
       "data": "2026-12-30",
       "resumo": "Listas fase 2 (refinamentos): modelos próprios editáveis na tela (campos, destaque, cor; excluir modelo mantém listas/campos), receita→lista de compras com prévia editável, aviso de duplicado e desfazer, semana de refeições seg–dom, avaliações com média/ordenação/filtro bem avaliados, ações em lote com desfazer, compartilhar lista em texto e arrastar para reordenar. Sem SQL novo (lists_state da fase 1). Integrada sobre a Hub 3.54 (Documentos fase 3 preservada). Testes 39/39 fase 2 + 35/35 regressão fase 1 + hub. Pendente teste real nos aparelhos."
+    },
+    {
+      "versao": "3.56",
+      "data": "2026-12-30",
+      "resumo": "Mais limpa (sem card Em breve/texto/“+” decorativo) e cards movíveis para o Mais em Editar áreas: sai da inicial/busca/favoritos, aparece no Mais no padrão visual, abre a área (TV Box/Games por ?abrir= no hub), “Voltar p/ inicial” dentro do Mais; preferência inMais por pessoa no aparelho, backup incluso, sem gaveta nova."
     }
   ]
 }
