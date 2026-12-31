@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T21:11-03:00",
+  "atualizadoEm": "2026-12-30T21:25-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.33",
+  "versaoHub": "3.34",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -97,7 +97,7 @@
       "versao": "1.x (1.0 na unificação)",
       "estado": "publicado",
       "sincronizacao": "gaveta house_state, membros da casa",
-      "resumo": "Despensa com código de barras, três portas de cupom Manual/Automatizado/Rapidamente, Visualização rápida e modo mercado, notas do produto com gráfico de preço, preço sob vigilância, validade opcional, desfazer, busca por voz, Resumo do mês, lista de compras para WhatsApp."
+      "resumo": "Despensa com código de barras, três portas de cupom Manual/Automatizado/Rapidamente, Visualização rápida e modo mercado, notas do produto com gráfico de preço, preço sob vigilância, validade opcional, desfazer, busca por voz, Resumo do mês, lista de compras para WhatsApp; no celular, interface de um polegar (Hub 3.34): dock Despensa/Compras/Adicionar/Cupons/Mais, busca/filtros/seleção acima da dock, folhas Adicionar/Mais, topo só de leitura."
     },
     {
       "id": "automacoes",
@@ -532,6 +532,11 @@
       "versao": "3.33",
       "data": "2026-12-30",
       "resumo": "Hub uma-mão a pedido de Fábio: topo só de leitura, busca/filtro/cards/widgets na metade inferior no celular, dock fixa Casa/Favoritos/Buscar/Editar/Ajustes com área segura, alvos maiores, folhas inferiores com rodapé alcançável, toast acima da dock. Sem regressão de arrastar/redimensionar, clima, Cronograma, login/PIN. sw.js VERSION 3.33."
+    },
+    {
+      "versao": "3.34",
+      "data": "2026-12-30",
+      "resumo": "Estoque uma-mão a pedido de Fábio: topo só de leitura, dock inferior Despensa/Compras/Adicionar/Cupons/Mais, busca/filtros/seleção/faixa de acesso acima da dock, folha Adicionar com as três portas de cupom + Novo item, folha Mais com Consultar/Organizar/Casa e perfil, Visualização rápida com busca embaixo, alvos maiores no item, modais em folha inferior com rodapé grudado, toasts acima da dock; desktop intacto, nenhuma função removida, standalone não alterado. sw.js VERSION 3.34."
     }
   ]
 }

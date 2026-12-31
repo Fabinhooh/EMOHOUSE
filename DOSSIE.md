@@ -789,3 +789,20 @@ acréscimos a partir da reescrita.
   Finanças standalone (`Soberania-Financeira`, `sw.js` v1.5); `sw.js` do
   hub VERSION 3.32.
 - **2026-12-30 — Hub 3.33:** página inicial do Hub redesenhada para um polegar, a pedido do Fábio ("vamos fazer em tudo"): topo só de leitura, espaçador empurrando busca/filtro/cards/widgets para a metade inferior no celular, dock fixa inferior Casa/Favoritos/Buscar/Editar/Ajustes com área segura, alvos de toque maiores (filtro, estrela/alfinete, busca), editar áreas/ajustes/modais como folhas ancoradas embaixo com rodapé de ação alcançável, toast acima da dock. Arrastar/redimensionar, favoritos, clima, widget Cronograma, login/PIN e escolha de área mantidos. `sw.js` VERSION 3.33.
+- **2026-12-30 — Hub 3.34:** Estoque redesenhado para uma mão, a pedido
+  do Fábio (mesmo espírito das Automações 3.31, Finanças 3.32 e Hub 3.33):
+  topo só de leitura (título + quem está usando); dock inferior fixa
+  Despensa/Compras/Adicionar (+ em destaque)/Cupons/Mais com área segura;
+  busca por texto/voz, filtros, barra de seleção e faixa de acesso fixos
+  logo acima da dock; folha Adicionar com as três portas de cupom
+  (Automatizado/Rapidamente/Manual) + Novo item; folha Mais agrupando
+  Consultar (Visualização rápida, Histórico, Resumo do mês, Compartilhar
+  visíveis), Organizar (Categorias, Tags) e Casa (Configurações, Pessoas e
+  acesso, Sincronização, Arquivos e backup, Painel Administrativo, tema,
+  Trocar de pessoa, Hub, Sair); Visualização rápida com lista em cima e
+  busca/filtros/seleção/compartilhar embaixo; alvos maiores no item
+  (checkbox, +/-, ações); modais como folha inferior com rodapé de ação
+  grudado (Salvar/Cancelar/Fechar alcançáveis, X mantido); toasts acima da
+  dock. Desktop intacto (dock some, busca/portas voltam ao cartão).
+  Nenhuma função/dado/ID removido; Estoque standalone não alterado nesta
+  fase. `sw.js` VERSION 3.34.

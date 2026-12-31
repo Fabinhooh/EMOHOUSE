@@ -197,6 +197,113 @@
         input.br-date-input[aria-invalid="true"] { border-color: #dc2626 !important; box-shadow: 0 0 0 2px rgba(220,38,38,.25); }
         /* Item de menu que aparece só com pessoas cadastradas (v3.3) */
         #menuSwitchPerson:not(.hidden) { display: block; }
+
+        /* ===== Hub 3.34: Estoque ao alcance do polegar =====
+           Mesmo espírito das Automações (Hub 3.31): no celular o topo vira
+           leitura e tudo que se toca com frequência desce para a metade de
+           baixo — dock fixa, busca/filtros/seleção logo acima dela, folhas
+           inferiores para Adicionar/Mais e rodapé de modal alcançável.
+           Nenhuma função saiu: só mudou onde a mão alcança. Desktop intacto. */
+        .thumb-dock, #thumbSearchBar { display: none; }
+        @media (max-width: 900px) {
+            body.thumb-ready .thumb-dock {
+                position: fixed; left: 50%; transform: translateX(-50%);
+                bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 46;
+                width: min(736px, calc(100vw - 20px));
+                display: grid; grid-template-columns: repeat(5, minmax(0,1fr));
+                align-items: end; gap: 2px; padding: 8px 8px 7px;
+                border: 1px solid rgba(99,102,241,.18); border-radius: 1.65rem;
+                background: rgba(255,255,255,.92);
+                box-shadow: 0 22px 48px rgba(49,46,129,.28);
+                backdrop-filter: blur(18px) saturate(1.25); -webkit-backdrop-filter: blur(18px) saturate(1.25);
+            }
+            html.dark body.thumb-ready .thumb-dock { background: rgba(32,34,47,.92); border-color: rgba(129,140,248,.22); }
+            .dock-btn { appearance: none; -webkit-appearance: none; border: 0; border-radius: 1.15rem; background: transparent; color: #6b7280; font-family: inherit; font-size: 11.5px; font-weight: 800; min-height: 58px; padding: 7px 2px 5px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+            html.dark .dock-btn { color: #9ca3af; }
+            .dock-btn i { font-size: 21px; line-height: 1; }
+            .dock-btn.is-on { background: rgba(79,70,229,.10); color: #4f46e5; }
+            html.dark .dock-btn.is-on { background: rgba(129,140,248,.16); color: #a5b4fc; }
+            .dock-btn:active { transform: scale(.96); }
+            .dock-add { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #6b7280; font-size: 11.5px; font-weight: 800; }
+            html.dark .dock-add { color: #9ca3af; }
+            .thumb-dock .dock-add-btn { border-radius: 9999px; width: 60px; height: 60px; margin-top: -22px; border: 0; border-radius: 9999px; background: linear-gradient(145deg,#6366f1,#4f46e5); color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 30px rgba(79,70,229,.45); cursor: pointer; }
+            .dock-add-btn:active { transform: scale(.95); }
+
+            /* Busca + filtros + seleção + faixa de acesso: fixos acima da dock */
+            body.thumb-ready #thumbSearchBar {
+                position: fixed; left: 10px; right: 10px; z-index: 45;
+                bottom: calc(96px + env(safe-area-inset-bottom));
+                display: flex; flex-direction: column; gap: .5rem; pointer-events: none;
+            }
+            #thumbSearchBar > * { pointer-events: auto; }
+            #thumbSearchBar #searchWrap { border-radius: 9999px; box-shadow: 0 16px 38px rgba(49,46,129,.25); }
+            #thumbSearchBar #searchInput { padding-top: .95rem; padding-bottom: .95rem; background: rgba(255,255,255,.96); }
+            html.dark #thumbSearchBar #searchInput { background: rgba(31,41,55,.96); }
+            #thumbSearchBar #filtersRow { align-items: center; }
+            #thumbSearchBar #btnToggleFilters, #thumbSearchBar #btnClearMainFilters { min-height: 3rem; box-shadow: 0 10px 24px rgba(49,46,129,.18); }
+            #thumbSearchBar #mainCount { background: rgba(255,255,255,.9); border-radius: 9999px; padding: .45rem .7rem; box-shadow: 0 8px 20px rgba(49,46,129,.14); }
+            html.dark #thumbSearchBar #mainCount { background: rgba(32,34,47,.9); }
+            #thumbSearchBar #quickTagsFilter { max-height: 38dvh; overflow-y: auto; padding: .8rem; border-radius: 1.5rem; background: rgba(255,255,255,.97); border: 1px solid rgba(99,102,241,.16); box-shadow: 0 20px 44px rgba(49,46,129,.26); }
+            html.dark #thumbSearchBar #quickTagsFilter { background: rgba(32,34,47,.97); }
+            #thumbSearchBar #quickTagsFilter button { min-height: 2.75rem; }
+            #thumbSearchBar #selectionBar { box-shadow: 0 16px 38px rgba(76,29,149,.28); padding: .6rem .7rem; }
+            #thumbSearchBar #selectionBar button { flex: 1 1 40%; min-height: 3rem; }
+            #thumbSearchBar #selectionCount { flex: 1 1 100%; }
+            #thumbSearchBar #accessBanner { margin-bottom: 0; box-shadow: 0 14px 32px rgba(49,46,129,.22); background: #fffbeb; font-size: .8rem; padding: .7rem .85rem; }
+            html.dark #thumbSearchBar #accessBanner { background: #292524; }
+            body.thumb-ready #mainContent { padding-bottom: calc(215px + env(safe-area-inset-bottom)); }
+            body.thumb-ready #toastContainer { bottom: calc(222px + env(safe-area-inset-bottom)); }
+
+            /* Topo só de leitura: título + quem está usando. Hub, olho, tema,
+               engrenagem e perfil descem para a folha Mais. */
+            #btnHubHeader, #mainHeader .header-icon-btn { display: none !important; }
+            #mainHeader { padding: .65rem .9rem; }
+            #mainHeader button[onclick*="profileMenu"] { pointer-events: none; background: transparent; }
+            #profileMenu { display: none !important; }
+
+            /* Cartão de ações vira só o resumo da casa; portas de cupom e
+               grupos Consultar/Organizar/Casa moram na dock e nas folhas. */
+            #couponDoors, #homeGroupsRow, #homeGroup-consultar, #homeGroup-organizar, #homeGroup-casa { display: none !important; }
+            #actionsCard { padding: .8rem 1rem; }
+            #houseSummary { font-size: .95rem; }
+            #houseSummary button { min-height: 2.75rem; padding: 0 .3rem; }
+
+            /* Item: alvos grandes para uma mão só */
+            #itemsTableBody .share-cb { width: 1.75rem; height: 1.75rem; }
+            #itemsTableBody button[onclick^="adjustQty"] { width: 3rem; height: 3rem; font-size: 1.1rem; }
+            #itemsTableBody .item-actions button, #itemsTableBody button[onclick^="toggleItemActions"] { min-width: 3rem; min-height: 3rem; }
+
+            /* Modais como folha inferior também em telas médias, com o
+               rodapé de ação grudado embaixo (Salvar/Cancelar/Fechar). */
+            div[id$="Modal"] { align-items: flex-end; padding: 0; }
+            div[id$="Modal"] > div { width: 100%; max-width: 100%; max-height: 94dvh; overflow-y: auto; border-radius: 1.75rem 1.75rem 0 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+            .thumb-modal-footer { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); z-index: 6; background: inherit; padding-top: .8rem; padding-bottom: calc(.4rem + env(safe-area-inset-bottom)); margin-top: 1rem; border-top: 1px solid rgba(99,102,241,.14); }
+            .thumb-modal-footer button { min-height: 3.25rem; flex: 1; font-size: .95rem; }
+
+            /* Visualização rápida: lista em cima, busca/filtros/seleção embaixo */
+            #quickViewModal > div > h2 { order: 0; }
+            #quickViewModal > div > p { order: 1; }
+            #quickViewList { order: 2; }
+            #quickViewFilters { order: 3; }
+            #quickViewModal > div > div:nth-child(5) { order: 4; }
+            #quickViewModal > div > div:nth-child(4) { order: 5; }
+            #quickViewModal > div > div:nth-child(8) { order: 6; }
+            #quickViewModal > div > div:nth-child(9) { order: 7; }
+            #quickViewSearch { min-height: 3.25rem; font-size: 1rem; }
+            #quickViewFiltersToggle, #quickViewClearFilters { min-height: 3rem; }
+            #quickViewSort { min-height: 3rem; }
+
+            /* Folhas Adicionar/Mais */
+            .thumb-sheet-btn { width: 100%; min-height: 3.75rem; display: flex; align-items: center; gap: .8rem; text-align: left; padding: .8rem 1rem; border-radius: 1.25rem; font-weight: 800; font-size: .95rem; }
+            .thumb-sheet-btn i { font-size: 1.15rem; width: 1.5rem; text-align: center; flex: none; }
+            .thumb-sheet-btn small { display: block; font-weight: 600; font-size: .75rem; opacity: .85; }
+            .thumb-more-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+            .thumb-more-btn { min-height: 3.75rem; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .3rem; padding: .7rem .85rem; border-radius: 1.25rem; background: rgba(99,102,241,.07); color: inherit; font-weight: 800; font-size: .85rem; text-align: left; border: 1px solid rgba(99,102,241,.12); }
+            html.dark .thumb-more-btn { background: rgba(129,140,248,.10); }
+            .thumb-more-btn i { font-size: 1.1rem; color: #4f46e5; }
+            html.dark .thumb-more-btn i { color: #a5b4fc; }
+            .thumb-more-btn.danger { color: #dc2626; } .thumb-more-btn.danger i { color: #dc2626; }
+        }
     </style>
 <script src="../shared/session-bridge.js"></script>
 </head>
@@ -350,9 +457,9 @@
         <div id="expiryPanel" class="hidden mb-3 px-3 py-2 rounded-lg border text-xs font-medium"></div>
 
         <!-- Barra de Ações -->
-        <div class="bg-white/85 dark:bg-darkcard p-4 sm:p-5 rounded-3xl shadow-lg shadow-indigo-100/60 dark:shadow-black/20 border border-white dark:border-gray-800 mb-4 flex flex-col gap-3">
+        <div id="actionsCard" class="bg-white/85 dark:bg-darkcard p-4 sm:p-5 rounded-3xl shadow-lg shadow-indigo-100/60 dark:shadow-black/20 border border-white dark:border-gray-800 mb-4 flex flex-col gap-3">
             
-            <div class="relative w-full">
+            <div id="searchWrap" class="relative w-full">
                 <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
                 <label for="searchInput" class="sr-only">Buscar item</label><input type="text" id="searchInput" oninput="renderItems()" placeholder="Buscar na despensa: item, categoria ou código de barras..." class="w-full pl-12 pr-14 py-4 border border-indigo-100 rounded-full bg-indigo-50/50 dark:bg-gray-800 dark:border-gray-600 dark:text-white text-base focus:ring-2 focus:ring-primary outline-none shadow-inner">
                 <button type="button" id="btnVoiceSearch" onclick="startVoiceSearch()" aria-label="Buscar por voz" title="Buscar por voz" class="voice-btn hidden absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full bg-indigo-100 hover:bg-indigo-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-indigo-700 dark:text-indigo-200"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button>
@@ -362,14 +469,14 @@
             <p id="houseSummary" class="text-sm text-gray-600 dark:text-gray-300 flex flex-wrap items-center gap-x-1.5 gap-y-1" role="status" aria-label="Resumo da casa"></p>
 
             <!-- Três portas de cupom (v4.0) -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" aria-label="Adicionar cupom fiscal">
+            <div id="couponDoors" class="grid grid-cols-1 sm:grid-cols-3 gap-2" aria-label="Adicionar cupom fiscal">
                 <button type="button" onclick="openReceiptDoor('manual')" class="bg-teal-600 hover:bg-teal-700 text-white text-sm sm:text-[15px] font-bold px-3 py-4 rounded-2xl transition shadow-md shadow-teal-600/25 flex justify-center items-center gap-2 min-h-[3.25rem] text-center"><i class="fa-solid fa-pen-to-square text-lg" aria-hidden="true"></i> Adicionar Cupom Fiscal Manual</button>
                 <button type="button" onclick="openQuickAdd()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-[15px] font-bold px-3 py-4 rounded-2xl transition shadow-md shadow-emerald-600/25 flex justify-center items-center gap-2 min-h-[3.25rem] text-center"><i class="fa-solid fa-bolt text-lg" aria-hidden="true"></i> Adicionar Cupom Fiscal Rapidamente</button>
                 <button type="button" onclick="openReceiptDoor('auto')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm sm:text-[15px] font-bold px-3 py-4 rounded-2xl transition shadow-md shadow-indigo-600/25 flex justify-center items-center gap-2 min-h-[3.25rem] text-center"><i class="fa-solid fa-wand-magic-sparkles text-lg" aria-hidden="true"></i> Adicionar Cupom Fiscal Automatizado</button>
             </div>
 
             <!-- Grupos recolhidos (v4.0): o resto só aparece ao tocar -->
-            <div class="grid grid-cols-3 gap-2" aria-label="Mais ações da casa">
+            <div id="homeGroupsRow" class="grid grid-cols-3 gap-2" aria-label="Mais ações da casa">
                 <button type="button" id="homeGroupBtn-consultar" onclick="toggleHomeGroup('consultar')" aria-expanded="false" aria-controls="homeGroup-consultar" class="min-h-[2.75rem] px-2 py-2 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-sm font-bold flex items-center justify-center gap-1.5"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Consultar <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i></button>
                 <button type="button" id="homeGroupBtn-organizar" onclick="toggleHomeGroup('organizar')" aria-expanded="false" aria-controls="homeGroup-organizar" class="min-h-[2.75rem] px-2 py-2 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-sm font-bold flex items-center justify-center gap-1.5"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i> Organizar <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i></button>
                 <button type="button" id="homeGroupBtn-casa" onclick="toggleHomeGroup('casa')" aria-expanded="false" aria-controls="homeGroup-casa" class="min-h-[2.75rem] px-2 py-2 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-sm font-bold flex items-center justify-center gap-1.5"><i class="fa-solid fa-house" aria-hidden="true"></i> Casa <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i></button>
@@ -402,7 +509,7 @@
             </div>
 
             <!-- Filtros recolhidos (v4.0), no espírito da Visualização rápida -->
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div id="filtersRow" class="flex flex-wrap items-center gap-1.5">
                 <button type="button" id="btnToggleFilters" onclick="toggleFilters()" aria-expanded="false" aria-controls="quickTagsFilter" class="h-11 px-3.5 inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/25 dark:hover:bg-indigo-900/40 text-indigo-700 dark:text-indigo-200 border border-indigo-100 dark:border-indigo-800 rounded-full text-xs font-bold">
                     <i class="fa-solid fa-sliders" aria-hidden="true"></i><span id="mainFiltersLabel">Filtros</span><i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>
                 </button>
@@ -433,6 +540,67 @@
             </div>
         </div>
     </main>
+
+
+    <!-- Hub 3.34: navegação do polegar (celular). Desktop não vê a dock. -->
+    <div id="thumbSearchBar" aria-label="Busca e filtros ao alcance do polegar"></div>
+    <nav class="thumb-dock" aria-label="Navegação do Estoque">
+        <button type="button" class="dock-btn is-on" data-dock="despensa" aria-pressed="true" onclick="thumbGoDespensa()"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>Despensa</button>
+        <button type="button" class="dock-btn" data-dock="compras" aria-pressed="false" onclick="thumbDockMark('compras'); openShoppingList()"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>Compras</button>
+        <div class="dock-add">
+            <button type="button" class="dock-add-btn" aria-label="Adicionar cupom ou item" aria-haspopup="dialog" onclick="thumbDockMark('adicionar'); openModal('addSheetModal')"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+            <span>Adicionar</span>
+        </div>
+        <button type="button" class="dock-btn" data-dock="cupons" aria-pressed="false" onclick="thumbDockMark('cupons'); openReceipts()"><i class="fa-solid fa-receipt" aria-hidden="true"></i>Cupons</button>
+        <button type="button" class="dock-btn" data-dock="mais" aria-pressed="false" aria-haspopup="dialog" onclick="openThumbMore()"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i>Mais</button>
+    </nav>
+
+    <!-- Folha Adicionar (Hub 3.34): as três portas de cupom + novo item -->
+    <div id="addSheetModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center backdrop-blur-sm p-4 animate-fade" role="dialog" aria-modal="true" aria-labelledby="addSheetTitle">
+        <div class="relative bg-white dark:bg-darkcard p-5 rounded-2xl w-full max-w-md border dark:border-gray-700 shadow-2xl"><button type="button" onclick="closeModal('addSheetModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <h2 id="addSheetTitle" class="text-lg font-bold mb-1">Adicionar</h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Cupom fiscal ou item avulso, sem esticar o dedo.</p>
+            <div class="flex flex-col gap-2">
+                <button type="button" class="thumb-sheet-btn bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/25" onclick="closeModal('addSheetModal'); openReceiptDoor('auto')"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Cupom automatizado<small>Colar o cupom inteiro e conferir</small></span></button>
+                <button type="button" class="thumb-sheet-btn bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/25" onclick="closeModal('addSheetModal'); openQuickAdd()"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Cupom rapidamente<small>Nome e quantidade, um por linha</small></span></button>
+                <button type="button" class="thumb-sheet-btn bg-teal-600 hover:bg-teal-700 text-white shadow-md shadow-teal-600/25" onclick="closeModal('addSheetModal'); openReceiptDoor('manual')"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Cupom manual<small>Item por item, com todos os campos</small></span></button>
+                <button type="button" class="thumb-sheet-btn bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/25 dark:hover:bg-indigo-900/40 text-indigo-800 dark:text-indigo-100" onclick="closeModal('addSheetModal'); openItemModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Novo item<small>Sem cupom, direto na despensa</small></span></button>
+            </div>
+            <div class="flex justify-end gap-2 mt-4"><button type="button" onclick="closeModal('addSheetModal')" class="btn-fechar w-full">Fechar</button></div>
+        </div>
+    </div>
+
+    <!-- Folha Mais (Hub 3.34): Consultar/Organizar/Casa + perfil, embaixo -->
+    <div id="moreSheetModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center backdrop-blur-sm p-4 animate-fade" role="dialog" aria-modal="true" aria-labelledby="moreSheetTitle">
+        <div class="relative bg-white dark:bg-darkcard p-5 rounded-2xl w-full max-w-md border dark:border-gray-700 shadow-2xl"><button type="button" onclick="closeModal('moreSheetModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <h2 id="moreSheetTitle" class="text-lg font-bold mb-3">Mais</h2>
+            <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-1.5">Consultar</h3>
+            <div class="thumb-more-grid mb-3">
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openQuickView()"><i class="fa-solid fa-eye" aria-hidden="true"></i>Visualização rápida</button>
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openHistory()"><i class="fa-solid fa-history" aria-hidden="true"></i>Histórico e movimentações</button>
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openMonthSummary()"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i>Resumo do mês</button>
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); shareFromMain()"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i>Compartilhar visíveis</button>
+            </div>
+            <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-1.5">Organizar</h3>
+            <div class="thumb-more-grid mb-3">
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openModal('categoryModal')"><i class="fa-solid fa-folder-open" aria-hidden="true"></i>Categorias</button>
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openModal('tagsModal')"><i class="fa-solid fa-tags" aria-hidden="true"></i>Tags</button>
+            </div>
+            <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-1.5">Casa</h3>
+            <div class="thumb-more-grid">
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openModal('settingsModal')"><i class="fa-solid fa-gear" aria-hidden="true"></i>Configurações</button>
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openSettingsSection('settingsPeople')"><i class="fa-solid fa-user-group" aria-hidden="true"></i>Pessoas e acesso</button>
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openSettingsSection('settingsSync')"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>Sincronização</button>
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openModal('filesModal')"><i class="fa-solid fa-folder-open" aria-hidden="true"></i>Arquivos e backup</button>
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openModal('adminModal')"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>Painel Administrativo</button>
+                <button type="button" class="thumb-more-btn" onclick="toggleTheme(); syncThumbMore()"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i><span id="thumbThemeLabel">Tema</span></button>
+                <button type="button" id="thumbSwitchPerson" class="thumb-more-btn hidden" onclick="closeModal('moreSheetModal'); switchPersonFlow()"><i class="fa-solid fa-user-group" aria-hidden="true"></i>Trocar de pessoa</button>
+                <a class="thumb-more-btn" href="../"><i class="fa-solid fa-house" aria-hidden="true"></i>Voltar ao Hub</a>
+                <button type="button" class="thumb-more-btn danger" onclick="closeModal('moreSheetModal'); logout()"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Sair</button>
+            </div>
+            <div class="flex justify-end gap-2 mt-4"><button type="button" onclick="closeModal('moreSheetModal')" class="btn-fechar w-full">Fechar</button></div>
+        </div>
+    </div>
 
     <!-- ================= MODAIS ================= -->
     
@@ -4702,7 +4870,7 @@ Outro item;;1;3,78;Alimentos</pre>
             if (localData) {
                 try { appData = migrateData({ ...appData, ...JSON.parse(localData) }); } catch(e) { appData = migrateData(appData); }
             } else { appData = migrateData(appData); }
-            bindDialogButtons(); bindModalDismiss(); enhanceAccessibility(); setupPWA();
+            bindDialogButtons(); bindModalDismiss(); enhanceAccessibility(); setupPWA(); setupThumbLayout();
             if((localStorage.getItem('emohouse_theme') || localStorage.getItem('theme')) === 'dark') document.documentElement.classList.add('dark'); document.documentElement.setAttribute('data-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
             updateThemeIcon();
             Sync.init();
@@ -4760,7 +4928,7 @@ Outro item;;1;3,78;Alimentos</pre>
         
         function iniciarInterfacePrincipal() {
             { const ls = document.getElementById('loginScreen'); ls.classList.remove('flex'); ls.classList.add('hidden'); }
-            document.getElementById('mainHeader').classList.remove('hidden'); document.getElementById('mainContent').classList.remove('hidden');
+            document.getElementById('mainHeader').classList.remove('hidden'); document.getElementById('mainContent').classList.remove('hidden'); document.body.classList.add('thumb-ready');
             document.getElementById('displayUserName').innerText = currentUser;
             // Foto de perfil (prints 1-2): renderiza JÁ do cache do aparelho
             // e busca a atual no servidor — sem esperar clique/sincronização.
@@ -4807,6 +4975,67 @@ Outro item;;1;3,78;Alimentos</pre>
             expiryFilter = '';
             renderExpiryPanel(); renderQuickFilters(); renderItems();
         }
+
+        // ===== Hub 3.34: layout do polegar (celular) =====
+        // Busca, filtros, seleção e faixa de acesso descem para logo acima da
+        // dock; no desktop voltam exatamente para o lugar de origem. Só os nós
+        // mudam de pai — ids, eventos e dados ficam intactos.
+        const THUMB_MOVABLE = ['accessBanner', 'selectionBar', 'quickTagsFilter', 'filtersRow', 'searchWrap'];
+        const thumbHomes = {};
+        function setupThumbLayout() {
+            THUMB_MOVABLE.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) thumbHomes[id] = { parent: el.parentNode, next: el.nextSibling };
+            });
+            // Rodapé de ação dos modais ganha classe para grudar embaixo no celular.
+            document.querySelectorAll('div[id$="Modal"] > div').forEach(inner => {
+                const kids = [...inner.children].filter(el => el.tagName === 'DIV');
+                const last = kids[kids.length - 1];
+                if(last && last.querySelector('button') && /(btn-fechar)/.test(last.innerHTML)) last.classList.add('thumb-modal-footer');
+            });
+            const mq = window.matchMedia('(max-width: 900px)');
+            const apply = () => {
+                const bar = document.getElementById('thumbSearchBar');
+                if(!bar) return;
+                const search = document.getElementById('searchInput');
+                if(mq.matches) {
+                    THUMB_MOVABLE.forEach(id => { const el = document.getElementById(id); if(el && el.parentNode !== bar) bar.appendChild(el); });
+                    if(search) search.placeholder = 'Buscar na despensa...';
+                } else {
+                    if(search) search.placeholder = 'Buscar na despensa: item, categoria ou código de barras...';
+                    THUMB_MOVABLE.forEach(id => {
+                        const el = document.getElementById(id), home = thumbHomes[id];
+                        if(el && home && el.parentNode === bar) home.parent.insertBefore(el, home.next);
+                    });
+                }
+            };
+            if(mq.addEventListener) mq.addEventListener('change', apply);
+            apply();
+        }
+        function thumbDockMark(key) {
+            document.querySelectorAll('.thumb-dock [data-dock]').forEach(btn => {
+                const on = btn.getAttribute('data-dock') === key;
+                btn.classList.toggle('is-on', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+        function thumbGoDespensa() {
+            thumbDockMark('despensa');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function syncThumbMore() {
+            const label = document.getElementById('thumbThemeLabel');
+            if(label) label.textContent = document.documentElement.classList.contains('dark') ? 'Tema: escuro' : 'Tema: claro';
+            const sw = document.getElementById('thumbSwitchPerson');
+            const menuSw = document.getElementById('menuSwitchPerson');
+            if(sw) sw.classList.toggle('hidden', !menuSw || menuSw.classList.contains('hidden'));
+        }
+        function openThumbMore() {
+            thumbDockMark('mais');
+            syncThumbMore();
+            openModal('moreSheetModal');
+        }
+
         function toggleHomeGroup(name, force) {
             const panel = document.getElementById('homeGroup-' + name);
             const btn = document.getElementById('homeGroupBtn-' + name);
