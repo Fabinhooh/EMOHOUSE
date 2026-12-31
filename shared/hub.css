@@ -226,3 +226,19 @@ html[data-theme="dark"] .resize-frame .rz{border-color:#a5b4fc}
 .topbar .user-chip{flex:0 1 auto;min-width:0;min-height:44px;padding:3px 4px 3px 12px}
 .topbar .user-chip .user-name{min-width:0}
 .topbar .user-chip .avatar{width:36px;height:36px;font-size:15px}
+
+/* Hub 3.39: padrão único dos cards da inicial (ver index.html). */
+.area{text-align:left;font:inherit;width:100%;box-sizing:border-box}
+button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
+.area b{line-height:1.18;padding-right:58px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.area>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.area.plus{align-items:flex-start;justify-content:flex-start;text-align:left;gap:0}
+.area.plus .ico{background:var(--brand-soft)}
+.area.plus .ico svg{width:24px;height:24px}
+.area.plus b{margin:10px 0 4px;padding-right:58px}
+.areas{grid-auto-rows:166px}
+.area-actions{top:8px;right:8px;opacity:.45;transition:opacity .15s ease}
+.area-wrap:hover .area-actions,.area-actions:focus-within{opacity:1}
+.area-actions:has([aria-pressed="true"]){opacity:.85}
+.area-actions .fav-btn,.area-actions .pin-btn{width:32px;height:32px}
+.area-actions svg{width:15px;height:15px}

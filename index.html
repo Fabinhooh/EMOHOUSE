@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
-<link rel="stylesheet" href="shared/hub.css?v=3.19">
+<link rel="stylesheet" href="shared/hub.css?v=3.39">
 <style>
 /* Controles da inicial: estilo crítico embutido para nunca aparecerem crus,
    mesmo se o hub.css em cache estiver atrasado em relação ao HTML. */
@@ -97,6 +97,32 @@ button.casa-tile{appearance:none;-webkit-appearance:none;font:inherit;text-align
   .modal-foot{position:sticky;bottom:0;background:var(--card);padding-bottom:calc(6px + env(safe-area-inset-bottom));z-index:2}
   .modal-foot .btn{flex:1;min-height:54px}
 }
+
+/* Hub 3.39: padrão único dos cards da inicial — ícone à esquerda,
+   título/descrição à esquerda (link ou botão), estrela/alfinete
+   discretos no canto, descrição inteira sem corte. Vale para todo
+   card novo, inclusive Mais. */
+.area{text-align:left;font:inherit;width:100%;box-sizing:border-box}
+button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
+.area b{line-height:1.18;padding-right:58px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.area>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.area.plus{align-items:flex-start;justify-content:flex-start;text-align:left;gap:0}
+.area.plus .ico{background:var(--brand-soft)}
+.area.plus .ico svg{width:24px;height:24px}
+.area.plus b{margin:10px 0 4px;padding-right:58px}
+.areas{grid-auto-rows:166px}
+.area-actions{top:8px;right:8px;opacity:.45;transition:opacity .15s ease}
+.area-wrap:hover .area-actions,.area-actions:focus-within{opacity:1}
+.area-actions:has([aria-pressed="true"]){opacity:.85}
+.area-actions .fav-btn,.area-actions .pin-btn{width:32px;height:32px}
+.area-actions svg{width:15px;height:15px}
+.drag-hint{display:flex;gap:8px;align-items:flex-start}
+.drag-hint button{appearance:none;-webkit-appearance:none;flex:none;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--muted);font:inherit;font-size:18px;cursor:pointer}
+.home-date{margin-top:6px}
+.home-date b{display:block;font-size:21px;line-height:1.2;text-transform:capitalize}
+.home-date span{color:var(--muted);font-size:14.5px}
+.home-date span strong{color:var(--brand);font-size:17px}
+@media(max-width:760px){.area-actions .fav-btn,.area-actions .pin-btn{width:36px;height:36px}}
 </style>
 <script src="shared/theme.js"></script>
 <script src="shared/session-bridge.js"></script>
@@ -186,6 +212,7 @@ button.casa-tile{appearance:none;-webkit-appearance:none;font:inherit;text-align
       <div style="flex:1">
         <b id="helloName" style="font-size:19px">Olá!</b>
         <div class="muted" id="syncState">Casa EMOHOUSE</div>
+        <div class="home-date" id="homeDateLine" aria-label="Data e clima de hoje"></div>
       </div>
       <button class="icon-btn edit-areas-btn" id="editAreasBtn" type="button" aria-label="Editar áreas" title="Editar áreas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
     </div>
@@ -199,14 +226,14 @@ button.casa-tile{appearance:none;-webkit-appearance:none;font:inherit;text-align
       <button class="filter-chip" id="filterFavsBtn" type="button" aria-pressed="false">Favoritos</button>
     </div>
     <nav class="areas" id="areasNav" aria-label="Áreas do EMOHOUSE">
-      <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg></span><b>Finanças</b><span>Orçamento, cupons, parcelas e caixinhas</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="financas" aria-pressed="false" aria-label="Favoritar Finanças" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
-      <div class="area-wrap" data-area="estoque"><a class="area" href="estoque/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><b>Estoque</b><span>Despensa, validade e lista de compras</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="estoque" aria-pressed="false" aria-label="Favoritar Estoque" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="estoque" aria-pressed="false" aria-label="Fixar Estoque no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
-      <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg></span><b>Automações</b><span>Cômodos, dispositivos e favoritos</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="automacoes" aria-pressed="false" aria-label="Favoritar Automações" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg></span><b>Finanças</b><span>Orçamento, cupons e caixinhas</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="financas" aria-pressed="false" aria-label="Favoritar Finanças" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="estoque"><a class="area" href="estoque/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><b>Estoque</b><span>Despensa e lista de compras</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="estoque" aria-pressed="false" aria-label="Favoritar Estoque" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="estoque" aria-pressed="false" aria-label="Fixar Estoque no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="automacoes"><a class="area" href="automacoes/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg></span><b>Automações</b><span>Cômodos e dispositivos</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="automacoes" aria-pressed="false" aria-label="Favoritar Automações" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="automacoes" aria-pressed="false" aria-label="Fixar Automações no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap" data-area="cabelo"><a class="area" href="cabelo/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg></span><b>Cabelo da Bruna</b><span>Calendário de lavagem</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="cabelo" aria-pressed="false" aria-label="Favoritar Cabelo da Bruna" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="cabelo" aria-pressed="false" aria-label="Fixar Cabelo da Bruna no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
-      <div class="area-wrap" data-area="cronograma"><a class="area" href="cronograma/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 16 2 2 4-4"/></svg></span><b>Cronograma do Fábio</b><span>Tarefas da casa pelos dias do mês</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="cronograma" aria-pressed="false" aria-label="Favoritar Cronograma do Fábio" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="cronograma" aria-pressed="false" aria-label="Fixar Cronograma do Fábio no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
-      <div class="area-wrap" data-area="tvbox"><button class="area" type="button" data-open-tvbox><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span><b>Controle TV Box</b><span>Em breve — espaço do controle da Xiaomi TV Box</span></button><span class="area-actions"><button class="fav-btn" type="button" data-fav="tvbox" aria-pressed="false" aria-label="Favoritar Controle TV Box" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="tvbox" aria-pressed="false" aria-label="Fixar Controle TV Box no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
-      <div class="area-wrap" data-area="games"><button class="area" type="button" data-open-games><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4z"/><path d="M7 11v4M5 13h4"/><circle cx="16.5" cy="11.5" r=".8" fill="currentColor"/><circle cx="18.5" cy="13.5" r=".8" fill="currentColor"/></svg></span><b>Games</b><span>My Emoguxo, SongGuess e próximos jogos</span></button><span class="area-actions"><button class="fav-btn" type="button" data-fav="games" aria-pressed="false" aria-label="Favoritar Games" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="games" aria-pressed="false" aria-label="Fixar Games no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
-      <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="mais" aria-pressed="false" aria-label="Favoritar Mais" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="mais" aria-pressed="false" aria-label="Fixar Mais no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="cronograma"><a class="area" href="cronograma/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 16 2 2 4-4"/></svg></span><b>Cronograma do Fábio</b><span>Tarefas pelos dias do mês</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="cronograma" aria-pressed="false" aria-label="Favoritar Cronograma do Fábio" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="cronograma" aria-pressed="false" aria-label="Fixar Cronograma do Fábio no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="tvbox"><button class="area" type="button" data-open-tvbox><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span><b>Controle TV Box</b><span>Em breve: controle da TV Box</span></button><span class="area-actions"><button class="fav-btn" type="button" data-fav="tvbox" aria-pressed="false" aria-label="Favoritar Controle TV Box" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="tvbox" aria-pressed="false" aria-label="Fixar Controle TV Box no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="games"><button class="area" type="button" data-open-games><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4z"/><path d="M7 11v4M5 13h4"/><circle cx="16.5" cy="11.5" r=".8" fill="currentColor"/><circle cx="18.5" cy="13.5" r=".8" fill="currentColor"/></svg></span><b>Games</b><span>My Emoguxo e SongGuess</span></button><span class="area-actions"><button class="fav-btn" type="button" data-fav="games" aria-pressed="false" aria-label="Favoritar Games" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="games" aria-pressed="false" aria-label="Fixar Games no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b><span>Outras áreas da casa</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="mais" aria-pressed="false" aria-label="Favoritar Mais" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="mais" aria-pressed="false" aria-label="Fixar Mais no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap widget-wrap size-2x1 hidden" data-area="informacoes" id="casaHojeWrap">
     <section class="casa-hoje" id="casaHoje" tabindex="0" aria-label="Informações importantes">
       <div class="casa-hoje-head">
@@ -230,7 +257,7 @@ button.casa-tile{appearance:none;-webkit-appearance:none;font:inherit;text-align
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-clima3" data-info-widget="clima3"><section class="info-widget" tabindex="0" aria-label="Informação: Clima 3"><div class="info-widget-body" id="infoWidget-clima3"></div></section></div>
     </nav>
     <p class="muted hidden" id="noAreaFound" style="text-align:center">Nenhuma área com esse nome.</p>
-    <p class="muted drag-hint" id="dragHint">Segure e arraste um cartão — inclusive Informações importantes — para mudar a ordem. A estrela marca favorito; o alfinete fixa no topo; ao soltar, a moldura redimensiona como widget do Android.</p>
+    <p class="muted drag-hint hidden" id="dragHint"><span>Segure e arraste um cartão — inclusive Informações importantes — para mudar a ordem. A estrela marca favorito; o alfinete fixa no topo; ao soltar, a moldura redimensiona como widget do Android.</span><button type="button" id="dragHintClose" aria-label="Fechar dica">×</button></p>
     <p style="text-align:center" id="installRow"><button class="btn ghost" id="installBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg> Instalar app</button></p>
     <p class="muted hidden" id="installHelp" style="text-align:center">No navegador, abra o menu ⋮ e toque em “Instalar app” ou “Adicionar à tela inicial”. No iPhone: Compartilhar → “Adicionar à Tela de Início”.</p>
   </section>
@@ -1191,6 +1218,14 @@ const WIDGET_ID = 'informacoes';
 const INFO_ITEMS = ['saudacao','financas','estoque','cabelo','automacoes','cronograma','clima','clima2','clima3'];
 const INFO_WIDGET_IDS = INFO_ITEMS.map(k => 'info-' + k);
 const ORDER_IDS = AREA_IDS.concat(WIDGET_ID, INFO_WIDGET_IDS);
+// Ordem padrão pelo uso real perto do polegar: raras em cima,
+// Automações/Finanças/Estoque embaixo, widget Cronograma por último
+// (logo acima da dock). Só vale para quem nunca personalizou a ordem
+// ou ao restaurar o padrão; ordem arrastada e pin/favorito existentes
+// nunca são sobrescritos.
+const DEFAULT_ORDER = ['cabelo','tvbox','games','cronograma','mais','estoque',
+  'financas','automacoes', WIDGET_ID].concat(
+  INFO_WIDGET_IDS.filter(id => id !== 'info-cronograma'), ['info-cronograma']);
 const SIZE_VALUES = ['1x1','2x1','1x2','2x2','fullx1','fullx2'];
 const SIZE_LABELS = {'1x1':'1 × 1','2x1':'2 × 1','1x2':'1 × 2','2x2':'2 × 2','fullx1':'largura toda × 1','fullx2':'largura toda × 2'};
 function loadAreaIdList(key) { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v.filter(x => AREA_IDS.includes(x)) : []; } catch(e) { return []; } }
@@ -1216,7 +1251,8 @@ function loadFavFilter() { try { return localStorage.getItem(favFilterKey()) ===
 function sanitizeOrder(v, legacyPosition) {
   const hadWidget = Array.isArray(v) && v.includes(WIDGET_ID);
   const out = [];
-  (Array.isArray(v) ? v : []).forEach(x => { if (ORDER_IDS.includes(x) && !out.includes(x)) out.push(x); });
+  const hadSaved = Array.isArray(v) && v.length > 0;
+  (hadSaved ? v : DEFAULT_ORDER).forEach(x => { if (ORDER_IDS.includes(x) && !out.includes(x)) out.push(x); });
   AREA_IDS.forEach(x => { if (!out.includes(x)) {
     const maisAt = out.indexOf('mais');
     if ((x === 'tvbox' || x === 'games') && maisAt >= 0) out.splice(maisAt, 0, x);
@@ -1359,6 +1395,15 @@ function applyAreaPrefs() {
   });
   refreshAreaVisibility();
 }
+let dragHintVisible = false;
+function applyDragHint() {
+  const key = 'emohouse_hub_drag_hint_seen_' + personSuffix();
+  try {
+    if (localStorage.getItem(key)) { dragHintVisible = false; return; }
+    dragHintVisible = true; // mostra nesta visita e não ocupa as próximas
+    localStorage.setItem(key, '1');
+  } catch(e) { dragHintVisible = false; }
+}
 function refreshAreaVisibility() {
   const q = ($('areaSearch').value || '').trim().toLowerCase();
   const favs = loadFavs(), onlyFavs = loadFavFilter();
@@ -1385,7 +1430,7 @@ function refreshAreaVisibility() {
     if (w) w.classList.toggle('hidden', !(showWidgets && split.separate.includes(k)));
   });
   $('noAreaFound').classList.toggle('hidden', visible > 0);
-  $('dragHint').classList.toggle('hidden', !!q || onlyFavs);
+  $('dragHint').classList.toggle('hidden', !!q || onlyFavs || !dragHintVisible);
 }
 function renderEditAreas() {
   const prefs = loadAreaPrefs();
@@ -1697,7 +1742,7 @@ $('areasNav').addEventListener('keydown', e => {
   const link = wrap.querySelector('.area') || wrap.querySelector('.casa-hoje') || wrap.querySelector('.info-widget'); if (link) link.focus();
 });
 $('resetAreaOrderBtn').addEventListener('click', () => {
-  saveOrder(ORDER_IDS);
+  saveOrder(DEFAULT_ORDER);
   applyAreaLayout();
   toast('Ordem das áreas restaurada. Fixadas continuam no topo.');
 });
@@ -1887,8 +1932,19 @@ function sanitizeCasaHojeCfg(raw) {
   return cfg;
 }
 function loadCasaHojeCfg() {
-  try { return sanitizeCasaHojeCfg(JSON.parse(localStorage.getItem(casaHojeKey()) || 'null')); }
-  catch(e) { return sanitizeCasaHojeCfg(null); }
+  try {
+    const raw = localStorage.getItem(casaHojeKey());
+    if (raw == null) {
+      // Nunca configurou: widget Cronograma visível por padrão na
+      // inicial (hoje/próximas tarefas), resto desligado. Quem já
+      // configurou — inclusive ocultando — mantém a própria escolha.
+      const cfg = sanitizeCasaHojeCfg(null);
+      cfg.enabled = true;
+      INFO_ITEMS.forEach(k => { cfg.items[k] = k === 'cronograma'; });
+      return cfg;
+    }
+    return sanitizeCasaHojeCfg(JSON.parse(raw));
+  } catch(e) { return sanitizeCasaHojeCfg(null); }
 }
 function saveCasaHojeCfg(cfg) { try { localStorage.setItem(casaHojeKey(), JSON.stringify(sanitizeCasaHojeCfg(cfg))); } catch(e) {} }
 const CASA_CONTROLS = [['saudacao','casaItemSaudacao','casaLabelSaudacao','casaGroupSaudacao'],
@@ -2973,10 +3029,39 @@ async function renderCasaHoje() {
   }
   await Promise.allSettled(jobs.concat(climaJobs)); // falha de uma área não quebra o card
 }
+$('dragHintClose').addEventListener('click', () => {
+  dragHintVisible = false; refreshAreaVisibility();
+});
+async function renderHomeDate() {
+  const el = $('homeDateLine'); if (!el) return;
+  const now = new Date();
+  const weekday = now.toLocaleDateString('pt-BR', {weekday:'long'});
+  const date = now.toLocaleDateString('pt-BR',
+    {day:'numeric', month:'long', year:'numeric'});
+  el.innerHTML = '<b>' + esc(weekday) + '</b><span>' + esc(date) + '</span>';
+  try {
+    const cfg = loadClimaCfg();
+    if (!cfg.dateWidget) return;
+    const slot = await maybeRefreshGeo(0, cfg.widgets[0]);
+    const reading = await fetchClimaReading(0, slot, false);
+    hubWeatherReadings[0] = reading;
+    const city = slot.locationMode === 'geo' ? 'localização atual' : slot.city_name;
+    const parts = [];
+    if (reading.condicao) parts.push(reading.condicao);
+    if (slot.metrics.includes('chuva_probabilidade') &&
+        reading.chuva_probabilidade != null)
+      parts.push('chuva ' + climaFmt(reading.chuva_probabilidade, '%'));
+    el.innerHTML = '<b>' + esc(weekday) + '</b><span>' + esc(date) +
+      ' · <strong>' + esc(climaFmt(reading.temperatura, 'ºC')) + '</strong> em ' +
+      esc(city) + (parts.length ? ' · ' + esc(parts.join(' · ')) : '') + '</span>';
+  } catch(e) { /* data continua limpa sem clima */ }
+}
 async function enterHome() {
   show('homeBox'); // escolha de área sempre aparece ao entrar
   $('helloName').textContent = 'Olá, ' + (myName || 'casa') + '!';
+  applyDragHint();
   applyAreaLayout();
+  renderHomeDate();
   $('myAvatar').innerHTML = avatarHtml(myName);
   $('syncState').textContent = navigator.onLine ? 'Casa EMOHOUSE · conectado' : 'Casa EMOHOUSE · offline, sincroniza ao voltar';
   if (!houseId) { try { await loadHouse(); } catch(e) {} }
