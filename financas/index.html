@@ -8,7 +8,7 @@
     <link rel="manifest" href="../manifest.webmanifest">
     <link rel="icon" href="icon-192.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon-192.svg">
-    <title>Finanças EMOHOUSE 1.4</title>
+    <title>Finanças EMOHOUSE 1.5</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root { --primary: #10b981; --bg: #ffffff; --text: #111827; --card: #f3f4f6; --u-color: #10b981; }
@@ -261,6 +261,49 @@
         body.theme-dark .zero-check-row input[type="checkbox"]:checked { background:#dc2626; border-color:#f87171; }
         body.theme-dark .zero-check-count { background:rgba(165,180,252,.18); }
         body.theme-dark .zero-check-row.is-checked .zero-check-count { background:#dc2626; color:#ffffff; }
+
+        /* 1.5 — redesign de um polegar: leitura em cima, ação na metade inferior */
+        #main-header { min-height:58px; }
+        #main-header button, #main-header .hub-back-btn { display:none !important; }
+        #accessBanner:not(.hidden) { position:fixed; left:16px; right:16px; bottom:calc(112px + env(safe-area-inset-bottom)); z-index:850; margin:0; box-shadow:0 16px 40px rgba(49,46,129,.20); }
+        #accessBanner button { min-height:52px; }
+        .screen { padding-bottom:calc(158px + env(safe-area-inset-bottom)); }
+        #scr-home.active { display:flex; flex-direction:column; min-height:calc(100dvh - 58px); }
+        .thumb-readonly { cursor:default !important; }
+        .thumb-home-actions { margin-top:auto; padding-top:18px; }
+        .thumb-home-actions > button { min-height:62px; font-size:15px; }
+        .thumb-home-actions .grid button { min-height:58px; }
+        #home-details > summary, #home-tools > summary { min-height:60px; }
+        details.sf-group > summary { min-height:54px; }
+        .screen button, .modal button { min-height:52px; }
+        .screen input, .screen select, .screen textarea, .modal input, .modal select, .modal textarea { min-height:52px; font-size:16px; }
+        input[type="checkbox"], input[type="radio"], input[type="color"] { min-height:44px; }
+        #main-nav:not(.hidden) { left:12px !important; right:12px !important; bottom:calc(10px + env(safe-area-inset-bottom)) !important; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); align-items:end; gap:4px; border-radius:1.75rem; }
+        #main-nav .btn-tab { min-height:58px; font-size:11px; line-height:1.15; opacity:.72; background:transparent; border:0; color:inherit; }
+        #main-nav .btn-tab.active { opacity:1; background:rgba(99,102,241,.13); }
+        .thumb-register { flex:0 0 76px; min-height:68px; margin-top:-26px; border:0; border-radius:1.45rem; background:#4f46e5; color:#fff; font-weight:900; font-size:12px; line-height:1.1; box-shadow:0 14px 30px rgba(79,70,229,.38); }
+        .thumb-register span { display:block; font-size:27px; line-height:1; }
+        .thumb-sheet-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+        .thumb-sheet-btn { width:100%; min-height:64px; padding:12px; border:1.5px solid rgba(99,102,241,.22); border-radius:1.25rem; background:#eef2ff; color:#3730a3; font-weight:900; font-size:14px; text-align:left; }
+        .thumb-sheet-btn.primary { background:#4f46e5; border-color:#4f46e5; color:#fff; }
+        .thumb-sheet-btn.wide { grid-column:1 / -1; }
+        .thumb-sheet-btn small { display:block; margin-top:3px; font-size:11px; font-weight:700; opacity:.72; }
+        .thumb-sheet .btn-tab { opacity:1; }
+        .thumb-screen-actions, .rep-actions { position:sticky; bottom:calc(104px + env(safe-area-inset-bottom)); z-index:40; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:22px; padding:10px; border-radius:1.5rem; background:rgba(255,255,255,.92); border:1px solid rgba(99,102,241,.16); box-shadow:0 16px 40px rgba(49,46,129,.16); backdrop-filter:blur(14px); }
+        .thumb-screen-actions button { min-height:58px; border-radius:1.15rem; font-weight:900; }
+        #toast-wrap { bottom:calc(118px + env(safe-area-inset-bottom)); }
+        @media (max-width:640px) {
+            .modal { align-items:flex-end; }
+            .modal > div { max-height:88dvh; }
+        }
+        #user-gate { justify-content:flex-end !important; padding-bottom:calc(22px + env(safe-area-inset-bottom)) !important; }
+        #user-gate > div:first-child { margin-top:7dvh; margin-bottom:auto !important; }
+        #user-gate button, #user-gate input { min-height:54px; font-size:16px; }
+        body.theme-dark .thumb-sheet-btn { background:#262a3d; border-color:rgba(165,180,252,.30); color:#e0e7ff; }
+        body.theme-dark .thumb-sheet-btn.primary { background:#6366f1; color:#fff; }
+        body.theme-dark .thumb-screen-actions, body.theme-dark .rep-actions { background:rgba(29,32,48,.94); border-color:rgba(165,180,252,.25); color:#eceaf4; }
+        body.theme-dark #main-nav .btn-tab.active { background:rgba(165,180,252,.16); color:#c7d2fe; }
+        @media print { .thumb-screen-actions { display:none !important; } }
     </style>
 <script src="../shared/session-bridge.js"></script>
 </head>
@@ -270,7 +313,7 @@
     <!-- USER GATE -->
     <div id="user-gate" class="fixed inset-0 z-[2000] bg-white flex flex-col items-center justify-center p-8 text-black transition-opacity duration-300 no-print">
         <div class="mb-12 text-center">
-            <h2 class="text-4xl font-black text-emerald-600 tracking-tighter">Finanças<span class="text-gray-300 text-2xl ml-1">1.4</span></h2>
+            <h2 class="text-4xl font-black text-emerald-600 tracking-tighter">Finanças<span class="text-gray-300 text-2xl ml-1">1.5</span></h2>
             <p class="mt-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Finanças da casa EMOHOUSE</p>
         </div>
         <p id="syncStatus" class="mb-4 text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-100 px-4 py-2 rounded-full" aria-live="polite">🔐 Entre com sua conta</p>
@@ -362,7 +405,7 @@
             <button id="btnSwitchUser" onclick="logout()">Trocar de pessoa ⇄</button>
             <p id="syncStatusHeader" class="text-emerald-600" aria-live="polite"></p>
         </div>
-        <button type="button" id="btn-theme-toggle" onclick="toggleTheme()" aria-label="Ativar tema escuro" title="Ativar tema escuro" class="header-icon-btn">🌙</button>
+        <button type="button" id="btn-theme-toggle" onclick="setTheme(document.body.classList.contains('theme-dark')?'light':'dark')" aria-label="Ativar tema escuro" title="Ativar tema escuro" class="header-icon-btn">🌙</button>
         <button type="button" onclick="openHistory()" aria-label="Histórico de alterações" title="Histórico de alterações" class="header-icon-btn">🕘</button>
         <button type="button" onclick="showScr('scr-cfg')" aria-label="Abrir Ajustes" title="Ajustes" class="header-icon-btn">⚙️</button>
         <div id="user-avatar-container" class="u-avatar">--</div>
@@ -377,7 +420,7 @@
         <!-- HOME -->
         <section id="scr-home" class="screen active">
             <div id="home-color-legend" class="hidden"></div>
-            <div class="card p-4 mb-2 cursor-pointer active:scale-[0.99] transition" role="button" tabindex="0" aria-label="Abrir detalhes do orçamento do ciclo" onclick="openDashDetails()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDashDetails();}">
+            <div class="card p-4 mb-2 thumb-readonly" aria-label="Resumo do orçamento do ciclo">
                 <div class="flex justify-between text-[10px] font-bold opacity-50 mb-1 uppercase">
                     <span>Orçamento do ciclo</span>
                     <span id="days-to-close" class="text-emerald-600 font-black"></span>
@@ -404,7 +447,7 @@
                 <p id="dash-projection" class="text-[11px] font-bold opacity-70"></p>
                 </details>
             </div>
-            <div class="space-y-2 mb-2">
+            <div class="space-y-2 mb-2 thumb-home-actions">
                 <button onclick="openEntry()" class="w-full bg-emerald-500 text-white py-4 rounded-3xl font-black shadow-xl uppercase">Registrar gasto</button>
                 <div class="grid grid-cols-2 gap-2">
                     <button onclick="openQuickLaunch()" class="bg-white text-emerald-700 border-2 border-emerald-500 py-3 rounded-3xl font-black shadow-md uppercase text-xs">⚡ Lançamento rápido</button>
@@ -503,6 +546,10 @@
             <div class="flex justify-center mt-4">
                 <button onclick="openFixed()" class="bg-emerald-100 text-emerald-700 px-6 py-3 rounded-2xl font-black text-[10px] uppercase border border-emerald-200 shadow-sm">⚙️ Gerenciar Despesas Fixas</button>
             </div>
+            <div class="thumb-screen-actions no-print">
+                <button type="button" onclick="prevMonth()" class="bg-white border">‹ Mês anterior</button>
+                <button type="button" onclick="nextMonth()" class="bg-white border">Mês seguinte ›</button>
+            </div>
         </section>
 
         <!-- LEMBRETES -->
@@ -512,6 +559,7 @@
                 <button onclick="openReminder()" class="bg-emerald-500 text-white px-4 py-2 rounded-xl text-[10px] font-black">+ NOVO</button>
             </div>
             <div id="reminder-list" class="space-y-3"></div>
+        <div class="thumb-screen-actions no-print"><button type="button" onclick="openReminder()" class="bg-emerald-500 text-white">＋ Novo lembrete</button><button type="button" onclick="showScr('scr-cal')" class="bg-white border">📅 Agenda</button></div>
         </section>
         
         <!-- VOUCHER -->
@@ -540,6 +588,7 @@
             </div></details>
 
             <div id="voucher-list" class="space-y-3"></div>
+        <div class="thumb-screen-actions no-print"><button type="button" onclick="openVoucher()" class="bg-emerald-500 text-white">＋ Novo voucher</button><button type="button" onclick="openManageNotes()" class="bg-white border">🔎 Buscar notas</button></div>
         </section>
 
         <!-- RELATÓRIOS -->
@@ -737,7 +786,7 @@
                     <p class="text-sm font-black uppercase">Instalar o app</p>
                     <p class="text-xs font-bold opacity-70">Android/Chrome: menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”. iPhone/Safari: Compartilhar → “Adicionar à Tela de Início”. Depois de abrir uma vez com internet, o app funciona offline; seus dados continuam neste aparelho.</p>
                     <button id="btn-install-app" onclick="installApp()" class="hidden w-full bg-emerald-500 text-white rounded-xl font-black text-xs uppercase">Instalar agora</button>
-                    <p class="text-[10px] font-bold opacity-50">Finanças EMOHOUSE 1.4 · estética única EMOHOUSE (mesma do Estoque), um card minimizado de detalhes e ferramentas, foco em registrar e histórico de alterações. 1.0 foi a Parte 4 (lançamento): ciclo configurável, compromissos do ciclo (fixas + parcelas de cartão/carnê + pagamentos futuros), categorias nome+cor, resumo do ciclo e relatórios do recorte.</p>
+                    <p class="text-[10px] font-bold opacity-50">Finanças EMOHOUSE 1.5 · redesign de um polegar: leitura em cima, dock inferior com Registrar no centro, folha Mais e ações na metade inferior da tela. Detalhes e Ferramentas separados e minimizados, histórico de alterações. 1.0 foi a Parte 4 (lançamento): ciclo configurável, compromissos do ciclo (fixas + parcelas de cartão/carnê + pagamentos futuros), categorias nome+cor, resumo do ciclo e relatórios do recorte.</p>
                 </div>
                 <div class="card p-4 space-y-2">
                     <button onclick="exportData()" class="w-full text-left py-3 border-b text-sm font-bold flex justify-between">Exportar Backup <span>📥</span></button>
@@ -753,13 +802,45 @@
 
     <!-- NAVBAR -->
     <nav id="main-nav" aria-label="Navegação principal" class="fixed bottom-6 left-4 right-4 flex justify-around p-3 card shadow-2xl backdrop-blur-md z-[500] hidden no-print">
-        <button onclick="showScr('scr-home')" id="btn-home" class="btn-tab active" aria-current="page">🏠<br>Início</button>
-        <button onclick="showScr('scr-cal')" id="btn-cal" class="btn-tab" aria-current="false">📅<br>Agenda</button>
-        <button onclick="showScr('scr-rem')" id="btn-rem" class="btn-tab" aria-current="false">📝<br>Lembr.</button>
-        <button onclick="showScr('scr-voucher')" id="btn-voucher" class="btn-tab" aria-current="false">🎟️<br>Voucher</button>
-        <button onclick="showScr('scr-rep')" id="btn-rep" class="btn-tab" aria-current="false">📊<br>Relat.</button>
-        <button onclick="showScr('scr-cfg')" id="btn-cfg" class="btn-tab" aria-current="false">⚙️<br>Ajustes</button>
+        <button type="button" onclick="showScr('scr-home')" id="btn-home" class="btn-tab active" aria-current="page">🏠<br>Início</button>
+        <button type="button" onclick="showScr('scr-cal')" id="btn-cal" class="btn-tab" aria-current="false">📅<br>Agenda</button>
+        <button type="button" onclick="openModal('mod-thumb-register')" class="thumb-register" aria-label="Registrar gasto ou cupom"><span>＋</span>Registrar</button>
+        <button type="button" onclick="showScr('scr-voucher')" id="btn-voucher" class="btn-tab" aria-current="false">🎟️<br>Vouchers</button>
+        <button type="button" onclick="openModal('mod-thumb-more')" id="btn-more" class="btn-tab" aria-current="false">•••<br>Mais</button>
     </nav>
+    <!-- 1.5: folhas da zona do polegar -->
+    <div id="mod-thumb-register" class="modal no-print thumb-sheet" role="dialog" aria-modal="true" aria-label="Registrar">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-md text-black">
+            <h3 class="font-black text-xl">Registrar</h3>
+            <p class="text-sm font-bold opacity-60 mt-1">Escolha com o polegar, sem esticar a mão.</p>
+            <div class="thumb-sheet-grid">
+                <button type="button" class="thumb-sheet-btn primary wide" onclick="thumbAction(()=>openEntry())">＋ Registrar gasto<small>Nota, valor, pagamento e cupom</small></button>
+                <button type="button" class="thumb-sheet-btn" onclick="thumbAction(()=>openQuickLaunch())">⚡ Rápido<small>Texto ou voz</small></button>
+                <button type="button" class="thumb-sheet-btn" onclick="thumbAction(()=>openPasteReceipt())">🧾 Colar cupom<small>Cupom inteiro</small></button>
+                <button type="button" class="thumb-sheet-btn" onclick="thumbAction(()=>openManageNotes())">🔎 Buscar notas<small>Estabelecimento ou chave</small></button>
+                <button type="button" class="thumb-sheet-btn" onclick="thumbAction(()=>openVoucher())">🎟️ Novo voucher<small>Guardar para usar depois</small></button>
+            </div>
+            <button type="button" onclick="closeMod('mod-thumb-register')" class="w-full mt-4 p-4 bg-gray-200 rounded-2xl font-black uppercase">Fechar</button>
+        </div>
+    </div>
+    <div id="mod-thumb-more" class="modal no-print thumb-sheet" role="dialog" aria-modal="true" aria-label="Mais opções">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-md text-black">
+            <h3 class="font-black text-xl">Mais</h3>
+            <p class="text-sm font-bold opacity-60 mt-1">Tudo alcançável na metade inferior.</p>
+            <div class="thumb-sheet-grid">
+                <button type="button" id="btn-rem" class="thumb-sheet-btn btn-tab" aria-current="false" onclick="thumbGo('scr-rem')">📝 Lembretes<small>Ver e criar</small></button>
+                <button type="button" id="btn-rep" class="thumb-sheet-btn btn-tab" aria-current="false" onclick="thumbGo('scr-rep')">📊 Relatórios<small>Filtros e exportar</small></button>
+                <button type="button" id="btn-cfg" class="thumb-sheet-btn btn-tab" aria-current="false" onclick="thumbGo('scr-cfg')">⚙️ Ajustes<small>Ciclo, pessoas e tema</small></button>
+                <button type="button" class="thumb-sheet-btn" onclick="thumbAction(()=>openHistory())">🕘 Histórico<small>Alterações recentes</small></button>
+                <button type="button" class="thumb-sheet-btn" onclick="thumbAction(()=>openDashDetails())">◉ Detalhes do ciclo<small>Saldo e compromissos</small></button>
+                <button type="button" class="thumb-sheet-btn" onclick="setTheme(document.body.classList.contains('theme-dark')?'light':'dark')">◐ Claro / Escuro<small>Trocar o tema agora</small></button>
+                <button type="button" class="thumb-sheet-btn" onclick="thumbAction(()=>logout())">⇄ Trocar de pessoa<small>Voltar à escolha de usuário</small></button>
+                <a href="../" class="thumb-sheet-btn wide" style="display:flex;align-items:center;text-decoration:none">🏠 Voltar ao Hub<small>Escolher outra área da casa</small></a>
+            </div>
+            <button type="button" onclick="closeMod('mod-thumb-more')" class="w-full mt-4 p-4 bg-gray-200 rounded-2xl font-black uppercase">Fechar</button>
+        </div>
+    </div>
+
 
     <!-- MODAIS -->
 
@@ -1311,7 +1392,7 @@
     <script>
 
         // ===== v1.1 Parte 1 — fundação segura/acessível (sem mudar a base sf_1000) =====
-        const APP_VERSION = '1.0';
+        const APP_VERSION = '1.5';
         function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
         function encArg(v) { return "'" + encodeURIComponent(String(v ?? '')).replace(/'/g, '%27') + "'"; }
         function decArg(v) { try { return decodeURIComponent(String(v ?? '')); } catch(e) { return String(v ?? ''); } }
@@ -6300,6 +6381,28 @@
         try { setTheme(localStorage.getItem('sf_theme') || 'light'); } catch(e) { updateThemeToggle(document.body.classList.contains('theme-dark') ? 'dark' : 'light'); }
         setupPWA();
         bootSync();
+    </script>
+
+    <script>
+    /* 1.5 — zona do polegar: folhas inferiores e destaque da dock */
+    function thumbAction(fn){ closeMod('mod-thumb-register'); closeMod('mod-thumb-more'); setTimeout(fn,40); }
+    function thumbGo(id){ closeMod('mod-thumb-more'); showScr(id); }
+    (function(){
+        const originalShowScr = window.showScr;
+        if(typeof originalShowScr === 'function' && !originalShowScr.__thumbWrapped){
+            const wrapped = function(id){
+                originalShowScr(id);
+                const more=document.getElementById('btn-more');
+                if(more){
+                    const active=['scr-rem','scr-rep','scr-cfg'].includes(id);
+                    more.classList.toggle('active',active);
+                    more.setAttribute('aria-current',active?'page':'false');
+                }
+            };
+            wrapped.__thumbWrapped=true;
+            window.showScr=wrapped;
+        }
+    })();
     </script>
 </body>
 </html>

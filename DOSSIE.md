@@ -774,3 +774,17 @@ acréscimos a partir da reescrita.
   Cards novos no padrão de áreas (favorito, fixar, mostrar/ocultar,
   renomear, arrastar/redimensionar). `sw.js` VERSION 3.30.
 - **2026-12-30 — Hub 3.31:** Automações redesenhadas para uma mão, a pedido do Fábio: topo só de leitura com título/status/usuário/resumo; primeira tela com ações da metade para baixo; dock inferior fixa Casa/Cenas/Voz/Rotinas/Mais (microfone em destaque no centro, painel de retorno acima da dock); favoritos como **Agora** só na Casa; Cômodos e Comandos organizados em Mais › Organizar, junto de Hub, tema Claro/Escuro e Configurações/histórico; adicionar contextual flutuante conforme a tela; estrela, executar e ferramentas na parte inferior dos cartões com alvos maiores; modais/folhas ancorados embaixo no celular com rodapé de ação alcançável e X mantido; toasts e aviso de convidado acima da dock. Nenhuma função/dado removido. `sw.js` VERSION 3.31.
+- **2026-12-30 — Hub 3.32 / Finanças 1.5:** redesign das Finanças para
+  um polegar, a pedido do Fábio ("aqui também redesign de tudo com um
+  polegar na metade da tela"). Topo só de leitura (quem usa, sincronização,
+  foto e resumo do ciclo sem clique); ações frequentes empurradas para a
+  metade inferior; dock fixa Início/Agenda/**Registrar** no centro/
+  Vouchers/Mais, com folhas inferiores Registrar (gasto, rápido, colar
+  cupom, buscar notas, novo voucher) e Mais (Lembretes, Relatórios,
+  Ajustes, Histórico, Detalhes do ciclo, tema, trocar de pessoa e Hub).
+  Detalhes e Ferramentas seguem separados e minimizados; modais como
+  folhas inferiores, alvos de toque maiores, barras de ação inferiores em
+  Agenda/Lembretes/Vouchers/Relatórios e login ancorado embaixo. Mesma
+  estética Claro/Escuro, nenhuma função/dado/ID removido. Replicado nas
+  Finanças standalone (`Soberania-Financeira`, `sw.js` v1.5); `sw.js` do
+  hub VERSION 3.32.
