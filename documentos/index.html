@@ -99,6 +99,34 @@
   .alert-days{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
   .alert-days label{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer}
   .alert-days input{width:22px;height:22px;min-height:auto;margin:0;accent-color:#4f46e5}
+  .filter-grid{grid-template-columns:repeat(5,1fr)}
+  @media(max-width:760px){.filter-grid{grid-template-columns:1fr 1fr}.filter-grid select:last-child{grid-column:1/-1}}
+  .file-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+  .file-actions .btn{width:100%;margin:0;min-height:52px}
+  .attachment-list,.link-list{display:grid;gap:8px;margin:10px 0}
+  .attachment,.ext-link{border:1px solid var(--line);border-radius:1.15rem;padding:12px;background:var(--card);box-shadow:var(--shadow)}
+  .attachment-head,.ext-link-head{display:flex;gap:10px;align-items:flex-start}
+  .file-icon{width:46px;height:46px;flex:0 0 46px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand);font-size:22px;font-weight:900}
+  .attachment-main,.ext-link-main{flex:1;min-width:0}
+  .attachment-main b,.ext-link-main b{display:block;overflow-wrap:anywhere}
+  .attachment-main span,.ext-link-main span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere;margin-top:2px}
+  .mini-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .mini-actions .btn{flex:1 1 96px;width:auto;margin:0;min-height:44px;padding:8px 10px;font-size:14px}
+  .pending-file{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:1.15rem;padding:12px;margin:10px 0;background:var(--card)}
+  .pending-thumb{width:72px;height:72px;flex:0 0 72px;border-radius:16px;object-fit:cover;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;color:var(--brand);font-size:30px;font-weight:900;overflow:hidden}
+  .pending-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .pending-main{flex:1;min-width:0}.pending-main input{margin:4px 0 6px}
+  .viewer-media{width:100%;max-height:68dvh;object-fit:contain;border-radius:1rem;background:var(--brand-soft);display:block}
+  iframe.viewer-media{height:68dvh;border:1px solid var(--line);background:#fff}
+  .qr-frame{position:relative;overflow:hidden;border-radius:1.5rem;background:#0b0d14;aspect-ratio:1/1;max-height:52dvh;margin:0 auto;width:min(100%,52dvh)}
+  .qr-frame video{width:100%;height:100%;object-fit:cover;display:block}
+  .qr-guide{position:absolute;left:14%;right:14%;top:14%;bottom:14%;border:3px solid rgba(52,211,153,.95);border-radius:1rem;box-shadow:0 0 0 999px rgba(0,0,0,.38);pointer-events:none}
+  .scan-status{font-weight:800;margin:12px 0;min-height:48px}
+  .scan-status.error{color:#b91c1c}html[data-theme="dark"] .scan-status.error{color:#fca5a5}
+  .key-row{display:flex;gap:8px;align-items:stretch}.key-row input{flex:1;min-width:0}
+  .key-row .btn{width:auto!important;flex:0 0 auto;margin:8px 0!important;min-height:48px;white-space:nowrap}
+  .hidden-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+  .progress-note{color:var(--muted);font-size:14px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -146,6 +174,12 @@
       <option value="vencido">Vencidos</option>
       <option value="semdata">Sem data</option>
     </select>
+    <select id="contentFilter" aria-label="Filtrar por anexos, links e sincronização">
+      <option value="">Com ou sem arquivo</option>
+      <option value="anexo">Com anexo</option>
+      <option value="link">Com link externo</option>
+      <option value="aguardando">Aguardando sincronizar</option>
+    </select>
   </div>
 </div>
 
@@ -165,14 +199,14 @@
 
 <script>
 'use strict';
-/* Documentos — fase 1: fichas, categorias/tipos/etiquetas, captura
-   rápida, busca, vencimentos, histórico/lixeira e backup dos
-   metadados. Tudo junto, sem separar o pessoal. Dados neste aparelho
+/* Documentos — fase 2: fichas, categorias/tipos/etiquetas, captura
+   rápida, busca, vencimentos, histórico/lixeira, anexos foto/PDF,
+   links externos, QR da NFC-e/NF-e e backup ZIP completo. Tudo junto,
+   sem separar o pessoal; híbrido por ficha. Metadados neste aparelho
    (prefixo emohouse_documentos_) e, com login da casa, sincronizados
-   na gaveta documents_state do mesmo Supabase
-   (schema-supabase-documentos.sql). Enquanto a tabela não existir,
-   funciona neste aparelho e avisa com honestidade. Avisos só dentro
-   do app, respeitando o modo quieto. */
+   na gaveta documents_state; arquivos em bucket privado do Supabase
+   Storage (schema-supabase-documentos.sql), com fila local em
+   IndexedDB quando offline/sem SQL. Avisos só dentro do app. */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATE_KEY = 'emohouse_documentos_state';
@@ -217,6 +251,97 @@ function sanitizeLinks(links) {
     couponKey: String(links.couponKey || '').replace(/\D/g, '').slice(0, 44)
   };
 }
+const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+const ATTACHMENT_MIMES = ['image/jpeg','image/png','image/webp','image/gif','image/heic','image/heif','application/pdf'];
+function attachmentMime(name, mime) {
+  mime = String(mime || '').toLowerCase().split(';')[0].trim();
+  if (ATTACHMENT_MIMES.includes(mime)) return mime;
+  const ext = String(name || '').toLowerCase().split('.').pop();
+  return ({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',
+    gif:'image/gif',heic:'image/heic',heif:'image/heif',pdf:'application/pdf'})[ext] || '';
+}
+function sanitizeAttachment(a) {
+  if (!a || typeof a !== 'object' || !str(a.name, 240).trim()) return null;
+  const mime = attachmentMime(a.name, a.mime);
+  const size = Number(a.size) || 0;
+  if (!mime || size <= 0 || size > MAX_ATTACHMENT_BYTES) return null;
+  const storagePath = str(a.storagePath, 500);
+  const safePath = /^[0-9a-f-]{36}\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/i.test(storagePath)
+    && !storagePath.includes('..') ? storagePath : '';
+  const status = ['local','pending','synced','error'].includes(a.syncStatus)
+    ? a.syncStatus : (safePath ? 'synced' : 'pending');
+  return {
+    id: str(a.id, 64) || uid(), name: str(a.name, 240).trim(), mime, size,
+    hash: /^[0-9a-f]{16,128}$/i.test(String(a.hash || '')) ? String(a.hash).toLowerCase() : '',
+    storagePath: safePath, syncStatus: status,
+    zipPath: str(a.zipPath, 500).replace(/^\/+/, ''),
+    deleted: !!a.deleted, createdAt: Number(a.createdAt) || 0,
+    updatedAt: Number(a.updatedAt) || 0
+  };
+}
+function validExternalUrl(raw) {
+  try {
+    const url = new URL(String(raw || '').trim());
+    if (!['http:','https:'].includes(url.protocol) || !url.hostname) return '';
+    return url.href.slice(0, 2000);
+  } catch (e) { return ''; }
+}
+function sanitizeExternalLink(link) {
+  if (!link || typeof link !== 'object') return null;
+  const url = validExternalUrl(link.url);
+  if (!url) return null;
+  let host = '';
+  try { host = new URL(url).hostname; } catch (e) {}
+  return {
+    id: str(link.id, 64) || uid(),
+    title: str(link.title, 200).trim() || host || 'Link externo',
+    url, deleted: !!link.deleted,
+    createdAt: Number(link.createdAt) || 0, updatedAt: Number(link.updatedAt) || 0
+  };
+}
+function safeFileName(name, fallback) {
+  const clean = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').replace(/^\.+/, '');
+  return (clean || fallback || 'arquivo').slice(0, 140);
+}
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++)
+    crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function extractAccessKeyFromQr(raw) {
+  let text = String(raw || '').trim();
+  if (!text) return {ok:false, key:'', warning:'QR Code vazio.'};
+  try { text = decodeURIComponent(text); } catch (e) {}
+  const candidates = [];
+  const push = v => {
+    const d = String(v || '').replace(/\D/g, '');
+    if (d.length === 44 && !candidates.includes(d)) candidates.push(d);
+  };
+  const pMatch = text.match(/[?&]p=([^&#\s]+)/i);
+  if (pMatch) push(pMatch[1].split('|')[0]);
+  (text.match(/\d{44}/g) || []).forEach(push);
+  (text.replace(/[\s.]/g, '').match(/\d{44}/g) || []).forEach(push);
+  if (!candidates.length)
+    return {ok:false, key:'', warning:'Este QR Code não traz uma chave de acesso de 44 dígitos. Aponte para o QR Code da NFC-e ou digite/cole a chave.'};
+  for (const key of candidates) {
+    const info = parseAccessKey(key);
+    if (info.valid) return {ok:true, key, info, warning:''};
+  }
+  const info = parseAccessKey(candidates[0]);
+  return {ok:false, key:candidates[0], info,
+    warning:'A chave lida no QR Code não confere: ' + info.error + ' Continue apontando ou digite/cole a chave.'};
+}
 function sanitizeDocument(d) {
   if (!d || typeof d !== 'object' || !str(d.name, 200).trim()) return null;
   const type = TYPES.some(t => t[0] === d.type) ? d.type : 'documento';
@@ -236,8 +361,8 @@ function sanitizeDocument(d) {
     nfceKey: String(d.nfceKey || '').replace(/\D/g, '').slice(0, 44),
     notes: str(d.notes, 1500),
     links: sanitizeLinks(d.links),
-    attachments: Array.isArray(d.attachments) ? d.attachments.filter(a => a && typeof a === 'object').slice(0, 20) : [],
-    externalLinks: Array.isArray(d.externalLinks) ? d.externalLinks.filter(a => a && typeof a === 'object').slice(0, 20) : [],
+    attachments: Array.isArray(d.attachments) ? d.attachments.map(sanitizeAttachment).filter(Boolean).slice(0, 50) : [],
+    externalLinks: Array.isArray(d.externalLinks) ? d.externalLinks.map(sanitizeExternalLink).filter(Boolean).slice(0, 50) : [],
     deleted: !!d.deleted, trashedAt: Number(d.trashedAt) || 0,
     createdAt: Number(d.createdAt) || 0, updatedAt: Number(d.updatedAt) || 0
   };
@@ -269,7 +394,7 @@ function sanitizeSettings(s) {
   return {alertDays: days.sort((a,b) => b-a), updatedAt: Number(s.updatedAt) || 0};
 }
 function sanitizeDocState(raw) {
-  const out = {format: DOC_FORMAT, version: 1, documents: [], categories: [],
+  const out = {format: DOC_FORMAT, version: 2, documents: [], categories: [],
     inbox: [], history: [], settings: sanitizeSettings(null), updatedAt: 0};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     out.categories = DEFAULT_CATEGORIES.map(c => ({...c, deleted:false, createdAt:0, updatedAt:0}));
@@ -438,21 +563,59 @@ function allEvents() {
   return documents().flatMap(doc => documentEvents(doc).map(ev => ({...ev, doc})))
     .sort((a,b) => a.date.localeCompare(b.date) || a.doc.name.localeCompare(b.doc.name, 'pt-BR'));
 }
+const activeAttachments = doc => (doc.attachments || []).filter(a => !a.deleted);
+const activeLinks = doc => (doc.externalLinks || []).filter(l => !l.deleted);
+const attachmentById = (doc, id) => doc && (doc.attachments || []).find(a => a.id === id);
+const linkById = (doc, id) => doc && (doc.externalLinks || []).find(l => l.id === id);
+function pendingAttachments(doc) {
+  return activeAttachments(doc).filter(a => !a.storagePath || ['pending','error','local'].includes(a.syncStatus));
+}
+function allPendingAttachments() {
+  return state.documents.filter(d => !d.deleted)
+    .flatMap(doc => pendingAttachments(doc).map(attachment => ({doc, attachment})));
+}
+function fmtBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' KB';
+  return (n / 1024 / 1024).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' MB';
+}
+function fmtDateTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return fmtDate(toIso(d)) + ' ' + String(d.getHours()).padStart(2,'0') + ':' +
+    String(d.getMinutes()).padStart(2,'0');
+}
+function attachmentStatusLabel(a) {
+  if (window.EMOHOUSE_GUEST) return 'neste aparelho (convidado)';
+  if (a.storagePath && a.syncStatus === 'synced') return 'sincronizado com a casa';
+  if (a.syncStatus === 'error') return 'aguardando sincronizar — tentaremos de novo';
+  return 'neste aparelho · aguardando sincronizar';
+}
+function attachmentKindLabel(a) {
+  return a.mime === 'application/pdf' ? 'PDF' : 'Imagem';
+}
 function matchesFilters(doc) {
   const q = normText($('searchInput').value);
   const category = $('categoryFilter').value;
   const type = $('typeFilter').value;
   const tag = $('tagFilter').value;
   const status = $('statusFilter').value;
+  const content = $('contentFilter').value;
   if (category && doc.categoryId !== category) return false;
   if (type && doc.type !== type) return false;
   if (tag && !doc.tags.some(t => normText(t) === normText(tag))) return false;
   if (status && docStatus(doc) !== status) return false;
+  if (content === 'anexo' && !activeAttachments(doc).length) return false;
+  if (content === 'link' && !activeLinks(doc).length) return false;
+  if (content === 'aguardando' && !pendingAttachments(doc).length) return false;
   if (q) {
     const hay = normText([
       doc.name, doc.relatedItem, doc.supplier, doc.brandModel, doc.serialNumber,
       categoryName(doc.categoryId), typeLabel(doc.type), doc.tags.join(' '),
-      doc.notes, doc.physicalLocation, doc.warrantyCoverage, doc.nfceKey
+      doc.notes, doc.physicalLocation, doc.warrantyCoverage, doc.nfceKey,
+      activeAttachments(doc).map(a => a.name + ' ' + attachmentKindLabel(a)).join(' '),
+      activeLinks(doc).map(l => l.title + ' ' + l.url).join(' ')
     ].join(' '));
     if (!q.split(/\s+/).every(part => hay.includes(part))) return false;
   }
@@ -460,7 +623,7 @@ function matchesFilters(doc) {
 }
 function hasActiveFilters() {
   return !!($('searchInput').value.trim() || $('categoryFilter').value ||
-    $('typeFilter').value || $('tagFilter').value || $('statusFilter').value);
+    $('typeFilter').value || $('tagFilter').value || $('statusFilter').value || $('contentFilter').value);
 }
 function sortDocuments(list) {
   return [...list].sort((a,b) => {
@@ -478,7 +641,11 @@ function docCard(doc) {
   const chips = [statusChipFor(expiry),
     '<span class="chip gray">' + esc(categoryName(doc.categoryId)) + '</span>',
     '<span class="chip gray">' + esc(typeLabel(doc.type)) + '</span>',
-    ...doc.tags.map(t => '<span class="chip">🏷 ' + esc(t) + '</span>')].join('');
+    ...doc.tags.map(t => '<span class="chip">🏷 ' + esc(t) + '</span>'),
+    activeAttachments(doc).length ? '<span class="chip teal">📎 ' + activeAttachments(doc).length + '</span>' : '',
+    activeLinks(doc).length ? '<span class="chip">🔗 ' + activeLinks(doc).length + ' externo</span>' : '',
+    pendingAttachments(doc).length ? '<span class="chip amber">⏳ ' + (window.EMOHOUSE_GUEST ? 'neste aparelho' : 'aguardando sincronizar') + '</span>' : ''
+  ].join('');
   const bits = [];
   if (doc.relatedItem) bits.push('Bem: ' + doc.relatedItem);
   if (doc.brandModel) bits.push(doc.brandModel);
@@ -524,6 +691,8 @@ function renderSummary() {
   else {
     parts.push(documents().length + (documents().length === 1 ? ' ficha guardada' : ' fichas guardadas'));
     if (inbox.length) parts.push(inbox.length + (inbox.length === 1 ? ' item para organizar' : ' itens para organizar'));
+    const pendingAtt = allPendingAttachments().length;
+    if (pendingAtt) parts.push(pendingAtt + (window.EMOHOUSE_GUEST ? (pendingAtt === 1 ? ' anexo neste aparelho' : ' anexos neste aparelho') : (pendingAtt === 1 ? ' anexo aguardando sincronizar' : ' anexos aguardando sincronizar')));
     const next = events.find(ev => diffDays(todayIso(), ev.date) >= 0);
     if (next && !expired.length && !expiring.length)
       parts.push('próximo vencimento: ' + next.doc.name + ', ' + whenLabel(next.date));
@@ -563,7 +732,7 @@ function renderBuscar() {
   const list = filteredDocuments();
   const tags = [...new Set(documents().flatMap(d => d.tags))].sort((a,b) => a.localeCompare(b,'pt-BR'));
   $('view-buscar').innerHTML = '<h2 class="section-title">Buscar</h2>' +
-    '<p class="muted">Use a busca e os filtros logo acima da dock — por nome, bem, loja, modelo, número de série, categoria, tipo, etiqueta ou observação, sem diferenciar acentos. O microfone busca por voz quando o navegador suporta.</p>' +
+    '<p class="muted">Use a busca e os filtros logo acima da dock — por nome, bem, loja, modelo, número de série, categoria, tipo, etiqueta, anexo, link ou observação, sem diferenciar acentos. O microfone busca por voz quando o navegador suporta.</p>' +
     (tags.length ? '<div class="chips">' + tags.map(t =>
       '<button type="button" class="chip" data-act="tag-search" data-tag="' + esc(t) + '">🏷 ' + esc(t) + '</button>').join('') + '</div>' : '') +
     '<h2 class="section-title">' + (hasActiveFilters() ? 'Resultados (' + list.length + ')' : 'Todas as fichas (' + list.length + ')') + '</h2>' +
@@ -636,14 +805,15 @@ function renderMais() {
       '<button class="btn small danger" data-act="purge-doc" data-id="' + d.id + '">Excluir de vez</button></div>').join('')
       : emptyBox('Lixeira vazia', 'Ficha excluída fica aqui até vocês restaurarem ou excluírem de vez.')) +
     '<h2 class="section-title">Backup</h2>' +
-    '<p class="muted">Exporte as fichas em JSON (com categorias, captura rápida e histórico) ou um índice CSV. Importar mostra prévia antes, nunca sobrescreve em silêncio e dá para desfazer.</p>' +
-    '<div class="actions"><button class="btn ghost" data-act="export-json">Exportar JSON</button>' +
+     '<p class="muted">ZIP completo leva fichas, índice CSV, links e os arquivos anexados disponíveis, com relatório do que ficou de fora. JSON leva só os metadados. Importar ZIP/JSON mostra prévia antes, nunca sobrescreve em silêncio e dá para desfazer.</p>' +
+     '<div class="actions"><button class="btn" data-act="export-zip">Exportar ZIP completo</button>' +
+    '<button class="btn ghost" data-act="export-json">Exportar JSON</button>' +
     '<button class="btn ghost" data-act="export-csv">Exportar CSV</button>' +
     (undoImport ? '<button class="btn ghost" data-act="undo-import">Desfazer importação</button>' : '') + '</div>' +
-    '<p><label>Importar JSON</label></p>' +
+    '<p><label>Importar ZIP completo ou JSON</label></p>' +
     '<div class="file-field"><label class="file-btn" for="importFile">Escolher arquivo</label>' +
     '<span class="file-name" id="importFileName">Nenhum arquivo escolhido</span>' +
-    '<input id="importFile" type="file" accept="application/json,.json"></div>' +
+    '<input id="importFile" type="file" accept="application/zip,application/json,.zip,.json"></div>' +
     '<h2 class="section-title">Histórico de alterações</h2>' +
     (hist.length ? hist.map(h => historyRow(h, true)).join('')
       : emptyBox('Nenhuma alteração ainda', 'Criar, editar, excluir e restaurar fichas fica registrado aqui.')) +
@@ -664,6 +834,9 @@ function openSheet(html) {
   if (first && window.innerWidth > 720) first.focus();
 }
 function closeSheet() {
+  if (typeof stopQrScanner === 'function') stopQrScanner();
+  if (viewerObjectUrl) { URL.revokeObjectURL(viewerObjectUrl); viewerObjectUrl = ''; }
+  clearPendingFiles();
   $('sheetBackdrop').classList.add('hidden');
   $('sheetContent').innerHTML = '';
 }
@@ -728,7 +901,8 @@ function docForm(prefill, editingId, inboxId) {
     '<div><label for="fExpires">Vencimento / renovação</label><input id="fExpires" type="date" value="' + esc(d.expiresAt || '') + '"></div>' +
     '<div><label for="fLocation">Onde está guardado</label><input id="fLocation" value="' + esc(d.physicalLocation || '') + '" placeholder="Ex.: Pasta azul, gaveta do escritório"></div>' +
     '<div class="full"><label for="fNfce">Chave NFC-e/NF-e (44 dígitos, opcional)</label>' +
-      '<input id="fNfce" inputmode="numeric" autocomplete="off" value="' + esc(d.nfceKey || '') + '" placeholder="Cole ou digite a chave"></div>' +
+      '<div class="key-row"><input id="fNfce" inputmode="numeric" autocomplete="off" value="' + esc(d.nfceKey || '') + '" placeholder="Cole ou digite a chave">' +
+      '<button type="button" class="btn" data-act="open-qr" data-id="' + esc(editingId || '') + '" data-inbox="' + esc(inboxId || '') + '">▦ Ler QR Code</button></div></div>' +
     '<div class="full"><label for="fNotes">Observações</label><textarea id="fNotes" rows="3">' + esc(d.notes || '') + '</textarea></div>' +
     '</div>' +
     '<button class="btn" data-act="save-doc" data-id="' + esc(editingId || '') + '" data-inbox="' + esc(inboxId || '') + '">Salvar ficha</button>' +
@@ -793,6 +967,10 @@ function commitDoc(data, editingId, inboxId) {
     doc = touch(sanitizeDocument({id:uid(), createdAt:Date.now(), ...fields}));
     state.documents.push(doc);
     addHistory(doc.id, doc.name, 'criado', 'Ficha criada: ' + doc.name);
+  }
+  if (qrHistoryPending) {
+    addHistory(doc.id, doc.name, 'qr', 'Chave preenchida por QR Code: ' + doc.name);
+    qrHistoryPending = false;
   }
   if (inboxId) {
     const item = state.inbox.find(i => i.id === inboxId);
@@ -860,12 +1038,18 @@ function docDetail(doc) {
     row('Vencimento/renovação', doc.expiresAt ? fmtDate(doc.expiresAt) + ' (' + whenLabel(doc.expiresAt) + ')' : '') +
     row('Onde está guardado', doc.physicalLocation) +
     row('Chave NFC-e/NF-e', doc.nfceKey) + row('Observações', doc.notes) +
-    '</dl>' +
+    '</dl>' + attachmentsSection(doc) +
     '<button class="btn" data-act="edit-doc" data-id="' + doc.id + '">Editar ficha</button>' +
     '<button class="btn danger" data-act="trash-doc" data-id="' + doc.id + '">Mover para a lixeira</button>' +
     '<h3 class="section-title">Histórico desta ficha</h3>' +
     (hist.length ? hist.map(h => historyRow(h, false)).join('') : '<p class="muted">Nenhum registro ainda.</p>') +
     '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
+  const input = $('attachmentInput');
+  if (input) input.onchange = () => {
+    if (input.files && input.files.length)
+      preparePendingFiles(doc, input.files)
+        .catch(() => toast('Não consegui preparar os arquivos escolhidos.'));
+  };
 }
 function categoryForm(mode, category) {
   const title = mode === 'rename' ? 'Renomear categoria' : 'Nova categoria';
@@ -874,6 +1058,318 @@ function categoryForm(mode, category) {
     '<button class="btn" data-act="save-category" data-id="' + esc(category ? category.id : '') + '">Salvar categoria</button>' +
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
   setTimeout(() => $('cName').focus(), 50);
+}
+
+/* ---------- Arquivos locais (IndexedDB) ---------- */
+const FILE_DB_NAME = window.EMOHOUSE_GUEST
+  ? 'emohouse_documentos_files_guest' : 'emohouse_documentos_files';
+let fileDbPromise = null;
+function openFileDb() {
+  if (fileDbPromise) return fileDbPromise;
+  fileDbPromise = new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('IndexedDB indisponível')); return; }
+    const req = indexedDB.open(FILE_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('files')) db.createObjectStore('files', {keyPath:'key'});
+      if (!db.objectStoreNames.contains('deletes')) db.createObjectStore('deletes', {keyPath:'path'});
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('Não abriu o armazenamento local'));
+  });
+  return fileDbPromise;
+}
+function idbRequest(storeName, mode, makeRequest) {
+  return openFileDb().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, mode);
+    const req = makeRequest(tx.objectStore(storeName));
+    let result;
+    if (req) {
+      req.onsuccess = () => { result = req.result; };
+      req.onerror = () => reject(req.error);
+    }
+    tx.oncomplete = () => resolve(result);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Transação local cancelada'));
+  }));
+}
+const fileKey = (scope, id) => scope + ':' + id;
+async function putLocalFile(scope, record) {
+  await idbRequest('files', 'readwrite', store =>
+    store.put({...record, key:fileKey(scope, record.id), scope}));
+}
+async function getLocalFile(scope, id) {
+  try { return await idbRequest('files', 'readonly', store => store.get(fileKey(scope, id))) || null; }
+  catch (e) { return null; }
+}
+async function allLocalFiles(scope) {
+  try {
+    const rows = await idbRequest('files', 'readonly', store => store.getAll()) || [];
+    return rows.filter(r => r.scope === scope);
+  } catch (e) { return []; }
+}
+async function deleteLocalFile(scope, id) {
+  try { await idbRequest('files', 'readwrite', store => store.delete(fileKey(scope, id))); }
+  catch (e) {}
+}
+async function clearLocalScope(scope) {
+  const rows = await allLocalFiles(scope);
+  for (const row of rows) await deleteLocalFile(scope, row.id);
+}
+async function queueRemoteDelete(path) {
+  if (!path || window.EMOHOUSE_GUEST) return;
+  try { await idbRequest('deletes', 'readwrite', store => store.put({path, createdAt:Date.now()})); }
+  catch (e) {}
+}
+async function queuedRemoteDeletes() {
+  try { return await idbRequest('deletes', 'readonly', store => store.getAll()) || []; }
+  catch (e) { return []; }
+}
+async function clearRemoteDelete(path) {
+  try { await idbRequest('deletes', 'readwrite', store => store.delete(path)); } catch (e) {}
+}
+async function hashBlob(blob) {
+  const buffer = await blob.arrayBuffer();
+  if (window.crypto && crypto.subtle) {
+    const digest = await crypto.subtle.digest('SHA-256', buffer);
+    return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+  const bytes = new Uint8Array(buffer);
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  bytes.forEach((b, i) => {
+    h1 = Math.imul(h1 ^ b, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (b + i), 0x85ebca6b) >>> 0;
+  });
+  return h1.toString(16).padStart(8,'0') + h2.toString(16).padStart(8,'0');
+}
+function validateAttachmentFile(file) {
+  const mime = attachmentMime(file && file.name, file && file.type);
+  if (!file || !file.size) return 'arquivo vazio';
+  if (!mime) return 'tipo não aceito — use imagem (JPG, PNG, WebP, GIF, HEIC/HEIF) ou PDF';
+  if (file.size > MAX_ATTACHMENT_BYTES)
+    return 'passa do limite de ' + fmtBytes(MAX_ATTACHMENT_BYTES) + ' por arquivo';
+  return '';
+}
+function findAttachmentDuplicates(hash, exceptDocumentId) {
+  if (!hash) return [];
+  const out = [];
+  state.documents.filter(d => !d.deleted).forEach(doc => {
+    activeAttachments(doc).forEach(a => {
+      if (a.hash && a.hash === hash)
+        out.push({doc, attachment:a, sameDocument:doc.id === exceptDocumentId});
+    });
+  });
+  return out;
+}
+
+/* ---------- Anexos e links na ficha ---------- */
+let pendingFiles = [];
+let pendingFilesDocId = '';
+let pendingDuplicateConfirmed = false;
+let viewerObjectUrl = '';
+function attachmentRow(doc, a) {
+  const icon = a.mime === 'application/pdf' ? '📄' : '🖼️';
+  return '<div class="attachment"><div class="attachment-head"><div class="file-icon" aria-hidden="true">' + icon + '</div>' +
+    '<div class="attachment-main"><b>' + esc(a.name) + '</b><span>' +
+    esc(attachmentKindLabel(a)) + ' · ' + esc(fmtBytes(a.size)) + ' · ' + esc(fmtDateTime(a.createdAt)) +
+    '</span><span>' + esc(attachmentStatusLabel(a)) + '</span></div></div>' +
+    '<div class="mini-actions">' +
+    '<button class="btn small" data-act="open-attachment" data-id="' + doc.id + '" data-att="' + a.id + '">Abrir</button>' +
+    '<button class="btn small ghost" data-act="download-attachment" data-id="' + doc.id + '" data-att="' + a.id + '">Baixar</button>' +
+    '<button class="btn small ghost" data-act="share-attachment" data-id="' + doc.id + '" data-att="' + a.id + '">Compartilhar</button>' +
+    '<button class="btn small ghost" data-act="rename-attachment" data-id="' + doc.id + '" data-att="' + a.id + '">Renomear</button>' +
+    '<button class="btn small danger" data-act="remove-attachment" data-id="' + doc.id + '" data-att="' + a.id + '">Remover</button>' +
+    '</div></div>';
+}
+function externalLinkRow(doc, link) {
+  let host = '';
+  try { host = new URL(link.url).hostname; } catch (e) {}
+  return '<div class="ext-link"><div class="ext-link-head"><div class="file-icon" aria-hidden="true">🔗</div>' +
+    '<div class="ext-link-main"><b>' + esc(link.title) + '</b>' +
+    '<span><span class="chip amber">link externo</span> ' + esc(host) + '</span>' +
+    '<span>' + esc(link.url) + '</span></div></div>' +
+    '<div class="mini-actions">' +
+    '<a class="btn small" style="text-decoration:none;text-align:center" href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer">Abrir</a>' +
+    '<button class="btn small ghost" data-act="copy-link" data-id="' + doc.id + '" data-link="' + link.id + '">Copiar</button>' +
+    '<button class="btn small ghost" data-act="edit-link" data-id="' + doc.id + '" data-link="' + link.id + '">Editar</button>' +
+    '<button class="btn small danger" data-act="remove-link" data-id="' + doc.id + '" data-link="' + link.id + '">Remover</button>' +
+    '</div></div>';
+}
+function attachmentsSection(doc) {
+  const atts = activeAttachments(doc);
+  const links = activeLinks(doc);
+  return '<h3 class="section-title">Anexos e links</h3>' +
+    '<p class="hint">Híbrido: foto/PDF guardado aqui e link externo podem morar juntos nesta ficha. Limite de ' +
+    esc(fmtBytes(MAX_ATTACHMENT_BYTES)) + ' por arquivo.</p>' +
+    '<div class="file-actions">' +
+    '<button class="btn" data-act="pick-attachment" data-id="' + doc.id + '">📎 Anexar foto ou PDF</button>' +
+    '<button class="btn ghost" data-act="add-link" data-id="' + doc.id + '">🔗 Adicionar link externo</button></div>' +
+    '<input class="hidden-file" id="attachmentInput" type="file" multiple ' +
+    'accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,application/pdf,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf" ' +
+    'aria-label="Escolher foto ou PDF para anexar">' +
+    (atts.length ? '<div class="attachment-list">' + atts.map(a => attachmentRow(doc, a)).join('') + '</div>'
+      : '<p class="muted">Nenhum anexo ainda.</p>') +
+    (links.length ? '<div class="link-list">' + links.map(l => externalLinkRow(doc, l)).join('') + '</div>'
+      : '<p class="muted">Nenhum link externo ainda.</p>');
+}
+async function preparePendingFiles(doc, fileList) {
+  pendingFiles = [];
+  pendingFilesDocId = doc.id;
+  pendingDuplicateConfirmed = false;
+  const files = [...fileList].slice(0, 20);
+  const prepared = [];
+  for (const file of files) {
+    const error = validateAttachmentFile(file);
+    let hash = '';
+    if (!error) {
+      try { hash = await hashBlob(file); } catch (e) {}
+    }
+    prepared.push({
+      tempId: uid(), file, name: file.name || 'arquivo',
+      mime: attachmentMime(file.name, file.type), size: file.size,
+      hash, error, duplicates: hash ? findAttachmentDuplicates(hash, doc.id) : [],
+      previewUrl: !error && attachmentMime(file.name, file.type).startsWith('image/')
+        ? URL.createObjectURL(file) : ''
+    });
+  }
+  pendingFiles = prepared;
+  renderPendingFiles(doc);
+}
+function renderPendingFiles(doc) {
+  const valid = pendingFiles.filter(p => !p.error);
+  const duplicates = valid.flatMap(p => p.duplicates.map(d => ({...d, pending:p})));
+  openSheet(sheetHead('Conferir anexos',
+      'Prévia antes de salvar em “' + doc.name + '”. Nada foi anexado ainda.') +
+    pendingFiles.map((p, i) =>
+      '<div class="pending-file"><div class="pending-thumb">' +
+      (p.previewUrl ? '<img alt="" src="' + p.previewUrl + '">' : (p.mime === 'application/pdf' ? '📄' : '🖼️')) +
+      '</div><div class="pending-main">' +
+      '<label for="pendingName' + i + '">Nome do anexo</label>' +
+      '<input id="pendingName' + i + '" value="' + esc(p.name) + '">' +
+      '<p class="progress-note">' + esc(p.mime || 'tipo desconhecido') + ' · ' + esc(fmtBytes(p.size)) +
+      (p.error ? ' · <b>' + esc(p.error) + '</b>' : '') + '</p>' +
+      (p.duplicates.length ? '<div class="notice">Possível repetido: já existe “' +
+        esc(p.duplicates[0].attachment.name) + '” em “' + esc(p.duplicates[0].doc.name) +
+        '”. Nada será apagado ou mesclado automaticamente.</div>' : '') +
+      '<button class="btn small ghost" data-act="remove-pending-file" data-index="' + i + '">Tirar desta seleção</button>' +
+      '</div></div>').join('') +
+    (duplicates.length && !pendingDuplicateConfirmed
+      ? '<div class="notice">Confira os repetidos acima. Se for intencional, toque em “Anexar mesmo assim”.</div>' : '') +
+    '<button class="btn" data-act="confirm-attachments" data-id="' + doc.id + '"' +
+    (valid.length ? '' : ' disabled') + '>' +
+    (duplicates.length && !pendingDuplicateConfirmed ? 'Anexar mesmo assim' : 'Anexar ' + valid.length + (valid.length === 1 ? ' arquivo' : ' arquivos')) +
+    '</button>' +
+    '<button class="btn ghost" data-act="cancel-attachments" data-id="' + doc.id + '">Voltar sem anexar</button>');
+}
+function clearPendingFiles() {
+  pendingFiles.forEach(p => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
+  pendingFiles = []; pendingFilesDocId = ''; pendingDuplicateConfirmed = false;
+}
+async function confirmPendingFiles(doc) {
+  const duplicates = pendingFiles.some(p => !p.error && p.duplicates.length);
+  if (duplicates && !pendingDuplicateConfirmed) {
+    pendingDuplicateConfirmed = true;
+    renderPendingFiles(doc);
+    return;
+  }
+  const chosen = pendingFiles.map((p, i) => ({
+    ...p, name: ($('pendingName' + i) ? $('pendingName' + i).value.trim() : p.name) || p.name
+  })).filter(p => !p.error);
+  let added = 0, failed = 0;
+  for (const p of chosen) {
+    const attachment = sanitizeAttachment({
+      id: uid(), name: p.name, mime: p.mime, size: p.size, hash: p.hash,
+      syncStatus: window.EMOHOUSE_GUEST ? 'local' : 'pending',
+      createdAt: Date.now(), updatedAt: Date.now()
+    });
+    if (!attachment) { failed++; continue; }
+    try {
+      await putLocalFile('current', {
+        id: attachment.id, documentId: doc.id, blob: p.file,
+        name: attachment.name, mime: attachment.mime, size: attachment.size,
+        hash: attachment.hash, houseId: houseId || '', createdAt: Date.now()
+      });
+      doc.attachments.push(attachment);
+      addHistory(doc.id, doc.name, 'anexo', 'Anexo adicionado: ' + attachment.name,
+        attachmentKindLabel(attachment) + ' · ' + fmtBytes(attachment.size));
+      added++;
+    } catch (e) { failed++; }
+  }
+  clearPendingFiles();
+  if (added) touch(doc);
+  saveState();
+  docDetail(doc);
+  toast(added ? added + (added === 1 ? ' anexo guardado' : ' anexos guardados') +
+    (window.EMOHOUSE_GUEST ? ' neste aparelho.' : ' — sincronizando quando der.')
+    : 'Nenhum anexo foi guardado.' + (failed ? ' Confira o armazenamento deste aparelho.' : ''));
+  if (added && !window.EMOHOUSE_GUEST) scheduleSync();
+}
+function linkForm(doc, link) {
+  openSheet(sheetHead(link ? 'Editar link externo' : 'Adicionar link externo',
+      'O conteúdo externo não é buscado nem incorporado automaticamente.') +
+    '<div class="notice" id="linkNotice"></div>' +
+    '<label for="linkTitle">Título</label><input id="linkTitle" value="' + esc(link ? link.title : '') + '" placeholder="Ex.: Manual no site da marca">' +
+    '<label for="linkUrl">Endereço (http ou https)</label><input id="linkUrl" inputmode="url" value="' + esc(link ? link.url : '') + '" placeholder="https://…">' +
+    '<button class="btn" data-act="save-link" data-id="' + doc.id + '" data-link="' + esc(link ? link.id : '') + '">Salvar link</button>' +
+    '<button class="btn ghost" data-act="back-to-doc" data-id="' + doc.id + '">Voltar</button>');
+  setTimeout(() => { if (window.innerWidth > 720) $('linkTitle').focus(); }, 50);
+}
+function renameAttachmentForm(doc, attachment) {
+  openSheet(sheetHead('Renomear anexo') +
+    '<label for="attachmentName">Nome</label><input id="attachmentName" value="' + esc(attachment.name) + '">' +
+    '<button class="btn" data-act="save-attachment-name" data-id="' + doc.id + '" data-att="' + attachment.id + '">Salvar nome</button>' +
+    '<button class="btn ghost" data-act="back-to-doc" data-id="' + doc.id + '">Voltar</button>');
+  setTimeout(() => $('attachmentName').focus(), 50);
+}
+async function attachmentBlob(doc, attachment) {
+  const local = await getLocalFile('current', attachment.id);
+  if (local && local.blob) return local.blob;
+  if (attachment.storagePath) return downloadRemoteAttachment(attachment);
+  throw new Error('Arquivo ainda está só em outro aparelho, aguardando sincronizar.');
+}
+async function openAttachment(doc, attachment) {
+  try {
+    toast('Abrindo anexo…');
+    const blob = await attachmentBlob(doc, attachment);
+    if (viewerObjectUrl) URL.revokeObjectURL(viewerObjectUrl);
+    viewerObjectUrl = URL.createObjectURL(blob);
+    const media = attachment.mime === 'application/pdf'
+      ? '<iframe class="viewer-media" title="' + esc(attachment.name) + '" src="' + viewerObjectUrl + '"></iframe>'
+      : '<img class="viewer-media" alt="' + esc(attachment.name) + '" src="' + viewerObjectUrl + '">';
+    openSheet(sheetHead(attachment.name,
+        attachmentKindLabel(attachment) + ' · ' + fmtBytes(attachment.size) + ' · ' + attachmentStatusLabel(attachment)) +
+      media +
+      '<button class="btn" data-act="download-attachment" data-id="' + doc.id + '" data-att="' + attachment.id + '">Baixar</button>' +
+      '<button class="btn ghost" data-act="share-attachment" data-id="' + doc.id + '" data-att="' + attachment.id + '">Compartilhar</button>' +
+      '<button class="btn ghost" data-act="back-to-doc" data-id="' + doc.id + '">Voltar à ficha</button>');
+  } catch (e) {
+    toast(e.message || 'Não consegui abrir este anexo agora.');
+  }
+}
+async function downloadAttachment(doc, attachment) {
+  try {
+    const blob = await attachmentBlob(doc, attachment);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = safeFileName(attachment.name, 'anexo');
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (e) { toast(e.message || 'Não consegui baixar este anexo agora.'); }
+}
+async function shareAttachment(doc, attachment) {
+  try {
+    const blob = await attachmentBlob(doc, attachment);
+    const file = new File([blob], safeFileName(attachment.name, 'anexo'), {type:attachment.mime});
+    if (navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))) {
+      await navigator.share({title:attachment.name, files:[file]});
+    } else {
+      toast('Compartilhar arquivo não é suportado aqui — vou baixar para você enviar.');
+      await downloadAttachment(doc, attachment);
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    toast(e.message || 'Não consegui compartilhar este anexo agora.');
+  }
 }
 
 /* ---------- Backup ---------- */
@@ -892,43 +1388,308 @@ function exportJson() {
 }
 function csvCell(v) { return '"' + String(v ?? '').replace(/"/g, '""') + '"'; }
 function exportCsv() {
+  downloadBlob(documentsCsvText(), 'text/csv;charset=utf-8',
+    'emohouse-documentos-' + todayIso() + '.csv');
+  toast('Índice CSV exportado.');
+}
+/* ZIP próprio (store na exportação; store/deflate na importação),
+   sem CDN e sem biblioteca nova. CRC conferido na leitura. */
+function zipDosDateTime(date) {
+  const d = date || new Date();
+  const dosDate = ((Math.max(1980, d.getFullYear()) - 1980) << 9) |
+    ((d.getMonth() + 1) << 5) | d.getDate();
+  const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) |
+    Math.floor(d.getSeconds() / 2);
+  return {dosDate, dosTime};
+}
+function createZipBlob(entries) {
+  const encoder = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  const {dosDate, dosTime} = zipDosDateTime(new Date());
+  entries.forEach(entry => {
+    const nameBytes = encoder.encode(entry.name);
+    const data = entry.bytes instanceof Uint8Array ? entry.bytes : new Uint8Array(entry.bytes);
+    const crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true); // UTF-8
+    local.setUint16(8, 0, true); // store
+    local.setUint16(10, dosTime, true);
+    local.setUint16(12, dosDate, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true);
+    local.setUint32(22, data.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    local.setUint16(28, 0, true);
+    chunks.push(new Uint8Array(local.buffer), nameBytes, data);
+
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);
+    cen.setUint16(4, 20, true);
+    cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint16(10, 0, true);
+    cen.setUint16(12, dosTime, true);
+    cen.setUint16(14, dosDate, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, data.length, true);
+    cen.setUint32(24, data.length, true);
+    cen.setUint16(28, nameBytes.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  });
+  const centralSize = central.reduce((sum, c) => sum + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)],
+    {type:'application/zip'});
+}
+async function inflateRaw(bytes) {
+  if (!window.DecompressionStream)
+    throw new Error('Este navegador não consegue abrir ZIP comprimido. Exporte de novo pela EMOHOUSE ou use o JSON.');
+  const stream = new Blob([bytes]).stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function parseZipBlob(blob) {
+  if (!blob || blob.size < 22 || blob.size > 300 * 1024 * 1024)
+    throw new Error('ZIP inválido ou grande demais para importar aqui.');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('ZIP inválido: não achei o índice do arquivo.');
+  const count = view.getUint16(eocd + 10, true);
+  const centralOffset = view.getUint32(eocd + 16, true);
+  if (count > 2000) throw new Error('ZIP com arquivos demais para importar aqui.');
+  const decoder = new TextDecoder('utf-8');
+  const entries = new Map();
+  let pos = centralOffset, total = 0;
+  for (let i = 0; i < count; i++) {
+    if (pos + 46 > bytes.length || view.getUint32(pos, true) !== 0x02014b50)
+      throw new Error('ZIP inválido: índice quebrado.');
+    const method = view.getUint16(pos + 10, true);
+    const crc = view.getUint32(pos + 16, true);
+    const compressedSize = view.getUint32(pos + 20, true);
+    const size = view.getUint32(pos + 24, true);
+    const nameLen = view.getUint16(pos + 28, true);
+    const extraLen = view.getUint16(pos + 30, true);
+    const commentLen = view.getUint16(pos + 32, true);
+    const localOffset = view.getUint32(pos + 42, true);
+    const name = decoder.decode(bytes.slice(pos + 46, pos + 46 + nameLen))
+      .replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!name || name.split('/').includes('..'))
+      throw new Error('ZIP recusado: caminho inseguro dentro do arquivo.');
+    total += size;
+    if (total > 300 * 1024 * 1024)
+      throw new Error('ZIP grande demais depois de abrir.');
+    if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50)
+      throw new Error('ZIP inválido: arquivo interno quebrado.');
+    const localNameLen = view.getUint16(localOffset + 26, true);
+    const localExtraLen = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const compressed = bytes.slice(dataStart, dataStart + compressedSize);
+    let data;
+    if (method === 0) data = compressed;
+    else if (method === 8) data = await inflateRaw(compressed);
+    else throw new Error('ZIP com compressão não suportada aqui.');
+    if (data.length !== size || crc32(data) !== crc)
+      throw new Error('ZIP recusado: um arquivo interno não confere (CRC/tamanho).');
+    entries.set(name, data);
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+function linksCsvText() {
+  const lines = [['Ficha','Título do link','URL','Situação'].map(csvCell).join(';')];
+  state.documents.forEach(doc => activeLinks(doc).forEach(link =>
+    lines.push([doc.name, link.title, link.url, doc.deleted ? 'na lixeira' : 'ativa']
+      .map(csvCell).join(';'))));
+  return '\ufeff' + lines.join('\r\n');
+}
+function documentsCsvText() {
   const head = ['Nome','Categoria','Tipo','Etiquetas','Bem relacionado','Marca/modelo',
     'Número de série','Loja/fornecedor/prestador','Compra/emissão','Valor',
     'Garantia começa','Garantia termina','Cobertura','Vencimento/renovação',
-    'Onde está guardado','Chave NFC-e/NF-e','Situação','Observações'];
+    'Onde está guardado','Chave NFC-e/NF-e','Situação','Anexos','Links externos','Observações'];
   const lines = [head.map(csvCell).join(';')];
   sortDocuments(documents()).forEach(d => lines.push([
     d.name, categoryName(d.categoryId), typeLabel(d.type), d.tags.join(', '),
     d.relatedItem, d.brandModel, d.serialNumber, d.supplier, d.purchaseDate,
     d.value != null ? String(d.value).replace('.', ',') : '',
     d.warrantyStart, d.warrantyEnd, d.warrantyCoverage, d.expiresAt,
-    d.physicalLocation, d.nfceKey, docStatus(d), d.notes
+    d.physicalLocation, d.nfceKey, docStatus(d),
+    activeAttachments(d).map(a => a.name).join(' | '),
+    activeLinks(d).map(l => l.title + ': ' + l.url).join(' | '), d.notes
   ].map(csvCell).join(';')));
-  downloadBlob('\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8',
-    'emohouse-documentos-' + todayIso() + '.csv');
-  toast('Índice CSV exportado.');
+  return '\ufeff' + lines.join('\r\n');
+}
+async function exportZip() {
+  toast('Preparando ZIP completo…');
+  const encoder = new TextEncoder();
+  const exportState = JSON.parse(JSON.stringify(state));
+  const entries = [];
+  const missing = [];
+  let included = 0;
+  for (const doc of exportState.documents) {
+    for (const attachment of (doc.attachments || []).filter(a => !a.deleted)) {
+      const zipPath = 'anexos/' + safeFileName(doc.id, 'ficha') + '/' +
+        safeFileName(attachment.id, 'anexo') + '-' + safeFileName(attachment.name, 'arquivo');
+      attachment.zipPath = zipPath;
+      try {
+        const blob = await attachmentBlob(doc, attachment);
+        entries.push({name:zipPath, bytes:new Uint8Array(await blob.arrayBuffer())});
+        included++;
+      } catch (e) {
+        missing.push(doc.name + ' — ' + attachment.name +
+          ' (arquivo não disponível neste aparelho agora)');
+      }
+    }
+  }
+  const report = [
+    'Backup completo de Documentos — EMOHOUSE',
+    'Gerado em ' + fmtDateTime(Date.now()),
+    'Fichas: ' + exportState.documents.filter(d => !d.deleted).length +
+      ' ativas, ' + exportState.documents.filter(d => d.deleted).length + ' na lixeira',
+    'Anexos incluídos: ' + included,
+    'Links externos: ' + exportState.documents.reduce((n, d) => n + activeLinks(d).length, 0),
+    '',
+    missing.length ? 'Ficou de fora:' : 'Nenhum anexo ficou de fora.',
+    ...missing.map(m => '- ' + m)
+  ].join('\n');
+  entries.unshift(
+    {name:'documentos.json', bytes:encoder.encode(JSON.stringify(exportState, null, 2))},
+    {name:'indice.csv', bytes:encoder.encode(documentsCsvText())},
+    {name:'links.csv', bytes:encoder.encode(linksCsvText())},
+    {name:'relatorio.txt', bytes:encoder.encode(report)}
+  );
+  const blob = createZipBlob(entries);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'emohouse-documentos-completo-' + todayIso() + '.zip';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast(missing.length
+    ? 'ZIP exportado, mas ' + missing.length + ' anexo(s) ficaram de fora — veja relatorio.txt dentro dele.'
+    : 'ZIP completo exportado com ' + included + ' anexo(s).');
 }
 let pendingImport = null;
+async function prepareImport(file) {
+  const isZip = /\.zip$/i.test(file.name) || file.type === 'application/zip';
+  let importedState, files = new Map(), missing = [], includedFiles = 0;
+  if (isZip) {
+    const entries = await parseZipBlob(file);
+    const manifest = entries.get('documentos.json');
+    if (!manifest) throw new Error('ZIP sem documentos.json — não é um backup de Documentos.');
+    const obj = JSON.parse(new TextDecoder().decode(manifest));
+    const err = validateDocImport(obj);
+    if (err) throw new Error(err);
+    importedState = sanitizeDocState(obj);
+    for (const doc of importedState.documents) {
+      for (const attachment of doc.attachments || []) {
+        let data = attachment.zipPath ? entries.get(attachment.zipPath) : null;
+        if (!data) {
+          const found = [...entries.entries()].find(([name]) =>
+            name.startsWith('anexos/') && name.includes('/' + attachment.id + '-'));
+          if (found) data = found[1];
+        }
+        if (data) {
+          if (data.length !== attachment.size)
+            throw new Error('Anexo “' + attachment.name + '” não confere com o tamanho do backup.');
+          const blob = new Blob([data], {type:attachment.mime});
+          const hash = await hashBlob(blob).catch(() => '');
+          if (attachment.hash && hash && attachment.hash !== hash)
+            throw new Error('Anexo “' + attachment.name + '” não confere com o hash do backup.');
+          files.set(attachment.id, {
+            id:attachment.id, documentId:doc.id, blob,
+            name:attachment.name, mime:attachment.mime, size:attachment.size,
+            hash:attachment.hash || hash, houseId:'', createdAt:Date.now()
+          });
+          includedFiles++;
+          if (!attachment.storagePath)
+            attachment.syncStatus = window.EMOHOUSE_GUEST ? 'local' : 'pending';
+        } else if (!attachment.storagePath) {
+          missing.push(doc.name + ' — ' + attachment.name);
+          attachment.syncStatus = 'pending';
+        }
+      }
+    }
+  } else {
+    const obj = JSON.parse(await file.text());
+    const err = validateDocImport(obj);
+    if (err) throw new Error(err);
+    importedState = sanitizeDocState(obj);
+    importedState.documents.forEach(doc => (doc.attachments || []).forEach(a => {
+      if (!a.storagePath) missing.push(doc.name + ' — ' + a.name + ' (JSON não carrega o arquivo)');
+    }));
+  }
+  return {state:importedState, files, missing, includedFiles, isZip};
+}
 function onImportFile(ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
   $('importFileName').textContent = file.name;
-  file.text().then(text => {
-    let obj;
-    try { obj = JSON.parse(text); } catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
-    const err = validateDocImport(obj);
-    if (err) { toast(err); return; }
-    pendingImport = sanitizeDocState(obj);
+  prepareImport(file).then(prepared => {
+    pendingImport = prepared;
     const count = (list, label) => list.filter(x => !x.deleted).length + ' ' + label;
     openSheet(sheetHead('Importar backup',
-        'Prévia do arquivo: ' + count(pendingImport.documents, 'fichas') + ', ' +
-        count(pendingImport.categories, 'categorias') + ', ' +
-        count(pendingImport.inbox, 'itens para organizar') + ', ' +
-        count(pendingImport.history, 'registros de histórico') +
-        '. Agora há ' + documents().length + ' fichas aqui. Importar substitui o conteúdo atual — e dá para desfazer depois em Mais › Backup.') +
+        'Prévia de ' + file.name + ': ' +
+        count(prepared.state.documents, 'fichas') + ', ' +
+        count(prepared.state.categories, 'categorias') + ', ' +
+        prepared.includedFiles + ' arquivo(s) de anexo dentro do backup, ' +
+        prepared.state.documents.reduce((n, d) => n + activeLinks(d).length, 0) +
+        ' link(s) externo(s). Agora há ' + documents().length +
+        ' fichas aqui. Importar substitui o conteúdo atual — e dá para desfazer depois em Mais › Backup, inclusive os arquivos locais.') +
+      (prepared.missing.length
+        ? '<div class="notice">Anexos sem arquivo neste backup: ' +
+          esc(prepared.missing.slice(0, 8).join('; ')) +
+          (prepared.missing.length > 8 ? '…' : '') +
+          '. As fichas entram e eles ficam aguardando sincronizar.</div>' : '') +
       '<button class="btn" data-act="confirm-import">Importar e substituir</button>' +
       '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
-  }).catch(() => toast('Não consegui ler o arquivo.'));
+  }).catch(e => toast(e.message || 'Não consegui ler o arquivo de backup.'));
+}
+async function confirmImport() {
+  if (!pendingImport) return;
+  const prepared = pendingImport;
+  pendingImport = null;
+  try { localStorage.setItem(UNDO_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
+  const currentFiles = await allLocalFiles('current');
+  await clearLocalScope('undo');
+  for (const record of currentFiles) await putLocalFile('undo', record);
+  await clearLocalScope('current');
+  for (const record of prepared.files.values()) await putLocalFile('current', record);
+  state = prepared.state;
+  addHistory('', '', 'importado', prepared.isZip ? 'Backup ZIP importado' : 'Backup JSON importado',
+    documents().length + ' ficha(s), ' + prepared.includedFiles + ' anexo(s) restaurado(s)');
+  closeSheet(); saveState();
+  toast('Backup importado. Dá para desfazer em Mais › Backup.');
+  if (!window.EMOHOUSE_GUEST) scheduleSync();
+}
+async function undoImport() {
+  try {
+    const prev = JSON.parse(localStorage.getItem(UNDO_IMPORT_KEY) || 'null');
+    if (!prev) { toast('Não há importação para desfazer.'); return; }
+    const undoFiles = await allLocalFiles('undo');
+    await clearLocalScope('current');
+    for (const record of undoFiles) await putLocalFile('current', record);
+    await clearLocalScope('undo');
+    state = sanitizeDocState(prev);
+    localStorage.removeItem(UNDO_IMPORT_KEY);
+    addHistory('', '', 'importacao-desfeita', 'Importação desfeita');
+    saveState();
+    toast('Importação desfeita. Voltou como estava, com os arquivos locais.');
+  } catch (e) { toast('Não consegui desfazer a importação.'); }
 }
 
 /* ---------- Sincronização (documents_state) ---------- */
@@ -966,6 +1727,111 @@ async function ensureSession() {
     return true;
   } catch (e) { return !!session.access_token; }
 }
+const STORAGE_BUCKET = 'emohouse-documentos';
+let uploadQueueRunning = false;
+function storagePathFor(doc, attachment) {
+  return houseId + '/' + safeFileName(doc.id, 'ficha') + '/' +
+    safeFileName(attachment.id, 'anexo') + '-' + safeFileName(attachment.name, 'arquivo');
+}
+function encodeStoragePath(path) {
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+async function storageRequest(path, opts) {
+  const options = Object.assign({}, opts || {});
+  options.headers = Object.assign(
+    {apikey: CFG.publishableKey, Authorization:'Bearer ' + session.access_token},
+    options.headers || {});
+  const r = await fetch(CFG.url + path, options);
+  if (!r.ok) {
+    const err = new Error('Storage HTTP ' + r.status);
+    err.status = r.status;
+    throw err;
+  }
+  return r;
+}
+async function uploadAttachment(doc, attachment) {
+  const local = await getLocalFile('current', attachment.id);
+  if (!local || !local.blob) return false;
+  if (local.houseId && houseId && local.houseId !== houseId) return false;
+  const path = attachment.storagePath || storagePathFor(doc, attachment);
+  await storageRequest('/storage/v1/object/' + STORAGE_BUCKET + '/' + encodeStoragePath(path), {
+    method:'POST',
+    headers:{'Content-Type':attachment.mime, 'x-upsert':'true', 'cache-control':'3600'},
+    body: local.blob
+  });
+  attachment.storagePath = path;
+  attachment.syncStatus = 'synced';
+  attachment.updatedAt = Date.now();
+  touch(doc);
+  return true;
+}
+async function signedAttachmentUrl(attachment) {
+  if (!(await ensureSession()) || !attachment.storagePath)
+    throw new Error('Entre pelo hub para abrir este anexo sincronizado.');
+  const r = await storageRequest(
+    '/storage/v1/object/sign/' + STORAGE_BUCKET + '/' + encodeStoragePath(attachment.storagePath),
+    {method:'POST', headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({expiresIn:3600})});
+  const data = await r.json();
+  const signed = data.signedURL || data.signedUrl || '';
+  if (!signed) throw new Error('Não consegui gerar o acesso temporário ao anexo.');
+  return signed.startsWith('http') ? signed : CFG.url + '/storage/v1' + signed;
+}
+async function downloadRemoteAttachment(attachment) {
+  const url = await signedAttachmentUrl(attachment);
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Não consegui baixar o anexo sincronizado agora.');
+  return r.blob();
+}
+async function deleteRemoteObjects(paths) {
+  const clean = [...new Set(paths.filter(Boolean))];
+  if (!clean.length) return;
+  await storageRequest('/storage/v1/object/' + STORAGE_BUCKET, {
+    method:'DELETE', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({prefixes:clean})
+  });
+}
+async function processAttachmentQueue() {
+  if (uploadQueueRunning || window.EMOHOUSE_GUEST || !navigator.onLine ||
+      !session || !houseId) return;
+  uploadQueueRunning = true;
+  let changed = false, failed = 0;
+  try {
+    for (const {doc, attachment} of allPendingAttachments()) {
+      try {
+        if (await uploadAttachment(doc, attachment)) changed = true;
+      } catch (e) {
+        attachment.syncStatus = 'error';
+        attachment.updatedAt = Date.now();
+        touch(doc);
+        changed = true;
+        failed++;
+      }
+    }
+    const deletes = await queuedRemoteDeletes();
+    if (deletes.length) {
+      try {
+        await deleteRemoteObjects(deletes.map(d => d.path));
+        for (const d of deletes) await clearRemoteDelete(d.path);
+      } catch (e) { failed++; }
+    }
+  } finally {
+    uploadQueueRunning = false;
+  }
+  if (changed) {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+    renderAll();
+    scheduleSync();
+  }
+  const pending = allPendingAttachments().length;
+  if (pending) {
+    setSyncStatus('Sincronizado com a casa · ' + pending +
+      (pending === 1 ? ' anexo aguardando' : ' anexos aguardando') +
+      ' (confira se o SQL de Documentos já foi rodado)');
+  } else if (!failed) {
+    setSyncStatus('Sincronizado com a casa — fichas e anexos valem para todos');
+  }
+}
 async function syncNow() {
   if (window.EMOHOUSE_GUEST) { setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar'); return; }
   if (!navigator.onLine) { setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
@@ -999,9 +1865,10 @@ async function syncNow() {
       renderAll();
     }
     setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
+    processAttachmentQueue();
   } catch (e) {
     if (e.status === 404 || e.status === 400) {
-      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL de Documentos ser rodado uma vez no Supabase');
+      setSyncStatus('Neste aparelho — a sincronização e os anexos aguardam o SQL de Documentos ser rodado uma vez no Supabase');
     } else if (!navigator.onLine) {
       setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
     } else {
@@ -1015,6 +1882,246 @@ function scheduleSync() {
   syncTimer = setTimeout(syncNow, 1200);
 }
 window.addEventListener('online', () => syncNow());
+
+/* ---------- QR Code da NFC-e/NF-e ---------- */
+const qrScan = {active:false, starting:false, stream:null, track:null,
+  detector:null, raf:0, lastDetectAt:0, zxingControls:null, zxingLoading:null,
+  devices:[], deviceIdx:-1, torchOn:false, lastSeen:'', lastSeenAt:0,
+  returnData:null, editingId:'', inboxId:''};
+let qrHistoryPending = false;
+function setQrStatus(text, isError) {
+  const el = $('qrScanStatus');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'scan-status' + (isError ? ' error' : '');
+}
+function qrFeedback() {
+  try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = qrFeedback._ctx || (qrFeedback._ctx = new Ctx());
+    if (ctx.state === 'suspended') ctx.resume();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.frequency.value = 1568; gain.gain.value = 0.04;
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.09);
+  } catch (e) {}
+}
+function openQrScanner(editingId, inboxId) {
+  qrScan.returnData = readDocForm();
+  qrScan.editingId = editingId || '';
+  qrScan.inboxId = inboxId || '';
+  qrScan.lastSeen = ''; qrScan.lastSeenAt = 0;
+  openSheet(sheetHead('Ler QR Code da NFC-e/NF-e',
+      'Aponte para o QR Code do cupom. O vídeo fica só neste aparelho: nada é gravado nem enviado. A chave preenche a ficha e nada é salvo sozinho.') +
+    '<div class="qr-frame"><video id="qrVideo" playsinline muted></video><div class="qr-guide" aria-hidden="true"></div></div>' +
+    '<p class="scan-status" id="qrScanStatus" role="status">Pedindo permissão da câmera…</p>' +
+    '<div class="btn-row"><button class="btn ghost hidden" id="btnQrTorch" data-act="qr-torch" aria-pressed="false">Lanterna</button>' +
+    '<button class="btn ghost hidden" id="btnQrSwitch" data-act="qr-switch">Trocar câmera</button></div>' +
+    '<label for="qrManualInput">Sem câmera? Cole a chave ou a URL do QR Code</label>' +
+    '<input id="qrManualInput" placeholder="Cole aqui a chave de 44 dígitos ou a URL">' +
+    '<button class="btn" data-act="qr-manual">Usar chave colada</button>' +
+    '<button class="btn ghost" data-act="qr-cancel">Voltar à ficha</button>');
+  startQrCamera();
+}
+function restoreFormAfterQr(key) {
+  const data = qrScan.returnData || {};
+  if (key) data.nfceKey = key;
+  const prefill = {...data,
+    categoryId: data.categoryChoice === '__nova' ? 'cat-outros' : data.categoryChoice,
+    _hint: key ? 'Chave preenchida pelo QR Code para conferência. Nada foi salvo ainda.'
+               : 'Voltou do leitor QR. Nada foi alterado.'};
+  docForm(prefill, qrScan.editingId, qrScan.inboxId);
+  if (data.categoryChoice === '__nova') {
+    $('fCategory').value = '__nova';
+    $('fNewCategoryWrap').classList.remove('hidden');
+    $('fNewCategory').value = data.newCategory || '';
+  }
+  if (key) {
+    const parsed = parseAccessKey(key);
+    $('formNotice').textContent = parsed.valid
+      ? 'Chave válida: ' + parsed.modelName + ' de ' + parsed.uf + '. Confira e salve a ficha quando estiver tudo certo.'
+      : 'Chave não confere: ' + parsed.error;
+  }
+}
+function closeQrScanner(restore) {
+  stopQrScanner();
+  if (restore) restoreFormAfterQr('');
+}
+function stopQrScanner() {
+  qrScan.active = false; qrScan.starting = false;
+  if (qrScan.raf) cancelAnimationFrame(qrScan.raf);
+  qrScan.raf = 0;
+  if (qrScan.zxingControls) { try { qrScan.zxingControls.stop(); } catch (e) {} qrScan.zxingControls = null; }
+  if (qrScan.stream) { qrScan.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); qrScan.stream = null; }
+  qrScan.track = null; qrScan.detector = null; qrScan.torchOn = false;
+  const video = $('qrVideo');
+  if (video) { try { video.pause(); } catch (e) {} video.srcObject = null; }
+}
+function qrCameraError(err) {
+  const name = err && err.name ? err.name : '';
+  if (name === 'NotAllowedError' || name === 'SecurityError')
+    return 'Permissão da câmera negada. Libere a câmera para este site nas configurações do navegador — ou cole a chave/URL aqui embaixo.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError')
+    return 'Nenhuma câmera encontrada neste aparelho. Cole a chave/URL aqui embaixo.';
+  if (name === 'NotReadableError' || name === 'AbortError')
+    return 'A câmera está ocupada por outro aplicativo. Feche o outro app e tente de novo — ou cole a chave.';
+  return 'Não consegui abrir a câmera neste navegador. Cole a chave/URL aqui embaixo.';
+}
+async function startQrCamera(deviceId) {
+  if (qrScan.starting) return;
+  stopQrScanner();
+  qrScan.starting = true;
+  const video = $('qrVideo');
+  if (!window.isSecureContext) {
+    qrScan.starting = false;
+    setQrStatus('A câmera só funciona em endereço seguro (HTTPS) ou no app instalado. Abra a EMOHOUSE pelo endereço https ou cole a chave/URL aqui embaixo.', true);
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    qrScan.starting = false;
+    setQrStatus('Este navegador não oferece acesso à câmera. Cole a chave/URL aqui embaixo.', true);
+    return;
+  }
+  setQrStatus('Pedindo permissão da câmera…');
+  let stream;
+  try {
+    const constraints = deviceId
+      ? {deviceId:{exact:deviceId}, width:{ideal:1280}, height:{ideal:1280}}
+      : {facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:1280}};
+    stream = await navigator.mediaDevices.getUserMedia({video:constraints, audio:false});
+  } catch (err) {
+    qrScan.starting = false;
+    setQrStatus(qrCameraError(err), true);
+    return;
+  }
+  qrScan.stream = stream;
+  qrScan.track = stream.getVideoTracks()[0] || null;
+  qrScan.active = true; qrScan.starting = false;
+  if (video) { video.srcObject = stream; try { await video.play(); } catch (e) {} }
+  await refreshQrCameraButtons();
+  const nativeOk = await startNativeQrDetector(video);
+  const zxingOk = (!nativeOk && qrScan.active) ? await startZxingQrDetector(video) : false;
+  if (qrScan.active && (nativeOk || zxingOk))
+    setQrStatus('Aponte para o QR Code da NFC-e, dentro da moldura verde.');
+}
+async function refreshQrCameraButtons() {
+  const torchBtn = $('btnQrTorch'), switchBtn = $('btnQrSwitch');
+  try {
+    const caps = qrScan.track && qrScan.track.getCapabilities ? qrScan.track.getCapabilities() : {};
+    if (torchBtn) torchBtn.classList.toggle('hidden', !caps.torch);
+  } catch (e) { if (torchBtn) torchBtn.classList.add('hidden'); }
+  try {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    qrScan.devices = all.filter(d => d.kind === 'videoinput');
+    const currentId = qrScan.track && qrScan.track.getSettings ? qrScan.track.getSettings().deviceId : '';
+    qrScan.deviceIdx = qrScan.devices.findIndex(d => d.deviceId === currentId);
+    if (switchBtn) switchBtn.classList.toggle('hidden', qrScan.devices.length < 2);
+  } catch (e) { if (switchBtn) switchBtn.classList.add('hidden'); }
+}
+async function toggleQrTorch() {
+  if (!qrScan.track) return;
+  const next = !qrScan.torchOn;
+  try {
+    await qrScan.track.applyConstraints({advanced:[{torch:next}]});
+    qrScan.torchOn = next;
+    const btn = $('btnQrTorch');
+    if (btn) btn.setAttribute('aria-pressed', String(next));
+  } catch (e) { toast('A lanterna não respondeu neste aparelho.'); }
+}
+async function switchQrCamera() {
+  if (qrScan.devices.length < 2) return;
+  const next = qrScan.devices[(qrScan.deviceIdx + 1) % qrScan.devices.length];
+  if (next) await startQrCamera(next.deviceId);
+}
+async function startNativeQrDetector(video) {
+  if (!('BarcodeDetector' in window)) return false;
+  try {
+    if (typeof BarcodeDetector.getSupportedFormats === 'function') {
+      const supported = await BarcodeDetector.getSupportedFormats();
+      if (!supported.includes('qr_code')) return false;
+    }
+    qrScan.detector = new BarcodeDetector({formats:['qr_code']});
+  } catch (e) { qrScan.detector = null; return false; }
+  const loop = async () => {
+    if (!qrScan.active || !qrScan.detector) return;
+    const now = Date.now();
+    if (video && video.readyState >= 2 && now - qrScan.lastDetectAt >= 120) {
+      qrScan.lastDetectAt = now;
+      try {
+        const found = await qrScan.detector.detect(video);
+        if (found && found.length) handleDetectedQr(found[0].rawValue);
+      } catch (e) {}
+    }
+    if (qrScan.active) qrScan.raf = requestAnimationFrame(loop);
+  };
+  qrScan.raf = requestAnimationFrame(loop);
+  return true;
+}
+function loadZxingLibrary() {
+  if (window.ZXingBrowser) return Promise.resolve(window.ZXingBrowser);
+  if (qrScan.zxingLoading) return qrScan.zxingLoading;
+  qrScan.zxingLoading = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = '../shared/vendor/zxing-browser.min.js';
+    script.onload = () => window.ZXingBrowser ? resolve(window.ZXingBrowser) : reject(new Error('ZXing não carregou'));
+    script.onerror = () => reject(new Error('ZXing não carregou'));
+    document.head.appendChild(script);
+  });
+  return qrScan.zxingLoading;
+}
+async function startZxingQrDetector(video) {
+  setQrStatus('Este navegador não tem leitor nativo: carregando o leitor open source ZXing da própria EMOHOUSE…');
+  let ZX;
+  try { ZX = await loadZxingLibrary(); }
+  catch (e) {
+    setQrStatus('Não consegui carregar o leitor ZXing (na primeira vez ele precisa de rede; depois fica no cache do app). Cole a chave/URL aqui embaixo.', true);
+    return false;
+  }
+  if (!qrScan.active || !qrScan.stream) return false;
+  try {
+    const Reader = ZX.BrowserQRCodeReader || ZX.BrowserMultiFormatReader;
+    const reader = new Reader(null, {delayBetweenScanAttempts:120});
+    qrScan.zxingControls = await reader.decodeFromStream(qrScan.stream, video, result => {
+      if (result) handleDetectedQr(result.getText());
+    });
+    return true;
+  } catch (e) {
+    setQrStatus('O leitor ZXing não conseguiu usar a câmera neste navegador. Cole a chave/URL aqui embaixo.', true);
+    return false;
+  }
+}
+function handleDetectedQr(raw) {
+  if (!qrScan.active) return false;
+  const seen = String(raw || '').trim();
+  const now = Date.now();
+  if (seen && seen === qrScan.lastSeen && now - qrScan.lastSeenAt < 2500) return false;
+  qrScan.lastSeen = seen; qrScan.lastSeenAt = now;
+  const qr = extractAccessKeyFromQr(raw);
+  if (!qr.ok) { setQrStatus('⚠️ ' + qr.warning, true); return false; }
+  acceptQrKey(qr);
+  return true;
+}
+function useManualQr() {
+  const input = $('qrManualInput');
+  const qr = extractAccessKeyFromQr(input ? input.value : '');
+  if (!qr.ok) { setQrStatus('⚠️ ' + qr.warning, true); return false; }
+  acceptQrKey(qr);
+  return true;
+}
+function acceptQrKey(qr) {
+  stopQrScanner();
+  qrFeedback();
+  qrHistoryPending = true;
+  restoreFormAfterQr(qr.key);
+  toast('Chave preenchida pelo QR Code. Confira a ficha — nada foi salvo sozinho.');
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && qrScan.active) closeQrScanner(true);
+});
+window.addEventListener('pagehide', () => stopQrScanner());
+window.__emohouseDocumentosQr = {extractAccessKeyFromQr, handleDetectedQr, openQrScanner, stopQrScanner, useManualQr, state:qrScan};
 
 /* ---------- Busca por voz ---------- */
 function setupVoice() {
@@ -1062,7 +2169,7 @@ function setView(view) {
 }
 document.querySelectorAll('.dock [data-view]').forEach(b =>
   b.addEventListener('click', () => setView(b.dataset.view)));
-['searchInput','categoryFilter','typeFilter','tagFilter','statusFilter'].forEach(id =>
+['searchInput','categoryFilter','typeFilter','tagFilter','statusFilter','contentFilter'].forEach(id =>
   $(id).addEventListener('input', () => { renderDocumentos(); renderBuscar(); }));
 
 document.addEventListener('click', e => {
@@ -1163,10 +2270,15 @@ document.addEventListener('click', e => {
     case 'purge-doc':
       if (doc) confirmSheet('Excluir de vez?',
         '“' + doc.name + '” será apagada definitivamente e não dá para desfazer.',
-        'Excluir de vez', () => {
+        'Excluir de vez', async () => {
+          for (const att of doc.attachments || []) {
+            await deleteLocalFile('current', att.id);
+            if (att.storagePath) await queueRemoteDelete(att.storagePath);
+          }
           state.documents = state.documents.filter(d => d.id !== doc.id);
           addHistory(doc.id, doc.name, 'excluido', 'Ficha excluída de vez: ' + doc.name);
-          saveState(); toast('Ficha excluída de vez.');
+          saveState(); toast('Ficha e anexos locais excluídos de vez.');
+          if (!window.EMOHOUSE_GUEST) scheduleSync();
         });
       break;
     case 'new-category': categoryForm('new'); break;
@@ -1223,30 +2335,163 @@ document.addEventListener('click', e => {
       saveState(); toast('Avisos salvos: ' + days.join(', ') + ' dias antes.');
       break;
     }
+    case 'back-to-doc': if (doc) docDetail(doc); break;
+    case 'pick-attachment': {
+      if (!doc) break;
+      const input = $('attachmentInput');
+      if (!input) break;
+      input.onchange = () => {
+        if (input.files && input.files.length)
+          preparePendingFiles(doc, input.files).catch(() => toast('Não consegui preparar os arquivos escolhidos.'));
+      };
+      input.click();
+      break;
+    }
+    case 'remove-pending-file': {
+      const idx = Number(el.dataset.index);
+      const item = pendingFiles[idx];
+      if (item && item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      pendingFiles.splice(idx, 1);
+      if (doc) {
+        if (pendingFiles.length) renderPendingFiles(doc);
+        else { clearPendingFiles(); docDetail(doc); }
+      }
+      break;
+    }
+    case 'confirm-attachments':
+      if (doc) confirmPendingFiles(doc).catch(() => toast('Não consegui anexar agora. A ficha continua intacta.'));
+      break;
+    case 'cancel-attachments':
+      clearPendingFiles();
+      if (doc) docDetail(doc);
+      break;
+    case 'open-attachment': {
+      const att = attachmentById(doc, el.dataset.att);
+      if (doc && att) openAttachment(doc, att);
+      break;
+    }
+    case 'download-attachment': {
+      const att = attachmentById(doc, el.dataset.att);
+      if (doc && att) downloadAttachment(doc, att);
+      break;
+    }
+    case 'share-attachment': {
+      const att = attachmentById(doc, el.dataset.att);
+      if (doc && att) shareAttachment(doc, att);
+      break;
+    }
+    case 'rename-attachment': {
+      const att = attachmentById(doc, el.dataset.att);
+      if (doc && att) renameAttachmentForm(doc, att);
+      break;
+    }
+    case 'save-attachment-name': {
+      const att = attachmentById(doc, el.dataset.att);
+      const name = $('attachmentName').value.trim();
+      if (!doc || !att) break;
+      if (!name) { toast('Escreva o nome do anexo.'); $('attachmentName').focus(); break; }
+      att.name = name; att.updatedAt = Date.now(); touch(doc);
+      addHistory(doc.id, doc.name, 'anexo', 'Anexo renomeado: ' + name);
+      saveState(); docDetail(doc); toast('Anexo renomeado.');
+      break;
+    }
+    case 'remove-attachment': {
+      const att = attachmentById(doc, el.dataset.att);
+      if (doc && att) confirmSheet('Remover anexo?',
+        '“' + att.name + '” sai da ficha. Dá para desfazer logo depois; o arquivo sincronizado não é apagado do armazenamento nesta remoção.',
+        'Remover anexo', () => {
+          att.deleted = true; att.updatedAt = Date.now(); touch(doc);
+          addHistory(doc.id, doc.name, 'anexo', 'Anexo removido: ' + att.name);
+          saveState(); docDetail(doc);
+          toast('Anexo removido.', 'Desfazer', () => {
+            att.deleted = false; att.updatedAt = Date.now(); touch(doc);
+            addHistory(doc.id, doc.name, 'anexo', 'Anexo restaurado: ' + att.name);
+            saveState(); docDetail(doc); toast('Anexo restaurado 📎');
+          });
+        });
+      break;
+    }
+    case 'add-link': if (doc) linkForm(doc); break;
+    case 'edit-link': {
+      const link = linkById(doc, el.dataset.link);
+      if (doc && link) linkForm(doc, link);
+      break;
+    }
+    case 'save-link': {
+      if (!doc) break;
+      const title = $('linkTitle').value.trim();
+      const url = validExternalUrl($('linkUrl').value);
+      if (!url) {
+        $('linkNotice').textContent = 'Endereço inválido: use um link completo começando com http:// ou https://.';
+        $('linkUrl').focus();
+        break;
+      }
+      const existing = linkById(doc, el.dataset.link);
+      if (existing) {
+        existing.title = title || new URL(url).hostname;
+        existing.url = url; existing.deleted = false; existing.updatedAt = Date.now();
+        addHistory(doc.id, doc.name, 'link', 'Link externo editado: ' + existing.title);
+      } else {
+        const link = sanitizeExternalLink({id:uid(), title, url,
+          createdAt:Date.now(), updatedAt:Date.now()});
+        doc.externalLinks.push(link);
+        addHistory(doc.id, doc.name, 'link', 'Link externo adicionado: ' + link.title);
+      }
+      touch(doc); saveState(); docDetail(doc); toast('Link externo salvo 🔗');
+      break;
+    }
+    case 'copy-link': {
+      const link = linkById(doc, el.dataset.link);
+      if (!link) break;
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = link.url;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+        toast(ok ? 'Link copiado.' : 'Não consegui copiar automaticamente.');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link.url)
+          .then(() => toast('Link copiado.'))
+          .catch(fallbackCopy);
+      } else fallbackCopy();
+      break;
+    }
+    case 'remove-link': {
+      const link = linkById(doc, el.dataset.link);
+      if (doc && link) confirmSheet('Remover link externo?',
+        '“' + link.title + '” sai desta ficha. O site externo não é alterado.',
+        'Remover link', () => {
+          link.deleted = true; link.updatedAt = Date.now(); touch(doc);
+          addHistory(doc.id, doc.name, 'link', 'Link externo removido: ' + link.title);
+          saveState(); docDetail(doc);
+          toast('Link removido.', 'Desfazer', () => {
+            link.deleted = false; link.updatedAt = Date.now(); touch(doc);
+            addHistory(doc.id, doc.name, 'link', 'Link externo restaurado: ' + link.title);
+            saveState(); docDetail(doc); toast('Link restaurado 🔗');
+          });
+        });
+      break;
+    }
+    case 'open-qr': openQrScanner(id || '', el.dataset.inbox || ''); break;
+    case 'qr-cancel': closeQrScanner(true); break;
+    case 'qr-manual': useManualQr(); break;
+    case 'qr-torch': toggleQrTorch(); break;
+    case 'qr-switch': switchQrCamera(); break;
+    case 'export-zip':
+      exportZip().catch(() => toast('Não consegui gerar o ZIP agora.'));
+      break;
     case 'export-json': exportJson(); break;
     case 'export-csv': exportCsv(); break;
     case 'confirm-import':
-      if (pendingImport) {
-        try { localStorage.setItem(UNDO_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
-        state = pendingImport; pendingImport = null;
-        addHistory('', '', 'importado', 'Backup importado',
-          documents().length + ' ficha(s) após a importação');
-        closeSheet(); saveState();
-        toast('Backup importado. Dá para desfazer em Mais › Backup.');
-      }
+      confirmImport().catch(() => toast('Não consegui concluir a importação.'));
       break;
-    case 'undo-import': {
-      try {
-        const prev = JSON.parse(localStorage.getItem(UNDO_IMPORT_KEY) || 'null');
-        if (prev) {
-          state = sanitizeDocState(prev);
-          localStorage.removeItem(UNDO_IMPORT_KEY);
-          addHistory('', '', 'importacao-desfeita', 'Importação desfeita');
-          saveState(); toast('Importação desfeita. Voltou como estava.');
-        }
-      } catch (e) { toast('Não consegui desfazer a importação.'); }
+    case 'undo-import':
+      undoImport();
       break;
-    }
   }
 });
 

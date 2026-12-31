@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T23:12-03:00",
+  "atualizadoEm": "2026-12-30T23:16-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.49",
+  "versaoHub": "3.50",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -160,10 +160,10 @@
       "id": "documentos",
       "nome": "Documentos",
       "caminho": "documentos/index.html",
-      "versao": "Hub 3.46",
-      "estado": "publicado (fase 1); sincronização depende de Fábio rodar schema-supabase-documentos.sql uma vez",
-      "sincronizacao": "gaveta documents_state no mesmo Supabase/casa (SQL pendente) + localStorage emohouse_documentos_",
-      "resumo": "notas, garantias, manuais e contratos, tudo junto sem separar o pessoal: fichas com categoria/tipo/etiquetas, captura rápida, busca com voz, vencimentos 90/30/7 só dentro do app, duplicidade avisada, histórico, lixeira e backup JSON/CSV; anexos/links/QR ficam para a fase 2"
+      "versao": "Hub 3.50",
+      "estado": "publicado (fases 1 e 2); sincronização/anexos dependem de Fábio rodar schema-supabase-documentos.sql uma vez",
+      "sincronizacao": "gaveta documents_state + bucket privado emohouse-documentos no mesmo Supabase/casa (SQL único pendente), localStorage emohouse_documentos_ e fila IndexedDB neste aparelho",
+      "resumo": "notas, garantias, manuais e contratos, tudo junto sem separar o pessoal e híbrido por ficha: categorias/tipo/etiquetas, captura rápida, busca com voz/filtros, vencimentos 90/30/7, anexos foto/PDF múltiplos com prévia/hash/fila local/Storage privado/URL assinada, links externos múltiplos, QR NFC-e/NF-e sem salvar sozinho, histórico, lixeira e backup ZIP completo com importação conferida/desfazer; integrações visíveis ficam para a fase 3"
     },
     {
       "id": "saude-casa",
@@ -284,13 +284,24 @@
         "tabela": "automation_phase4_secrets",
         "area": "automacoes",
         "visibilidade": "só service_role (chaves clima, URLs personalizadas, hash token sensor, polling)"
+      },
+      {
+        "tabela": "documents_state",
+        "area": "documentos",
+        "visibilidade": "membros"
+      },
+      {
+        "bucket": "emohouse-documentos",
+        "area": "documentos (anexos)",
+        "visibilidade": "privado; membros da casa pelo caminho <house_id>/..."
       }
     ],
     "rls": true,
     "sqlsDeAtivacaoSemConfirmacao": [
       "schema-supabase-cabelo.sql",
       "schema-supabase-cronograma.sql",
-      "schema-supabase-solicitacoes-acesso.sql"
+      "schema-supabase-solicitacoes-acesso.sql",
+      "schema-supabase-documentos.sql"
     ],
     "redirectUrlsDoHubSemConfirmacao": [
       "https://fabinhooh.github.io/EMOHOUSE/",
@@ -395,6 +406,11 @@
       "item": "Teste real do Tampermonkey 2.0.0 e do XML num cupom de verdade",
       "detalhe": "Fase 4 publicada na Hub 3.40 (Tampermonkey 2.0.0 + XML + validações). Falta Fábio/Bruna testarem num portal real de consulta e com XML de loja; se um portal falhar, usar o botão Copiar diagnóstico (mascarado) e enviar para análise.",
       "estado": "aguardando teste real"
+    },
+    {
+      "item": "Documentos fase 2: rodar SQL único e testar anexos nos aparelhos",
+      "detalhe": "schema-supabase-documentos.sql ativa documents_state + bucket privado emohouse-documentos/políticas; depois testar câmera/QR, anexar foto/PDF e sincronizar entre Android do Fábio e iPhone da Bruna",
+      "estado": "aguardando Fábio — Hub 3.50 publicada"
     }
   ],
   "futuro": [
@@ -647,6 +663,11 @@
       "versao": "3.49",
       "data": "2026-12-30",
       "resumo": "Interruptor do calçado com o nome que Fábio pediu (2026-12-30 23:11): Ajustes → 👟 Calçado do dia traz a opção “Exibir sapato do dia na inicial”, ligada por padrão para ele com Sapato 1 no dia ímpar e Sapato 2 no dia par pré-preenchidos e editáveis; desligar esconde a linha 👟 da inicial sem apagar os nomes. sw.js VERSION 3.49."
+    },
+    {
+      "versao": "3.50",
+      "data": "2026-12-30",
+      "resumo": "Área Documentos, fase 2 (Fábio mandou “Continue!” em 2026-12-30 após a fase 1; tudo junto, sem separar o pessoal, sem visibilidade diferente/cadeado e híbrido por ficha, podendo misturar anexos e links): anexos múltiplos foto/PDF por câmera/galeria/arquivos conforme o aparelho, prévia antes de salvar, nome editável, tipo/tamanho/data/estado, abrir imagem/PDF, baixar/compartilhar quando suportado, renomear e remover com confirmação/desfazer; limite claro de 25 MB por arquivo e tipos imagem/PDF, sem travar a ficha se um arquivo falhar. Storage privado Supabase no bucket emohouse-documentos, caminho <house_id>/<document_id>/<attachment_id>-<nome>, políticas select/insert/update/delete só para membros autenticados da casa e URL assinada temporária para abrir/baixar; schema-supabase-documentos.sql idempotente em uma única execução ativa documents_state + bucket/políticas, sem presumir que o SQL da fase 1 já foi rodado. Offline/sem bucket/convidado: blob em IndexedDB separado para convidado, estado neste aparelho/aguardando sincronizar sem fingir upload, fila enviada ao voltar login/conexão/bucket, convidado nunca envia para a casa, remoção/exclusão definitiva coerentes com lixeira/restauração e fila de deletes remotos. Links externos múltiplos com título e URL http/https validada, selo claro de link externo, abrir/copiar/editar/remover com desfazer, sem buscar nem incorporar conteúdo externo. QR Code da NFC-e/NF-e pela câmera no campo da chave reutilizando BarcodeDetector nativo ou ZXing open source local em shared/vendor/, vídeo só no aparelho, permissão negada/sem suporte com aviso honesto e manual sempre disponível; preenche/valida os 44 dígitos e nunca salva sozinho. Duplicidade por hash SHA-256 avisa anexo repetido na mesma ficha/casa com conferência, nunca apaga/mescla automaticamente. Backup ZIP completo próprio sem CDN (documentos.json, indice.csv, links.csv, relatorio.txt e anexos disponíveis com nomes seguros; relatório do que ficou de fora), importar ZIP/JSON com prévia/conferência, restauração de fichas/anexos para IndexedDB/fila e desfazer importação inclusive arquivos locais, nunca sobrescrevendo em silêncio; CRC/tamanho/hash conferidos e caminho inseguro recusado. Busca/filtros também por ter anexo, ter link e aguardando sincronizar; histórico registra anexar/remover/renomear/link/QR/importação sem conteúdo sensível desnecessário. Interface zona do polegar, folhas inferiores, claro/escuro, desktop usável e controles de arquivo estilizados nos dois temas. Fase 3 (integrações visíveis com Finanças/Estoque, Saúde da casa e Prestadores) continua fora. Integrada sobre a Hub 3.49 paralela (saudação/widgets 3.47 e calçado do dia 3.48/3.49 preservados). Testado em Chrome celular claro/escuro + desktop: fase 2 com prévia imagem/PDF, duplicidade por hash, abrir/baixar/renomear/remover/desfazer, link inválido/válido/copiar/editar/remover, filtros novos, IndexedDB após recarregar, exportar ZIP com unzip -t/CRC e conteúdo, importar ZIP com prévia/desfazer, QR com câmera simulada/ZXing e permissão negada/manual, fila logada sem bucket aguardando sem fingir upload, zero erros; regressão fase 1 e hub/Saúde/Prestadores passando. Pendente: Fábio rodar o SQL único se ainda não rodou e teste real nos aparelhos dele/Bruna, incluindo câmera/QR e sincronização do anexo entre Android/iPhone. sw.js VERSION 3.50."
     }
   ]
 }
