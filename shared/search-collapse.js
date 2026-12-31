@@ -1,6 +1,6 @@
-/* EMOHOUSE — busca recolhível (padrão único, Hub 3.58).
+/* EMOHOUSE — busca recolhível (padrão único, Hub 3.58; seta invertida na 3.59 a pedido do Fábio).
    Recolhido por padrão: só lupa + campo + microfone (onde já existe) e a
-   seta para baixo. Expandido: os filtros aparecem e a seta vira para cima.
+   seta para cima. Expandido: os filtros aparecem e a seta vira para baixo.
    Filtro ativo diferente do padrão ganha selo com a contagem mesmo recolhido,
    para o estado nunca ficar escondido. Preferência recolhido/expandido é
    lembrada por área e por pessoa neste aparelho (sem Supabase novo).
@@ -19,8 +19,8 @@
     '.filterbar.emo-search>.emo-search-rowflex{flex:1 1 100%}',
     '.emo-search-toggle{position:relative;flex:none;width:48px;min-height:48px;border-radius:999px;border:1px solid var(--line,rgba(99,102,241,.25));background:var(--brand-soft,#eef2ff);color:var(--brand,#4f46e5);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;font-family:inherit}',
     '.emo-search-toggle:active{transform:scale(.96)}',
-    '.emo-search-toggle svg{width:22px;height:22px;display:block;transition:transform .18s ease}',
-    '.emo-search-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}',
+    '.emo-search-toggle svg{width:22px;height:22px;display:block;transition:transform .18s ease;transform:rotate(180deg)}',
+    '.emo-search-toggle[aria-expanded="true"] svg{transform:rotate(360deg)}',
     '.emo-search-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#4f46e5;color:#fff;font-size:11px;font-weight:800;line-height:20px;text-align:center;box-shadow:0 4px 10px rgba(49,46,129,.35)}',
     '.emo-search-badge[hidden]{display:none}',
     '.emo-filter-panel{flex:1 1 100%;width:100%}',

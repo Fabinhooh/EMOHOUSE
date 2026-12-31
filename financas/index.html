@@ -80,6 +80,9 @@
         details.sf-group > summary::-webkit-details-marker { display:none; }
         details.sf-group > summary::after { content:"▾"; opacity:.45; font-weight:900; }
         details.sf-group[open] > summary::after { content:"▴"; }
+        /* Hub 3.59: seta dos Filtros invertida a pedido do Fábio (recolhido ▴, aberto ▾) */
+        details.sf-group.emo-filtros > summary::after { content:"▴"; }
+        details.sf-group.emo-filtros[open] > summary::after { content:"▾"; }
         .sf-bar { height:10px; border-radius:999px; background:rgba(128,128,128,.18); overflow:hidden; }
         .sf-bar > div { height:100%; border-radius:999px; min-width:2px; }
         .sf-pill { display:inline-flex; align-items:center; gap:5px; font-size:9px; font-weight:900; text-transform:uppercase; border:1px solid rgba(128,128,128,.25); border-radius:999px; padding:2px 8px; }
@@ -575,7 +578,7 @@
             </div>
 
             <!-- Filtros de Pesquisa nos Vouchers -->
-            <details class="card p-4 mb-4 no-print sf-group"><summary class="text-xs uppercase">Filtros</summary><div class="space-y-3 mt-2">
+            <details class="card p-4 mb-4 no-print sf-group emo-filtros"><summary class="text-xs uppercase">Filtros</summary><div class="space-y-3 mt-2">
                 <div class="grid grid-cols-2 gap-2 w-full">
                     <input id="v-f-store" type="text" placeholder="Estabelecimento..." oninput="renderVouchers()" class="p-2 rounded-lg text-[10px] border w-full" style="background-color: var(--bg); color: var(--text);">
                     <input id="v-f-date" type="text" onfocus="dateFocus(this, 'month')" onblur="dateBlur(this)" placeholder="Mês emissão/expiração (mm/aaaa)" inputmode="numeric" autocomplete="off" maxlength="7" oninput="renderVouchers()" class="p-2 rounded-lg text-[10px] border w-full" style="background-color: var(--bg); color: var(--text);">
@@ -603,7 +606,7 @@
                 <input id="rep-search" type="search" placeholder="Buscar estabelecimento, chave, responsável, categoria…" oninput="renderReports()" class="flex-1 p-3 rounded-2xl border text-sm font-bold" style="background-color: var(--bg); color: var(--text);">
                 <button type="button" id="btn-voice-reports" onclick="startVoiceSearch('rep-search','renderReports')" aria-label="Buscar por voz" class="hidden bg-emerald-100 text-emerald-700 border border-emerald-200 px-4 rounded-2xl font-black">🎤</button>
             </div>
-            <details class="card p-4 mb-4 no-print sf-group"><summary class="text-xs uppercase">Filtros</summary><div class="space-y-3 mt-2">
+            <details class="card p-4 mb-4 no-print sf-group emo-filtros"><summary class="text-xs uppercase">Filtros</summary><div class="space-y-3 mt-2">
                 <div class="flex gap-2">
                     <button onclick="toggleReportMode('compras')" id="btn-rep-compras" aria-pressed="true" class="flex-1 py-2 bg-emerald-500 text-white rounded-xl text-[10px] font-bold uppercase">Compras</button>
                     <button onclick="toggleReportMode('vouchers')" id="btn-rep-vouchers" aria-pressed="false" class="flex-1 py-2 bg-gray-200 text-gray-500 rounded-xl text-[10px] font-bold uppercase">Vouchers</button>
@@ -953,7 +956,7 @@
                 <input id="mn-store" type="search" placeholder="Buscar estabelecimento, chave, responsável, categoria…" oninput="renderManageNotes()" class="flex-1 p-3 rounded-xl text-sm border font-bold">
                 <button type="button" id="btn-voice-manage" onclick="startVoiceSearch('mn-store','renderManageNotes')" aria-label="Buscar por voz" class="hidden bg-emerald-100 text-emerald-700 border border-emerald-200 px-4 rounded-xl font-black">🎤</button>
             </div>
-            <details class="w-full mb-4 bg-gray-50 p-3 rounded-2xl border sf-group"><summary class="text-xs uppercase">Filtros</summary>
+            <details class="w-full mb-4 bg-gray-50 p-3 rounded-2xl border sf-group emo-filtros"><summary class="text-xs uppercase">Filtros</summary>
             <div class="grid grid-cols-2 gap-2 w-full mt-2">
                 <input id="mn-date" type="text" onfocus="dateFocus(this, 'month')" onblur="dateBlur(this)" placeholder="Mês/Ano (mm/aaaa)" inputmode="numeric" autocomplete="off" maxlength="7" oninput="renderManageNotes()" class="p-2 rounded-lg text-[10px] border w-full">
                 <select id="mn-pay" onchange="renderManageNotes()" class="p-2 rounded-lg text-[10px] border w-full">

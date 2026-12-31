@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-31T00:56-03:00",
+  "atualizadoEm": "2026-12-31T01:10-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.58",
+  "versaoHub": "3.59",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -723,6 +723,11 @@
       "versao": "3.58",
       "data": "2026-12-31",
       "resumo": "Busca recolhível/minimizável (shared/search-collapse.js): recolhido por padrão só lupa+campo+microfone+seta para baixo, expandido mostra filtros com seta para cima, selo de filtros ativos mesmo recolhido, preferência por área/pessoa no aparelho. Documentos, Listas, Prestadores, Saúde da casa, inicial do Hub, Finanças (histórico + selo nos details Filtros) e Estoque (compras/cupons/movimentações). Sem SQL novo. Prestadores e Saúde da casa ganharam microfone pt-BR na busca."
+    },
+    {
+      "versao": "3.59",
+      "data": "2026-12-31",
+      "resumo": "Seta da busca recolhível invertida a pedido do Fábio: recolhido seta para cima, expandido para baixo (shared/search-collapse.js, todas as áreas; details Filtros das Finanças e botões Filtros do Estoque também). Comportamento/preferência/selo/aria-expanded intactos."
     }
   ]
 }

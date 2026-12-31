@@ -151,8 +151,11 @@
         #quickViewFiltersToggle.has-active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
         #quickViewClearFilters { display: inline-flex; }
         #quickViewClearFilters.hidden { display: none; }
-        #quickViewFiltersToggle[aria-expanded="true"] .quick-view-chevron { transform: rotate(180deg); }
-        #quickViewFiltersToggle .quick-view-chevron { transition: transform .18s ease; }
+        /* Hub 3.59: seta dos filtros invertida a pedido do Fábio (recolhido p/ cima, aberto p/ baixo) */
+        #quickViewFiltersToggle[aria-expanded="true"] .quick-view-chevron { transform: rotate(360deg); }
+        #quickViewFiltersToggle .quick-view-chevron { transition: transform .18s ease; transform: rotate(180deg); }
+        #btnToggleFilters .main-filters-chevron { transition: transform .18s ease; transform: rotate(180deg); }
+        #btnToggleFilters[aria-expanded="true"] .main-filters-chevron { transform: rotate(360deg); }
         #quickViewFilters {
             display: grid;
             grid-template-rows: 0fr;
@@ -530,7 +533,7 @@
             <!-- Filtros recolhidos (v4.0), no espírito da Visualização rápida -->
             <div id="filtersRow" class="flex flex-wrap items-center gap-1.5">
                 <button type="button" id="btnToggleFilters" onclick="toggleFilters()" aria-expanded="false" aria-controls="quickTagsFilter" class="h-11 px-3.5 inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/25 dark:hover:bg-indigo-900/40 text-indigo-700 dark:text-indigo-200 border border-indigo-100 dark:border-indigo-800 rounded-full text-xs font-bold">
-                    <i class="fa-solid fa-sliders" aria-hidden="true"></i><span id="mainFiltersLabel">Filtros</span><i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>
+                    <i class="fa-solid fa-sliders" aria-hidden="true"></i><span id="mainFiltersLabel">Filtros</span><i class="fa-solid fa-chevron-down main-filters-chevron text-[10px]" aria-hidden="true"></i>
                 </button>
                 <button type="button" id="btnClearMainFilters" onclick="clearMainFilters()" class="hidden h-11 px-3 items-center gap-1 bg-white hover:bg-indigo-50 dark:bg-gray-800 dark:hover:bg-indigo-900/30 text-indigo-700 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 rounded-full text-xs font-bold"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> Limpar filtros</button>
                 <span id="mainCount" class="ml-auto text-xs font-bold text-gray-500 dark:text-gray-400" role="status" aria-live="polite"></span>
