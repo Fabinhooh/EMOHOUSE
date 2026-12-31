@@ -1,6 +1,6 @@
 # EMOHOUSE — Dossiê consolidado do projeto
 
-> Atualizado em **30/12/2026 (America/Sao_Paulo)** · **Hub 3.33**
+> Atualizado em **30/12/2026 (America/Sao_Paulo)** · **Hub 3.35**
 > Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
 > Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
 > entram neste documento nem no JSON.
@@ -806,3 +806,46 @@ acréscimos a partir da reescrita.
   dock. Desktop intacto (dock some, busca/portas voltam ao cartão).
   Nenhuma função/dado/ID removido; Estoque standalone não alterado nesta
   fase. `sw.js` VERSION 3.34.
+- **2026-12-30 — Hub 3.35:** Fase 2 do Estoque (autorizada pelo Fábio
+  junto do redesign de polegar), pensada para a dupla redundância da casa
+  (duas ativas, duas reservas em rotação) sem burocracia. **Modelo de
+  dados:** `qty` continua sendo o **total** (nada muda sozinho na
+  migração); novo campo opcional `reserveQty` diz quanto do total é
+  reserva — **em uso = total − reserva**, derivado, sem campo separado
+  para dessincronizar. Item antigo sem `reserveQty` fica "reserva não
+  definida": nenhuma divisão é inventada, e entrada nele só mexe no total
+  até alguém definir a reserva editando o item. Reserva inválida é
+  limitada a [0, total] na migração, sem apagar dado. Novos campos
+  opcionais `location` (Despensa/Geladeira/Freezer/Banheiro/Lavanderia ou
+  personalizado) e `packSize`/`packUnit` (g/kg/ml/L/un) no item e na
+  linha do cupom. **Entradas:** cupom e lançamento rápido ganham destino
+  simples "reserva (padrão) / em uso" e local opcional (cupom não inventa
+  local; local informado só preenche item novo ou sem local). Botão `+`
+  entra na reserva quando ela está definida. Cupom vindo das Finanças
+  segue a mesma regra (reserva definida soma na reserva; sem definição,
+  só total) e preserva embalagem. **Ações rápidas:** "Acabou" e "Abri a
+  reserva" em botões grandes no detalhe do produto e no menu do item, com
+  desfazer; acabando com reserva restante, o aviso oferece abrir uma com
+  um toque; abrir move 1 da reserva para em uso sem mudar o total. Ambas
+  registram movimentação datada (`acabou`/`abriu_reserva`, filtrável no
+  Histórico). **Status/compras:** reserva zerada (ou em uso zerado) vira
+  atenção, resumo da casa mostra "N sem reserva" tocável, lista de
+  compras marca e explica o motivo (crítico/atenção/sem reserva/abrir a
+  reserva/previsão), sem duplicar item e sem alerta novo ruidoso.
+  **Ritmo de consumo:** mediana de dias por unidade a partir dos
+  intervalos entre registros de acabou/saída (ou aberturas de reserva,
+  se ainda não houver acabou), com previsão de duração do total; o
+  detalhe mostra base, nº de intervalos e confiança (baixa/média/boa) e,
+  com menos de 2 registros, diz que ainda está aprendendo — sem precisão
+  inventada. **Preço normalizado:** com tamanho de embalagem, detalhe e
+  histórico mostram R$/kg, R$/L ou R$/un (último, menor e maior), cada
+  nota mostra o seu, e o preço sob vigilância compara normalizado quando
+  as duas compras têm embalagem comparável. Tamanho pode ser sugerido do
+  nome ("Café 500g") só como botão confirmável, nunca gravado em
+  silêncio. Filtros por local e por reserva na lista principal,
+  Visualização rápida e compras; busca e compartilhamento incluem local.
+  JSON preserva os campos; CSV de itens/cupons/relatório ganhou colunas
+  novas e a importação aceita CSV antigo (12 colunas) e novo, por
+  cabeçalho. Interface de polegar da 3.34 preservada integralmente;
+  claro/escuro e desktop conferidos com base semeada. Estoque standalone
+  não alterado nesta fase. `sw.js` VERSION 3.35.

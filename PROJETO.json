@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T21:25-03:00",
+  "atualizadoEm": "2026-12-30T21:45-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.34",
+  "versaoHub": "3.35",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -97,7 +97,7 @@
       "versao": "1.x (1.0 na unificação)",
       "estado": "publicado",
       "sincronizacao": "gaveta house_state, membros da casa",
-      "resumo": "Despensa com código de barras, três portas de cupom Manual/Automatizado/Rapidamente, Visualização rápida e modo mercado, notas do produto com gráfico de preço, preço sob vigilância, validade opcional, desfazer, busca por voz, Resumo do mês, lista de compras para WhatsApp; no celular, interface de um polegar (Hub 3.34): dock Despensa/Compras/Adicionar/Cupons/Mais, busca/filtros/seleção acima da dock, folhas Adicionar/Mais, topo só de leitura."
+      "resumo": "Despensa com código de barras, três portas de cupom Manual/Automatizado/Rapidamente, Visualização rápida e modo mercado, notas do produto com gráfico de preço, preço sob vigilância, validade opcional, desfazer, busca por voz, Resumo do mês, lista de compras para WhatsApp; no celular, interface de um polegar (Hub 3.34): dock Despensa/Compras/Adicionar/Cupons/Mais, busca/filtros/seleção acima da dock, folhas Adicionar/Mais, topo só de leitura. Fase 2 (Hub 3.35): local opcional com filtro, em uso × reserva (qty = total, reserveQty opcional, em uso derivado; item antigo sem reserva definida não ganha divisão inventada), ações Acabou/Abri a reserva com desfazer e movimentação datada, entrada de cupom/lançamento rápido com destino reserva (padrão) ou em uso, ritmo de consumo por mediana com base/confiança honestas, preço normalizado R$/kg, R$/L ou R$/un por tamanho de embalagem opcional, CSV novo compatível com o antigo."
     },
     {
       "id": "automacoes",
@@ -537,6 +537,11 @@
       "versao": "3.34",
       "data": "2026-12-30",
       "resumo": "Estoque uma-mão a pedido de Fábio: topo só de leitura, dock inferior Despensa/Compras/Adicionar/Cupons/Mais, busca/filtros/seleção/faixa de acesso acima da dock, folha Adicionar com as três portas de cupom + Novo item, folha Mais com Consultar/Organizar/Casa e perfil, Visualização rápida com busca embaixo, alvos maiores no item, modais em folha inferior com rodapé grudado, toasts acima da dock; desktop intacto, nenhuma função removida, standalone não alterado. sw.js VERSION 3.34."
+    },
+    {
+      "versao": "3.35",
+      "data": "2026-12-30",
+      "resumo": "Fase 2 do Estoque: local/reserva, Acabou/Abri a reserva com desfazer, ritmo de consumo e preço por kg/litro. Modelo: qty continua total, reserveQty opcional (em uso derivado), item antigo sem definição não é inventado; entradas vão para a reserva por padrão (cupom, lançamento rápido, botão + e cupom vindo das Finanças), local opcional sem invenção, embalagem opcional com sugestão do nome só confirmável, status/compras consideram sem reserva sem duplicar, CSV antigo e novo importam. Polegar da 3.34 preservado; standalone não alterado. sw.js VERSION 3.35."
     }
   ]
 }

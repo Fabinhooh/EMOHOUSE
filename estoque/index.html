@@ -67,7 +67,7 @@
         /* Toasts */
         #toastContainer { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: .5rem; align-items: center; width: min(92vw, 28rem); pointer-events: none; }
         .toast { pointer-events: auto; width: 100%; padding: .75rem 1rem; border-radius: .75rem; box-shadow: 0 10px 25px rgba(0,0,0,.25); font-size: .875rem; font-weight: 600; color: #fff; background: #374151; animation: fadeIn .2s ease-in-out; }
-        .toast { display:flex; align-items:center; gap:.75rem; } .toast .toast-msg { flex:1; }
+        .toast { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; } .toast .toast-msg { flex:1; min-width:10rem; }
         .toast-action { flex:none; background:rgba(255,255,255,.18); color:#fff; font-weight:800; padding:.45rem .8rem; border-radius:.6rem; min-height:2.75rem; }
         .toast-action:hover { background:rgba(255,255,255,.32); }
         #btnVoiceSearch.listening, .voice-btn.listening { background:#dc2626 !important; color:#fff !important; animation:pulseMic 1.2s ease-in-out infinite; }
@@ -646,11 +646,26 @@
             <h2 class="text-xl font-bold mb-4" id="itemModalTitle">Novo Item</h2>
             <input type="hidden" id="itemId">
             <div class="space-y-3">
-                <div><label for="itemName" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Nome do Item</label><input type="text" id="itemName" list="compendiumList" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"></div>
+                <div><label for="itemName" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Nome do Item</label><input type="text" id="itemName" list="compendiumList" oninput="updatePackSuggestion()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"></div>
                 <div><label for="itemBarcode" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Código de barras (EAN/GTIN, opcional)</label><input type="text" inputmode="numeric" id="itemBarcode" placeholder="Ex.: 7891234567895 — associa produtos iguais nos cupons" oninput="onItemBarcodeInput()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"><div id="itemBarcodeInfo" class="hidden text-xs mt-1 rounded-lg p-2 border"></div></div>
                 <div class="flex gap-2">
-                    <div class="w-2/3"><label for="itemQty" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Qtd (Nº, texto, ?, vazio)</label><input type="text" id="itemQty" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"></div>
+                    <div class="w-2/3"><label for="itemQty" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Qtd (Nº, texto, ?, vazio)</label><input type="text" id="itemQty" oninput="updateItemReservePreview()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"></div>
                     <div class="w-1/3"><label for="itemUnit" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Unidade</label><select id="itemUnit" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"><option value="un">Un</option><option value="kg">Kg</option><option value="g">g</option><option value="L">L</option><option value="ml">ml</option><option value="pct">Pct</option><option value="cx">Cx</option></select></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 bg-indigo-50/60 dark:bg-indigo-900/15 rounded-xl border border-indigo-100 dark:border-indigo-800">
+                    <div><label for="itemLocation" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Local (opcional)</label>
+                        <select id="itemLocation" onchange="onItemLocationChange()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[2.75rem] focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="">Sem local definido</option><option>Despensa</option><option>Geladeira</option><option>Freezer</option><option>Banheiro</option><option>Lavanderia</option><option value="__custom__">Outro local…</option>
+                        </select>
+                        <input type="text" id="itemLocationCustom" placeholder="Nome do local" class="hidden w-full mt-1.5 p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[2.75rem] focus:outline-none focus:ring-2 focus:ring-primary"></div>
+                    <div><label for="itemReserve" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Reserva (dentro do total)</label>
+                        <input type="number" step="any" min="0" id="itemReserve" placeholder="Vazio = não definido" oninput="updateItemReservePreview()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[2.75rem] focus:outline-none focus:ring-2 focus:ring-primary">
+                        <p id="itemReservePreview" class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Ex.: total 4 e reserva 2 = 2 em uso + 2 de reserva.</p></div>
+                    <div><label for="itemPackSize" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Tamanho da embalagem (opcional)</label>
+                        <div class="flex gap-1.5"><input type="number" step="any" min="0" id="itemPackSize" placeholder="Ex.: 500" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[2.75rem] focus:outline-none focus:ring-2 focus:ring-primary">
+                        <select id="itemPackUnit" aria-label="Unidade da embalagem" class="p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[2.75rem] focus:outline-none focus:ring-2 focus:ring-primary"><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="L">L</option><option value="un">un</option></select></div>
+                        <div id="itemPackSuggestion" class="hidden mt-1.5"></div></div>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400 self-end">Local, reserva e embalagem são opcionais. Com a embalagem, o preço vira R$/kg, R$/L ou R$/un para comparar tamanhos diferentes.</p>
                 </div>
                 <div class="flex gap-2 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700">
                     <div class="w-1/2"><label for="itemAlertRed" class="text-[10px] sm:text-xs text-red-500 uppercase font-bold"><i class="fa-solid fa-bell"></i> Alerta Vermelho</label><input type="number" id="itemAlertRed" value="1" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary"></div>
@@ -763,6 +778,10 @@
                             <option value="">Todas as validades</option><option value="expired">Vencido</option><option value="7">Vence em até 7 dias</option><option value="30">Vence em até 30 dias</option><option value="none">Sem validade</option>
                         </select></div>
                         <div><label for="quickViewEstablishment" class="text-[10px] font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 block mb-0.5">Estabelecimento</label><select id="quickViewEstablishment" onchange="setQuickViewFilter('establishment', this.value)" class="border dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"></select></div>
+                        <div><label for="quickViewLocation" class="text-[10px] font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 block mb-0.5">Local</label><select id="quickViewLocation" onchange="setQuickViewFilter('location', this.value)" class="border dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"></select></div>
+                        <div><label for="quickViewReserve" class="text-[10px] font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 block mb-0.5">Reserva</label><select id="quickViewReserve" onchange="setQuickViewFilter('reserve', this.value)" class="border dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="">Todas</option><option value="sem-reserva">Sem reserva</option><option value="com-reserva">Com reserva</option><option value="nao-definida">Reserva não definida</option>
+                        </select></div>
                         <div><label for="quickViewBarcode" class="text-[10px] font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 block mb-0.5">Código de barras</label><select id="quickViewBarcode" onchange="setQuickViewFilter('barcode', this.value)" class="border dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary">
                             <option value="">Com ou sem código</option><option value="with">Com código</option><option value="without">Sem código</option>
                         </select></div>
@@ -791,7 +810,9 @@
         <div class="relative bg-white dark:bg-darkcard p-5 sm:p-6 rounded-2xl w-full max-w-2xl border dark:border-gray-700 shadow-2xl flex flex-col max-h-[95vh]" role="document" aria-labelledby="productModalTitle"><button type="button" onclick="closeModal('productModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             <h2 id="productModalTitle" class="text-xl font-bold mb-1 pr-10"><i class="fa-solid fa-receipt text-teal-600 dark:text-teal-300 mr-2" aria-hidden="true"></i> <span id="productModalName">Produto</span></h2>
             <div id="productModalMeta" class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-3"></div>
+            <div id="productModalActions" class="grid grid-cols-2 gap-2 mb-3"></div>
             <div id="productModalSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3"></div>
+            <div id="productModalRhythm" class="mb-3"></div>
             <div id="productModalChart" class="mb-3"></div>
             <h3 class="text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">Notas em que aparece</h3>
             <div id="productModalReceipts" class="flex-grow overflow-y-auto space-y-2 border border-teal-100 dark:border-gray-700 p-2 sm:p-3 rounded-3xl mb-4 bg-teal-50/40 dark:bg-gray-900/30" aria-label="Cupons fiscais com este produto"></div>
@@ -1096,7 +1117,14 @@
             <p class="text-[11px] text-gray-500 mb-1">Pelo microfone, fale item e quantidade (ex.: “arroz cinco quilos”, “detergente dois”). Cada fala vira uma linha para você revisar antes de adicionar.</p>
             <textarea id="quickAddText" rows="6" placeholder="Arroz 5 kg&#10;Detergente 2&#10;Leite 6 L&#10;7891234567895 (só o código soma 1 ao item associado)" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-3"></textarea>
             <label for="quickAddCat" class="text-xs text-gray-500 uppercase block mb-1">Categoria padrão (opcional)</label>
-            <select id="quickAddCat" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm mb-4"></select>
+            <select id="quickAddCat" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm mb-3"></select>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                <div><label for="quickAddDest" class="text-xs text-gray-500 uppercase block mb-1">Entradas vão para</label>
+                <select id="quickAddDest" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm min-h-[2.75rem]"><option value="reserve">Reserva (padrão)</option><option value="inuse">Em uso</option></select></div>
+                <div><label for="quickAddLocation" class="text-xs text-gray-500 uppercase block mb-1">Local (opcional)</label>
+                <select id="quickAddLocation" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm min-h-[2.75rem]"><option value="">Não mexer no local</option><option>Despensa</option><option>Geladeira</option><option>Freezer</option><option>Banheiro</option><option>Lavanderia</option></select></div>
+            </div>
+            <p class="text-[11px] text-gray-500 -mt-2 mb-3">Item que ainda não tem reserva definida entra só no total, sem inventar divisão. O local só preenche item novo ou sem local.</p>
             <div class="flex justify-end gap-2">
                 <button onclick="closeModal('quickAddModal')" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg text-sm font-medium btn-fechar">Cancelar</button>
                 <button onclick="saveQuickAdd()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-bold"><i class="fa-solid fa-check mr-1"></i> Adicionar</button>
@@ -1191,6 +1219,21 @@ Outro item;;1;3,78;Alimentos</pre>
                 <input type="checkbox" id="receiptApplyStock" checked class="w-4 h-4 text-teal-600 rounded">
                 Somar as quantidades ao estoque (cria itens novos se não existirem)
             </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                <fieldset class="p-2.5 rounded border border-teal-100 dark:border-teal-800 bg-teal-50/60 dark:bg-teal-900/15">
+                    <legend class="text-xs font-bold px-1">Entradas do cupom vão para</legend>
+                    <div class="flex flex-wrap gap-2 text-sm">
+                        <label class="flex items-center gap-1.5 cursor-pointer bg-white dark:bg-gray-800 border dark:border-gray-600 rounded-full px-3 py-2 min-h-[2.75rem]"><input type="radio" name="receiptEntryDest" value="reserve" checked class="w-4 h-4 text-teal-600"> Reserva</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer bg-white dark:bg-gray-800 border dark:border-gray-600 rounded-full px-3 py-2 min-h-[2.75rem]"><input type="radio" name="receiptEntryDest" value="inuse" class="w-4 h-4 text-teal-600"> Em uso</label>
+                    </div>
+                    <p class="text-[11px] text-gray-500 mt-1">Item sem reserva definida entra só no total.</p>
+                </fieldset>
+                <div class="p-2.5 rounded border border-teal-100 dark:border-teal-800 bg-teal-50/60 dark:bg-teal-900/15">
+                    <label for="receiptLocation" class="text-xs font-bold block mb-1">Local dos itens (opcional)</label>
+                    <select id="receiptLocation" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm min-h-[2.75rem]"><option value="">Não mexer no local</option><option>Despensa</option><option>Geladeira</option><option>Freezer</option><option>Banheiro</option><option>Lavanderia</option></select>
+                    <p class="text-[11px] text-gray-500 mt-1">Só preenche item novo ou sem local; cupom não inventa local.</p>
+                </div>
+            </div>
             <p id="receiptAppliedNote" class="hidden text-xs text-amber-600 mt-2">Este cupom já foi lançado no estoque; salvar de novo não soma outra vez.</p>
             <div class="flex justify-end gap-2 mt-5">
                 <button onclick="closeModal('receiptModal')" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg text-sm font-medium btn-fechar">Cancelar</button>
@@ -1238,7 +1281,7 @@ Outro item;;1;3,78;Alimentos</pre>
                     <select id="movementPeriodMode" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="all">Todos</option><option value="month">Mês</option><option value="cycle">Ciclo de orçamento</option><option value="day">Dia</option></select></div>
                 <div><label for="movementPeriodRef" class="text-gray-500 uppercase block mb-1">Mês/Dia de referência</label><input type="text" id="movementPeriodRef" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this)" onchange="renderMovements()" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
                 <div><label for="movementTypeFilter" class="text-gray-500 uppercase block mb-1">Tipo</label>
-                    <select id="movementTypeFilter" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="">Todos</option><option value="entrada">Entradas</option><option value="saida">Saídas</option><option value="ajuste">Ajustes</option></select></div>
+                    <select id="movementTypeFilter" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="">Todos</option><option value="entrada">Entradas</option><option value="saida">Saídas</option><option value="ajuste">Ajustes</option><option value="acabou">Acabou</option><option value="abriu_reserva">Abriu a reserva</option></select></div>
                 <div><label for="movementSearch" class="text-gray-500 uppercase block mb-1">Item</label><input type="text" id="movementSearch" oninput="renderMovements()" placeholder="Buscar item..." class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
             </div>
             <div id="movementsTotals" class="text-xs bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg p-2 mb-2"></div>
@@ -1279,8 +1322,8 @@ Outro item;;1;3,78;Alimentos</pre>
         };
 
         let currentUser = ""; let sortCol = "name"; let sortAsc = true;
-        let activeTagFilters = []; let activeCatFilters = []; let activeSubcatFilters = []; let activeStatusFilters = [];
-        let shopActiveTags = []; let shopActiveCats = []; let shopActiveSubcats = []; let shopActiveStatus = [];
+        let activeTagFilters = []; let activeCatFilters = []; let activeSubcatFilters = []; let activeStatusFilters = []; let activeLocationFilters = []; let activeReserveFilters = [];
+        let shopActiveTags = []; let shopActiveCats = []; let shopActiveSubcats = []; let shopActiveStatus = []; let shopActiveLocations = []; let shopActiveReserve = [];
         let draggedCol = null;
 
 
@@ -2807,11 +2850,14 @@ Outro item;;1;3,78;Alimentos</pre>
             const c = document.getElementById('toastContainer'); if(!c) return null;
             const el = document.createElement('div'); el.className = 'toast toast-' + type; el.setAttribute('role','status');
             const msg = document.createElement('span'); msg.className = 'toast-msg'; msg.textContent = message; el.appendChild(msg);
-            if(opts.actionLabel && typeof opts.onAction === 'function') {
-                const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'toast-action'; btn.textContent = opts.actionLabel;
-                btn.onclick = () => { el.remove(); opts.onAction(); };
+            const toastActions = Array.isArray(opts.actions) ? opts.actions.slice()
+                : (opts.actionLabel && typeof opts.onAction === 'function' ? [{ label: opts.actionLabel, onAction: opts.onAction }] : []);
+            toastActions.forEach(a => {
+                if(!a || !a.label || typeof a.onAction !== 'function') return;
+                const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'toast-action'; btn.textContent = a.label;
+                btn.onclick = () => { el.remove(); a.onAction(); };
                 el.appendChild(btn);
-            }
+            });
             c.appendChild(el); setTimeout(() => { el.remove(); }, opts.duration || 4200);
             return el;
         }
@@ -3276,6 +3322,204 @@ Outro item;;1;3,78;Alimentos</pre>
             }
         }
 
+
+        // ================= FASE 2: LOCAL, RESERVA, RITMO E PREÇO NORMALIZADO =================
+        // Modelo (Hub 3.35): qty continua sendo o TOTAL (compatível com bases,
+        // cupons, Finanças e exportações antigas). reserveQty é opcional:
+        // ausente = reserva ainda não definida (nada é inventado na migração);
+        // presente = quanto do total é reserva, e "em uso" = total - reserva.
+        // location é texto opcional. packSize/packUnit descrevem a embalagem
+        // (g/kg/ml/L/un) para preço por kg/litro/unidade.
+        // FASE2-HELPERS-START
+        const DEFAULT_LOCATIONS = ['Despensa', 'Geladeira', 'Freezer', 'Banheiro', 'Lavanderia'];
+        const PACK_UNITS = ['g', 'kg', 'ml', 'L', 'un'];
+        function roundQty(n) { return Math.round((parseFloat(n) || 0) * 1000) / 1000; }
+        function itemTotal(item) { const q = parseQty(item && item.qty); return isNaN(q) ? null : Math.max(0, q); }
+        function reserveTracked(item) {
+            return !!item && item.reserveQty !== undefined && item.reserveQty !== null && item.reserveQty !== ''
+                && !isNaN(parseFloat(item.reserveQty));
+        }
+        function itemReserve(item) {
+            if(!reserveTracked(item)) return null;
+            const total = itemTotal(item);
+            let r = Math.max(0, parseFloat(item.reserveQty) || 0);
+            if(total !== null) r = Math.min(r, total);
+            return roundQty(r);
+        }
+        function itemInUse(item) {
+            const total = itemTotal(item);
+            if(total === null) return null;
+            const r = itemReserve(item);
+            return r === null ? null : roundQty(Math.max(0, total - r));
+        }
+        function clampReserve(item) {
+            if(!reserveTracked(item)) return item;
+            const total = itemTotal(item);
+            let r = Math.max(0, parseFloat(item.reserveQty) || 0);
+            if(total !== null) r = Math.min(r, total);
+            item.reserveQty = roundQty(r);
+            return item;
+        }
+        function itemLocation(item) { return String((item && item.location) || '').trim(); }
+        function reserveState(item) {
+            const r = itemReserve(item);
+            if(r === null) return 'nao-definida';
+            return r > 0 ? 'com-reserva' : 'sem-reserva';
+        }
+        function reserveSummaryText(item) {
+            const total = itemTotal(item), r = itemReserve(item), use = itemInUse(item);
+            const unit = (item && item.unit) || 'un';
+            if(r === null || total === null || use === null) return '';
+            return `${fmtQty(use)} em uso · ${fmtQty(r)} de reserva · total ${fmtQty(total)} ${unit}`;
+        }
+        function normalizePack(size, unit) {
+            const n = parseFloat(String(size ?? '').replace(',', '.'));
+            const u = PACK_UNITS.includes(unit) ? unit : '';
+            if(isNaN(n) || n <= 0 || !u) return null;
+            return { packSize: roundQty(n), packUnit: u };
+        }
+        function itemPack(item) { return item ? normalizePack(item.packSize, item.packUnit) : null; }
+        function packLabel(pack) { return pack ? `${fmtQty(pack.packSize)} ${pack.packUnit}` : ''; }
+        function normalizedPrice(price, pack) {
+            const value = parseFloat(price);
+            if(isNaN(value) || value <= 0 || !pack) return null;
+            const size = pack.packSize;
+            if(pack.packUnit === 'g') return { value: value / (size / 1000), per: 'kg' };
+            if(pack.packUnit === 'kg') return { value: value / size, per: 'kg' };
+            if(pack.packUnit === 'ml') return { value: value / (size / 1000), per: 'L' };
+            if(pack.packUnit === 'L') return { value: value / size, per: 'L' };
+            if(pack.packUnit === 'un') return { value: value / size, per: 'un' };
+            return null;
+        }
+        function normalizedPriceText(price, pack) {
+            const n = normalizedPrice(price, pack);
+            return n ? `${fmtMoney(n.value)}/${n.per}` : '';
+        }
+        function suggestPackFromName(name) {
+            const text = ' ' + String(name || '').toLowerCase().replace(',', '.') + ' ';
+            const m = text.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l|litros?|unidades?|un)\b/);
+            if(!m) return null;
+            let unit = m[2];
+            if(unit.startsWith('litro')) unit = 'L';
+            else if(unit.startsWith('unidade') || unit === 'un') unit = 'un';
+            else if(unit === 'l') unit = 'L';
+            const pack = normalizePack(parseFloat(m[1]), unit);
+            // "Arroz 5 kg" costuma ser quantidade total, não embalagem: só
+            // sugere tamanhos plausíveis de pacote e sempre como sugestão.
+            if(!pack) return null;
+            if(pack.packUnit === 'kg' && pack.packSize > 5) return null;
+            if(pack.packUnit === 'L' && pack.packSize > 5) return null;
+            return pack;
+        }
+        function medianNumber(values) {
+            const list = (values || []).filter(v => !isNaN(v) && v > 0).sort((a, b) => a - b);
+            if(!list.length) return null;
+            const mid = Math.floor(list.length / 2);
+            return list.length % 2 ? list[mid] : (list[mid - 1] + list[mid]) / 2;
+        }
+        // Ritmo: intervalos entre eventos de consumo (acabou/saída) divididos
+        // pela quantidade consumida no evento final do intervalo. Sem pelo
+        // menos 2 eventos não há intervalo: diz que está aprendendo.
+        function consumptionRhythm(item, movements, now) {
+            const id = item && item.id ? String(item.id) : '';
+            const nameKey = normalizeNameKey(item && item.name);
+            const belongs = mv => mv && ((id && String(mv.itemId || '') === id)
+                || (!mv.itemId && nameKey && normalizeNameKey(mv.itemName) === nameKey));
+            const eventsOf = types => (movements || [])
+                .filter(mv => belongs(mv) && types.includes(mv.type) && mv.date && !isNaN(new Date(mv.date)))
+                .map(mv => ({ date: new Date(mv.date), qty: Math.abs(parseFloat(mv.qty)) || 1 }))
+                .sort((a, b) => a.date - b.date);
+            let events = eventsOf(['acabou', 'saida']);
+            let basis = 'acabou';
+            if(events.length < 2) {
+                const openings = eventsOf(['abriu_reserva']);
+                if(openings.length >= 2) { events = openings; basis = 'abertura'; }
+            }
+            const intervals = [];
+            for(let i = 1; i < events.length; i++) {
+                const days = (events[i].date - events[i - 1].date) / 86400000;
+                if(days > 0) intervals.push(days / Math.max(1, events[i].qty));
+            }
+            const total = itemTotal(item);
+            if(!intervals.length) {
+                return { learning: true, samples: 0, events: events.length, basis,
+                    daysPerUnit: null, forecastDays: null, forecastDate: null, confidence: 'aprendendo' };
+            }
+            const daysPerUnit = medianNumber(intervals);
+            const forecastDays = (daysPerUnit !== null && total !== null) ? daysPerUnit * total : null;
+            const base = now ? new Date(now) : new Date();
+            return {
+                learning: false, samples: intervals.length, events: events.length, basis,
+                daysPerUnit: daysPerUnit === null ? null : Math.round(daysPerUnit * 10) / 10,
+                forecastDays: forecastDays === null ? null : Math.round(forecastDays * 10) / 10,
+                forecastDate: forecastDays === null ? null : new Date(base.getTime() + forecastDays * 86400000),
+                confidence: intervals.length >= 8 ? 'boa' : intervals.length >= 4 ? 'média' : 'baixa'
+            };
+        }
+        function rhythmText(item, movements) {
+            const r = consumptionRhythm(item, movements || (typeof appData !== 'undefined' ? appData.movements : []));
+            if(r.learning) return `Ritmo de consumo: ainda aprendendo (${r.events} registro(s) de acabou/abertura; com 2 ou mais eu estimo).`;
+            const unit = (item && item.unit) || 'un';
+            const baseLabel = r.basis === 'abertura' ? 'aberturas de reserva' : 'registros de acabou/saída';
+            let text = `Ritmo: ~${fmtQty(r.daysPerUnit)} dia(s) por ${unit} (mediana de ${r.samples} intervalo(s) de ${baseLabel}; confiança ${r.confidence}).`;
+            if(r.forecastDays !== null && r.forecastDate) {
+                text += ` No ritmo atual, o total dura ~${fmtQty(r.forecastDays)} dia(s), até ${r.forecastDate.toLocaleDateString('pt-BR')}.`;
+            }
+            return text;
+        }
+        function shoppingReason(item, movements) {
+            const reasons = [];
+            const total = itemTotal(item), reserve = itemReserve(item), inUse = itemInUse(item);
+            const status = typeof getItemStatus === 'function' ? getItemStatus(item) : 'none';
+            if(status === 'red') reasons.push('crítico');
+            else if(status === 'orange') reasons.push('atenção');
+            if(reserve !== null && reserve <= 0) reasons.push('sem reserva');
+            else if(reserve !== null && reserve < 2 && total !== null && total <= (parseFloat(item.alertOrange) || 3)) reasons.push('reserva baixa');
+            if(inUse !== null && inUse <= 0 && reserve !== null && reserve > 0) reasons.push('abrir a reserva');
+            const rhythm = consumptionRhythm(item, movements || (typeof appData !== 'undefined' ? appData.movements : []));
+            if(!rhythm.learning && rhythm.forecastDays !== null && rhythm.forecastDays <= 14) {
+                reasons.push(`acaba em ~${fmtQty(rhythm.forecastDays)} dia(s) no ritmo atual`);
+            }
+            return reasons;
+        }
+        function needsShopping(item, movements) {
+            const status = typeof getItemStatus === 'function' ? getItemStatus(item) : 'none';
+            if(status === 'red' || status === 'orange') return true;
+            const reserve = itemReserve(item);
+            if(reserve !== null && reserve <= 0) return true;
+            const rhythm = consumptionRhythm(item, movements || (typeof appData !== 'undefined' ? appData.movements : []));
+            return !rhythm.learning && rhythm.forecastDays !== null && rhythm.forecastDays <= 7;
+        }
+        // Destino de uma entrada: reserva por padrão. Item antigo sem reserva
+        // definida NÃO ganha divisão inventada; item novo nasce com a divisão
+        // escolhida. Retorna true se mexeu na reserva.
+        function applyEntryDestination(item, qty, destination, isNew) {
+            const amount = Math.abs(parseFloat(qty)) || 0;
+            if(!item || !amount) return false;
+            if(isNew) {
+                item.reserveQty = destination === 'inuse' ? 0 : roundQty(amount);
+                clampReserve(item);
+                return true;
+            }
+            if(!reserveTracked(item)) return false;
+            if(destination !== 'inuse') item.reserveQty = roundQty((itemReserve(item) || 0) + amount);
+            clampReserve(item);
+            return true;
+        }
+        function normalizePhase2Item(item) {
+            if(!item || typeof item !== 'object') return item;
+            if(item.location !== undefined) item.location = String(item.location || '').trim();
+            if(item.reserveQty !== undefined && item.reserveQty !== null && item.reserveQty !== '') {
+                if(isNaN(parseFloat(item.reserveQty))) delete item.reserveQty;
+                else clampReserve(item);
+            } else if(item.reserveQty === null || item.reserveQty === '') delete item.reserveQty;
+            const pack = normalizePack(item.packSize, item.packUnit);
+            if(pack) { item.packSize = pack.packSize; item.packUnit = pack.packUnit; }
+            else { delete item.packSize; delete item.packUnit; }
+            return item;
+        }
+        // FASE2-HELPERS-END
+
         // Migração/retrocompatibilidade de bases antigas (v3.0)
         function migrateData(data) {
             if(!data || typeof data !== 'object') data = {};
@@ -3290,8 +3534,8 @@ Outro item;;1;3,78;Alimentos</pre>
             // Preserva e deduplica os tombstones, sem filtrar cupons aqui:
             // importar JSON à mão não pode ter cupom barrado pela migração.
             data.removedReceipts = normalizeRemovedReceipts(data.removedReceipts);
-            data.items.forEach(i => { if(!Array.isArray(i.tags)) i.tags = []; i.barcode = String(i.barcode || '').replace(/\D/g,''); });
-            data.receipts.forEach(r => { if(!Array.isArray(r.items)) r.items = []; if(r.financeStatus===undefined) r.financeStatus=''; if(r.financeNoteId===undefined) r.financeNoteId=null; r.time = normalizeReceiptTime(r.time) || r.time || ''; r.items.forEach(i => { i.barcode = String(i.barcode || '').replace(/\D/g,''); i.cat = i.cat || ''; }); });
+            data.items.forEach(i => { if(!Array.isArray(i.tags)) i.tags = []; i.barcode = String(i.barcode || '').replace(/\D/g,''); normalizePhase2Item(i); });
+            data.receipts.forEach(r => { if(!Array.isArray(r.items)) r.items = []; if(r.financeStatus===undefined) r.financeStatus=''; if(r.financeNoteId===undefined) r.financeNoteId=null; r.time = normalizeReceiptTime(r.time) || r.time || ''; r.items.forEach(i => { i.barcode = String(i.barcode || '').replace(/\D/g,''); i.cat = i.cat || ''; const pack = normalizePack(i.packSize, i.packUnit); if(pack) { i.packSize = pack.packSize; i.packUnit = pack.packUnit; } else { delete i.packSize; delete i.packUnit; } }); });
             if(!data.settings || typeof data.settings !== 'object') data.settings = {};
             const st = data.settings;
             delete st.useFolders; delete st.ghToken; delete st.ghRepo; delete st.ghPath; delete st.ghSha;
@@ -3502,6 +3746,8 @@ Outro item;;1;3,78;Alimentos</pre>
             const sel = document.getElementById('quickAddCat');
             sel.innerHTML = '<option value="">Automática (inferir pelo nome)</option>' + appData.categories.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
             document.getElementById('quickAddText').value = '';
+            const destEl = document.getElementById('quickAddDest'); if(destEl) destEl.value = 'reserve';
+            const locEl = document.getElementById('quickAddLocation'); if(locEl) locEl.value = '';
             setupVoiceSearch(); openModal('quickAddModal'); setTimeout(()=>document.getElementById('quickAddText').focus(), 50);
         }
         function upsertItemByName(parsed, opts={}) {
@@ -3525,12 +3771,22 @@ Outro item;;1;3,78;Alimentos</pre>
                 if(opts.cat && !existing.cat) existing.cat = opts.cat;
                 if(opts.establishment) existing.establishment = opts.establishment;
                 if(opts.price) existing.price = opts.price;
+                if(opts.location && !itemLocation(existing)) existing.location = String(opts.location).trim();
+                const entryPack = normalizePack(opts.packSize, opts.packUnit);
+                if(entryPack && !itemPack(existing)) { existing.packSize = entryPack.packSize; existing.packUnit = entryPack.packUnit; }
+                applyEntryDestination(existing, parsed.qty, opts.entryDest || 'reserve', false);
                 existing.lastUpdate = new Date().toISOString();
                 recordQtyMovement(old, existing, opts.source || 'manual');
                 if(opts.receiptId && appData.movements[0]) appData.movements[0].receiptId = opts.receiptId;
                 return { item: existing, created: false };
             }
             const item = { id: Date.now().toString() + Math.random().toString(36).slice(2,7), name: parsed.name, qty: fmtQty(parsed.qty), alertRed: parseFloat(appData.settings.defaultAlertRed) ?? 1, alertOrange: parseFloat(appData.settings.defaultAlertOrange) ?? 3, unit: parsed.unit || inferUnit(parsed.name), cat: opts.cat || inferCategory(parsed.name), subcat: '', tags: [], expiry: opts.expiry || '', establishment: opts.establishment || '', price: opts.price || 0, barcode: barcode || '', lastUpdate: new Date().toISOString() };
+            if(opts.location) item.location = String(opts.location).trim();
+            const newPack = normalizePack(opts.packSize, opts.packUnit);
+            if(newPack) { item.packSize = newPack.packSize; item.packUnit = newPack.packUnit; }
+            // Compra/entrada de item novo nasce na reserva (padrão) ou em uso,
+            // conforme a escolha da tela; total continua sendo qty.
+            if(opts.entryDest) applyEntryDestination(item, parsed.qty, opts.entryDest, true);
             if(isNaN(item.alertRed)) item.alertRed = 1; if(isNaN(item.alertOrange)) item.alertOrange = 3;
             appData.items.push(item);
             addMovement('entrada', item, parsed.qty, opts.source || 'manual', opts.receiptId || null);
@@ -3541,10 +3797,12 @@ Outro item;;1;3,78;Alimentos</pre>
             const lines = document.getElementById('quickAddText').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
             if(!lines.length) { toast('Digite ao menos um item, ex.: "Arroz 5 kg".', 'warning'); return; }
             const cat = document.getElementById('quickAddCat').value;
+            const entryDest = (document.getElementById('quickAddDest') || {}).value || 'reserve';
+            const entryLocation = (document.getElementById('quickAddLocation') || {}).value || '';
             let created = 0, summed = 0; const unknownCodes = [];
             lines.forEach(line => { const p = parseQuickLine(line); if(!p) return;
-                if(p.barcode && !p.name) { const known = findItemByBarcode(p.barcode); if(!known) { unknownCodes.push(p.barcode); return; } const r = upsertItemByName({ name: known.name, qty: p.qty, unit: known.unit || 'un', barcode: p.barcode }, { cat: cat || undefined }); summed++; return; }
-                const r = upsertItemByName(p, { cat: cat || undefined }); r.created ? created++ : summed++; });
+                if(p.barcode && !p.name) { const known = findItemByBarcode(p.barcode); if(!known) { unknownCodes.push(p.barcode); return; } const r = upsertItemByName({ name: known.name, qty: p.qty, unit: known.unit || 'un', barcode: p.barcode }, { cat: cat || undefined, entryDest, location: entryLocation || undefined }); summed++; return; }
+                const r = upsertItemByName(p, { cat: cat || undefined, entryDest, location: entryLocation || undefined }); r.created ? created++ : summed++; });
             if(unknownCodes.length) toast(`Código(s) ainda não associado(s) a nenhum item: ${unknownCodes.join(', ')}. Cadastre o item com esse código uma vez e depois é só colar o código.`, 'warning');
             addLog('Cupom Rápido', `${created} novo(s), ${summed} somado(s) ao estoque. Sem cupom fiscal: informações fiscais não registradas.`);
             renderNameAutocomplete(); renderItems(); manualSaveSilent(); closeModal('quickAddModal');
@@ -3984,6 +4242,11 @@ Outro item;;1;3,78;Alimentos</pre>
                             <option value="__new__" ${catValue==='__new__'?'selected':''}>＋ Criar nova categoria…</option>
                         </select>
                     </div>
+                    <div class="grid grid-cols-3 gap-1.5 items-end">
+                        <div class="col-span-2"><label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-0.5">Embalagem (opcional)</label>
+                        <input type="number" step="any" min="0" aria-label="Tamanho da embalagem" placeholder="Ex.: 500" value="${esc(data.packSize ?? '')}" class="ri-pack-size w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm min-h-[2.75rem]"></div>
+                        <select aria-label="Unidade da embalagem" class="ri-pack-unit w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm min-h-[2.75rem]">${['g','kg','ml','L','un'].map(u=>`<option value="${u}" ${data.packUnit===u?'selected':''}>${u}</option>`).join('')}</select>
+                    </div>
                     <div class="ri-cat-new-wrap ${catValue==='__new__' ? '' : 'hidden'}">
                         <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">Nome da nova categoria</label>
                         <input type="text" aria-label="Nome da nova categoria" placeholder="Ex.: Utilidades" value="${esc(catExists ? '' : cat)}" class="ri-cat-new w-full p-2 border-2 border-teal-400 dark:border-teal-600 rounded-lg dark:bg-gray-800 dark:text-white text-sm">
@@ -4069,7 +4332,9 @@ Outro item;;1;3,78;Alimentos</pre>
                     qty: parseQty(row.querySelector('.ri-qty').value),
                     unit: row.querySelector('.ri-unit').value,
                     price: parseFloat(row.querySelector('.ri-price').value) || 0,
-                    cat
+                    cat,
+                    packSize: row.querySelector('.ri-pack-size') ? parseFloat(row.querySelector('.ri-pack-size').value) : NaN,
+                    packUnit: row.querySelector('.ri-pack-unit') ? row.querySelector('.ri-pack-unit').value : ''
                 };
             }).filter(i => i.name);
             rows.forEach(i => { if(isNaN(i.qty)) i.qty = 1; });
@@ -4086,11 +4351,14 @@ Outro item;;1;3,78;Alimentos</pre>
             const existing = (appData.receipts||[]).find(r=>r.id===id);
             const destination = getReceiptDestinationUI();
             saveReceiptDestination(destination);
-            const receipt = { id, establishment, date, time: time || '', total: Math.round(total*100)/100, accessKey, photo: receiptPhotoData || '', notes: document.getElementById('receiptNotes').value.trim(), items: rows.map(i=>({ itemId: '', name: i.name, barcode: i.barcode || '', qty: i.qty, unit: i.unit, price: i.price, cat: i.cat || '' })), appliedToStock: existing ? !!existing.appliedToStock : false, destination, financeStatus: existing ? (existing.financeStatus || '') : '', financeNoteId: existing ? (existing.financeNoteId ?? null) : null };
+            const receipt = { id, establishment, date, time: time || '', total: Math.round(total*100)/100, accessKey, photo: receiptPhotoData || '', notes: document.getElementById('receiptNotes').value.trim(), items: rows.map(i=>{ const pack = normalizePack(i.packSize, i.packUnit); return { itemId: '', name: i.name, barcode: i.barcode || '', qty: i.qty, unit: i.unit, price: i.price, cat: i.cat || '', ...(pack ? { packSize: pack.packSize, packUnit: pack.packUnit } : {}) }; }), appliedToStock: existing ? !!existing.appliedToStock : false, destination, financeStatus: existing ? (existing.financeStatus || '') : '', financeNoteId: existing ? (existing.financeNoteId ?? null) : null };
             const apply = destination !== 'finance' && document.getElementById('receiptApplyStock').checked && !receipt.appliedToStock;
             if(apply) {
+                const entryDestEl = document.querySelector('input[name="receiptEntryDest"]:checked');
+                const entryDest = entryDestEl ? entryDestEl.value : 'reserve';
+                const entryLocation = (document.getElementById('receiptLocation') || {}).value || '';
                 receipt.items.forEach(i => {
-                    const r = upsertItemByName({ name: i.name, qty: i.qty, unit: i.unit, barcode: i.barcode || '' }, { source: 'cupom', receiptId: id, establishment, price: i.price || undefined, barcode: i.barcode || '', cat: i.cat || undefined });
+                    const r = upsertItemByName({ name: i.name, qty: i.qty, unit: i.unit, barcode: i.barcode || '' }, { source: 'cupom', receiptId: id, establishment, price: i.price || undefined, barcode: i.barcode || '', cat: i.cat || undefined, entryDest, location: entryLocation || undefined, packSize: i.packSize, packUnit: i.packUnit });
                     i.itemId = r.item.id;
                 });
                 receipt.appliedToStock = true;
@@ -4111,7 +4379,7 @@ Outro item;;1;3,78;Alimentos</pre>
             if(!existing) {
                 const alerts = priceWatchAlerts(receipt, priorReceipts, appData.settings);
                 if(alerts.length) {
-                    const shown = alerts.slice(0, 3).map(a => `${a.name} subiu ${Math.round(a.pct)}% desde a última compra (${fmtMoney(a.oldPrice)} → ${fmtMoney(a.newPrice)})`).join('; ');
+                    const shown = alerts.slice(0, 3).map(a => `${a.name} subiu ${Math.round(a.pct)}% desde a última compra (${fmtMoney(a.oldPrice)}${a.per ? '/' + a.per : ''} → ${fmtMoney(a.newPrice)}${a.per ? '/' + a.per : ''})`).join('; ');
                     toast('👀 Preço sob vigilância: ' + shown + (alerts.length > 3 ? `; e mais ${alerts.length - 3} item(ns)` : ''), 'warning', { duration: 9000 });
                 }
                 if(apply) maybeAskExpiry(receipt);
@@ -4134,10 +4402,10 @@ Outro item;;1;3,78;Alimentos</pre>
             const list = filteredReceipts();
             if(format === 'json') downloadJSON({ exportedAt: new Date().toISOString(), receipts: list }, `Cupons_EMOHOUSE_${getFormattedDateString()}.json`);
             else {
-                const rows = [['Data','Horario','Estabelecimento','ValorTotal','ChaveAcesso','Item','CodigoBarras','Categoria','Quantidade','Unidade','PrecoUnitario','Observacoes']];
+                const rows = [['Data','Horario','Estabelecimento','ValorTotal','ChaveAcesso','Item','CodigoBarras','Categoria','Quantidade','Unidade','PrecoUnitario','Observacoes','TamanhoEmbalagem','UnidadeEmbalagem','PrecoNormalizado']];
                 list.forEach(r => {
-                    if(!(r.items||[]).length) rows.push([r.date||'', r.time||'', r.establishment||'', r.total||0, r.accessKey||'', '', '', '', '', '', '', r.notes||'']);
-                    (r.items||[]).forEach(i => rows.push([r.date||'', r.time||'', r.establishment||'', r.total||0, r.accessKey||'', i.name||'', i.barcode||'', i.cat||'', i.qty ?? '', i.unit||'', i.price||0, r.notes||'']));
+                    if(!(r.items||[]).length) rows.push([r.date||'', r.time||'', r.establishment||'', r.total||0, r.accessKey||'', '', '', '', '', '', '', r.notes||'', '', '', '']);
+                    (r.items||[]).forEach(i => { const pack = normalizePack(i.packSize, i.packUnit); rows.push([r.date||'', r.time||'', r.establishment||'', r.total||0, r.accessKey||'', i.name||'', i.barcode||'', i.cat||'', i.qty ?? '', i.unit||'', i.price||0, r.notes||'', pack ? pack.packSize : '', pack ? pack.packUnit : '', pack ? normalizedPriceText(i.price, pack) : '']); });
                 });
                 downloadCSV(rows, `Cupons_EMOHOUSE_${getFormattedDateString()}.csv`);
             }
@@ -4840,13 +5108,13 @@ Outro item;;1;3,78;Alimentos</pre>
         }
         function renderMovements() {
             const list = filteredMovements();
-            const entradas = list.filter(m=>m.type==='entrada').length, saidas = list.filter(m=>m.type==='saida').length, ajustes = list.filter(m=>m.type==='ajuste').length;
+            const entradas = list.filter(m=>m.type==='entrada').length, saidas = list.filter(m=>m.type==='saida').length, ajustes = list.filter(m=>m.type==='ajuste').length, acabaram = list.filter(m=>m.type==='acabou').length, aberturas = list.filter(m=>m.type==='abriu_reserva').length;
             const mode = document.getElementById('movementPeriodMode').value;
             const range = getPeriodRange(mode, getDateInputISO(document.getElementById('movementPeriodRef')));
-            document.getElementById('movementsTotals').innerHTML = `<b>${list.length}</b> movimentação(ões)${range ? ' em ' + esc(range.label) : ''} · 🟢 ${entradas} entrada(s) · 🔴 ${saidas} saída(s) · ⚪ ${ajustes} ajuste(s)`;
+            document.getElementById('movementsTotals').innerHTML = `<b>${list.length}</b> movimentação(ões)${range ? ' em ' + esc(range.label) : ''} · 🟢 ${entradas} entrada(s) · 🔴 ${saidas} saída(s) · ⚪ ${ajustes} ajuste(s) · 🟠 ${acabaram} acabou · 🔵 ${aberturas} abertura(s) de reserva`;
             const c = document.getElementById('movementsList');
             if(!list.length) { c.innerHTML = '<p class="text-sm text-gray-500 p-4 text-center">Nenhuma movimentação neste recorte. Elas são registradas ao criar/editar quantidades, no cadastro rápido e ao lançar cupons.</p>'; return; }
-            const icon = { entrada:'🟢 Entrada', saida:'🔴 Saída', ajuste:'⚪ Ajuste' };
+            const icon = { entrada:'🟢 Entrada', saida:'🔴 Saída', ajuste:'⚪ Ajuste', acabou:'🟠 Acabou', abriu_reserva:'🔵 Abriu a reserva' };
             const sourceLabel = { manual:'manual', cupom:'cupom fiscal', importacao:'importação' };
             c.innerHTML = list.map(mv => `<div class="flex justify-between items-center bg-white dark:bg-darkcard border dark:border-gray-700 rounded-lg px-3 py-2 text-sm">
                 <div><b>${esc(mv.itemName||'-')}</b> <span class="text-xs text-gray-500">${icon[mv.type]||esc(mv.type)}${mv.qty!==null && mv.qty!==undefined ? ' · ' + esc(fmtQty(mv.qty)) : ''} · ${esc(sourceLabel[mv.source]||mv.source||'')}</span>
@@ -4952,7 +5220,7 @@ Outro item;;1;3,78;Alimentos</pre>
         let mainFiltersOpen = false;
         function mainActiveFilterCount() {
             return activeCatFilters.length + activeSubcatFilters.length + activeTagFilters.length
-                + activeStatusFilters.length + (expiryFilter ? 1 : 0);
+                + activeStatusFilters.length + activeLocationFilters.length + activeReserveFilters.length + (expiryFilter ? 1 : 0);
         }
         function updateMainFilterChrome() {
             const active = mainActiveFilterCount();
@@ -4971,7 +5239,7 @@ Outro item;;1;3,78;Alimentos</pre>
             return mainFiltersOpen;
         }
         function clearMainFilters() {
-            activeCatFilters = []; activeSubcatFilters = []; activeTagFilters = []; activeStatusFilters = [];
+            activeCatFilters = []; activeSubcatFilters = []; activeTagFilters = []; activeStatusFilters = []; activeLocationFilters = []; activeReserveFilters = [];
             expiryFilter = '';
             renderExpiryPanel(); renderQuickFilters(); renderItems();
         }
@@ -5076,14 +5344,15 @@ Outro item;;1;3,78;Alimentos</pre>
         }
         function houseSummaryData(items) {
             const list = items || [];
-            let critical = 0, attention = 0, expired = 0, expiring7 = 0;
+            let critical = 0, attention = 0, expired = 0, expiring7 = 0, noReserve = 0;
             list.forEach(i => {
                 const st = getItemStatus(i);
                 if(st === 'red') critical++; else if(st === 'orange') attention++;
+                if(reserveState(i) === 'sem-reserva') noReserve++;
                 const d = expiryDays(i);
                 if(d !== null && d < 0) expired++; else if(d !== null && d <= 7) expiring7++;
             });
-            return { total: list.length, critical, attention, expired, expiring7 };
+            return { total: list.length, critical, attention, expired, expiring7, noReserve };
         }
         function renderHouseSummary() {
             const el = document.getElementById('houseSummary');
@@ -5092,6 +5361,7 @@ Outro item;;1;3,78;Alimentos</pre>
             const part = (label, action, cls) => `<button type="button" onclick="applyHouseSummaryFilter('${action}')" class="font-bold underline-offset-2 hover:underline ${cls || 'text-gray-700 dark:text-gray-200'}">${esc(label)}</button>`;
             const bits = [part(`${d.total} ${d.total === 1 ? 'item' : 'itens'}`, 'all')];
             bits.push(d.critical ? part(`${d.critical} crítico${d.critical === 1 ? '' : 's'}`, 'red', 'text-red-600 dark:text-red-300') : '<span>nenhum crítico</span>');
+            if(d.noReserve) bits.push(part(`${d.noReserve} sem reserva`, 'noReserve', 'text-orange-600 dark:text-orange-300'));
             if(appData.settings.expiryMode !== 'never') {
                 if(d.expired) bits.push(part(`${d.expired} vencido${d.expired === 1 ? '' : 's'}`, 'expired', 'text-red-600 dark:text-red-300'));
                 bits.push(d.expiring7 ? part(`${d.expiring7} vencendo em 7 dias`, 'expiry7', 'text-orange-600 dark:text-orange-300') : '<span>nada vencendo</span>');
@@ -5099,7 +5369,8 @@ Outro item;;1;3,78;Alimentos</pre>
             el.innerHTML = '<i class="fa-solid fa-house text-primary" aria-hidden="true"></i> ' + bits.join('<span aria-hidden="true">·</span>');
         }
         function applyHouseSummaryFilter(action) {
-            if(action === 'all') { activeStatusFilters = []; expiryFilter = ''; }
+            if(action === 'all') { activeStatusFilters = []; activeReserveFilters = []; expiryFilter = ''; }
+            else if(action === 'noReserve') { activeReserveFilters = ['sem-reserva']; }
             else if(action === 'red') { activeStatusFilters = ['red']; }
             else if(action === 'expired') { expiryFilter = 'vencidos'; }
             else if(action === 'expiry7') { expiryFilter = '7'; }
@@ -5162,10 +5433,21 @@ Outro item;;1;3,78;Alimentos</pre>
         function manualSaveSilent() { appData.lastUpdated = new Date().toISOString(); saveData(false); updateTimestampUI(); }
         function saveData() { try { localStorage.setItem("inv_data", JSON.stringify(appData)); } catch(e) { toast('Espaço de armazenamento do navegador cheio! Exporte o JSON e remova fotos de cupons antigos.', 'error'); } Sync.schedulePush(); const sm = document.getElementById('settingsModal'); if(sm && !sm.classList.contains('hidden')) renderStorageMeter(); }
         function addLog(action, details) { appData.logs.unshift({ date: new Date().toLocaleString('pt-BR'), user: currentUser, action, details }); if(appData.logs.length > 100) appData.logs.pop(); renderLogs(); }
-        function getItemStatus(i) { if(!i.qty || i.qty.toString().trim() === "") return "none"; const num = parseFloat(i.qty.toString().replace(',','.')); if(isNaN(num)) return "none"; if(num <= (i.alertRed||1)) return "red"; if(num <= (i.alertOrange||3)) return "orange"; return "green"; }
+        function getItemStatus(i) {
+            if(!i || i.qty === null || i.qty === undefined || i.qty.toString().trim() === "") return "none";
+            const num = parseFloat(i.qty.toString().replace(',','.'));
+            if(isNaN(num)) return "none";
+            if(num <= (i.alertRed ?? 1)) return "red";
+            if(num <= (i.alertOrange ?? 3)) return "orange";
+            // Fase 2: total confortável mas sem reserva (ou sem nada em uso)
+            // é atenção, não verde — a dupla redundância quebrou.
+            const reserve = itemReserve(i), inUse = itemInUse(i);
+            if(reserve !== null && (reserve <= 0 || (inUse !== null && inUse <= 0))) return "orange";
+            return "green";
+        }
 
         // ================= FILTROS E BOTÕES =================
-        function generateFilterButtons(targetEl, actCats, actSubcats, actTags, actStatus, togglePrefix) {
+        function generateFilterButtons(targetEl, actCats, actSubcats, actTags, actStatus, togglePrefix, actLocations, actReserve) {
             const q = document.getElementById(targetEl); q.innerHTML = "";
             const sR = actStatus.includes('red'); const sO = actStatus.includes('orange'); const sG = actStatus.includes('green');
             q.innerHTML += `<button onclick="${togglePrefix}Status('red')" class="px-3 py-1 rounded-full text-xs font-bold border transition whitespace-nowrap ${sR ? 'bg-red-500 text-white border-red-500' : 'bg-white dark:bg-gray-800 text-red-600 border-red-200 dark:border-red-800'}">🔴 Crítico</button>`;
@@ -5187,14 +5469,34 @@ Outro item;;1;3,78;Alimentos</pre>
                 const act = actTags.includes(t);
                 q.innerHTML += `<button onclick="${togglePrefix}Tag(decArg('${encArg(t)}'))" class="px-3 py-1 rounded-full text-xs font-medium border transition whitespace-nowrap ${act ? 'bg-primary text-white border-primary shadow-inner' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200'}" >${esc(t)}</button>`;
             });
+            // Fase 2: local e reserva, só quando há algo para filtrar.
+            const locations = [...new Set((appData.items || []).map(itemLocation).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+            if(locations.length) {
+                q.innerHTML += `<div class="h-6 border-l border-gray-300 dark:border-gray-600 mx-1"></div>`;
+                locations.forEach(loc => {
+                    const act = (actLocations || []).includes(loc);
+                    q.innerHTML += `<button onclick="${togglePrefix}Location(decArg('${encArg(loc)}'))" aria-pressed="${act}" class="px-3 py-1 rounded-full text-xs font-bold border transition whitespace-nowrap ${act ? 'bg-teal-600 text-white border-teal-600 shadow-inner' : 'bg-white dark:bg-gray-800 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800'}"><i class="fa-solid fa-location-dot mr-1" aria-hidden="true"></i>${esc(loc)}</button>`;
+                });
+            }
+            if((appData.items || []).some(i => reserveTracked(i))) {
+                q.innerHTML += `<div class="h-6 border-l border-gray-300 dark:border-gray-600 mx-1"></div>`;
+                [['sem-reserva','Sem reserva'],['com-reserva','Com reserva'],['nao-definida','Reserva não definida']].forEach(([key,label]) => {
+                    const act = (actReserve || []).includes(key);
+                    q.innerHTML += `<button onclick="${togglePrefix}Reserve('${key}')" aria-pressed="${act}" class="px-3 py-1 rounded-full text-xs font-bold border transition whitespace-nowrap ${act ? 'bg-amber-500 text-white border-amber-500 shadow-inner' : 'bg-white dark:bg-gray-800 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'}">${label}</button>`;
+                });
+            }
         }
-        function renderQuickFilters() { const q = document.getElementById('quickTagsFilter'); const btn = document.getElementById('btnToggleFilters'); if(!appData.settings.enableQuickFilters) { q.classList.add('hidden'); q.classList.remove('flex'); if(btn) btn.classList.add('hidden'); return; } if(btn) btn.classList.remove('hidden'); generateFilterButtons('quickTagsFilter', activeCatFilters, activeSubcatFilters, activeTagFilters, activeStatusFilters, 'toggleMain'); updateMainFilterChrome(); }
-        function renderShoppingFilters() { generateFilterButtons('shoppingQuickFilters', shopActiveCats, shopActiveSubcats, shopActiveTags, shopActiveStatus, 'toggleShop'); }
+        function renderQuickFilters() { const q = document.getElementById('quickTagsFilter'); const btn = document.getElementById('btnToggleFilters'); if(!appData.settings.enableQuickFilters) { q.classList.add('hidden'); q.classList.remove('flex'); if(btn) btn.classList.add('hidden'); return; } if(btn) btn.classList.remove('hidden'); generateFilterButtons('quickTagsFilter', activeCatFilters, activeSubcatFilters, activeTagFilters, activeStatusFilters, 'toggleMain', activeLocationFilters, activeReserveFilters); updateMainFilterChrome(); }
+        function renderShoppingFilters() { generateFilterButtons('shoppingQuickFilters', shopActiveCats, shopActiveSubcats, shopActiveTags, shopActiveStatus, 'toggleShop', shopActiveLocations, shopActiveReserve); }
 
         function toggleMainStatus(s) { activeStatusFilters.includes(s) ? activeStatusFilters=activeStatusFilters.filter(x=>x!==s) : activeStatusFilters.push(s); renderQuickFilters(); renderItems(); }
         function toggleMainTag(t) { activeTagFilters.includes(t) ? activeTagFilters=activeTagFilters.filter(x=>x!==t) : activeTagFilters.push(t); renderQuickFilters(); renderItems(); }
         function toggleMainCat(c) { activeCatFilters.includes(c) ? activeCatFilters=activeCatFilters.filter(x=>x!==c) : activeCatFilters.push(c); renderQuickFilters(); renderItems(); }
         function toggleMainSubcat(s) { activeSubcatFilters.includes(s) ? activeSubcatFilters=activeSubcatFilters.filter(x=>x!==s) : activeSubcatFilters.push(s); renderQuickFilters(); renderItems(); }
+        function toggleMainLocation(loc) { activeLocationFilters.includes(loc) ? activeLocationFilters=activeLocationFilters.filter(x=>x!==loc) : activeLocationFilters.push(loc); renderQuickFilters(); renderItems(); }
+        function toggleMainReserve(r) { activeReserveFilters.includes(r) ? activeReserveFilters=activeReserveFilters.filter(x=>x!==r) : activeReserveFilters.push(r); renderQuickFilters(); renderItems(); }
+        function toggleShopLocation(loc) { shopActiveLocations.includes(loc) ? shopActiveLocations=shopActiveLocations.filter(x=>x!==loc) : shopActiveLocations.push(loc); renderShoppingList(); }
+        function toggleShopReserve(r) { shopActiveReserve.includes(r) ? shopActiveReserve=shopActiveReserve.filter(x=>x!==r) : shopActiveReserve.push(r); renderShoppingList(); }
         function toggleShopStatus(s) { shopActiveStatus.includes(s) ? shopActiveStatus=shopActiveStatus.filter(x=>x!==s) : shopActiveStatus.push(s); renderShoppingList(); }
         function toggleShopTag(t) { shopActiveTags.includes(t) ? shopActiveTags=shopActiveTags.filter(x=>x!==t) : shopActiveTags.push(t); renderShoppingList(); }
         function toggleShopCat(c) { shopActiveCats.includes(c) ? shopActiveCats=shopActiveCats.filter(x=>x!==c) : shopActiveCats.push(c); renderShoppingList(); }
@@ -5241,12 +5543,14 @@ Outro item;;1;3,78;Alimentos</pre>
         function renderItems() {
             updateVisibility(); toggleExtraColumns(); const s = document.getElementById('searchInput').value.toLowerCase(); const tb = document.getElementById('itemsTableBody'); tb.innerHTML = "";
             let filtered = appData.items.filter(i => {
-                const sDigits = s.replace(/\D/g,''); const mt = i.name.toLowerCase().includes(s) || (i.cat||'').toLowerCase().includes(s) || (i.subcat||'').toLowerCase().includes(s) || (i.establishment||'').toLowerCase().includes(s) || (!!sDigits && barcodeDigits(i.barcode).includes(sDigits));
+                const sDigits = s.replace(/\D/g,''); const mt = i.name.toLowerCase().includes(s) || (i.cat||'').toLowerCase().includes(s) || (i.subcat||'').toLowerCase().includes(s) || (i.establishment||'').toLowerCase().includes(s) || itemLocation(i).toLowerCase().includes(s) || (!!sDigits && barcodeDigits(i.barcode).includes(sDigits));
                 const mTag = activeTagFilters.length===0 || (i.tags && i.tags.some(t=>activeTagFilters.includes(t)));
                 const mCat = activeCatFilters.length===0 || activeCatFilters.includes(i.cat);
                 const mSub = activeSubcatFilters.length===0 || activeSubcatFilters.includes(i.subcat);
                 const mStat = activeStatusFilters.length===0 || activeStatusFilters.includes(getItemStatus(i));
-                return mt && mTag && mCat && mSub && mStat && matchesExpiryFilter(i);
+                const mLoc = activeLocationFilters.length===0 || activeLocationFilters.includes(itemLocation(i));
+                const mRes = activeReserveFilters.length===0 || activeReserveFilters.includes(reserveState(i));
+                return mt && mTag && mCat && mSub && mStat && mLoc && mRes && matchesExpiryFilter(i);
             });
             filtered.sort((a,b) => { let vA=a[sortCol]; let vB=b[sortCol]; if(typeof vA==='string') vA=vA.toLowerCase(); if(typeof vB==='string') vB=vB.toLowerCase(); if(vA<vB) return sortAsc?-1:1; if(vA>vB) return sortAsc?1:-1; return 0; });
             lastFilteredItems = filtered; updateShareUI(); renderHouseSummary(); const mc = document.getElementById('mainCount'); if(mc) mc.textContent = `${filtered.length} de ${(appData.items||[]).length} ${(appData.items||[]).length === 1 ? 'item' : 'itens'}`;
@@ -5260,13 +5564,13 @@ Outro item;;1;3,78;Alimentos</pre>
                         const def = colDefs[colKey];
                         if(def.show) {
                             colsHtml += `<td class="p-2">`;
-                            if(colKey === 'name') { const ed = expiryDays(i); const badge = ed===null ? '' : ed<0 ? ' <span class="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 text-[9px] px-1 rounded font-bold">vencido</span>' : ed<=7 ? ` <span class="bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 text-[9px] px-1 rounded font-bold">vence em ${ed}d</span>` : ed<=30 ? ` <span class="bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300 text-[9px] px-1 rounded font-bold">vence em ${ed}d</span>` : ''; const dupBadge = i.barcode && duplicateBarcodeItems(i.barcode, i.id).length ? ' <span class="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 text-[9px] px-1 rounded font-bold" title="Outro item tem o mesmo código de barras">código duplicado</span>' : ''; const bcTxt = i.barcode ? ` <span class="text-[10px] text-gray-400">${esc(i.barcode)}</span>` : ''; const selCb = `<input type="checkbox" class="share-cb w-6 h-6 mr-1.5 align-middle accent-violet-600" value="${esc(i.id)}" ${shareSelection.has(i.id)?'checked':''} onchange="toggleShareSelection(decArg('${encArg(i.id)}'), this.checked)" aria-label="Selecionar ${esc(i.name)} para copiar ou compartilhar">`; colsHtml += `${selCb}<button type="button" onclick="openProductDetail(decArg('${encArg(i.id)}'))" aria-label="Ver notas de ${esc(i.name)}" title="Ver as notas em que este produto aparece" class="font-semibold text-[15px] leading-tight min-h-[2.75rem] inline-flex items-center text-left hover:text-teal-700 dark:hover:text-teal-300 hover:underline underline-offset-2">${esc(i.name)}</button>${badge}${dupBadge}${bcTxt}`; }
-                            else if(colKey === 'qty') colsHtml += `<span class="inline-flex items-center gap-1"><button type="button" onclick="adjustQty(decArg('${encArg(i.id)}'), -1)" aria-label="Diminuir quantidade de ${esc(i.name)}" class="w-11 h-11 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold">−</button><span class="${statColor} inline-flex items-baseline gap-1 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-gray-800">${esc(i.qty||'-')} <span class="text-[10px] text-gray-500 font-normal">${esc(i.unit||'')}</span></span><button type="button" onclick="adjustQty(decArg('${encArg(i.id)}'), 1)" aria-label="Aumentar quantidade de ${esc(i.name)}" class="w-11 h-11 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold">+</button></span>`;
+                            if(colKey === 'name') { const ed = expiryDays(i); const badge = ed===null ? '' : ed<0 ? ' <span class="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 text-[9px] px-1 rounded font-bold">vencido</span>' : ed<=7 ? ` <span class="bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 text-[9px] px-1 rounded font-bold">vence em ${ed}d</span>` : ed<=30 ? ` <span class="bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300 text-[9px] px-1 rounded font-bold">vence em ${ed}d</span>` : ''; const dupBadge = i.barcode && duplicateBarcodeItems(i.barcode, i.id).length ? ' <span class="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 text-[9px] px-1 rounded font-bold" title="Outro item tem o mesmo código de barras">código duplicado</span>' : ''; const bcTxt = i.barcode ? ` <span class="text-[10px] text-gray-400">${esc(i.barcode)}</span>` : ''; const selCb = `<input type="checkbox" class="share-cb w-6 h-6 mr-1.5 align-middle accent-violet-600" value="${esc(i.id)}" ${shareSelection.has(i.id)?'checked':''} onchange="toggleShareSelection(decArg('${encArg(i.id)}'), this.checked)" aria-label="Selecionar ${esc(i.name)} para copiar ou compartilhar">`; const locChip = itemLocation(i) ? ` <span class="bg-teal-50 text-teal-700 dark:bg-teal-900/25 dark:text-teal-300 text-[10px] px-1.5 py-0.5 rounded-full font-bold"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${esc(itemLocation(i))}</span>` : ''; const resChip = reserveTracked(i) ? ` <span class="${itemReserve(i) > 0 ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/25 dark:text-amber-300' : 'bg-red-50 text-red-700 dark:bg-red-900/25 dark:text-red-300'} text-[10px] px-1.5 py-0.5 rounded-full font-bold">${itemReserve(i) > 0 ? 'reserva ' + esc(fmtQty(itemReserve(i))) : 'sem reserva'}</span>` : ''; colsHtml += `${selCb}<button type="button" onclick="openProductDetail(decArg('${encArg(i.id)}'))" aria-label="Ver notas de ${esc(i.name)}" title="Ver as notas em que este produto aparece" class="font-semibold text-[15px] leading-tight min-h-[2.75rem] inline-flex items-center text-left hover:text-teal-700 dark:hover:text-teal-300 hover:underline underline-offset-2">${esc(i.name)}</button>${badge}${dupBadge}${locChip}${resChip}${bcTxt}`; }
+                            else if(colKey === 'qty') colsHtml += `<span class="inline-flex flex-col items-start gap-0.5"><span class="inline-flex items-center gap-1"><button type="button" onclick="adjustQty(decArg('${encArg(i.id)}'), -1)" aria-label="Diminuir quantidade de ${esc(i.name)}" class="w-11 h-11 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold">−</button><span class="${statColor} inline-flex items-baseline gap-1 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-gray-800">${esc(i.qty||'-')} <span class="text-[10px] text-gray-500 font-normal">${esc(i.unit||'')}</span></span><button type="button" onclick="adjustQty(decArg('${encArg(i.id)}'), 1)" aria-label="Aumentar quantidade de ${esc(i.name)}" class="w-11 h-11 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold">+</button></span>${reserveTracked(i) ? `<span class="text-[10px] text-gray-500 dark:text-gray-400 pl-12">${esc(reserveSummaryText(i))}</span>` : ''}</span>`;
                             else if(colKey === 'cat') colsHtml += `<span class="text-xs text-gray-500"><span class="bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 px-2 py-0.5 rounded-full font-medium">${esc(i.cat||'-')}</span>${i.subcat?` <span class="bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">${esc(i.subcat)}</span>`:''}${(i.tags||[]).length ? `<div class="mt-0.5 flex flex-wrap gap-1">${i.tags.map(t=>`<span class="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 text-[9px] px-1 rounded">${esc(t)}</span>`).join('')}</div>` : ''}</span>`;
                             else if(colKey === 'expiry') colsHtml += i.expiry ? new Date(i.expiry).toLocaleDateString('pt-BR') : '-';
                             else if(colKey === 'establishment') colsHtml += esc(i.establishment || '-');
                             else if(colKey === 'price') colsHtml += i.price ? 'R$ '+parseFloat(i.price).toFixed(2) : '-';
-                            else if(colKey === 'actions') colsHtml += `<div class="text-right whitespace-nowrap"><span class="item-actions hidden"><button onclick="openProductDetail(decArg('${encArg(i.id)}'))" aria-label="Ver notas de ${esc(i.name)}" title="Notas em que aparece" class="text-teal-600 dark:text-teal-300 p-2 bg-teal-50 dark:bg-teal-900/20 rounded-full mr-1 min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-receipt"></i></button><button onclick="editItem(decArg('${encArg(i.id)}'))" aria-label="Editar ${esc(i.name)}" class="text-blue-500 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-full mr-1 min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-pen"></i></button><button onclick="deleteItem(decArg('${encArg(i.id)}'))" aria-label="Excluir ${esc(i.name)}" class="text-red-500 p-2 bg-red-50 dark:bg-red-900/20 rounded-full mr-1 min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-trash"></i></button></span><button type="button" onclick="toggleItemActions(this)" aria-expanded="false" aria-label="Ações de ${esc(i.name)}" title="Ações" class="text-gray-500 dark:text-gray-300 p-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 rounded-full min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-ellipsis-vertical"></i></button></div>`;
+                            else if(colKey === 'actions') colsHtml += `<div class="text-right whitespace-nowrap"><span class="item-actions hidden"><button onclick="markItemFinished(decArg('${encArg(i.id)}'))" aria-label="Acabou uma unidade de ${esc(i.name)}" title="Acabou" class="text-amber-700 dark:text-amber-300 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 rounded-full mr-1 min-h-[2.75rem] text-xs font-extrabold">Acabou</button><button onclick="openReserveUnit(decArg('${encArg(i.id)}'))" aria-label="Abri a reserva de ${esc(i.name)}" title="Abri a reserva" class="text-teal-700 dark:text-teal-300 px-3 py-2 bg-teal-50 dark:bg-teal-900/20 rounded-full mr-1 min-h-[2.75rem] text-xs font-extrabold">Abri a reserva</button><button onclick="openProductDetail(decArg('${encArg(i.id)}'))" aria-label="Ver notas de ${esc(i.name)}" title="Notas em que aparece" class="text-teal-600 dark:text-teal-300 p-2 bg-teal-50 dark:bg-teal-900/20 rounded-full mr-1 min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-receipt"></i></button><button onclick="editItem(decArg('${encArg(i.id)}'))" aria-label="Editar ${esc(i.name)}" class="text-blue-500 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-full mr-1 min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-pen"></i></button><button onclick="deleteItem(decArg('${encArg(i.id)}'))" aria-label="Excluir ${esc(i.name)}" class="text-red-500 p-2 bg-red-50 dark:bg-red-900/20 rounded-full mr-1 min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-trash"></i></button></span><button type="button" onclick="toggleItemActions(this)" aria-expanded="false" aria-label="Ações de ${esc(i.name)}" title="Ações" class="text-gray-500 dark:text-gray-300 p-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 rounded-full min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-ellipsis-vertical"></i></button></div>`;
                             colsHtml += `</td>`;
                         }
                     }); tr.innerHTML = colsHtml; tb.appendChild(tr);
@@ -5291,6 +5595,10 @@ Outro item;;1;3,78;Alimentos</pre>
             captureUndo('ajuste de quantidade');
             const old = { ...item };
             item.qty = fmtQty(Math.max(0, cur + delta));
+            // Fase 2: "+" entra na reserva (item com reserva definida);
+            // "−" sai do em uso primeiro, sem reserva passar do total.
+            if(delta > 0) applyEntryDestination(item, delta, 'reserve', false);
+            clampReserve(item);
             item.lastUpdate = new Date().toISOString();
             recordQtyMovement(old, item);
             addLog('Ajuste de quantidade', `${item.name}: ${old.qty} ➔ ${item.qty} ${item.unit || ''}`);
@@ -5300,14 +5608,99 @@ Outro item;;1;3,78;Alimentos</pre>
 
         // ================= MANIPULAÇÃO DE ITENS =================
         function renderItemTagsCheckbox(sel=[]) { const container = document.getElementById('itemTagsContainer'); let html = appData.tags.map(t=>`<label class="cursor-pointer"><input type="checkbox" value="${esc(t)}" class="item-tag-cb hidden tag-checkbox" ${sel.includes(t)?'checked':''}><span class="px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 text-xs rounded-lg border transition shadow-sm">${esc(t)}</span></label>`).join(''); html += `<button type="button" onclick="openModal('tagsModal')" aria-label="Gerenciar tags" class="ml-2 px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-[10px] rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition shadow-sm font-bold"><i class="fa-solid fa-pen"></i></button>`; container.innerHTML = html; }
-        function openItemModal() { updateVisibility(); toggleExtraColumns(); document.getElementById('itemModalTitle').innerText="Novo Item"; document.getElementById('itemId').value=""; document.getElementById('itemName').value=""; document.getElementById('itemQty').value=""; document.getElementById('itemAlertRed').value=appData.settings.defaultAlertRed ?? 1; document.getElementById('itemAlertOrange').value=appData.settings.defaultAlertOrange ?? 3; document.getElementById('itemUnit').value="un"; document.getElementById('itemCat').value=""; updateSubcatOptions(); renderItemTagsCheckbox(); setDateInputISO(document.getElementById('itemExpiry'), ''); document.getElementById('itemEstablishment').value=""; document.getElementById('itemPrice').value=""; document.getElementById('itemBarcode').value=""; onItemBarcodeInput(); openModal('itemModal'); }
+        // ---- Fase 2: formulário do item (local/reserva/embalagem) ----
+        function onItemLocationChange() {
+            const sel = document.getElementById('itemLocation');
+            const custom = document.getElementById('itemLocationCustom');
+            if(custom) custom.classList.toggle('hidden', !sel || sel.value !== '__custom__');
+            if(sel && sel.value === '__custom__' && custom) custom.focus();
+        }
+        function setItemLocationField(location) {
+            const sel = document.getElementById('itemLocation');
+            const custom = document.getElementById('itemLocationCustom');
+            const loc = String(location || '').trim();
+            if(!sel) return;
+            if(!loc) { sel.value = ''; if(custom) { custom.value = ''; custom.classList.add('hidden'); } return; }
+            if(DEFAULT_LOCATIONS.includes(loc)) { sel.value = loc; if(custom) { custom.value = ''; custom.classList.add('hidden'); } }
+            else { sel.value = '__custom__'; if(custom) { custom.value = loc; custom.classList.remove('hidden'); } }
+        }
+        function getItemLocationField() {
+            const sel = document.getElementById('itemLocation');
+            if(!sel) return '';
+            if(sel.value === '__custom__') return (document.getElementById('itemLocationCustom').value || '').trim();
+            return sel.value || '';
+        }
+        function updateItemReservePreview() {
+            const el = document.getElementById('itemReservePreview');
+            if(!el) return;
+            const total = parseQty((document.getElementById('itemQty') || {}).value);
+            const reserveRaw = (document.getElementById('itemReserve') || {}).value;
+            const unit = (document.getElementById('itemUnit') || {}).value || 'un';
+            if(reserveRaw === '' || reserveRaw === undefined || reserveRaw === null) {
+                el.textContent = 'Vazio = reserva não definida (só o total). Ex.: total 4 e reserva 2 = 2 em uso + 2 de reserva.';
+                return;
+            }
+            const reserve = parseFloat(reserveRaw);
+            if(isNaN(total) || isNaN(reserve)) { el.textContent = 'Informe total e reserva numéricos para ver a divisão.'; return; }
+            if(reserve < 0 || reserve > total) { el.textContent = '⚠️ A reserva precisa ficar entre 0 e o total.'; return; }
+            el.textContent = `${fmtQty(total - reserve)} em uso · ${fmtQty(reserve)} de reserva · total ${fmtQty(total)} ${unit}.`;
+        }
+        function updatePackSuggestion() {
+            const box = document.getElementById('itemPackSuggestion');
+            if(!box) return;
+            const sizeEl = document.getElementById('itemPackSize');
+            const name = (document.getElementById('itemName') || {}).value || '';
+            const pack = (!sizeEl || !sizeEl.value) ? suggestPackFromName(name) : null;
+            if(!pack) { box.className = 'hidden mt-1.5'; box.innerHTML = ''; return; }
+            box.className = 'mt-1.5';
+            box.innerHTML = `<button type="button" onclick="applyPackSuggestion(${pack.packSize}, '${pack.packUnit}')" class="px-3 py-2 min-h-[2.75rem] rounded-full bg-teal-50 hover:bg-teal-100 dark:bg-teal-900/25 dark:hover:bg-teal-900/45 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-xs font-bold">Usar embalagem ${esc(packLabel(pack))} do nome?</button>`;
+        }
+        function applyPackSuggestion(size, unit) {
+            const sizeEl = document.getElementById('itemPackSize');
+            const unitEl = document.getElementById('itemPackUnit');
+            if(sizeEl) sizeEl.value = size;
+            if(unitEl) unitEl.value = unit;
+            updatePackSuggestion();
+        }
+        function fillItemPhase2Fields(item) {
+            setItemLocationField(item ? itemLocation(item) : '');
+            const reserveEl = document.getElementById('itemReserve');
+            if(reserveEl) reserveEl.value = item && reserveTracked(item) ? itemReserve(item) : '';
+            const pack = item ? itemPack(item) : null;
+            const sizeEl = document.getElementById('itemPackSize');
+            const unitEl = document.getElementById('itemPackUnit');
+            if(sizeEl) sizeEl.value = pack ? pack.packSize : '';
+            if(unitEl) unitEl.value = pack ? pack.packUnit : 'g';
+            updateItemReservePreview();
+            updatePackSuggestion();
+        }
+        function openItemModal() { updateVisibility(); toggleExtraColumns(); document.getElementById('itemModalTitle').innerText="Novo Item"; document.getElementById('itemId').value=""; document.getElementById('itemName').value=""; document.getElementById('itemQty').value=""; document.getElementById('itemAlertRed').value=appData.settings.defaultAlertRed ?? 1; document.getElementById('itemAlertOrange').value=appData.settings.defaultAlertOrange ?? 3; document.getElementById('itemUnit').value="un"; document.getElementById('itemCat').value=""; updateSubcatOptions(); renderItemTagsCheckbox(); setDateInputISO(document.getElementById('itemExpiry'), ''); document.getElementById('itemEstablishment').value=""; document.getElementById('itemPrice').value=""; document.getElementById('itemBarcode').value=""; onItemBarcodeInput(); fillItemPhase2Fields(null); openModal('itemModal'); }
         function saveItem() {
             const n=document.getElementById('itemName').value.trim(); if(!n) { toast("O nome é obrigatório!", 'warning'); return; }
+            const qtyRaw = document.getElementById('itemQty').value.trim();
+            const total = parseQty(qtyRaw);
+            const reserveRaw = document.getElementById('itemReserve').value;
+            let reserveQty;
+            if(reserveRaw !== '') {
+                reserveQty = parseFloat(reserveRaw);
+                if(isNaN(reserveQty) || reserveQty < 0) { toast('A reserva precisa ser um número maior ou igual a zero — ou deixe vazio para não definir.', 'warning'); return; }
+                if(isNaN(total)) { toast('Para definir a reserva, a quantidade total precisa ser numérica.', 'warning'); return; }
+                if(reserveQty > total) { toast(`A reserva (${fmtQty(reserveQty)}) não pode passar do total (${fmtQty(total)}). Nada foi salvo.`, 'warning'); return; }
+                reserveQty = roundQty(reserveQty);
+            }
+            const packSizeRaw = document.getElementById('itemPackSize').value;
+            let pack = null;
+            if(packSizeRaw !== '') {
+                pack = normalizePack(packSizeRaw, document.getElementById('itemPackUnit').value);
+                if(!pack) { toast('Tamanho da embalagem inválido. Informe um número maior que zero — ou deixe vazio.', 'warning'); return; }
+            }
             const selTags=Array.from(document.querySelectorAll('.item-tag-cb:checked')).map(c=>c.value);
-            const item = { id: document.getElementById('itemId').value || Date.now().toString(), name: n, qty: document.getElementById('itemQty').value.trim(), alertRed: parseFloat(document.getElementById('itemAlertRed').value)||0, alertOrange: parseFloat(document.getElementById('itemAlertOrange').value)||0, unit: document.getElementById('itemUnit').value, cat: document.getElementById('itemCat').value, subcat: document.getElementById('itemSubcat').value, tags: selTags, expiry: getDateInputISO(document.getElementById('itemExpiry')), establishment: document.getElementById('itemEstablishment').value.trim(), price: parseFloat(document.getElementById('itemPrice').value)||0, barcode: barcodeDigits(document.getElementById('itemBarcode').value), lastUpdate: new Date().toISOString() };
-            const idx=appData.items.findIndex(x=>x.id===item.id); 
-            if(idx===-1) { appData.items.push(item); recordQtyMovement(null, item); addLog("Add Item", `${item.name} (${item.qty||0} ${item.unit})`); } 
-            else { captureUndo('edição do item'); const old = appData.items[idx]; let chg = []; if(old.qty != item.qty) chg.push(`Qtd: ${old.qty||0} ➔ ${item.qty||0}`); if(old.name != item.name) chg.push(`Nome ➔ ${item.name}`); if(old.cat != item.cat) chg.push(`Cat: ${old.cat||'-'} ➔ ${item.cat||'-'}`); if(old.price != item.price) chg.push(`R$ ${old.price||0} ➔ ${item.price||0}`); recordQtyMovement(old, item); appData.items[idx] = item; addLog("Editou", `${item.name} ${chg.length>0 ? `(${chg.join(', ')})` : ''}`); }
+            const item = { id: document.getElementById('itemId').value || Date.now().toString(), name: n, qty: qtyRaw, alertRed: parseFloat(document.getElementById('itemAlertRed').value)||0, alertOrange: parseFloat(document.getElementById('itemAlertOrange').value)||0, unit: document.getElementById('itemUnit').value, cat: document.getElementById('itemCat').value, subcat: document.getElementById('itemSubcat').value, tags: selTags, expiry: getDateInputISO(document.getElementById('itemExpiry')), establishment: document.getElementById('itemEstablishment').value.trim(), price: parseFloat(document.getElementById('itemPrice').value)||0, barcode: barcodeDigits(document.getElementById('itemBarcode').value), location: getItemLocationField(), lastUpdate: new Date().toISOString() };
+            if(reserveQty !== undefined) item.reserveQty = reserveQty;
+            if(pack) { item.packSize = pack.packSize; item.packUnit = pack.packUnit; }
+            const idx=appData.items.findIndex(x=>x.id===item.id);
+            if(idx===-1) { appData.items.push(item); recordQtyMovement(null, item); addLog("Add Item", `${item.name} (${item.qty||0} ${item.unit})`); }
+            else { captureUndo('edição do item'); const old = appData.items[idx]; let chg = []; if(old.qty != item.qty) chg.push(`Qtd: ${old.qty||0} ➔ ${item.qty||0}`); if(old.name != item.name) chg.push(`Nome ➔ ${item.name}`); if(old.cat != item.cat) chg.push(`Cat: ${old.cat||'-'} ➔ ${item.cat||'-'}`); if(old.price != item.price) chg.push(`R$ ${old.price||0} ➔ ${item.price||0}`); if(itemLocation(old) != item.location) chg.push(`Local: ${itemLocation(old)||'-'} ➔ ${item.location||'-'}`); recordQtyMovement(old, item); const merged = { ...old, ...item }; if(reserveQty === undefined) delete merged.reserveQty; if(!pack) { delete merged.packSize; delete merged.packUnit; } appData.items[idx] = merged; addLog("Editou", `${item.name} ${chg.length>0 ? `(${chg.join(', ')})` : ''}`); }
             if(!appData.compendium.includes(n)){appData.compendium.push(n); renderNameAutocomplete();}
             closeModal('itemModal'); renderItems(); renderExpiryPanel(); manualSaveSilent();
             const bv = validateBarcode(item.barcode); const bdup = duplicateBarcodeItems(item.barcode, item.id);
@@ -5316,7 +5709,74 @@ Outro item;;1;3,78;Alimentos</pre>
             else if(idx !== -1 && undoEnabled()) toastUndo('Item salvo.');
             else toast('Item salvo.', 'success');
         }
-        function editItem(id) { const i=appData.items.find(x=>x.id===id); if(i){ updateVisibility(); toggleExtraColumns(); document.getElementById('itemModalTitle').innerText="Editar Item"; document.getElementById('itemId').value=i.id; document.getElementById('itemName').value=i.name; document.getElementById('itemQty').value=i.qty||""; document.getElementById('itemAlertRed').value=i.alertRed??1; document.getElementById('itemAlertOrange').value=i.alertOrange??3; document.getElementById('itemUnit').value=i.unit; document.getElementById('itemCat').value=i.cat; updateSubcatOptions(); document.getElementById('itemSubcat').value=i.subcat||""; renderItemTagsCheckbox(i.tags||[]); setDateInputISO(document.getElementById('itemExpiry'), i.expiry||''); document.getElementById('itemEstablishment').value=i.establishment||""; document.getElementById('itemPrice').value=i.price||""; document.getElementById('itemBarcode').value=i.barcode||""; onItemBarcodeInput(); openModal('itemModal'); } }
+        function editItem(id) { const i=appData.items.find(x=>x.id===id); if(i){ updateVisibility(); toggleExtraColumns(); document.getElementById('itemModalTitle').innerText="Editar Item"; document.getElementById('itemId').value=i.id; document.getElementById('itemName').value=i.name; document.getElementById('itemQty').value=i.qty||""; document.getElementById('itemAlertRed').value=i.alertRed??1; document.getElementById('itemAlertOrange').value=i.alertOrange??3; document.getElementById('itemUnit').value=i.unit; document.getElementById('itemCat').value=i.cat; updateSubcatOptions(); document.getElementById('itemSubcat').value=i.subcat||""; renderItemTagsCheckbox(i.tags||[]); setDateInputISO(document.getElementById('itemExpiry'), i.expiry||''); document.getElementById('itemEstablishment').value=i.establishment||""; document.getElementById('itemPrice').value=i.price||""; document.getElementById('itemBarcode').value=i.barcode||""; onItemBarcodeInput(); fillItemPhase2Fields(i); openModal('itemModal'); } }
+
+        // ---- Fase 2: ações rápidas "Acabou" e "Abri a reserva" ----
+        function stockActionStep(item) {
+            const total = itemTotal(item);
+            if(total === null || total <= 0) return 0;
+            return Math.min(1, total);
+        }
+        function refreshAfterStockAction(itemId) {
+            renderItems(); renderExpiryPanel(); renderHouseSummary();
+            const qv = document.getElementById('quickViewModal');
+            if(qv && !qv.classList.contains('hidden')) renderQuickView();
+            const shop = document.getElementById('shoppingListModal');
+            if(shop && !shop.classList.contains('hidden')) renderShoppingList();
+            const product = document.getElementById('productModal');
+            if(product && !product.classList.contains('hidden') && itemId) openProductDetail(itemId);
+            manualSaveSilent();
+        }
+        function openReserveUnit(id, opts) {
+            const item = (appData.items || []).find(x => x.id === id);
+            if(!item) return false;
+            if(!reserveTracked(item)) { toast(`"${item.name}" ainda não tem reserva definida. Edite o item e informe quanto do total é reserva.`, 'warning'); return false; }
+            const reserve = itemReserve(item);
+            const step = Math.min(1, reserve || 0);
+            if(!step) { toast(`"${item.name}" está sem reserva para abrir.`, 'warning'); return false; }
+            if(!opts || !opts.skipUndo) captureUndo('abertura de reserva');
+            item.reserveQty = roundQty(reserve - step);
+            item.lastUpdate = new Date().toISOString();
+            addMovement('abriu_reserva', item, step, 'manual');
+            addLog('Abriu a reserva', `${item.name}: ${reserveSummaryText(item)}`);
+            refreshAfterStockAction(item.id);
+            if(undoEnabled()) toastUndo(`Reserva aberta: ${item.name} agora tem ${reserveSummaryText(item)}.`);
+            else toast(`Reserva aberta: ${item.name}.`, 'success');
+            return true;
+        }
+        function markItemFinished(id) {
+            const item = (appData.items || []).find(x => x.id === id);
+            if(!item) return false;
+            const total = itemTotal(item);
+            if(total === null) { toast(`"${item.name}" não tem quantidade numérica. Edite o item para anotar uma antes de marcar que acabou.`, 'warning'); return false; }
+            if(total <= 0) { toast(`"${item.name}" já está em zero.`, 'warning'); return false; }
+            const inUse = itemInUse(item);
+            if(inUse !== null && inUse <= 0) {
+                toast(`"${item.name}" não tem nada em uso — só reserva. Abra uma reserva para continuar usando.`, 'warning',
+                    { duration: 9000, actions: [
+                        { label: 'Abri a reserva', onAction: () => openReserveUnit(item.id) }
+                    ] });
+                return false;
+            }
+            captureUndo('acabou');
+            const step = stockActionStep(item);
+            item.qty = fmtQty(Math.max(0, total - step));
+            clampReserve(item);
+            item.lastUpdate = new Date().toISOString();
+            addMovement('acabou', item, step, 'manual');
+            addLog('Acabou', `${item.name}: total ${item.qty} ${item.unit || ''}${reserveTracked(item) ? ' (' + reserveSummaryText(item) + ')' : ''}`);
+            refreshAfterStockAction(item.id);
+            const reserve = itemReserve(item);
+            const reasons = shoppingReason(item);
+            let message = `Acabou 1 de ${item.name}. Restam ${item.qty} ${item.unit || ''} no total.`;
+            if(reserve !== null && reserve > 0) message += ` Tem ${fmtQty(reserve)} de reserva para abrir.`;
+            else if(reasons.length) message += ` Entrou na lista de compras (${reasons.join(', ')}).`;
+            const actions = [];
+            if(reserve !== null && reserve > 0) actions.push({ label: 'Abri a reserva', onAction: () => openReserveUnit(item.id, { skipUndo: false }) });
+            if(undoEnabled()) actions.push({ label: 'Desfazer', onAction: performUndo });
+            toast(message, 'success', { duration: 9000, actions });
+            return true;
+        }
         async function deleteItem(id) { const i=appData.items.findIndex(x=>x.id===id); if(i===-1) return; const item = appData.items[i];
             if(!undoEnabled() && !await confirmDialog(`Deletar "${item.name}" permanentemente?`, {title:'Excluir item', danger:true, okLabel:'Deletar'})) return;
             captureUndo('exclusão do item');
@@ -5330,16 +5790,22 @@ Outro item;;1;3,78;Alimentos</pre>
         function renderShoppingList() {
             renderShoppingFilters(); const c=document.getElementById('shoppingListContainer'); c.innerHTML=""; document.getElementById('shoppingTextOutput').classList.add('hidden'); const searchShop = document.getElementById('shoppingSearch').value.toLowerCase();
             const filteredShop = appData.items.filter(i => {
-                const mt = i.name.toLowerCase().includes(searchShop) || (i.establishment||'').toLowerCase().includes(searchShop);
+                const mt = i.name.toLowerCase().includes(searchShop) || (i.establishment||'').toLowerCase().includes(searchShop) || itemLocation(i).toLowerCase().includes(searchShop);
                 const mTag = shopActiveTags.length===0 || (i.tags && i.tags.some(t=>shopActiveTags.includes(t))); const mCat = shopActiveCats.length===0 || shopActiveCats.includes(i.cat); const mSub = shopActiveSubcats.length===0 || shopActiveSubcats.includes(i.subcat); const mStat = shopActiveStatus.length===0 || shopActiveStatus.includes(getItemStatus(i));
-                return mt && mTag && mCat && mSub && mStat;
+                const mLoc = shopActiveLocations.length===0 || shopActiveLocations.includes(itemLocation(i));
+                const mRes = shopActiveReserve.length===0 || shopActiveReserve.includes(reserveState(i));
+                return mt && mTag && mCat && mSub && mStat && mLoc && mRes;
             });
             filteredShop.sort((a,b)=>(a.cat||"").localeCompare(b.cat||"")); let lastCat=null;
             filteredShop.forEach(i => {
-                const stat = getItemStatus(i); const isAl = (stat === 'red' || stat === 'orange');
+                const isAl = needsShopping(i);
                 if(i.cat!==lastCat){ c.innerHTML+=`<div class="font-bold text-xs bg-gray-200 dark:bg-gray-800 p-1 mt-2 rounded border border-gray-300 dark:border-gray-700" >${esc(i.cat||'Sem Categoria')}</div>`; lastCat=i.cat; }
                 const estText = i.establishment ? `<span class="text-[10px] bg-blue-100 text-blue-700 dark:bg-blue-900/30 px-1 rounded ml-2">${esc(i.establishment)}</span>` : '';
-                c.innerHTML+=`<label class="flex items-center gap-2 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer rounded border-b border-dashed dark:border-gray-700 text-sm"><input type="checkbox" value="${esc(i.id)}" class="shopping-cb w-4 h-4 text-orange-500 rounded" ${isAl?'checked':''}><span class="flex-grow font-medium">${esc(i.name)} ${estText}</span><span class="text-xs text-gray-500 font-bold">Tem: ${esc(i.qty||'-')}</span></label>`;
+                const locText = itemLocation(i) ? `<span class="text-[10px] bg-teal-50 text-teal-700 dark:bg-teal-900/25 dark:text-teal-300 px-1 rounded ml-1">${esc(itemLocation(i))}</span>` : '';
+                const reasons = shoppingReason(i);
+                const reasonText = reasons.length ? `<span class="block text-[11px] text-orange-600 dark:text-orange-300 font-bold">${esc(reasons.join(' · '))}</span>` : '';
+                const qtyText = reserveTracked(i) ? reserveSummaryText(i) : `Tem: ${i.qty || '-'} ${i.unit || ''}`;
+                c.innerHTML+=`<label class="flex items-center gap-2 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer rounded border-b border-dashed dark:border-gray-700 text-sm"><input type="checkbox" value="${esc(i.id)}" class="shopping-cb w-5 h-5 text-orange-500 rounded" ${isAl?'checked':''}><span class="flex-grow font-medium">${esc(i.name)} ${estText}${locText}${reasonText}</span><span class="text-xs text-gray-500 font-bold text-right">${esc(qtyText)}</span></label>`;
             });
         }
         function buildShoppingWhatsText(items, showQtd, dateLabel) {
@@ -5355,7 +5821,9 @@ Outro item;;1;3,78;Alimentos</pre>
                 const cat = String(it.cat || '').trim() || 'Sem categoria';
                 if(cat !== lastCat) { txt += `\n*${cat}*\n`; lastCat = cat; }
                 const qty = String(it.qty ?? '').trim();
-                txt += `☐ ${it.name || 'Item sem nome'}${showQtd && qty ? ` _(tem: ${qty}${it.unit ? ' ' + it.unit : ''})_` : ''}\n`;
+                const reasons = typeof shoppingReason === 'function' ? shoppingReason(it) : [];
+                const detail = reserveTracked(it) ? reserveSummaryText(it) : (qty ? `tem: ${qty}${it.unit ? ' ' + it.unit : ''}` : '');
+                txt += `☐ ${it.name || 'Item sem nome'}${itemLocation(it) ? ` [${itemLocation(it)}]` : ''}${showQtd && detail ? ` _(${detail})_` : ''}${reasons.length ? ` — ${reasons.join(', ')}` : ''}\n`;
             });
             txt += `\n${list.length} ${list.length === 1 ? 'item' : 'itens'} para comprar`;
             return txt;
@@ -5389,11 +5857,11 @@ Outro item;;1;3,78;Alimentos</pre>
         // da lista de compras nem qualquer dado do appData. Tocar num item
         // não faz nada de propósito — editar continua na tela principal.
         const QUICK_VIEW_NONE = '__none__';
-        let quickViewState = { query:'', cat:'', subcat:'', tag:'', status:'', expiry:'', establishment:'', barcode:'', sort:'name' };
+        let quickViewState = { query:'', cat:'', subcat:'', tag:'', status:'', expiry:'', establishment:'', barcode:'', location:'', reserve:'', sort:'name' };
         let quickViewFiltersOpen = false; // v3.9.1: recolhidos ao abrir; itens em foco
         function quickViewActiveFilterCount(state) {
             const st = state || quickViewState;
-            return ['cat','subcat','tag','status','expiry','establishment','barcode']
+            return ['cat','subcat','tag','status','expiry','establishment','barcode','location','reserve']
                 .filter(key => !!st[key]).length;
         }
         function updateQuickViewFilterChrome() {
@@ -5444,6 +5912,7 @@ Outro item;;1;3,78;Alimentos</pre>
             const filtered = (items || []).filter(item => {
                 const matchesSearch = !query
                     || normalizeQuickViewText(item.name).includes(query)
+                    || normalizeQuickViewText(itemLocation(item)).includes(query)
                     || (!!queryDigits && barcodeDigits(item.barcode).includes(queryDigits));
                 const matchesCat = !st.cat || (st.cat === QUICK_VIEW_NONE ? !String(item.cat || '').trim() : item.cat === st.cat);
                 const matchesSubcat = !st.subcat || (st.subcat === QUICK_VIEW_NONE ? !String(item.subcat || '').trim() : item.subcat === st.subcat);
@@ -5453,10 +5922,14 @@ Outro item;;1;3,78;Alimentos</pre>
             const matchesStatus = !st.status || itemStatus === st.status;
                 const matchesEstablishment = !st.establishment
                     || (st.establishment === QUICK_VIEW_NONE ? !String(item.establishment || '').trim() : item.establishment === st.establishment);
+                const matchesLocation = !st.location
+                    || (st.location === QUICK_VIEW_NONE ? !itemLocation(item) : itemLocation(item) === st.location);
+                const matchesReserve = !st.reserve || reserveState(item) === st.reserve;
                 const hasBarcode = !!barcodeDigits(item.barcode);
                 const matchesBarcode = !st.barcode || (st.barcode === 'with' ? hasBarcode : st.barcode === 'without' ? !hasBarcode : true);
                 return matchesSearch && matchesCat && matchesSubcat && matchesTag && matchesStatus
-                    && quickViewMatchesExpiry(item, st.expiry) && matchesEstablishment && matchesBarcode;
+                    && quickViewMatchesExpiry(item, st.expiry) && matchesEstablishment && matchesBarcode
+                    && matchesLocation && matchesReserve;
             });
             const byName = (a,b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR', { sensitivity:'base' });
             filtered.sort((a,b) => {
@@ -5505,12 +5978,16 @@ Outro item;;1;3,78;Alimentos</pre>
             if(quickViewState.tag && quickViewState.tag !== QUICK_VIEW_NONE && !tags.includes(quickViewState.tag)) quickViewState.tag = '';
             const establishments = quickViewUnique(items.map(i => i.establishment));
             if(quickViewState.establishment && quickViewState.establishment !== QUICK_VIEW_NONE && !establishments.includes(quickViewState.establishment)) quickViewState.establishment = '';
+            const locations = quickViewUnique(items.map(i => itemLocation(i)));
+            if(quickViewState.location && quickViewState.location !== QUICK_VIEW_NONE && !locations.includes(quickViewState.location)) quickViewState.location = '';
 
             const setOptions = (id, html, value) => { const el = document.getElementById(id); if(el) { el.innerHTML = html; el.value = value || ''; } };
             setOptions('quickViewCat', quickViewOptions(categories, quickViewState.cat, 'Todas as categorias', 'Sem categoria'), quickViewState.cat);
             setOptions('quickViewSubcat', quickViewOptions(subcategories, quickViewState.subcat, 'Todas as subcategorias', 'Sem subcategoria'), quickViewState.subcat);
             setOptions('quickViewTag', quickViewOptions(tags, quickViewState.tag, 'Todas as tags', 'Sem tag'), quickViewState.tag);
             setOptions('quickViewEstablishment', quickViewOptions(establishments, quickViewState.establishment, 'Todos os estabelecimentos', 'Sem estabelecimento'), quickViewState.establishment);
+            setOptions('quickViewLocation', quickViewOptions(locations, quickViewState.location, 'Todos os locais', 'Sem local'), quickViewState.location);
+            const reserveSel = document.getElementById('quickViewReserve'); if(reserveSel) reserveSel.value = quickViewState.reserve || '';
             ['quickViewStatus','quickViewExpiry','quickViewBarcode','quickViewSort'].forEach(id => {
                 const key = id.replace('quickView','').toLowerCase();
                 const el = document.getElementById(id); if(el) el.value = quickViewState[key] || (key === 'sort' ? 'name' : '');
@@ -5522,7 +5999,7 @@ Outro item;;1;3,78;Alimentos</pre>
             renderQuickView();
         }
         function clearQuickViewFilters() {
-            quickViewState = { query:'', cat:'', subcat:'', tag:'', status:'', expiry:'', establishment:'', barcode:'', sort:'name' };
+            quickViewState = { query:'', cat:'', subcat:'', tag:'', status:'', expiry:'', establishment:'', barcode:'', location:'', reserve:'', sort:'name' };
             const search = document.getElementById('quickViewSearch'); if(search) search.value = '';
             renderQuickViewFilters();
             renderQuickView();
@@ -5576,6 +6053,8 @@ Outro item;;1;3,78;Alimentos</pre>
                         <h3 class="font-bold text-[15px] leading-snug break-words"><button type="button" onclick="openProductDetail(decArg('${encArg(item.id)}'))" aria-label="Ver notas de ${esc(item.name || 'item')}" title="Ver as notas em que este produto aparece" class="text-left hover:text-teal-700 dark:hover:text-teal-300 hover:underline underline-offset-2">${esc(item.name || 'Item sem nome')}</button></h3>
                         <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                             <span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-bold ${meta.pill}">${esc(meta.label)}</span>
+                            ${itemLocation(item) ? `<span class="inline-flex px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 dark:bg-teal-900/25 dark:text-teal-300 text-[11px] font-bold">${esc(itemLocation(item))}</span>` : ''}
+                            ${reserveTracked(item) ? `<span class="inline-flex px-2 py-0.5 rounded-full ${itemReserve(item) > 0 ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/25 dark:text-amber-300' : 'bg-red-50 text-red-700 dark:bg-red-900/25 dark:text-red-300'} text-[11px] font-bold">${esc(reserveSummaryText(item))}</span>` : ''}
                             ${quickViewExpiryBadge(item)}
                         </div>
                     </div>
@@ -5611,6 +6090,7 @@ Outro item;;1;3,78;Alimentos</pre>
         let quickViewSelectionMode = false;
         let shareSelection = new Set();
         let lastFilteredItems = [];
+        let currentProductId = '';
         let lastQuickViewItems = [];
         function normalizeNameKey(value) {
             return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -5637,9 +6117,14 @@ Outro item;;1;3,78;Alimentos</pre>
             });
             return entries;
         }
-        function summarizeProductHistory(entries) {
+        function summarizeProductHistory(entries, item) {
             const list = entries || [];
             const prices = list.map(e => parseFloat(e.line.price)).filter(v => !isNaN(v) && v > 0);
+            const normalized = list.map(e => {
+                const pack = normalizePack(e.line.packSize, e.line.packUnit) || (item ? itemPack(item) : null);
+                const n = normalizedPrice(e.line.price, pack);
+                return n ? { ...n, entry: e } : null;
+            }).filter(Boolean);
             const receiptIds = new Set(list.map(e => e.receipt.id));
             return {
                 times: receiptIds.size,
@@ -5648,7 +6133,12 @@ Outro item;;1;3,78;Alimentos</pre>
                 lastPrice: prices.length ? parseFloat(list.find(e => parseFloat(e.line.price) > 0).line.price) : null,
                 minPrice: prices.length ? Math.min(...prices) : null,
                 maxPrice: prices.length ? Math.max(...prices) : null,
-                totalQty: list.reduce((sum, e) => { const q = parseQty(e.line.qty); return sum + (isNaN(q) ? 0 : q); }, 0)
+                totalQty: list.reduce((sum, e) => { const q = parseQty(e.line.qty); return sum + (isNaN(q) ? 0 : q); }, 0),
+                normalized,
+                lastNormalized: normalized.length ? normalized[0] : null,
+                minNormalized: normalized.length ? Math.min(...normalized.map(n => n.value)) : null,
+                maxNormalized: normalized.length ? Math.max(...normalized.map(n => n.value)) : null,
+                normalizedPer: normalized.length ? normalized[0].per : ''
             };
         }
         function formatReceiptDateBR(receipt) {
@@ -5659,23 +6149,44 @@ Outro item;;1;3,78;Alimentos</pre>
             const item = (appData.items || []).find(x => x.id === id);
             if(!item) { toast('Produto não encontrado.', 'warning'); return; }
             const entries = productReceiptHistory(item, appData.receipts || []);
-            const summary = summarizeProductHistory(entries);
+            const summary = summarizeProductHistory(entries, item); currentProductId = item.id;
             document.getElementById('productModalName').textContent = item.name || 'Produto';
             const qty = String(item.qty ?? '').trim();
+            const pack = itemPack(item);
             const meta = [qty ? `Em casa: ${qty}${item.unit ? ' ' + item.unit : ''}` : 'Sem quantidade anotada',
+                reserveTracked(item) ? reserveSummaryText(item) : 'Reserva não definida',
+                itemLocation(item) ? `Local: ${itemLocation(item)}` : '',
                 item.cat ? `Categoria: ${item.cat}${item.subcat ? ' / ' + item.subcat : ''}` : '',
                 item.barcode ? `Código: ${item.barcode}` : '',
+                pack ? `Embalagem: ${packLabel(pack)}` : '',
+                pack && item.price ? `Preço normalizado: ${normalizedPriceText(item.price, pack)}` : '',
                 item.expiry ? `Validade: ${new Date(item.expiry + 'T12:00:00').toLocaleDateString('pt-BR')}` : ''
             ].filter(Boolean).join(' · ');
+            const actionsEl = document.getElementById('productModalActions');
+            if(actionsEl) {
+                const reserve = itemReserve(item);
+                actionsEl.innerHTML = `
+                    <button type="button" onclick="markItemFinished(decArg('${encArg(item.id)}'))" class="min-h-[3.25rem] px-4 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold shadow-sm shadow-amber-500/25"><i class="fa-solid fa-box-open mr-1" aria-hidden="true"></i> Acabou</button>
+                    <button type="button" onclick="openReserveUnit(decArg('${encArg(item.id)}'))" ${reserve !== null && reserve > 0 ? '' : 'disabled'} class="min-h-[3.25rem] px-4 py-3 rounded-2xl ${reserve !== null && reserve > 0 ? 'bg-teal-600 hover:bg-teal-700 text-white shadow-sm shadow-teal-600/25' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed'} font-extrabold"><i class="fa-solid fa-boxes-stacked mr-1" aria-hidden="true"></i> Abri a reserva${reserve !== null ? ` (${fmtQty(reserve)})` : ''}</button>`;
+            }
+            const rhythmEl = document.getElementById('productModalRhythm');
+            if(rhythmEl) rhythmEl.innerHTML = `<div class="bg-indigo-50/70 dark:bg-gray-800/60 border border-indigo-100 dark:border-gray-700 rounded-2xl px-3 py-2 text-sm"><span class="text-[10px] font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 block">Ritmo de consumo</span>${esc(rhythmText(item))}</div>`;
             document.getElementById('productModalMeta').textContent = meta;
             const card = (label, value) => `<div class="bg-teal-50/70 dark:bg-gray-800/60 border border-teal-100 dark:border-gray-700 rounded-2xl px-3 py-2"><div class="text-[10px] font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">${esc(label)}</div><div class="text-sm font-extrabold text-gray-800 dark:text-gray-100 break-words">${esc(value)}</div></div>`;
             document.getElementById('productModalChart').innerHTML = priceChartHtml(entries);
-            document.getElementById('productModalSummary').innerHTML = summary.times ? [
+            const summaryCards = summary.times ? [
                 card('Vezes comprado', String(summary.times)),
                 card('Última compra', summary.last ? formatReceiptDateBR(summary.last.receipt) : '-'),
                 card('Último preço', summary.lastPrice !== null ? fmtMoney(summary.lastPrice) : '-'),
                 card('Menor / maior preço', summary.minPrice !== null ? `${fmtMoney(summary.minPrice)} / ${fmtMoney(summary.maxPrice)}` : '-')
-            ].join('') : '';
+            ] : [];
+            if(summary.lastNormalized) {
+                summaryCards.push(card(`Último preço por ${summary.normalizedPer}`, `${fmtMoney(summary.lastNormalized.value)}/${summary.normalizedPer}`));
+                summaryCards.push(card(`Menor / maior por ${summary.normalizedPer}`, `${fmtMoney(summary.minNormalized)} / ${fmtMoney(summary.maxNormalized)} por ${summary.normalizedPer}`));
+            } else if(pack && item.price) {
+                summaryCards.push(card(`Preço por ${normalizedPrice(item.price, pack).per}`, normalizedPriceText(item.price, pack)));
+            }
+            document.getElementById('productModalSummary').innerHTML = summaryCards.join('');
             const box = document.getElementById('productModalReceipts');
             if(!entries.length) {
                 box.innerHTML = `<div class="p-8 text-center text-gray-500 dark:text-gray-400"><i class="fa-solid fa-receipt text-3xl mb-2 text-teal-300 dark:text-teal-700" aria-hidden="true"></i><p class="text-sm font-bold">Este produto ainda não apareceu em nenhum cupom.</p><p class="text-xs mt-1">Quando ele vier num cupom fiscal lançado aqui, as notas aparecem nesta tela.</p></div>`;
@@ -5699,6 +6210,7 @@ Outro item;;1;3,78;Alimentos</pre>
                             <span class="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-gray-800 font-bold">Qtd: ${qtyTxt} ${esc(line.unit || item.unit || 'un')}</span>
                             <span class="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-gray-800 font-bold">Preço un.: ${unitPrice ? esc(fmtMoney(unitPrice)) : '-'}</span>
                             <span class="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-gray-800 font-bold">Subtotal: ${esc(subtotal)}</span>
+                            ${(() => { const linePack = normalizePack(line.packSize, line.packUnit) || itemPack(item); const norm = linePack ? normalizedPriceText(unitPrice, linePack) : ''; return norm ? `<span class="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-900/25 text-teal-700 dark:text-teal-300 font-bold">${esc(norm)}${linePack ? ' · emb. ' + esc(packLabel(linePack)) : ''}</span>` : ''; })()}
                         </div>
                     </article>`;
                 }).join('');
@@ -5765,7 +6277,8 @@ Outro item;;1;3,78;Alimentos</pre>
                 const cat = String(item.cat || '').trim() || 'Sem categoria';
                 if(cat !== lastCat) { txt += `\n*${cat}*\n`; lastCat = cat; }
                 const qty = String(item.qty ?? '').trim();
-                txt += `• ${item.name || 'Item sem nome'}${qty ? ` — ${qty}${item.unit ? ' ' + item.unit : ''}` : ''}\n`;
+                const detail = reserveTracked(item) ? reserveSummaryText(item) : (qty ? `${qty}${item.unit ? ' ' + item.unit : ''}` : '');
+                txt += `• ${item.name || 'Item sem nome'}${itemLocation(item) ? ` [${itemLocation(item)}]` : ''}${detail ? ` — ${detail}` : ''}\n`;
             });
             txt += `\n${list.length} ${list.length === 1 ? 'produto' : 'produtos'}`;
             return txt;
@@ -5835,7 +6348,13 @@ Outro item;;1;3,78;Alimentos</pre>
             if(!undoSnapshot) return false;
             const snap = undoSnapshot; undoSnapshot = null;
             appData = migrateData(snap.data);
-            refreshAllUI(); renderReceipts(); renderHouseSummary(); manualSaveSilent();
+            refreshAllUI(); renderReceipts(); renderHouseSummary();
+            const productModal = document.getElementById('productModal');
+            if(productModal && !productModal.classList.contains('hidden') && currentProductId) {
+                if((appData.items || []).some(i => i.id === currentProductId)) openProductDetail(currentProductId);
+                else closeModal('productModal');
+            }
+            manualSaveSilent();
             toast('Desfeito: ' + snap.label + '.', 'success');
             return true;
         }
@@ -5844,12 +6363,12 @@ Outro item;;1;3,78;Alimentos</pre>
         }
 
         // ---- Preço sob vigilância ----
-        function previousPurchasePrice(line, priorReceipts) {
+        function previousPurchasePrice(line, priorReceipts) { // retorna também a linha, p/ embalagem
             const pseudo = { id: line.itemId || '', name: line.name || '', barcode: line.barcode || '' };
             const entries = productReceiptHistory(pseudo, priorReceipts || []);
             for(const e of entries) {
                 const price = parseFloat(e.line.price);
-                if(!isNaN(price) && price > 0) return { price, receipt: e.receipt };
+                if(!isNaN(price) && price > 0) return { price, receipt: e.receipt, line: e.line };
             }
             return null;
         }
@@ -5863,8 +6382,15 @@ Outro item;;1;3,78;Alimentos</pre>
                 if(isNaN(newPrice) || newPrice <= 0) return;
                 const prev = previousPurchasePrice(line, priorReceipts);
                 if(!prev) return;
-                const pct = ((newPrice - prev.price) / prev.price) * 100;
-                if(pct > threshold) alerts.push({ name: line.name || 'Item', oldPrice: prev.price, newPrice, pct });
+                const item = (appData.items || []).find(i => (line.itemId && i.id === line.itemId) || (line.barcode && barcodeDigits(i.barcode) === barcodeDigits(line.barcode)) || normalizeNameKey(i.name) === normalizeNameKey(line.name));
+                const newPack = normalizePack(line.packSize, line.packUnit) || (item ? itemPack(item) : null);
+                const oldPack = normalizePack(prev.line && prev.line.packSize, prev.line && prev.line.packUnit) || (item ? itemPack(item) : null);
+                const newNorm = normalizedPrice(newPrice, newPack);
+                const oldNorm = normalizedPrice(prev.price, oldPack);
+                const comparable = newNorm && oldNorm && newNorm.per === oldNorm.per;
+                const pct = comparable ? ((newNorm.value - oldNorm.value) / oldNorm.value) * 100
+                    : ((newPrice - prev.price) / prev.price) * 100;
+                if(pct > threshold) alerts.push({ name: line.name || 'Item', oldPrice: comparable ? oldNorm.value : prev.price, newPrice: comparable ? newNorm.value : newPrice, pct, per: comparable ? newNorm.per : '' });
             });
             return alerts.sort((a, b) => b.pct - a.pct);
         }
@@ -6261,7 +6787,7 @@ Outro item;;1;3,78;Alimentos</pre>
             renderTableHeaders(); renderQuickFilters(); renderItems(); renderExpiryPanel(); renderHouseSummary(); setupVoiceSearch(); manualSaveSilent(); }
         function renderLogs() { const el=document.getElementById('logsContainer'); if(!el) return; if(!(appData.logs||[]).length) { el.innerHTML = '<p class="text-sm text-gray-500 p-4 text-center">Nenhuma ação registrada ainda.</p>'; return; } el.innerHTML = (appData.logs||[]).map(l=>`<div class="border-b dark:border-gray-700 pb-2 text-sm"><div class="text-[10px] text-gray-500">${esc(l.date)} - <b class="text-gray-800 dark:text-gray-300">${esc(l.user)}</b></div><div><span class="font-semibold text-primary">${esc(l.action)}:</span> ${esc(l.details)}</div></div>`).join(''); }
         function exportReport(format) {
-            if(format==='csv') downloadCSV([['Nome','Quantidade','Unidade','Categoria','Estabelecimento','Preco','CodigoBarras']].concat(appData.items.map(i=>[i.name,i.qty||'',i.unit||'',i.cat||'',i.establishment||'',i.price||0,i.barcode||''])), `Relatorio_EMOHOUSE_${getFormattedDateString()}.csv`);
+            if(format==='csv') downloadCSV([['Nome','Quantidade','Unidade','Categoria','Estabelecimento','Preco','CodigoBarras','Local','Reserva','EmUso','TamanhoEmbalagem','UnidadeEmbalagem','PrecoNormalizado']].concat(appData.items.map(i=>{ const pack=itemPack(i); return [i.name,i.qty||'',i.unit||'',i.cat||'',i.establishment||'',i.price||0,i.barcode||'',itemLocation(i),reserveTracked(i)?itemReserve(i):'',reserveTracked(i)?itemInUse(i):'',pack?pack.packSize:'',pack?pack.packUnit:'',pack?normalizedPriceText(i.price,pack):'']; })), `Relatorio_EMOHOUSE_${getFormattedDateString()}.csv`);
             else if(format==='pdf') { const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.text("Estoque EMOHOUSE", 14, 15); doc.autoTable({head:[['Item','Qtd','Cat']], body:appData.items.map(i=>[i.name, `${i.qty||0} ${i.unit}`, i.cat||''])}); doc.save(`PDF_EMOHOUSE_${getFormattedDateString()}.pdf`); }
             addLog("Exportação", `Relatório em ${format.toUpperCase()}`); closeModal('filesModal');
         }
@@ -6301,7 +6827,71 @@ Outro item;;1;3,78;Alimentos</pre>
         }
 
         // ================= ADMINISTRAÇÃO LOTE (CSV EXCEL COMPLETO) =================
-        function exportBatchCSV() { downloadCSV([['Nome','Quantidade','Unidade','Categoria','Subcategoria','AlertaVermelho','AlertaLaranja','Validade','Estabelecimento','Preco','Tags','CodigoBarras']].concat(appData.items.map(i=>[i.name,i.qty||'',i.unit||'',i.cat||'',i.subcat||'',i.alertRed??1,i.alertOrange??3,i.expiry||'',i.establishment||'',i.price||0,(i.tags||[]).join(';'),i.barcode||''])), `BaseLote_EMOHOUSE_${getFormattedDateString()}.csv`); closeModal('adminModal'); }
+        function buildBatchCsvRows(items) {
+            return [['Nome','Quantidade','Unidade','Categoria','Subcategoria','AlertaVermelho','AlertaLaranja','Validade','Estabelecimento','Preco','Tags','CodigoBarras','Local','Reserva','EmUso','TamanhoEmbalagem','UnidadeEmbalagem']]
+                .concat((items || []).map(i => [i.name,i.qty||'',i.unit||'',i.cat||'',i.subcat||'',i.alertRed??1,i.alertOrange??3,i.expiry||'',i.establishment||'',i.price||0,(i.tags||[]).join(';'),i.barcode||'',itemLocation(i),reserveTracked(i)?itemReserve(i):'',reserveTracked(i)?itemInUse(i):'',i.packSize??'',i.packUnit||'']));
+        }
+        function exportBatchCSV() { downloadCSV(buildBatchCsvRows(appData.items), `BaseLote_EMOHOUSE_${getFormattedDateString()}.csv`); closeModal('adminModal'); }
+        // Parser CSV com aspas (o downloadCSV escapa com aspas); aceita o
+        // formato antigo (12 colunas) e o novo da Fase 2 pelo nome do cabeçalho.
+        function parseCsvRows(text) {
+            const rows = []; let row = [], cell = '', quoted = false;
+            const src = String(text || '').replace(/^\ufeff/, '');
+            for(let i = 0; i < src.length; i++) {
+                const ch = src[i];
+                if(quoted) {
+                    if(ch === '"') { if(src[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+                    else cell += ch;
+                } else if(ch === '"') quoted = true;
+                else if(ch === ',') { row.push(cell); cell = ''; }
+                else if(ch === '\n' || ch === '\r') {
+                    if(ch === '\r' && src[i + 1] === '\n') i++;
+                    row.push(cell); cell = '';
+                    if(row.some(c => String(c).trim() !== '')) rows.push(row);
+                    row = [];
+                } else cell += ch;
+            }
+            row.push(cell);
+            if(row.some(c => String(c).trim() !== '')) rows.push(row);
+            return rows;
+        }
+        function parseBatchCsvItems(text) {
+            const rows = parseCsvRows(text);
+            if(rows.length < 2) return [];
+            const header = rows[0].map(h => normalizeNameKey(h).replace(/[^a-z0-9]/g, ''));
+            const idx = name => header.indexOf(name);
+            const col = (parts, name, fallback) => {
+                const i = idx(name);
+                return String((i >= 0 ? parts[i] : parts[fallback]) ?? '').trim();
+            };
+            const items = [];
+            rows.slice(1).forEach(parts => {
+                const name = col(parts, 'nome', 0);
+                if(!name) return;
+                const item = {
+                    id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
+                    name, qty: col(parts, 'quantidade', 1), unit: col(parts, 'unidade', 2) || 'un',
+                    cat: col(parts, 'categoria', 3), subcat: col(parts, 'subcategoria', 4),
+                    alertRed: parseFloat(col(parts, 'alertavermelho', 5)) || 1,
+                    alertOrange: parseFloat(col(parts, 'alertalaranja', 6)) || 3,
+                    expiry: col(parts, 'validade', 7), establishment: col(parts, 'estabelecimento', 8),
+                    price: parseFloat(String(col(parts, 'preco', 9)).replace(',', '.')) || 0,
+                    tags: col(parts, 'tags', 10) ? col(parts, 'tags', 10).split(';').map(t => t.trim()).filter(Boolean) : [],
+                    barcode: col(parts, 'codigobarras', 11).replace(/\D/g, ''),
+                    lastUpdate: new Date().toISOString()
+                };
+                const location = col(parts, 'local', 12);
+                if(location) item.location = location;
+                const reserveRaw = col(parts, 'reserva', 13);
+                if(reserveRaw !== '' && !isNaN(parseFloat(reserveRaw.replace(',', '.')))) {
+                    item.reserveQty = Math.max(0, parseFloat(reserveRaw.replace(',', '.')));
+                }
+                const pack = normalizePack(col(parts, 'tamanhoembalagem', 15), col(parts, 'unidadeembalagem', 16));
+                if(pack) { item.packSize = pack.packSize; item.packUnit = pack.packUnit; }
+                items.push(normalizePhase2Item(item));
+            });
+            return items;
+        }
         
         function clearDatabase() {
             // Zerar agora tem tela própria: tudo ou por período, incluindo
@@ -6318,20 +6908,16 @@ Outro item;;1;3,78;Alimentos</pre>
         function handleBatchCSVUpload(e) {
             const file = e.target.files[0]; if(!file) return; const reader = new FileReader();
             reader.onload = function(evt) {
-                const text = evt.target.result; const lines = text.split(/\r?\n/);
-                if(lines.length < 2) { toast("Arquivo CSV vazio ou formato incorreto.", 'error'); return; }
-                lines.shift(); let count = 0;
-                lines.forEach(line => {
-                    const parts = line.split(',');
-                    if(parts.length >= 1 && parts[0].trim()) {
-                        const name = parts[0].trim(); const cat = (parts[3]||"").trim(); const sub = (parts[4]||"").trim(); const tagsRaw = (parts[10]||"").trim(); const itemTags = tagsRaw ? tagsRaw.split(';').map(t=>t.trim()) : [];
-                        appData.items.push({ id: Date.now().toString() + Math.random(), name: name, qty: (parts[1]||"").trim(), unit: (parts[2]||"un").trim(), cat: cat, subcat: sub, alertRed: parseFloat(parts[5])||1, alertOrange: parseFloat(parts[6])||3, expiry: (parts[7]||"").trim(), establishment: (parts[8]||"").trim(), price: parseFloat(parts[9])||0, tags: itemTags, barcode: String(parts[11]||'').replace(/\D/g,'') });
-                        if(!appData.compendium.includes(name)) appData.compendium.push(name);
-                        if(cat && !appData.categories.find(c=>c.name===cat)) appData.categories.push({name:cat, subcats:sub?[sub]:[]}); else if(cat && sub){ const cx=appData.categories.find(c=>c.name===cat); if(!cx.subcats.includes(sub)) cx.subcats.push(sub); }
-                        itemTags.forEach(tg => { if(!appData.tags.includes(tg)) appData.tags.push(tg); }); count++;
-                    }
+                const imported = parseBatchCsvItems(evt.target.result);
+                if(!imported.length) { toast("Arquivo CSV vazio ou formato incorreto.", 'error'); return; }
+                imported.forEach(item => {
+                    appData.items.push(item);
+                    if(!appData.compendium.includes(item.name)) appData.compendium.push(item.name);
+                    if(item.cat && !appData.categories.find(c=>c.name===item.cat)) appData.categories.push({name:item.cat, subcats:item.subcat?[item.subcat]:[]});
+                    else if(item.cat && item.subcat){ const cx=appData.categories.find(c=>c.name===item.cat); if(!cx.subcats.includes(item.subcat)) cx.subcats.push(item.subcat); }
+                    (item.tags || []).forEach(tg => { if(!appData.tags.includes(tg)) appData.tags.push(tg); });
                 });
-                addMovement('ajuste', { id:'', name:'Importação CSV em lote' }, count, 'importacao'); toast(`${count} itens injetados via lote CSV!`, 'success'); addLog("Admin Lote CSV", `${count} itens injetados na base.`);
+                addMovement('ajuste', { id:'', name:'Importação CSV em lote' }, imported.length, 'importacao'); toast(`${imported.length} itens injetados via lote CSV!`, 'success'); addLog("Admin Lote CSV", `${imported.length} itens injetados na base.`);
                 renderCategories(); renderTagsList(); renderNameAutocomplete(); renderItems(); renderExpiryPanel(); manualSaveSilent(); closeModal('adminModal');
             }; reader.readAsText(file); e.target.value = '';
         }

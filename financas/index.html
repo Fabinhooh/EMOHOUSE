@@ -5974,6 +5974,14 @@
                     if(i.cat && !existing.cat) existing.cat = ensurePantryCategory(appData, i.cat);
                     if(payload.establishment) existing.establishment = payload.establishment;
                     if(i.price) existing.price = i.price;
+                    // Fase 2 do Estoque: compra entra na reserva quando ela já
+                    // está definida; sem definição, só o total muda (nada inventado).
+                    if(existing.reserveQty !== undefined && existing.reserveQty !== null && !isNaN(parseFloat(existing.reserveQty))) {
+                        existing.reserveQty = Math.round(((parseFloat(existing.reserveQty) || 0) + (parseFloat(i.qty) || 0)) * 1000) / 1000;
+                        const totalQty = parseQtyBR(existing.qty);
+                        if(!isNaN(totalQty)) existing.reserveQty = Math.min(existing.reserveQty, Math.max(0, totalQty));
+                    }
+                    if(i.packSize && i.packUnit && !existing.packSize) { existing.packSize = i.packSize; existing.packUnit = i.packUnit; }
                     existing.lastUpdate = new Date().toISOString();
                     const mvType = isNaN(oldQty) ? 'ajuste' : 'entrada';
                     appData.movements.unshift({ id:Date.now().toString() + Math.random().toString(36).slice(2, 7), date:new Date().toISOString(), type:mvType, itemId:item.id || '', itemName:item.name || '', qty:Math.round(i.qty * 1000) / 1000, source:'cupom', receiptId, user:userName || '' });
@@ -5986,7 +5994,7 @@
                     appData.movements.unshift({ id:Date.now().toString() + Math.random().toString(36).slice(2, 7), date:new Date().toISOString(), type:'entrada', itemId:item.id, itemName:item.name, qty:Math.round(i.qty * 1000) / 1000, source:'cupom', receiptId, user:userName || '' });
                     if(!appData.compendium.includes(item.name)) appData.compendium.push(item.name);
                 }
-                return { itemId:item.id || '', name:i.name, barcode:barcode || '', qty:i.qty, unit:i.unit || 'un', price:i.price || 0, cat:i.cat || '' };
+                return { itemId:item.id || '', name:i.name, barcode:barcode || '', qty:i.qty, unit:i.unit || 'un', price:i.price || 0, cat:i.cat || '', ...(i.packSize && i.packUnit ? { packSize:i.packSize, packUnit:i.packUnit } : {}) };
             });
             const receipt = { id:receiptId, establishment:payload.establishment || '', date:payload.date || '', time:payload.time || '', total:Math.round((parseFloat(payload.total) || 0) * 100) / 100, accessKey:accessKeyDigits(payload.accessKey || ''), photo:'', notes:payload.notes || '', items:receiptItems, appliedToStock:true, source:'soberania', financeNoteId:payload.financeNoteId || null, discount:Math.round((parseFloat(payload.discount) || 0) * 100) / 100 };
             appData.receipts.unshift(receipt);
