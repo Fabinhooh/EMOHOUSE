@@ -313,6 +313,9 @@
             html.dark .thumb-more-btn i { color: #a5b4fc; }
             .thumb-more-btn.danger { color: #dc2626; } .thumb-more-btn.danger i { color: #dc2626; }
         }
+        /* Fase 5: convite discreto da carga inicial */
+        #initialLoadBanner { background: linear-gradient(135deg, rgba(20,184,166,.14), rgba(99,102,241,.12)); border: 1px solid rgba(20,184,166,.35); color: inherit; }
+        html.dark #initialLoadBanner { background: linear-gradient(135deg, rgba(20,184,166,.18), rgba(99,102,241,.18)); border-color: rgba(45,212,191,.35); }
     </style>
 <script src="../shared/session-bridge.js"></script>
 </head>
@@ -465,6 +468,9 @@
         <!-- Painel de Validades -->
         <div id="expiryPanel" class="hidden mb-3 px-3 py-2 rounded-lg border text-xs font-medium"></div>
 
+        <!-- Fase 5: carga inicial guiada (convite discreto, some ao dispensar) -->
+        <div id="initialLoadBanner" class="hidden mb-3 px-4 py-3 rounded-3xl text-sm" role="status" aria-label="Carga inicial guiada"></div>
+
         <!-- Barra de Ações -->
         <div id="actionsCard" class="bg-white/85 dark:bg-darkcard p-4 sm:p-5 rounded-3xl shadow-lg shadow-indigo-100/60 dark:shadow-black/20 border border-white dark:border-gray-800 mb-4 flex flex-col gap-3">
             
@@ -502,6 +508,8 @@
                 <button type="button" onclick="openItemModal()" class="flex-grow sm:flex-none bg-primary hover:bg-indigo-600 text-white text-sm font-bold px-4 py-2 rounded-full transition shadow-sm min-h-[2.75rem]"><i class="fa-solid fa-plus mr-1" aria-hidden="true"></i> Novo Item</button>
                 <button type="button" onclick="openModal('categoryModal')" class="flex-grow sm:flex-none bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-sm font-medium px-4 py-2 rounded-full transition min-h-[2.75rem]"><i class="fa-solid fa-folder-open mr-1 text-yellow-500" aria-hidden="true"></i> Categorias</button>
                 <button type="button" onclick="openModal('tagsModal')" class="flex-grow sm:flex-none bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-sm font-medium px-4 py-2 rounded-full transition min-h-[2.75rem]"><i class="fa-solid fa-tags mr-1 text-blue-500" aria-hidden="true"></i> Tags</button>
+                <button type="button" onclick="openInitialLoad()" class="flex-grow sm:flex-none bg-teal-50 hover:bg-teal-100 dark:bg-teal-900/20 dark:hover:bg-teal-900/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-sm font-medium px-4 py-2 rounded-full transition min-h-[2.75rem]"><i class="fa-solid fa-house-chimney mr-1" aria-hidden="true"></i> Carga inicial guiada</button>
+                <button type="button" onclick="openInauguration()" class="flex-grow sm:flex-none bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/20 dark:hover:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-sm font-medium px-4 py-2 rounded-full transition min-h-[2.75rem]"><i class="fa-solid fa-flag mr-1" aria-hidden="true"></i> Checklist de inauguração</button>
             </div>
             <div id="homeGroup-casa" class="hidden flex-wrap gap-2" aria-label="Casa">
                 <button type="button" onclick="openModal('settingsModal')" class="flex-grow sm:flex-none bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-sm font-medium px-4 py-2 rounded-full transition min-h-[2.75rem]"><i class="fa-solid fa-gear mr-1" aria-hidden="true"></i> Configurações</button>
@@ -576,6 +584,7 @@
                 <button type="button" class="thumb-sheet-btn bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/25" onclick="closeModal('addSheetModal'); openQuickAdd()"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Cupom rapidamente<small>Nome e quantidade, um por linha</small></span></button>
                 <button type="button" class="thumb-sheet-btn bg-teal-600 hover:bg-teal-700 text-white shadow-md shadow-teal-600/25" onclick="closeModal('addSheetModal'); openReceiptDoor('manual')"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Cupom manual<small>Item por item, com todos os campos</small></span></button>
                 <button type="button" class="thumb-sheet-btn bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/25 dark:hover:bg-indigo-900/40 text-indigo-800 dark:text-indigo-100" onclick="closeModal('addSheetModal'); openItemModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Novo item<small>Sem cupom, direto na despensa</small></span></button>
+                <button type="button" class="thumb-sheet-btn bg-teal-50 hover:bg-teal-100 dark:bg-teal-900/25 dark:hover:bg-teal-900/40 text-teal-800 dark:text-teal-100" onclick="closeModal('addSheetModal'); openInitialLoad()"><i class="fa-solid fa-house-chimney" aria-hidden="true"></i><span>Carga inicial guiada<small>Contar a casa local por local, sem pressa</small></span></button>
             </div>
             <div class="flex justify-end gap-2 mt-4"><button type="button" onclick="closeModal('addSheetModal')" class="btn-fechar w-full">Fechar</button></div>
         </div>
@@ -596,6 +605,8 @@
             <div class="thumb-more-grid mb-3">
                 <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openModal('categoryModal')"><i class="fa-solid fa-folder-open" aria-hidden="true"></i>Categorias</button>
                 <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openModal('tagsModal')"><i class="fa-solid fa-tags" aria-hidden="true"></i>Tags</button>
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openInitialLoad()"><i class="fa-solid fa-house-chimney" aria-hidden="true"></i>Carga inicial guiada</button>
+                <button type="button" class="thumb-more-btn" onclick="closeModal('moreSheetModal'); openInauguration()"><i class="fa-solid fa-flag" aria-hidden="true"></i>Checklist de inauguração</button>
             </div>
             <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-1.5">Casa</h3>
             <div class="thumb-more-grid">
@@ -1177,6 +1188,25 @@
         </div>
     </div>
 
+    <!-- Fase 5 (Hub 3.41): carga inicial guiada por local -->
+    <div id="initialLoadModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center backdrop-blur-sm p-4 animate-fade" role="dialog" aria-modal="true" aria-labelledby="initialLoadTitle">
+        <div class="relative bg-white dark:bg-darkcard p-5 sm:p-6 rounded-2xl w-full max-w-2xl border dark:border-gray-700 shadow-2xl max-h-[95dvh] overflow-y-auto"><button type="button" onclick="pauseInitialLoad()" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <h2 id="initialLoadTitle" class="text-xl font-bold mb-1"><i class="fa-solid fa-house-chimney text-teal-600 dark:text-teal-300 mr-2" aria-hidden="true"></i>Carga inicial guiada</h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Um local de cada vez, no seu ritmo. Nada é gravado até você revisar o lote — e dá para pausar e continuar depois, neste aparelho.</p>
+            <div id="initialLoadBody"></div>
+        </div>
+    </div>
+
+    <!-- Fase 5 (Hub 3.41): checklist de inauguração -->
+    <div id="inaugurationModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center backdrop-blur-sm p-4 animate-fade" role="dialog" aria-modal="true" aria-labelledby="inaugurationTitle">
+        <div class="relative bg-white dark:bg-darkcard p-5 sm:p-6 rounded-2xl w-full max-w-2xl border dark:border-gray-700 shadow-2xl max-h-[95dvh] overflow-y-auto"><button type="button" onclick="closeModal('inaugurationModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <h2 id="inaugurationTitle" class="text-xl font-bold mb-1"><i class="fa-solid fa-flag text-indigo-600 dark:text-indigo-300 mr-2" aria-hidden="true"></i>Checklist de inauguração</h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Ferramenta, não obrigação: marque feito ou pule, sem pressa e sem cobrança. O estado fica só neste aparelho.</p>
+            <div id="inaugurationBody"></div>
+            <div class="flex justify-end gap-2 mt-4 thumb-modal-footer"><button type="button" onclick="closeModal('inaugurationModal')" class="btn-fechar w-full">Fechar</button></div>
+        </div>
+    </div>
+
     <!-- Modal Cupons Fiscais (lista) -->
     <div id="receiptsModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center backdrop-blur-sm p-4 animate-fade">
         <div class="relative bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-2xl border dark:border-gray-700 shadow-2xl flex flex-col max-h-[95vh]"><button type="button" onclick="closeModal('receiptsModal')" aria-label="Fechar" title="Fechar" class="modal-x"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
@@ -1331,7 +1361,7 @@ Outro item;;1;3,78;Alimentos</pre>
                     <select id="movementPeriodMode" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="all">Todos</option><option value="month">Mês</option><option value="cycle">Ciclo de orçamento</option><option value="day">Dia</option></select></div>
                 <div><label for="movementPeriodRef" class="text-gray-500 uppercase block mb-1">Mês/Dia de referência</label><input type="text" id="movementPeriodRef" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" data-iso="" oninput="onBRDateInput(this)" onchange="renderMovements()" class="br-date-input w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
                 <div><label for="movementTypeFilter" class="text-gray-500 uppercase block mb-1">Tipo</label>
-                    <select id="movementTypeFilter" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="">Todos</option><option value="entrada">Entradas</option><option value="saida">Saídas</option><option value="ajuste">Ajustes</option><option value="acabou">Acabou</option><option value="abriu_reserva">Abriu a reserva</option></select></div>
+                    <select id="movementTypeFilter" onchange="renderMovements()" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"><option value="">Todos</option><option value="entrada">Entradas</option><option value="saida">Saídas</option><option value="ajuste">Ajustes</option><option value="acabou">Acabou</option><option value="abriu_reserva">Abriu a reserva</option><option value="carga_inicial">Carga inicial</option></select></div>
                 <div><label for="movementSearch" class="text-gray-500 uppercase block mb-1">Item</label><input type="text" id="movementSearch" oninput="renderMovements()" placeholder="Buscar item..." class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"></div>
             </div>
             <div id="movementsTotals" class="text-xs bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg p-2 mb-2"></div>
@@ -4367,6 +4397,417 @@ Outro item;;1;3,78;Alimentos</pre>
             toast(`Pronto: ${created} item(ns) novo(s) e ${summed} somado(s) ao estoque. Sem cupom fiscal — estabelecimento, preço e chave não foram registrados.`, 'success', { duration: 7000 });
         }
 
+        // ================= FASE 5: CARGA INICIAL GUIADA + INAUGURAÇÃO =================
+        // Hub 3.41. O guia anda local por local e monta um LOTE revisável:
+        // nada entra no estoque antes da revisão e da confirmação. O estado
+        // do guia e do checklist mora só neste aparelho (localStorage por
+        // pessoa), nunca na base sincronizada da casa.
+        const INITIAL_LOAD_KEY = 'emohouse_initial_load_v1';
+        const INAUGURATION_KEY = 'emohouse_inauguration_v1';
+        function guideStorageKey(base) {
+            const who = String(currentUser || localStorage.getItem('inv_user') || 'neste-aparelho').trim().toLowerCase();
+            return base + ':' + who;
+        }
+        function loadGuideState() {
+            try {
+                const raw = localStorage.getItem(guideStorageKey(INITIAL_LOAD_KEY));
+                const st = raw ? JSON.parse(raw) : null;
+                if(st && Array.isArray(st.locations) && Array.isArray(st.batch)) return st;
+            } catch(e) {}
+            return { step: 0, locations: DEFAULT_LOCATIONS.slice(), doneLocations: [], skippedLocations: [], batch: [], finished: false, bannerHidden: false, startedAt: null };
+        }
+        function saveGuideState(st) {
+            try { localStorage.setItem(guideStorageKey(INITIAL_LOAD_KEY), JSON.stringify(st)); } catch(e) {}
+            return st;
+        }
+        let initialLoadState = null;
+        let initialLoadReview = false;
+        function guideCurrentLocation(st) {
+            return (st.locations || [])[st.step] || '';
+        }
+        function guideProgressText(st) {
+            const total = (st.locations || []).length;
+            const resolved = (st.doneLocations || []).length + (st.skippedLocations || []).length;
+            return { total, resolved, pct: total ? Math.round((resolved / total) * 100) : 0 };
+        }
+        function renderInitialLoadBanner() {
+            const el = document.getElementById('initialLoadBanner');
+            if(!el || typeof appData === 'undefined') return;
+            const count = (appData.items || []).length;
+            const st = loadGuideState();
+            const inProgress = !st.finished && (st.batch.length > 0 || st.doneLocations.length > 0 || st.skippedLocations.length > 0);
+            const show = !st.finished && !st.bannerHidden && (count <= 5 || inProgress);
+            el.classList.toggle('hidden', !show);
+            if(!show) return;
+            const prog = guideProgressText(st);
+            el.innerHTML = `<div class="flex flex-wrap items-center gap-3">
+                <span class="text-2xl" aria-hidden="true">🏠</span>
+                <span class="flex-1 min-w-[12rem]"><b>${inProgress ? 'Carga inicial em andamento' : 'Começando a despensa?'}</b>
+                <span class="block text-xs opacity-80">${inProgress ? `${prog.resolved} de ${prog.total} locais resolvidos · ${st.batch.length} item(ns) no lote aguardando revisão.` : 'O guia passa local por local (despensa, geladeira, banheiro…) e só grava depois da sua revisão. Sem pressa.'}</span></span>
+                <button type="button" onclick="openInitialLoad()" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-full text-sm font-bold min-h-[3rem]">${inProgress ? 'Continuar o guia' : 'Abrir o guia'}</button>
+                <button type="button" onclick="hideInitialLoadBanner()" class="px-3 py-2 rounded-full text-sm font-medium min-h-[3rem] underline">Agora não</button>
+            </div>`;
+        }
+        function hideInitialLoadBanner() {
+            const st = loadGuideState(); st.bannerHidden = true; saveGuideState(st);
+            renderInitialLoadBanner();
+            toast('Combinado: o convite some da tela. O guia continua em Mais › Organizar › Carga inicial guiada.', 'info');
+        }
+        function openInitialLoad() {
+            initialLoadState = loadGuideState();
+            if(initialLoadState.finished) {
+                // Reabrir manualmente depois de concluir: começa um lote novo,
+                // sem apagar itens nem fingir que a casa está vazia.
+                initialLoadState = { step: 0, locations: DEFAULT_LOCATIONS.slice(), doneLocations: [], skippedLocations: [], batch: [], finished: false, bannerHidden: false, startedAt: null };
+                saveGuideState(initialLoadState);
+            }
+            if(!initialLoadState.startedAt) { initialLoadState.startedAt = new Date().toISOString(); saveGuideState(initialLoadState); }
+            initialLoadReview = false;
+            renderInitialLoad();
+            openModal('initialLoadModal');
+        }
+        function pauseInitialLoad() {
+            if(initialLoadState) saveGuideState(initialLoadState);
+            closeModal('initialLoadModal');
+            renderInitialLoadBanner();
+            if(initialLoadState && initialLoadState.batch.length) toast('Guia pausado neste aparelho: o lote continua guardado para revisar depois.', 'info');
+        }
+        function guideField(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+        function guideNum(id) { const v = parseQty(guideField(id)); return isNaN(v) ? null : v; }
+        function renderInitialLoad() {
+            const st = initialLoadState || (initialLoadState = loadGuideState());
+            const body = document.getElementById('initialLoadBody');
+            if(!body) return;
+            if(initialLoadReview) { renderInitialLoadReview(body, st); return; }
+            const loc = guideCurrentLocation(st);
+            const prog = guideProgressText(st);
+            const batchHere = st.batch.filter(b => b.location === loc);
+            const cats = (appData.categories || []).map(c => c.name);
+            const chips = st.locations.map((name, i) => {
+                const done = st.doneLocations.includes(name), skipped = st.skippedLocations.includes(name);
+                const cls = i === st.step ? 'bg-teal-600 text-white border-teal-600' : done ? 'bg-emerald-50 dark:bg-emerald-900/25 text-emerald-700 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800' : skipped ? 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700';
+                return `<button type="button" onclick="goInitialLoadStep(${i})" aria-pressed="${i === st.step}" class="px-3 py-2 rounded-full border text-xs font-bold min-h-[2.75rem] ${cls}">${done ? '✓ ' : skipped ? '↷ ' : ''}${esc(name)}</button>`;
+            }).join('');
+            body.innerHTML = `
+            <div class="mb-3">
+                <div class="flex items-center justify-between text-xs font-bold text-gray-500 dark:text-gray-400 mb-1"><span>Local ${Math.min(st.step + 1, prog.total)} de ${prog.total} · ${prog.resolved} resolvido(s)</span><span>${st.batch.length} no lote</span></div>
+                <div class="h-2.5 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden" role="progressbar" aria-valuenow="${prog.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso da carga inicial"><div class="h-full bg-teal-500 transition-all" style="width:${prog.pct}%"></div></div>
+                <div class="flex flex-wrap gap-1.5 mt-2">${chips}</div>
+                <div class="flex flex-wrap gap-2 mt-2">
+                    <input type="text" id="guideCustomLocation" placeholder="Outro local (ex.: Área de serviço)" class="flex-1 min-w-[10rem] p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm min-h-[2.75rem]">
+                    <button type="button" onclick="addGuideCustomLocation()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 rounded-lg text-sm font-bold min-h-[2.75rem]">+ Local</button>
+                </div>
+            </div>
+            <h3 class="text-lg font-extrabold mb-1">📍 ${esc(loc || 'Revisão')}</h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Conte o que já existe aqui e adicione ao lote. Em uso × reserva é opcional: deixe a reserva vazia se ainda não quiser dividir.</p>
+            <div class="grid grid-cols-2 gap-2">
+                <div class="col-span-2"><label for="guideName" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Nome do item</label>
+                    <div class="flex gap-2"><input type="text" id="guideName" list="compendiumList" placeholder="Ex.: Arroz, detergente, shampoo…" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[3rem]">
+                    <button type="button" id="btnVoiceGuide" onclick="dictateGuideName()" aria-label="Ditar o nome do item" title="Ditar o nome" class="voice-btn hidden flex-none min-w-[3rem] min-h-[3rem] px-3 items-center justify-center rounded-lg bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 font-bold"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button></div></div>
+                <div><label for="guideCat" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Categoria</label>
+                    <select id="guideCat" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[3rem]"><option value="">Automática pelo nome</option>${cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
+                <div><label for="guideUnit" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Unidade</label>
+                    <select id="guideUnit" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[3rem]"><option value="un">Un</option><option value="kg">Kg</option><option value="g">g</option><option value="L">L</option><option value="ml">ml</option><option value="pct">Pct</option><option value="cx">Cx</option></select></div>
+                <div><label for="guideInUse" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Em uso</label>
+                    <input type="text" inputmode="decimal" id="guideInUse" placeholder="Ex.: 2" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[3rem]"></div>
+                <div><label for="guideReserve" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Reserva (opcional)</label>
+                    <input type="text" inputmode="decimal" id="guideReserve" placeholder="Vazio = não dividir" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[3rem]"></div>
+                <div class="col-span-2"><button type="button" onclick="applyGuideRedundancy()" class="w-full px-3 py-2 bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/25 dark:hover:bg-amber-900/40 text-amber-800 dark:text-amber-100 border border-amber-200 dark:border-amber-800 rounded-xl text-sm font-bold min-h-[3rem]">🛟 Padrão da casa: 2 em uso + 2 de reserva</button>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Atalho da dupla redundância de vocês — só preenche os campos, você ajusta antes de adicionar.</p></div>
+                <div class="col-span-2"><label for="guideBarcode" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Código de barras (opcional)</label>
+                    <div class="flex gap-2"><input type="text" inputmode="numeric" id="guideBarcode" placeholder="Digite ou escaneie" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[3rem]">
+                    <button type="button" onclick="scanBarcodeInto(document.getElementById('guideBarcode'))" aria-label="Escanear código de barras para este item" title="Escanear com a câmera" class="flex-none min-w-[3rem] min-h-[3rem] px-3 rounded-lg bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-200 font-bold"><i class="fa-solid fa-barcode" aria-hidden="true"></i></button></div></div>
+                <details class="col-span-2 border border-gray-200 dark:border-gray-700 rounded-xl p-3">
+                    <summary class="text-sm font-bold cursor-pointer min-h-[2.75rem] flex items-center">Mais detalhes (opcional)</summary>
+                    <div class="grid grid-cols-2 gap-2 mt-2">
+                        <div><label for="guideAlert" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Avisar quando total ≤</label>
+                            <input type="text" inputmode="decimal" id="guideAlert" placeholder="Padrão da casa" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[2.75rem]"></div>
+                        <div><label for="guideExpiry" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Validade (só se quiser)</label>
+                            <input type="date" id="guideExpiry" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[2.75rem]"></div>
+                        <div><label for="guidePackSize" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Embalagem</label>
+                            <input type="text" inputmode="decimal" id="guidePackSize" placeholder="Ex.: 500" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[2.75rem]"></div>
+                        <div><label for="guidePackUnit" class="text-xs text-gray-500 dark:text-gray-400 uppercase">Un. da embalagem</label>
+                            <select id="guidePackUnit" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white min-h-[2.75rem]"><option value="">—</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="L">L</option><option value="un">un</option></select></div>
+                    </div>
+                </details>
+            </div>
+            <button type="button" onclick="addGuideItem()" class="w-full mt-3 px-4 py-3 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-extrabold min-h-[3.5rem] shadow-md shadow-teal-600/25"><i class="fa-solid fa-plus mr-1" aria-hidden="true"></i> Adicionar ao lote (${esc(loc)})</button>
+            ${batchHere.length ? `<div class="mt-3"><p class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mb-1.5">No lote · ${esc(loc)} (${batchHere.length})</p>
+                <div class="flex flex-col gap-1.5">${batchHere.map(b => guideBatchRow(b)).join('')}</div></div>` : '<p class="text-xs text-gray-500 dark:text-gray-400 mt-3">Nenhum item deste local no lote ainda.</p>'}
+            <div class="grid grid-cols-2 gap-2 mt-4 thumb-modal-footer">
+                <button type="button" onclick="skipGuideLocation()" class="px-3 py-3 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 rounded-xl font-bold min-h-[3.5rem]">Pular este local</button>
+                <button type="button" onclick="finishGuideLocation()" class="px-3 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-extrabold min-h-[3.5rem]">${st.step >= st.locations.length - 1 ? 'Concluir e revisar' : 'Local pronto → próximo'}</button>
+                <button type="button" onclick="pauseInitialLoad()" class="px-3 py-3 rounded-xl font-bold min-h-[3.5rem] underline">Pausar e continuar depois</button>
+                <button type="button" onclick="openInitialLoadReview()" class="px-3 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold min-h-[3.5rem]">Revisar lote (${st.batch.length})</button>
+            </div>`;
+            setupVoiceSearch();
+            const voiceBtn = document.getElementById('btnVoiceGuide');
+            if(voiceBtn && (window.SpeechRecognition || window.webkitSpeechRecognition) && (!appData.settings || appData.settings.voiceSearch !== false)) {
+                voiceBtn.classList.remove('hidden'); voiceBtn.classList.add('flex');
+            }
+        }
+        function guideBatchRow(b) {
+            const split = b.reserveQty === null || b.reserveQty === undefined ? 'sem divisão definida' : `${fmtQty(Math.max(0, b.qty - b.reserveQty))} em uso · ${fmtQty(b.reserveQty)} reserva`;
+            return `<div class="flex items-center gap-2 bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700 rounded-xl px-3 py-2">
+                <span class="flex-1 min-w-0"><b class="text-sm">${esc(b.name)}</b>
+                <span class="block text-[11px] text-gray-500 dark:text-gray-400">${esc(fmtQty(b.qty))} ${esc(b.unit)} · ${esc(split)}${b.cat ? ' · ' + esc(b.cat) : ''}${b.barcode ? ' · cód. ' + esc(b.barcode) : ''}</span></span>
+                <button type="button" onclick="removeGuideItem('${esc(b.guideId)}')" aria-label="Tirar ${esc(b.name)} do lote" class="flex-none min-w-[2.75rem] min-h-[2.75rem] rounded-full bg-red-50 dark:bg-red-900/25 text-red-600 dark:text-red-300 font-bold"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+            </div>`;
+        }
+        function dictateGuideName() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const input = document.getElementById('guideName');
+            if(!SR || !input) { toast('Este navegador não oferece ditado aqui — digite o nome.', 'warning'); return; }
+            try {
+                const rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = false;
+                rec.onresult = e => { const text = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : ''; if(text) input.value = text.trim(); };
+                rec.onerror = () => toast('Não consegui ouvir agora — digite o nome.', 'warning');
+                rec.start();
+            } catch(e) { toast('Não consegui abrir o microfone aqui — digite o nome.', 'warning'); }
+        }
+        function applyGuideRedundancy() {
+            const inUse = document.getElementById('guideInUse'), reserve = document.getElementById('guideReserve');
+            if(inUse) inUse.value = '2';
+            if(reserve) reserve.value = '2';
+            toast('Preenchido: 2 em uso + 2 de reserva. Ajuste se este item for diferente.', 'info');
+        }
+        function addGuideCustomLocation() {
+            const st = initialLoadState || (initialLoadState = loadGuideState());
+            const name = guideField('guideCustomLocation').trim();
+            if(!name) { toast('Escreva o nome do local.', 'warning'); return; }
+            if(st.locations.some(l => normalizeNameKey(l) === normalizeNameKey(name))) { toast('Esse local já está no guia.', 'warning'); return; }
+            st.locations.push(name); st.step = st.locations.length - 1;
+            saveGuideState(st); renderInitialLoad();
+        }
+        function goInitialLoadStep(i) {
+            const st = initialLoadState || (initialLoadState = loadGuideState());
+            st.step = Math.max(0, Math.min(i, st.locations.length - 1));
+            saveGuideState(st); renderInitialLoad();
+        }
+        function addGuideItem() {
+            const st = initialLoadState || (initialLoadState = loadGuideState());
+            const loc = guideCurrentLocation(st);
+            const name = guideField('guideName').trim();
+            if(!name) { toast('Escreva o nome do item — ou escaneie o código e complete o nome.', 'warning'); return; }
+            const inUse = guideNum('guideInUse');
+            const reserveRaw = guideField('guideReserve').trim();
+            const reserve = reserveRaw === '' ? null : guideNum('guideReserve');
+            if(inUse === null && reserve === null) { toast('Informe quanto está em uso (pode ser 0) ou use o padrão 2 + 2.', 'warning'); return; }
+            if((inUse !== null && inUse < 0) || (reserve !== null && reserve < 0)) { toast('Quantidade não pode ser negativa.', 'warning'); return; }
+            const useQty = inUse === null ? 0 : inUse;
+            const qty = roundQty(useQty + (reserve || 0));
+            if(qty <= 0) { toast('O total precisa ser maior que zero para entrar no lote.', 'warning'); return; }
+            const barcode = guideField('guideBarcode').replace(/\D/g, '');
+            if(barcode && typeof fiscalBarcodeValid === 'function' && !fiscalBarcodeValid(barcode)) {
+                toast('Esse código de barras não confere no dígito verificador. Confira a leitura ou deixe o campo vazio.', 'warning'); return;
+            }
+            const pack = normalizePack(guideField('guidePackSize'), guideField('guidePackUnit'));
+            const alert = guideNum('guideAlert');
+            st.batch.push({
+                guideId: Date.now().toString() + Math.random().toString(36).slice(2, 7),
+                name, location: loc, cat: guideField('guideCat') || '', unit: guideField('guideUnit') || 'un',
+                qty, reserveQty: reserve === null ? null : roundQty(reserve), barcode,
+                alertOrange: alert === null ? null : Math.max(0, alert),
+                expiry: guideField('guideExpiry') || '',
+                packSize: pack ? pack.packSize : null, packUnit: pack ? pack.packUnit : ''
+            });
+            saveGuideState(st); renderInitialLoad();
+            toast(`${name} entrou no lote de ${loc}. Nada gravado ainda — a revisão vem antes.`, 'success');
+            const nameInput = document.getElementById('guideName'); if(nameInput) nameInput.focus();
+        }
+        function removeGuideItem(guideId) {
+            const st = initialLoadState || (initialLoadState = loadGuideState());
+            st.batch = st.batch.filter(b => b.guideId !== guideId);
+            saveGuideState(st);
+            if(initialLoadReview) renderInitialLoad(); else renderInitialLoad();
+        }
+        function advanceGuide(st) {
+            if(st.step < st.locations.length - 1) { st.step++; saveGuideState(st); renderInitialLoad(); }
+            else { saveGuideState(st); openInitialLoadReview(); }
+        }
+        function skipGuideLocation() {
+            const st = initialLoadState || (initialLoadState = loadGuideState());
+            const loc = guideCurrentLocation(st);
+            if(loc && !st.skippedLocations.includes(loc) && !st.doneLocations.includes(loc)) st.skippedLocations.push(loc);
+            advanceGuide(st);
+        }
+        function finishGuideLocation() {
+            const st = initialLoadState || (initialLoadState = loadGuideState());
+            const loc = guideCurrentLocation(st);
+            if(loc && !st.doneLocations.includes(loc)) st.doneLocations.push(loc);
+            st.skippedLocations = st.skippedLocations.filter(l => l !== loc);
+            advanceGuide(st);
+        }
+        function guideDuplicateInfo(b, batch) {
+            const barcode = String(b.barcode || '').replace(/\D/g, '');
+            const existing = barcode ? findItemByBarcode(barcode) : null;
+            if(existing) return { kind: 'somar', label: `soma em “${existing.name}” (mesmo código)`, item: existing };
+            const sameName = (appData.items || []).find(i => normalizeNameKey(i.name) === normalizeNameKey(b.name));
+            if(sameName && barcode && barcodeDigits(sameName.barcode) && barcodeDigits(sameName.barcode) !== barcode) {
+                return { kind: 'variante', label: `cria variante de “${sameName.name}” (código diferente)`, item: sameName };
+            }
+            if(sameName) return { kind: 'somar', label: `soma em “${sameName.name}” (já existe)`, item: sameName };
+            const inBatch = (batch || []).filter(x => x.guideId !== b.guideId && ((barcode && x.barcode === barcode) || (!barcode && normalizeNameKey(x.name) === normalizeNameKey(b.name) && x.location === b.location)));
+            if(inBatch.length) return { kind: 'lote', label: 'repetido no lote — será somado ao gravar', item: null };
+            return { kind: 'criar', label: 'cria item novo', item: null };
+        }
+        function openInitialLoadReview() {
+            initialLoadState = initialLoadState || loadGuideState();
+            initialLoadReview = true;
+            renderInitialLoad();
+        }
+        function backToInitialLoad() { initialLoadReview = false; renderInitialLoad(); }
+        function renderInitialLoadReview(body, st) {
+            const prog = guideProgressText(st);
+            if(!st.batch.length) {
+                body.innerHTML = `<h3 class="text-lg font-extrabold mb-1">Revisão do lote</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">O lote está vazio: nenhum item foi adicionado ainda. Volte ao guia e conte um local, ou feche sem gravar nada.</p>
+                <div class="grid grid-cols-2 gap-2 thumb-modal-footer">
+                    <button type="button" onclick="backToInitialLoad()" class="px-3 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-extrabold min-h-[3.5rem]">Voltar ao guia</button>
+                    <button type="button" onclick="pauseInitialLoad()" class="px-3 py-3 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 rounded-xl font-bold min-h-[3.5rem]">Fechar sem gravar</button>
+                </div>`;
+                return;
+            }
+            const byLocation = {};
+            st.batch.forEach(b => { (byLocation[b.location] = byLocation[b.location] || []).push(b); });
+            const sections = Object.keys(byLocation).map(loc => `
+                <p class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mt-3 mb-1.5">📍 ${esc(loc)} (${byLocation[loc].length})</p>
+                <div class="flex flex-col gap-1.5">${byLocation[loc].map(b => {
+                    const dup = guideDuplicateInfo(b, st.batch);
+                    const split = b.reserveQty === null || b.reserveQty === undefined ? 'sem divisão definida' : `${fmtQty(Math.max(0, b.qty - b.reserveQty))} em uso · ${fmtQty(b.reserveQty)} reserva`;
+                    return `<div class="flex items-center gap-2 bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700 rounded-xl px-3 py-2">
+                        <span class="flex-1 min-w-0"><b class="text-sm">${esc(b.name)}</b>
+                        <span class="block text-[11px] text-gray-500 dark:text-gray-400">${esc(fmtQty(b.qty))} ${esc(b.unit)} · ${esc(split)}${b.cat ? ' · ' + esc(b.cat) : ''}${b.barcode ? ' · cód. ' + esc(b.barcode) : ''}</span>
+                        <span class="block text-[11px] font-bold ${dup.kind === 'criar' ? 'text-emerald-600 dark:text-emerald-300' : 'text-amber-600 dark:text-amber-300'}">${esc(dup.label)}</span></span>
+                        <button type="button" onclick="removeGuideItem('${esc(b.guideId)}')" aria-label="Tirar ${esc(b.name)} do lote" class="flex-none min-w-[2.75rem] min-h-[2.75rem] rounded-full bg-red-50 dark:bg-red-900/25 text-red-600 dark:text-red-300 font-bold"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                    </div>`;
+                }).join('')}</div>`).join('');
+            body.innerHTML = `<h3 class="text-lg font-extrabold mb-1">Revisão do lote</h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">${st.batch.length} item(ns) · ${prog.resolved} de ${prog.total} locais resolvidos. Confira o que será criado ou somado. A movimentação fica registrada como <b>carga inicial</b> — sem fingir compra nem cupom.</p>
+            ${sections}
+            <div class="grid grid-cols-2 gap-2 mt-4 thumb-modal-footer">
+                <button type="button" onclick="backToInitialLoad()" class="px-3 py-3 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 rounded-xl font-bold min-h-[3.5rem]">Voltar ao guia</button>
+                <button type="button" onclick="commitInitialLoad()" class="px-3 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold min-h-[3.5rem]">Gravar lote (${st.batch.length})</button>
+            </div>`;
+        }
+        function commitInitialLoad() {
+            const st = initialLoadState || loadGuideState();
+            if(!st.batch.length) { toast('O lote está vazio — nada para gravar.', 'warning'); return; }
+            captureUndo('carga inicial guiada');
+            let created = 0, summed = 0;
+            st.batch.forEach(b => {
+                const dup = guideDuplicateInfo(b, []);
+                // entryDest 'inuse' impede o upsert de jogar a entrada toda
+                // na reserva; a divisão contada no guia é aplicada abaixo.
+                const opts = { barcode: b.barcode || '', cat: b.cat || undefined, location: b.location || undefined,
+                    packSize: b.packSize, packUnit: b.packUnit, expiry: b.expiry || '', source: 'carga_inicial', entryDest: 'inuse' };
+                const r = upsertItemByName({ name: b.name, qty: b.qty, unit: b.unit || 'un', barcode: b.barcode || '' }, opts);
+                const item = r.item;
+                if(b.reserveQty !== null && b.reserveQty !== undefined) {
+                    if(r.created) item.reserveQty = roundQty(Math.min(b.reserveQty, itemTotal(item) || b.qty));
+                    else if(reserveTracked(item)) item.reserveQty = roundQty(Math.min((itemReserve(item) || 0) + b.reserveQty, itemTotal(item) || 0));
+                    clampReserve(item);
+                } else if(r.created) delete item.reserveQty;
+                if(b.alertOrange !== null && b.alertOrange !== undefined) item.alertOrange = b.alertOrange;
+                if(b.expiry && !item.expiry) item.expiry = b.expiry;
+                // A movimentação gerada pela entrada vira carga inicial.
+                const mv = (appData.movements || []).find(m => m.itemId === item.id && m.source === 'carga_inicial');
+                if(mv) mv.type = 'carga_inicial';
+                r.created ? created++ : summed++;
+            });
+            addLog('Carga inicial guiada', `${created} item(ns) criado(s), ${summed} somado(s). Sem cupom: contagem do que já existia em casa.`);
+            st.batch = []; st.finished = true; st.bannerHidden = true; st.finishedAt = new Date().toISOString();
+            saveGuideState(st);
+            initialLoadReview = false;
+            closeModal('initialLoadModal');
+            renderNameAutocomplete(); renderItems(); manualSaveSilent(); renderInitialLoadBanner();
+            toastUndo(`Carga inicial gravada: ${created} novo(s), ${summed} somado(s).`);
+        }
+        function resetInitialLoadGuide() {
+            saveGuideState({ step: 0, locations: DEFAULT_LOCATIONS.slice(), doneLocations: [], skippedLocations: [], batch: [], finished: false, bannerHidden: false, startedAt: null });
+            initialLoadState = null; initialLoadReview = false;
+            renderInitialLoadBanner();
+            toast('Guia de carga inicial reiniciado neste aparelho. Nenhum item foi apagado.', 'info');
+        }
+
+        // ---- Checklist de inauguração (estado só neste aparelho) ----
+        const INAUGURATION_ITEMS = [
+            { id: 'login-pin', icon: 'fa-key', title: 'Login e PIN nos dois aparelhos', hint: 'Cada um entra com a própria conta e cria o PIN neste aparelho, se quiser.', action: "openSettingsSection('settingsPeople')", actionLabel: 'Pessoas e acesso' },
+            { id: 'pwa', icon: 'fa-mobile-screen', title: 'App instalado (PWA) no Android e no iPhone', hint: 'Adicionar à tela inicial para abrir como aplicativo e funcionar offline.', action: "openSettingsSection('settingsInstall')", actionLabel: 'Instalar o app' },
+            { id: 'carga', icon: 'fa-house-chimney', title: 'Carga inicial da casa', hint: 'Contar local por local o que já existe, com em uso × reserva.', action: 'openInitialLoad()', actionLabel: 'Abrir o guia' },
+            { id: 'camera', icon: 'fa-barcode', title: 'Câmera: código de barras e QR da NFC-e', hint: 'Testar num produto e num cupom: a chave preenche sozinha, sem salvar sozinho.', action: 'openBarcodeScanner()', actionLabel: 'Testar leitor' },
+            { id: 'tampermonkey', icon: 'fa-wand-magic-sparkles', title: 'Tampermonkey instalado e atualizado', hint: 'Script 2.0.0 no navegador de consulta; copiar de novo se estiver antigo.', action: 'copyTampermonkeyScript()', actionLabel: 'Copiar script' },
+            { id: 'primeiro-cupom', icon: 'fa-receipt', title: 'Primeiro cupom de verdade', hint: 'Pelo caminho que preferirem: automatizado, XML da loja, QR + itens ou manual.', action: "openReceiptDoor('auto')", actionLabel: 'Cupom automatizado' },
+            { id: 'xml', icon: 'fa-file-code', title: 'XML se a loja enviar', hint: 'Pedir o .xml no caixa, antes de fechar a compra, quando fizer sentido.', action: "openReceiptDoor('auto')", actionLabel: 'Importar XML' },
+            { id: 'compras', icon: 'fa-cart-shopping', title: 'Lista de compras conferida', hint: 'Ver se crítico, sem reserva e ritmo aparecem do jeito esperado.', action: 'openShoppingList()', actionLabel: 'Lista de compras' },
+            { id: 'backup', icon: 'fa-database', title: 'Backup exportado e restauração ensaiada numa cópia', hint: 'Exportar o JSON e ensaiar a importação sem tocar a base de verdade.', action: "openModal('filesModal')", actionLabel: 'Arquivos e backup' },
+            { id: 'sync', icon: 'fa-cloud-arrow-up', title: 'Sincronização dos dois aparelhos', hint: 'Mexer num aparelho e conferir no outro, inclusive depois de ficar offline.', action: "openSettingsSection('settingsSync')", actionLabel: 'Sincronização' },
+            { id: 'alertas', icon: 'fa-bell', title: 'Alertas diários a partir de 14/01/2027', hint: 'Até lá ficam em silêncio, como combinado. Nada para fazer agora.', action: '', actionLabel: '' },
+            { id: 'relatorio', icon: 'fa-chart-pie', title: 'Relatório mensal retomando em fevereiro/2027', hint: 'O de 13/01/2027 é pulado em silêncio; o mensal volta no mês seguinte.', action: 'openMonthSummary()', actionLabel: 'Resumo do mês' }
+        ];
+        function loadInaugurationState() {
+            try {
+                const raw = localStorage.getItem(guideStorageKey(INAUGURATION_KEY));
+                const st = raw ? JSON.parse(raw) : null;
+                if(st && st.items && typeof st.items === 'object') return st;
+            } catch(e) {}
+            return { items: {} };
+        }
+        function saveInaugurationState(st) {
+            try { localStorage.setItem(guideStorageKey(INAUGURATION_KEY), JSON.stringify(st)); } catch(e) {}
+            return st;
+        }
+        function openInauguration() {
+            renderInauguration();
+            openModal('inaugurationModal');
+        }
+        function setInaugurationItem(id, status) {
+            const st = loadInaugurationState();
+            if(status) st.items[id] = status; else delete st.items[id];
+            saveInaugurationState(st);
+            renderInauguration();
+        }
+        function inaugurationAction(code) {
+            closeModal('inaugurationModal');
+            // Atalhos internos já existentes; nada externo é executado sozinho.
+            try { new Function(code)(); } catch(e) { toast('Não consegui abrir esse atalho agora.', 'warning'); }
+        }
+        function renderInauguration() {
+            const body = document.getElementById('inaugurationBody');
+            if(!body) return;
+            const st = loadInaugurationState();
+            const done = INAUGURATION_ITEMS.filter(i => st.items[i.id] === 'done').length;
+            const skipped = INAUGURATION_ITEMS.filter(i => st.items[i.id] === 'skipped').length;
+            const total = INAUGURATION_ITEMS.length;
+            const pct = total ? Math.round(((done + skipped) / total) * 100) : 0;
+            body.innerHTML = `
+            <div class="mb-3">
+                <div class="flex items-center justify-between text-xs font-bold text-gray-500 dark:text-gray-400 mb-1"><span>${done} feito(s) · ${skipped} pulado(s) de ${total}</span><span>${pct}%</span></div>
+                <div class="h-2.5 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso do checklist de inauguração"><div class="h-full bg-indigo-500 transition-all" style="width:${pct}%"></div></div>
+                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-2">Uso de verdade só depois de 13/01/2027, quando vocês disserem “agora sim”. Até lá, isto aqui é só preparação tranquila.</p>
+            </div>
+            <div class="flex flex-col gap-2">
+            ${INAUGURATION_ITEMS.map(item => {
+                const status = st.items[item.id] || '';
+                const badge = status === 'done' ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-200">FEITO</span>'
+                    : status === 'skipped' ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">PULADO</span>' : '';
+                return `<div class="border ${status === 'done' ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-900/15' : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50'} rounded-2xl p-3">
+                    <div class="flex items-start gap-2.5">
+                        <span class="flex-none w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-200 flex items-center justify-center"><i class="fa-solid ${item.icon}" aria-hidden="true"></i></span>
+                        <span class="flex-1 min-w-0"><b class="text-sm">${esc(item.title)}</b> ${badge}
+                        <span class="block text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">${esc(item.hint)}</span></span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mt-2.5">
+                        ${item.action ? `<button type="button" data-action="${esc(item.action)}" onclick="inaugurationAction(this.dataset.action)" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full text-xs font-bold min-h-[2.75rem]">${esc(item.actionLabel)}</button>` : ''}
+                        <button type="button" onclick="setInaugurationItem('${item.id}', ${status === 'done' ? "''" : "'done'"})" aria-pressed="${status === 'done'}" class="px-3 py-2 ${status === 'done' ? 'bg-emerald-600 text-white' : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-100'} rounded-full text-xs font-bold min-h-[2.75rem]">✓ Feito</button>
+                        <button type="button" onclick="setInaugurationItem('${item.id}', ${status === 'skipped' ? "''" : "'skipped'"})" aria-pressed="${status === 'skipped'}" class="px-3 py-2 bg-gray-200 dark:bg-gray-700 rounded-full text-xs font-bold min-h-[2.75rem]">Pular</button>
+                    </div>
+                </div>`;
+            }).join('')}
+            </div>`;
+        }
+        window.__emohouseInitialLoad = { loadGuideState, saveGuideState, guideDuplicateInfo, commitInitialLoad, loadInaugurationState, INAUGURATION_ITEMS };
+
         // ================= CUPOM INTEIRO COLÁVEL + SEGUNDOS + CATEGORIA (v3.6) =================
         // ================= FASE 4: XML FISCAL + VALIDAÇÕES DA PRÉVIA =================
         // XML/Tampermonkey/colar convergem para header+items. Nada é salvo
@@ -6089,8 +6530,8 @@ Outro item;;1;3,78;Alimentos</pre>
             document.getElementById('movementsTotals').innerHTML = `<b>${list.length}</b> movimentação(ões)${range ? ' em ' + esc(range.label) : ''} · 🟢 ${entradas} entrada(s) · 🔴 ${saidas} saída(s) · ⚪ ${ajustes} ajuste(s) · 🟠 ${acabaram} acabou · 🔵 ${aberturas} abertura(s) de reserva`;
             const c = document.getElementById('movementsList');
             if(!list.length) { c.innerHTML = '<p class="text-sm text-gray-500 p-4 text-center">Nenhuma movimentação neste recorte. Elas são registradas ao criar/editar quantidades, no cadastro rápido e ao lançar cupons.</p>'; return; }
-            const icon = { entrada:'🟢 Entrada', saida:'🔴 Saída', ajuste:'⚪ Ajuste', acabou:'🟠 Acabou', abriu_reserva:'🔵 Abriu a reserva' };
-            const sourceLabel = { manual:'manual', cupom:'cupom fiscal', importacao:'importação' };
+            const icon = { entrada:'🟢 Entrada', saida:'🔴 Saída', ajuste:'⚪ Ajuste', acabou:'🟠 Acabou', abriu_reserva:'🔵 Abriu a reserva', carga_inicial:'🏠 Carga inicial' };
+            const sourceLabel = { manual:'manual', cupom:'cupom fiscal', importacao:'importação', carga_inicial:'carga inicial guiada' };
             c.innerHTML = list.map(mv => `<div class="flex justify-between items-center bg-white dark:bg-darkcard border dark:border-gray-700 rounded-lg px-3 py-2 text-sm">
                 <div><b>${esc(mv.itemName||'-')}</b> <span class="text-xs text-gray-500">${icon[mv.type]||esc(mv.type)}${mv.qty!==null && mv.qty!==undefined ? ' · ' + esc(fmtQty(mv.qty)) : ''} · ${esc(sourceLabel[mv.source]||mv.source||'')}</span>
                 <div class="text-[11px] text-gray-400">${mv.date ? new Date(mv.date).toLocaleString('pt-BR') : ''}${mv.user ? ' · ' + esc(mv.user) : ''}</div></div>
@@ -6517,6 +6958,7 @@ Outro item;;1;3,78;Alimentos</pre>
         function handleDrop(e, targetCol) { e.stopPropagation(); e.target.closest('th').classList.remove('over'); if (draggedCol !== targetCol) { const srcIdx = appData.settings.colOrder.indexOf(draggedCol); const tgtIdx = appData.settings.colOrder.indexOf(targetCol); appData.settings.colOrder.splice(srcIdx, 1); appData.settings.colOrder.splice(tgtIdx, 0, draggedCol); manualSaveSilent(); renderTableHeaders(); renderItems(); } return false; }
 
         function renderItems() {
+            if(typeof renderInitialLoadBanner === 'function') renderInitialLoadBanner();
             updateVisibility(); toggleExtraColumns(); const s = document.getElementById('searchInput').value.toLowerCase(); const tb = document.getElementById('itemsTableBody'); tb.innerHTML = "";
             let filtered = appData.items.filter(i => {
                 const sDigits = s.replace(/\D/g,''); const mt = i.name.toLowerCase().includes(s) || (i.cat||'').toLowerCase().includes(s) || (i.subcat||'').toLowerCase().includes(s) || (i.establishment||'').toLowerCase().includes(s) || itemLocation(i).toLowerCase().includes(s) || (!!sDigits && barcodeDigits(i.barcode).includes(sDigits));
