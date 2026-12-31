@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T21:08-03:00",
+  "atualizadoEm": "2026-12-30T21:11-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.31",
+  "versaoHub": "3.33",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -522,6 +522,16 @@
       "versao": "3.31",
       "data": "2026-12-30",
       "resumo": "Automações uma-mão a pedido de Fábio: topo só de leitura, ações da primeira tela da metade para baixo, dock inferior Casa/Cenas/Voz/Rotinas/Mais com microfone em destaque, favoritos como Agora na Casa, Cômodos/Comandos em Mais › Organizar com Hub/tema/Configurações, adicionar contextual flutuante, estrela/executar/ferramentas embaixo nos cartões, folhas ancoradas embaixo com rodapé alcançável, toasts acima da dock. Nenhuma função removida. sw.js VERSION 3.31."
+    },
+    {
+      "versao": "3.32",
+      "data": "2026-12-30",
+      "resumo": "Finanças 1.5 redesign de um polegar: topo só de leitura, ações na metade inferior, dock Início/Agenda/Registrar/Vouchers/Mais, folhas inferiores. sw.js VERSION 3.32."
+    },
+    {
+      "versao": "3.33",
+      "data": "2026-12-30",
+      "resumo": "Hub uma-mão a pedido de Fábio: topo só de leitura, busca/filtro/cards/widgets na metade inferior no celular, dock fixa Casa/Favoritos/Buscar/Editar/Ajustes com área segura, alvos maiores, folhas inferiores com rodapé alcançável, toast acima da dock. Sem regressão de arrastar/redimensionar, clima, Cronograma, login/PIN. sw.js VERSION 3.33."
     }
   ]
 }

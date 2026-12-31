@@ -1,6 +1,6 @@
 # EMOHOUSE — Dossiê consolidado do projeto
 
-> Atualizado em **30/12/2026 (America/Sao_Paulo)** · **Hub 3.31**
+> Atualizado em **30/12/2026 (America/Sao_Paulo)** · **Hub 3.33**
 > Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
 > Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
 > entram neste documento nem no JSON.
@@ -58,7 +58,7 @@ shared/hub.css              tema/estilo comum das telas do hub
 shared/theme.js             tema Claro/Escuro único
 shared/session-bridge.js    ponte de sessão e PINs entre hub e áreas
 shared/guest-gate.js        portão de acesso direto e modo convidado
-sw.js                       service worker único (VERSION 3.31), casca offline
+sw.js                       service worker único (VERSION 3.33), casca offline
 manifest.webmanifest        PWA do hub (standalone, pt-BR)
 icon-*.svg                  ícones any/maskable
 emohouse-nfce.user.js       script Tampermonkey de cupom NFC-e
@@ -788,3 +788,4 @@ acréscimos a partir da reescrita.
   estética Claro/Escuro, nenhuma função/dado/ID removido. Replicado nas
   Finanças standalone (`Soberania-Financeira`, `sw.js` v1.5); `sw.js` do
   hub VERSION 3.32.
+- **2026-12-30 — Hub 3.33:** página inicial do Hub redesenhada para um polegar, a pedido do Fábio ("vamos fazer em tudo"): topo só de leitura, espaçador empurrando busca/filtro/cards/widgets para a metade inferior no celular, dock fixa inferior Casa/Favoritos/Buscar/Editar/Ajustes com área segura, alvos de toque maiores (filtro, estrela/alfinete, busca), editar áreas/ajustes/modais como folhas ancoradas embaixo com rodapé de ação alcançável, toast acima da dock. Arrastar/redimensionar, favoritos, clima, widget Cronograma, login/PIN e escolha de área mantidos. `sw.js` VERSION 3.33.
