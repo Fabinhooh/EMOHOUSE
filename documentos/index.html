@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentos — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/theme.js"></script>
+<script src="../shared/session-bridge.js"></script>
+<script src="../shared/guest-gate.js" data-area="documentos" data-keys="emohouse_documentos_"></script>
+<style>
+  body{padding-bottom:300px}
+  @media(max-width:640px){body{padding-bottom:360px}}
+  .wrap{max-width:980px}
+  .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
+  .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
+  .summary-card .sub{opacity:.92;margin:0}
+  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  .view{display:none}.view.on{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+  .doc{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;box-shadow:var(--shadow)}
+  .doc h3{margin:0 0 6px;font-size:18px;overflow-wrap:anywhere}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:800}
+  .chip.amber{background:#fef3c7;color:#92400e}
+  html[data-theme="dark"] .chip.amber{background:rgba(245,158,11,.25);color:#fde68a}
+  .chip.red{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .chip.red{background:rgba(220,38,38,.22);color:#fca5a5}
+  .chip.teal{background:#ccfbf1;color:#115e59}
+  html[data-theme="dark"] .chip.teal{background:rgba(20,184,166,.22);color:#99f6e4}
+  .chip.gray{background:var(--brand-soft);color:var(--muted)}
+  .meta{color:var(--muted);font-size:14px;margin:4px 0;overflow-wrap:anywhere}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions .btn{min-height:48px;padding:10px 16px;font-size:15px;flex:1 1 auto}
+  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+  .btn.danger{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .btn.danger{background:rgba(220,38,38,.18);color:#fca5a5}
+  .section-title{margin:22px 0 10px;font-size:19px}
+  .empty{border:1.5px dashed var(--line);border-radius:1.5rem;padding:22px 18px;text-align:center;color:var(--muted);background:var(--card)}
+  .empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+  .big-add{display:grid;gap:10px}
+  @media(min-width:720px){.big-add{grid-template-columns:1fr 1fr}}
+  .big-add button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:18px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);min-height:96px}
+  .big-add button:active{transform:scale(.98)}
+  .big-add b{display:block;font-size:17px;margin-bottom:5px}
+  .big-add span{color:var(--muted);font-size:14px;line-height:1.4;display:block}
+  .big-add .primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .big-add .primary span{color:rgba(255,255,255,.88)}
+  .rowline{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:1.25rem;margin:8px 0;background:var(--card);min-height:56px;box-shadow:var(--shadow);flex-wrap:wrap}
+  .rowline .grow{flex:1;min-width:160px}
+  .rowline .grow b{display:block;overflow-wrap:anywhere}
+  .rowline .grow span{color:var(--muted);font-size:13.5px}
+  .hist{border-left:3px solid var(--brand-soft);padding:8px 0 8px 14px;margin:0 0 4px 6px}
+  .hist b{font-size:15.5px}.hist .meta{margin:2px 0}
+  .filterbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:55;width:min(860px,calc(100vw - 20px));padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;box-shadow:0 16px 40px rgba(49,46,129,.22)}
+  .filterbar.hidden{display:none!important}
+  .search-row{display:flex;gap:8px}
+  .search-row .search-box{flex:1;margin:0;min-width:0}
+  .search-row input{margin:0;min-height:48px;border-radius:999px;font-size:15px}
+  .voice-btn{appearance:none;border:1px solid var(--line);background:var(--brand-soft);color:var(--brand);border-radius:999px;min-width:52px;min-height:48px;font:inherit;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .voice-btn svg{width:22px;height:22px}
+  .voice-btn.listening{background:#dc2626;color:#fff;border-color:#dc2626}
+  .filter-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  .filter-grid select{margin:0;min-height:46px;border-radius:999px;font-size:14px;padding:8px 10px;min-width:0}
+  @media(max-width:640px){.filter-grid{grid-template-columns:1fr 1fr}}
+  .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:56;width:min(760px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.6rem;box-shadow:0 18px 44px rgba(49,46,129,.26)}
+  .dock button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:800;border-radius:1.1rem;padding:8px 1px 6px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .dock button svg{width:23px;height:23px}
+  .dock button[aria-selected="true"]{background:var(--brand-soft);color:var(--brand)}
+  .dock .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#f59e0b;color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}
+  .dock .add-btn{background:#4f46e5;color:#fff}
+  .dock .add-btn[aria-selected="true"]{background:#4338ca;color:#fff}
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-backdrop.hidden{display:none!important}
+  .sheet{background:var(--card);color:var(--ink);width:min(680px,100vw);max-height:92dvh;overflow:auto;border-radius:1.7rem 1.7rem 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.35);animation:sheet-in .22s ease}
+  @keyframes sheet-in{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+  @media(min-width:720px){.sheet-backdrop{align-items:center;padding:20px}.sheet{border-radius:1.7rem}}
+  .grab{width:46px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+  .sheet h2{margin:0 0 4px;font-size:21px;overflow-wrap:anywhere}
+  .sheet .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .form-grid .full{grid-column:1/-1}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+  .sheet .btn{width:100%;margin-top:8px}
+  .sheet .btn-row{display:flex;gap:8px}.sheet .btn-row .btn{flex:1}
+  .notice{border:1px solid #f59e0b;background:#fef3c7;color:#92400e;border-radius:1rem;padding:12px 14px;margin:10px 0;font-size:14.5px}
+  html[data-theme="dark"] .notice{background:rgba(245,158,11,.18);color:#fde68a}
+  .notice:empty{display:none}
+  .toast{bottom:calc(210px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+  .toast button{appearance:none;border:0;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
+  .shortcut{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);min-height:60px}
+  .shortcut b{flex:1}.shortcut span{color:var(--muted);font-size:13px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
+  .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;overflow-wrap:anywhere}
+  .alert-days{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .alert-days label{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer}
+  .alert-days input{width:22px;height:22px;min-height:auto;margin:0;accent-color:#4f46e5}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar">
+    <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <div class="spacer"></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <span class="user-chip hidden" data-user-chip role="status"></span>
+  </div>
+  <h1>Documentos</h1>
+  <p class="muted">Notas, garantias, manuais e contratos da casa num lugar só — tudo junto, sem caçar papel ou PDF perdido.</p>
+
+  <section class="card summary-card" aria-label="Resumo de vencimentos">
+    <div class="big" id="summaryBig">Documentos em dia</div>
+    <p class="sub" id="summarySub">Carregando…</p>
+    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
+  </section>
+
+  <section class="view on" id="view-documentos" aria-label="Documentos"></section>
+  <section class="view" id="view-buscar" aria-label="Buscar documentos"></section>
+  <section class="view" id="view-adicionar" aria-label="Adicionar documento"></section>
+  <section class="view" id="view-vencimentos" aria-label="Vencimentos"></section>
+  <section class="view" id="view-mais" aria-label="Mais"></section>
+</main>
+
+<div class="filterbar" id="filterbar" role="search">
+  <div class="search-row">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="searchInput" type="search" placeholder="Buscar nome, bem, loja, modelo, série…" aria-label="Buscar documentos">
+    </div>
+    <button class="voice-btn" id="voiceBtn" type="button" aria-label="Buscar por voz" title="Buscar por voz">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+    </button>
+  </div>
+  <div class="filter-grid">
+    <select id="categoryFilter" aria-label="Filtrar por categoria"></select>
+    <select id="typeFilter" aria-label="Filtrar por tipo"></select>
+    <select id="tagFilter" aria-label="Filtrar por etiqueta"></select>
+    <select id="statusFilter" aria-label="Filtrar por situação de vencimento">
+      <option value="">Todas as situações</option>
+      <option value="vigente">Vigentes</option>
+      <option value="vencendo">Vencendo</option>
+      <option value="vencido">Vencidos</option>
+      <option value="semdata">Sem data</option>
+    </select>
+  </div>
+</div>
+
+<nav class="dock" aria-label="Navegação de Documentos">
+  <button type="button" data-view="documentos" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Documentos</button>
+  <button type="button" data-view="buscar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
+  <button type="button" class="add-btn" data-view="adicionar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+  <button type="button" data-view="vencimentos" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Vencimentos</button>
+  <button type="button" data-view="mais" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>Mais</button>
+</nav>
+
+<div class="sheet-backdrop hidden" id="sheetBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox"><div class="grab" aria-hidden="true"></div><div id="sheetContent"></div></div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+<datalist id="tagList"><option value="Casa"></option><option value="Fábio"></option><option value="Bruna"></option></datalist>
+
+<script>
+'use strict';
+/* Documentos — fase 1: fichas, categorias/tipos/etiquetas, captura
+   rápida, busca, vencimentos, histórico/lixeira e backup dos
+   metadados. Tudo junto, sem separar o pessoal. Dados neste aparelho
+   (prefixo emohouse_documentos_) e, com login da casa, sincronizados
+   na gaveta documents_state do mesmo Supabase
+   (schema-supabase-documentos.sql). Enquanto a tabela não existir,
+   funciona neste aparelho e avisa com honestidade. Avisos só dentro
+   do app, respeitando o modo quieto. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATE_KEY = 'emohouse_documentos_state';
+const UNDO_IMPORT_KEY = 'emohouse_documentos_undo_import';
+const TYPES = [
+  ['nota-fiscal','Nota fiscal'], ['garantia','Garantia'], ['manual','Manual'],
+  ['contrato','Contrato'], ['comprovante','Comprovante'], ['documento','Documento']
+];
+const typeLabel = t => (TYPES.find(x => x[0] === t) || [t, 'Documento'])[1];
+
+/* === DOCUMENTOS PURE START === */
+const DOC_FORMAT = 'emohouse-documentos';
+const DEFAULT_CATEGORIES = [
+  {id:'cat-bens-garantias', name:'Bens e garantias'},
+  {id:'cat-casa-contratos', name:'Casa e contratos'},
+  {id:'cat-servicos-manutencoes', name:'Serviços e manutenções'},
+  {id:'cat-pessoais', name:'Pessoais'},
+  {id:'cat-outros', name:'Outros'}
+];
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function isoOk(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
+function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
+function numOrNull(v) { const n = Number(v); return v === '' || v == null || !isFinite(n) || n < 0 ? null : n; }
+function normText(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function sanitizeTags(tags) {
+  const list = Array.isArray(tags) ? tags : String(tags || '').split(',');
+  const seen = new Set(), out = [];
+  list.forEach(t => {
+    const name = str(t, 60).trim();
+    const key = normText(name);
+    if (name && !seen.has(key)) { seen.add(key); out.push(name); }
+  });
+  return out.slice(0, 20);
+}
+function sanitizeLinks(links) {
+  links = links && typeof links === 'object' ? links : {};
+  return {
+    financeId: str(links.financeId, 80), stockId: str(links.stockId, 80),
+    homeCareId: str(links.homeCareId, 80), providerId: str(links.providerId, 80),
+    couponKey: String(links.couponKey || '').replace(/\D/g, '').slice(0, 44)
+  };
+}
+function sanitizeDocument(d) {
+  if (!d || typeof d !== 'object' || !str(d.name, 200).trim()) return null;
+  const type = TYPES.some(t => t[0] === d.type) ? d.type : 'documento';
+  return {
+    id: str(d.id, 64) || uid(), name: str(d.name, 200).trim(),
+    categoryId: str(d.categoryId, 64) || 'cat-outros', type,
+    tags: sanitizeTags(d.tags), relatedItem: str(d.relatedItem, 200),
+    brandModel: str(d.brandModel, 200), serialNumber: str(d.serialNumber, 120),
+    supplier: str(d.supplier, 200),
+    purchaseDate: isoOk(d.purchaseDate) ? d.purchaseDate : '',
+    value: numOrNull(d.value),
+    warrantyStart: isoOk(d.warrantyStart) ? d.warrantyStart : '',
+    warrantyEnd: isoOk(d.warrantyEnd) ? d.warrantyEnd : '',
+    warrantyCoverage: str(d.warrantyCoverage, 300),
+    expiresAt: isoOk(d.expiresAt) ? d.expiresAt : '',
+    physicalLocation: str(d.physicalLocation, 200),
+    nfceKey: String(d.nfceKey || '').replace(/\D/g, '').slice(0, 44),
+    notes: str(d.notes, 1500),
+    links: sanitizeLinks(d.links),
+    attachments: Array.isArray(d.attachments) ? d.attachments.filter(a => a && typeof a === 'object').slice(0, 20) : [],
+    externalLinks: Array.isArray(d.externalLinks) ? d.externalLinks.filter(a => a && typeof a === 'object').slice(0, 20) : [],
+    deleted: !!d.deleted, trashedAt: Number(d.trashedAt) || 0,
+    createdAt: Number(d.createdAt) || 0, updatedAt: Number(d.updatedAt) || 0
+  };
+}
+function sanitizeCategory(c) {
+  if (!c || typeof c !== 'object' || !str(c.name, 100).trim()) return null;
+  return {id: str(c.id, 64) || uid(), name: str(c.name, 100).trim(), deleted: !!c.deleted,
+    createdAt: Number(c.createdAt) || 0, updatedAt: Number(c.updatedAt) || 0};
+}
+function sanitizeInbox(i) {
+  if (!i || typeof i !== 'object' || !str(i.name, 220).trim()) return null;
+  return {id: str(i.id, 64) || uid(), name: str(i.name, 220).trim(), notes: str(i.notes, 1000),
+    deleted: !!i.deleted, createdAt: Number(i.createdAt) || 0, updatedAt: Number(i.updatedAt) || 0};
+}
+function sanitizeHistory(h) {
+  if (!h || typeof h !== 'object' || !str(h.label, 300).trim()) return null;
+  return {id: str(h.id, 64) || uid(), documentId: str(h.documentId, 64),
+    documentName: str(h.documentName, 200), kind: str(h.kind, 40) || 'alterado',
+    label: str(h.label, 300).trim(), details: str(h.details, 600),
+    date: isoOk(h.date) ? h.date : '', deleted: !!h.deleted,
+    createdAt: Number(h.createdAt) || 0, updatedAt: Number(h.updatedAt) || 0};
+}
+function sanitizeSettings(s) {
+  s = s && typeof s === 'object' ? s : {};
+  let days = Array.isArray(s.alertDays)
+    ? [...new Set(s.alertDays.map(n => parseInt(n, 10)).filter(n => [90,30,7].includes(n)))]
+    : [90,30,7];
+  if (!days.length) days = [30];
+  return {alertDays: days.sort((a,b) => b-a), updatedAt: Number(s.updatedAt) || 0};
+}
+function sanitizeDocState(raw) {
+  const out = {format: DOC_FORMAT, version: 1, documents: [], categories: [],
+    inbox: [], history: [], settings: sanitizeSettings(null), updatedAt: 0};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    out.categories = DEFAULT_CATEGORIES.map(c => ({...c, deleted:false, createdAt:0, updatedAt:0}));
+    return out;
+  }
+  const fill = (list, fn) => Array.isArray(list) ? list.map(fn).filter(Boolean) : [];
+  out.documents = fill(raw.documents, sanitizeDocument);
+  out.categories = fill(raw.categories, sanitizeCategory);
+  if (!out.categories.length)
+    out.categories = DEFAULT_CATEGORIES.map(c => ({...c, deleted:false, createdAt:0, updatedAt:0}));
+  out.inbox = fill(raw.inbox, sanitizeInbox);
+  out.history = fill(raw.history, sanitizeHistory);
+  out.settings = sanitizeSettings(raw.settings);
+  out.updatedAt = Number(raw.updatedAt) || 0;
+  return out;
+}
+function mergeById(a, b) {
+  const map = new Map();
+  [...a, ...b].forEach(item => {
+    const cur = map.get(item.id);
+    if (!cur || (item.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(item.id, item);
+  });
+  return [...map.values()];
+}
+function mergeDocStates(a, b) {
+  const A = sanitizeDocState(a), B = sanitizeDocState(b);
+  return sanitizeDocState({
+    documents: mergeById(A.documents, B.documents),
+    categories: mergeById(A.categories, B.categories),
+    inbox: mergeById(A.inbox, B.inbox),
+    history: mergeById(A.history, B.history),
+    settings: (B.settings.updatedAt || 0) >= (A.settings.updatedAt || 0) ? B.settings : A.settings,
+    updatedAt: Math.max(A.updatedAt, B.updatedAt)
+  });
+}
+function validateDocImport(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Arquivo inválido: não é um JSON de Documentos.';
+  const known = obj.format === DOC_FORMAT || Array.isArray(obj.documents) || Array.isArray(obj.categories);
+  if (!known) return 'Arquivo inválido: não reconheci fichas nem categorias de Documentos.';
+  return '';
+}
+/* Chave NF-e/NFC-e: 44 dígitos, UF, mês, modelo e dígito verificador. */
+const UF_POR_CODIGO_IBGE = {'11':'RO','12':'AC','13':'AM','14':'RR','15':'PA','16':'AP','17':'TO','21':'MA','22':'PI','23':'CE','24':'RN','25':'PB','26':'PE','27':'AL','28':'SE','29':'BA','31':'MG','32':'ES','33':'RJ','35':'SP','41':'PR','42':'SC','43':'RS','50':'MS','51':'MT','52':'GO','53':'DF'};
+function accessKeyCheckDigit(first43) {
+  let sum = 0, weight = 2;
+  for (let i = first43.length - 1; i >= 0; i--) { sum += parseInt(first43[i], 10) * weight; weight = weight === 9 ? 2 : weight + 1; }
+  const dv = 11 - (sum % 11); return dv >= 10 ? 0 : dv;
+}
+function parseAccessKey(raw) {
+  const key = String(raw || '').replace(/\D/g, '');
+  if (!key) return {valid:false, key, error:'Chave vazia.'};
+  if (key.length !== 44) return {valid:false, key, error:'A chave tem ' + key.length + ' dígito(s); o padrão é 44.'};
+  const uf = UF_POR_CODIGO_IBGE[key.slice(0,2)] || '';
+  const month = parseInt(key.slice(4,6), 10);
+  const model = key.slice(20,22);
+  if (!uf) return {valid:false, key, error:'Código de UF da chave não reconhecido.'};
+  if (month < 1 || month > 12) return {valid:false, key, error:'Mês de emissão inválido na chave.'};
+  if (!['55','65'].includes(model)) return {valid:false, key, error:'Modelo ' + model + ' não é NF-e (55) nem NFC-e (65).'};
+  if (accessKeyCheckDigit(key.slice(0,43)) !== parseInt(key[43], 10))
+    return {valid:false, key, error:'Dígito verificador não confere — confira os números.'};
+  return {valid:true, key, uf, month, model, modelName: model === '65' ? 'NFC-e' : 'NF-e'};
+}
+function todayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function parseIso(iso) { const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d); }
+function toIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function addMonthsIso(iso, months) {
+  const d = parseIso(iso); const day = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + months);
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last)); return toIso(d);
+}
+function diffDays(fromIso, toIsoStr) { return Math.round((parseIso(toIsoStr) - parseIso(fromIso)) / 86400000); }
+function primaryExpiry(doc) { return doc.expiresAt || doc.warrantyEnd || ''; }
+function expiryStatus(dateIso, alertDays, today) {
+  if (!isoOk(dateIso)) return 'semdata';
+  const diff = diffDays(today || todayIso(), dateIso);
+  const maxAlert = Math.max(...(alertDays && alertDays.length ? alertDays : [30]));
+  if (diff < 0) return 'vencido';
+  if (diff <= maxAlert) return 'vencendo';
+  return 'vigente';
+}
+function documentEvents(doc) {
+  const events = [];
+  if (doc.warrantyEnd) events.push({kind:'garantia', label:'Garantia', date:doc.warrantyEnd, documentId:doc.id});
+  if (doc.expiresAt) events.push({kind:'vencimento', label:'Vencimento/renovação', date:doc.expiresAt, documentId:doc.id});
+  return events;
+}
+/* === DOCUMENTOS PURE END === */
+
+
+/* ---------- Estado local ---------- */
+let state = loadState();
+let currentView = 'documentos';
+let toastAction = null;
+function loadState() {
+  try { return sanitizeDocState(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
+  catch (e) { return sanitizeDocState(null); }
+}
+function saveState(sync) {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+  renderAll();
+  if (sync !== false) scheduleSync();
+}
+function touch(item) { item.updatedAt = Date.now(); return item; }
+const documents = () => state.documents.filter(d => !d.deleted);
+const trashedDocuments = () => state.documents.filter(d => d.deleted)
+  .sort((a,b) => (b.trashedAt || b.updatedAt) - (a.trashedAt || a.updatedAt));
+const categories = () => state.categories.filter(c => !c.deleted)
+  .sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'));
+const categoryById = id => state.categories.find(c => c.id === id && !c.deleted);
+const categoryName = id => (categoryById(id) || {}).name || 'Outros';
+const docById = id => state.documents.find(d => d.id === id);
+const inboxItems = () => state.inbox.filter(i => !i.deleted).sort((a,b) => b.createdAt - a.createdAt);
+const historyItems = () => state.history.filter(h => !h.deleted)
+  .sort((a,b) => b.createdAt - a.createdAt);
+function addHistory(documentId, documentName, kind, label, details) {
+  state.history.push(touch(sanitizeHistory({
+    id: uid(), documentId: documentId || '', documentName: documentName || '',
+    kind, label, details: details || '', date: todayIso(), createdAt: Date.now()
+  })));
+}
+function ensureOtherCategory() {
+  let other = categoryById('cat-outros');
+  if (!other) {
+    other = touch(sanitizeCategory({id:'cat-outros', name:'Outros', createdAt:Date.now()}));
+    state.categories.push(other);
+  }
+  return other;
+}
+
+/* ---------- Formatação e situação ---------- */
+function fmtDate(iso) {
+  if (!isoOk(iso)) return '';
+  const d = parseIso(iso);
+  return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth() + 1).padStart(2,'0') + '/' + d.getFullYear();
+}
+function fmtMoney(v) { return v == null ? '' : Number(v).toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
+function parseMoney(v) {
+  v = String(v || '').replace(/[R$\s]/g, '').replace(/\./g, '').replace(',', '.');
+  const n = parseFloat(v);
+  return isFinite(n) && n >= 0 && v !== '' ? Math.round(n * 100) / 100 : null;
+}
+function whenLabel(iso) {
+  if (!isoOk(iso)) return 'sem data';
+  const diff = diffDays(todayIso(), iso);
+  if (diff < -1) return 'venceu há ' + Math.abs(diff) + ' dias (' + fmtDate(iso) + ')';
+  if (diff === -1) return 'venceu ontem (' + fmtDate(iso) + ')';
+  if (diff === 0) return 'vence hoje (' + fmtDate(iso) + ')';
+  if (diff === 1) return 'vence amanhã (' + fmtDate(iso) + ')';
+  if (diff <= 90) return 'em ' + diff + ' dias (' + fmtDate(iso) + ')';
+  return fmtDate(iso);
+}
+function docStatus(doc) { return expiryStatus(primaryExpiry(doc), state.settings.alertDays); }
+function statusChipFor(dateIso) {
+  const s = expiryStatus(dateIso, state.settings.alertDays);
+  if (s === 'vencido') return '<span class="chip red">vencido</span>';
+  if (s === 'vencendo') return '<span class="chip amber">vencendo</span>';
+  if (s === 'vigente') return '<span class="chip teal">vigente</span>';
+  return '<span class="chip gray">sem data</span>';
+}
+function allEvents() {
+  return documents().flatMap(doc => documentEvents(doc).map(ev => ({...ev, doc})))
+    .sort((a,b) => a.date.localeCompare(b.date) || a.doc.name.localeCompare(b.doc.name, 'pt-BR'));
+}
+function matchesFilters(doc) {
+  const q = normText($('searchInput').value);
+  const category = $('categoryFilter').value;
+  const type = $('typeFilter').value;
+  const tag = $('tagFilter').value;
+  const status = $('statusFilter').value;
+  if (category && doc.categoryId !== category) return false;
+  if (type && doc.type !== type) return false;
+  if (tag && !doc.tags.some(t => normText(t) === normText(tag))) return false;
+  if (status && docStatus(doc) !== status) return false;
+  if (q) {
+    const hay = normText([
+      doc.name, doc.relatedItem, doc.supplier, doc.brandModel, doc.serialNumber,
+      categoryName(doc.categoryId), typeLabel(doc.type), doc.tags.join(' '),
+      doc.notes, doc.physicalLocation, doc.warrantyCoverage, doc.nfceKey
+    ].join(' '));
+    if (!q.split(/\s+/).every(part => hay.includes(part))) return false;
+  }
+  return true;
+}
+function hasActiveFilters() {
+  return !!($('searchInput').value.trim() || $('categoryFilter').value ||
+    $('typeFilter').value || $('tagFilter').value || $('statusFilter').value);
+}
+function sortDocuments(list) {
+  return [...list].sort((a,b) => {
+    const ea = primaryExpiry(a), eb = primaryExpiry(b);
+    if (ea && eb && ea !== eb) return ea.localeCompare(eb);
+    if (ea && !eb) return -1;
+    if (!ea && eb) return 1;
+    return b.updatedAt - a.updatedAt || a.name.localeCompare(b.name, 'pt-BR');
+  });
+}
+
+/* ---------- Cartões e listas ---------- */
+function docCard(doc) {
+  const expiry = primaryExpiry(doc);
+  const chips = [statusChipFor(expiry),
+    '<span class="chip gray">' + esc(categoryName(doc.categoryId)) + '</span>',
+    '<span class="chip gray">' + esc(typeLabel(doc.type)) + '</span>',
+    ...doc.tags.map(t => '<span class="chip">🏷 ' + esc(t) + '</span>')].join('');
+  const bits = [];
+  if (doc.relatedItem) bits.push('Bem: ' + doc.relatedItem);
+  if (doc.brandModel) bits.push(doc.brandModel);
+  if (doc.supplier) bits.push(doc.supplier);
+  if (doc.value != null) bits.push(fmtMoney(doc.value));
+  const dates = [];
+  if (doc.warrantyEnd) dates.push('Garantia ' + whenLabel(doc.warrantyEnd));
+  if (doc.expiresAt) dates.push('Vencimento/renovação ' + whenLabel(doc.expiresAt));
+  return '<article class="doc"><h3>' + esc(doc.name) + '</h3><div class="chips">' + chips + '</div>' +
+    (bits.length ? '<p class="meta">' + esc(bits.join(' · ')) + '</p>' : '') +
+    (dates.length ? '<p class="meta"><b>' + esc(dates.join(' · ')) + '</b></p>' : '<p class="meta">Sem vencimento marcado.</p>') +
+    (doc.physicalLocation ? '<p class="meta">Guardado em: ' + esc(doc.physicalLocation) + '</p>' : '') +
+    '<div class="actions"><button class="btn" data-act="doc-detail" data-id="' + doc.id + '">Abrir ficha</button>' +
+    '<button class="btn ghost" data-act="edit-doc" data-id="' + doc.id + '">Editar</button></div></article>';
+}
+function emptyBox(title, text, btn) {
+  return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text) + (btn || '') + '</div>';
+}
+function inboxRow(item) {
+  return '<div class="rowline"><div class="grow"><b>💭 ' + esc(item.name) + '</b>' +
+    '<span>' + esc(item.notes || ('guardado em ' + fmtDate(toIso(new Date(item.createdAt || Date.now()))))) + '</span></div>' +
+    '<button class="btn small" data-act="inbox-convert" data-id="' + item.id + '">Organizar</button>' +
+    '<button class="btn small ghost" data-act="inbox-discard" data-id="' + item.id + '">Descartar</button></div>';
+}
+function eventRow(ev) {
+  return '<div class="rowline"><div class="grow"><b>' + esc(ev.doc.name) + ' — ' + esc(ev.label) + '</b>' +
+    '<span>' + esc(whenLabel(ev.date)) + ' · ' + esc(categoryName(ev.doc.categoryId)) + '</span></div>' +
+    statusChipFor(ev.date) +
+    '<button class="btn small ghost" data-act="doc-detail" data-id="' + ev.doc.id + '">Abrir</button></div>';
+}
+function renderSummary() {
+  const events = allEvents();
+  const expired = events.filter(ev => expiryStatus(ev.date, state.settings.alertDays) === 'vencido');
+  const expiring = events.filter(ev => expiryStatus(ev.date, state.settings.alertDays) === 'vencendo');
+  const inbox = inboxItems();
+  $('summaryBig').textContent = expired.length
+    ? expired.length + (expired.length === 1 ? ' vencimento passou' : ' vencimentos passaram')
+    : expiring.length
+      ? expiring.length + (expiring.length === 1 ? ' vencimento se aproximando' : ' vencimentos se aproximando')
+      : 'Documentos em dia';
+  const parts = [];
+  if (!documents().length && !inbox.length) parts.push('Nenhuma ficha ainda. Guarde a primeira nota, garantia ou contrato.');
+  else {
+    parts.push(documents().length + (documents().length === 1 ? ' ficha guardada' : ' fichas guardadas'));
+    if (inbox.length) parts.push(inbox.length + (inbox.length === 1 ? ' item para organizar' : ' itens para organizar'));
+    const next = events.find(ev => diffDays(todayIso(), ev.date) >= 0);
+    if (next && !expired.length && !expiring.length)
+      parts.push('próximo vencimento: ' + next.doc.name + ', ' + whenLabel(next.date));
+    if (expiring.length) parts.push('avisos dentro do app em ' + state.settings.alertDays.join('/') + ' dias');
+  }
+  $('summarySub').textContent = parts.join(' · ');
+  document.querySelectorAll('.dock .badge').forEach(b => b.remove());
+  const addBadge = (view, count) => {
+    if (!count) return;
+    const b = document.createElement('span');
+    b.className = 'badge'; b.textContent = count;
+    document.querySelector('[data-view="' + view + '"]').appendChild(b);
+  };
+  addBadge('adicionar', inbox.length);
+  addBadge('vencimentos', expired.length + expiring.length);
+}
+function filteredDocuments() { return sortDocuments(documents().filter(matchesFilters)); }
+function renderDocumentos() {
+  const list = filteredDocuments();
+  const inbox = inboxItems();
+  const urgent = allEvents().filter(ev =>
+    ['vencido','vencendo'].includes(expiryStatus(ev.date, state.settings.alertDays))).slice(0, 3);
+  let html = '';
+  if (inbox.length) html += '<h2 class="section-title">Para organizar</h2>' +
+    inbox.slice(0,3).map(inboxRow).join('') +
+    (inbox.length > 3 ? '<p class="muted">E mais ' + (inbox.length - 3) + ' em Adicionar.</p>' : '');
+  if (urgent.length) html += '<h2 class="section-title">Vencimentos pedindo atenção</h2>' + urgent.map(eventRow).join('');
+  html += '<h2 class="section-title">Fichas' + (list.length ? ' (' + list.length + ')' : '') + '</h2>';
+  html += list.length ? '<div class="grid">' + list.map(docCard).join('') + '</div>'
+    : emptyBox(documents().length ? 'Nada bate com a busca/filtro' : 'Nenhuma ficha ainda 📁',
+        documents().length ? 'Limpe a busca ou troque os filtros acima da dock.'
+          : 'Comece pela captura rápida ou crie a primeira ficha completa.',
+        '<div class="actions"><button class="btn" data-act="goto-add">Adicionar documento</button></div>');
+  $('view-documentos').innerHTML = html;
+}
+function renderBuscar() {
+  const list = filteredDocuments();
+  const tags = [...new Set(documents().flatMap(d => d.tags))].sort((a,b) => a.localeCompare(b,'pt-BR'));
+  $('view-buscar').innerHTML = '<h2 class="section-title">Buscar</h2>' +
+    '<p class="muted">Use a busca e os filtros logo acima da dock — por nome, bem, loja, modelo, número de série, categoria, tipo, etiqueta ou observação, sem diferenciar acentos. O microfone busca por voz quando o navegador suporta.</p>' +
+    (tags.length ? '<div class="chips">' + tags.map(t =>
+      '<button type="button" class="chip" data-act="tag-search" data-tag="' + esc(t) + '">🏷 ' + esc(t) + '</button>').join('') + '</div>' : '') +
+    '<h2 class="section-title">' + (hasActiveFilters() ? 'Resultados (' + list.length + ')' : 'Todas as fichas (' + list.length + ')') + '</h2>' +
+    (list.length ? '<div class="grid">' + list.map(docCard).join('') + '</div>'
+      : emptyBox('Nenhum documento encontrado', 'Tente outra palavra ou limpe os filtros.'));
+}
+function renderAdicionar() {
+  const inbox = inboxItems();
+  $('view-adicionar').innerHTML =
+    '<h2 class="section-title">Adicionar</h2><div class="big-add">' +
+    '<button type="button" class="primary" data-act="quick-capture"><b>💭 Guardar agora</b><span>Só nome e observação, na hora que lembrar. Organiza depois, sem exigir o resto.</span></button>' +
+    '<button type="button" data-act="new-doc"><b>📁 Nova ficha completa</b><span>Nota, garantia, manual ou contrato com categoria, datas, série e onde está guardado.</span></button></div>' +
+    '<h2 class="section-title">Para organizar' + (inbox.length ? ' (' + inbox.length + ')' : '') + '</h2>' +
+    (inbox.length ? inbox.map(inboxRow).join('')
+      : emptyBox('Nada esperando', 'Quando lembrar de um documento no meio do dia, jogue aqui em dois toques.'));
+}
+function renderVencimentos() {
+  const events = allEvents();
+  const groups = [
+    ['Vencidos', events.filter(ev => expiryStatus(ev.date, state.settings.alertDays) === 'vencido')],
+    ['Vencendo', events.filter(ev => expiryStatus(ev.date, state.settings.alertDays) === 'vencendo')],
+    ['Vigentes', events.filter(ev => expiryStatus(ev.date, state.settings.alertDays) === 'vigente')]
+  ];
+  const noDate = documents().filter(d => docStatus(d) === 'semdata');
+  let html = '<h2 class="section-title">Vencimentos</h2>' +
+    '<p class="muted">Garantias e renovações em ordem de data. Avisos só dentro do app, em ' +
+    esc(state.settings.alertDays.join(', ')) + ' dias antes — configurável em Mais. O modo quieto segue respeitado.</p>';
+  groups.forEach(([title, list]) => {
+    if (list.length) html += '<h2 class="section-title">' + title + ' (' + list.length + ')</h2>' + list.map(eventRow).join('');
+  });
+  if (!events.length) html += emptyBox('Nenhum vencimento marcado',
+    'Quando uma ficha tiver fim de garantia ou data de renovação, ela aparece aqui em ordem.');
+  if (noDate.length) html += '<h2 class="section-title">Sem data (' + noDate.length + ')</h2>' +
+    '<div class="grid">' + sortDocuments(noDate).map(docCard).join('') + '</div>';
+  $('view-vencimentos').innerHTML = html;
+}
+function historyRow(h, showDoc) {
+  return '<div class="hist"><b>' + esc(h.label) + '</b>' +
+    '<p class="meta">' + esc(fmtDate(h.date)) +
+    (showDoc && h.documentName ? ' · ' + esc(h.documentName) : '') +
+    (h.details ? ' · ' + esc(h.details) : '') + '</p></div>';
+}
+function renderMais() {
+  const undoImport = (() => { try { return !!localStorage.getItem(UNDO_IMPORT_KEY); } catch (e) { return false; } })();
+  const trash = trashedDocuments();
+  const hist = historyItems().slice(0, 30);
+  $('view-mais').innerHTML =
+    '<h2 class="section-title">Categorias</h2>' +
+    categories().map(c => {
+      const count = documents().filter(d => d.categoryId === c.id).length;
+      return '<div class="rowline"><div class="grow"><b>' + esc(c.name) + '</b><span>' +
+        count + (count === 1 ? ' ficha' : ' fichas') + '</span></div>' +
+        '<button class="btn small ghost" data-act="rename-category" data-id="' + c.id + '">Renomear</button>' +
+        (c.id === 'cat-outros' ? '' :
+          '<button class="btn small danger" data-act="delete-category" data-id="' + c.id + '">Apagar</button>') + '</div>';
+    }).join('') +
+    '<div class="actions"><button class="btn ghost" data-act="new-category">+ Nova categoria</button></div>' +
+    '<p class="muted">Apagar uma categoria não apaga ficha nenhuma: as fichas dela vão para Outros.</p>' +
+    '<h2 class="section-title">Avisos de vencimento</h2>' +
+    '<p class="muted">Só dentro do app, sem notificação empurrada. Escolha com quantos dias de antecedência uma ficha entra em “vencendo”.</p>' +
+    '<div class="alert-days">' + [90,30,7].map(days =>
+      '<label><input type="checkbox" data-alert-day="' + days + '"' +
+      (state.settings.alertDays.includes(days) ? ' checked' : '') + '> ' + days + ' dias</label>').join('') + '</div>' +
+    '<div class="actions"><button class="btn ghost" data-act="save-alert-days">Salvar avisos</button></div>' +
+    '<h2 class="section-title">Lixeira' + (trash.length ? ' (' + trash.length + ')' : '') + '</h2>' +
+    (trash.length ? trash.map(d =>
+      '<div class="rowline"><div class="grow"><b>' + esc(d.name) + '</b><span>' +
+      esc(categoryName(d.categoryId)) + ' · ' + esc(typeLabel(d.type)) + '</span></div>' +
+      '<button class="btn small" data-act="restore-doc" data-id="' + d.id + '">Restaurar</button>' +
+      '<button class="btn small danger" data-act="purge-doc" data-id="' + d.id + '">Excluir de vez</button></div>').join('')
+      : emptyBox('Lixeira vazia', 'Ficha excluída fica aqui até vocês restaurarem ou excluírem de vez.')) +
+    '<h2 class="section-title">Backup</h2>' +
+    '<p class="muted">Exporte as fichas em JSON (com categorias, captura rápida e histórico) ou um índice CSV. Importar mostra prévia antes, nunca sobrescreve em silêncio e dá para desfazer.</p>' +
+    '<div class="actions"><button class="btn ghost" data-act="export-json">Exportar JSON</button>' +
+    '<button class="btn ghost" data-act="export-csv">Exportar CSV</button>' +
+    (undoImport ? '<button class="btn ghost" data-act="undo-import">Desfazer importação</button>' : '') + '</div>' +
+    '<p><label>Importar JSON</label></p>' +
+    '<div class="file-field"><label class="file-btn" for="importFile">Escolher arquivo</label>' +
+    '<span class="file-name" id="importFileName">Nenhum arquivo escolhido</span>' +
+    '<input id="importFile" type="file" accept="application/json,.json"></div>' +
+    '<h2 class="section-title">Histórico de alterações</h2>' +
+    (hist.length ? hist.map(h => historyRow(h, true)).join('')
+      : emptyBox('Nenhuma alteração ainda', 'Criar, editar, excluir e restaurar fichas fica registrado aqui.')) +
+    '<h2 class="section-title">Outras áreas</h2>' +
+    '<a class="shortcut" href="../financas/"><b>Finanças</b><span>cupons e valores</span></a>' +
+    '<a class="shortcut" href="../estoque/"><b>Estoque</b><span>despensa e cupons</span></a>' +
+    '<a class="shortcut" href="../saude-casa/"><b>Saúde da casa</b><span>manutenção e revisões</span></a>' +
+    '<a class="shortcut" href="../prestadores/"><b>Prestadores de Serviço</b><span>contatos de confiança da casa</span></a>';
+  const file = $('importFile');
+  if (file) file.addEventListener('change', onImportFile);
+}
+
+/* ---------- Folha inferior ---------- */
+function openSheet(html) {
+  $('sheetContent').innerHTML = html;
+  $('sheetBackdrop').classList.remove('hidden');
+  const first = $('sheetContent').querySelector('input,select,textarea,button');
+  if (first && window.innerWidth > 720) first.focus();
+}
+function closeSheet() {
+  $('sheetBackdrop').classList.add('hidden');
+  $('sheetContent').innerHTML = '';
+}
+$('sheetBackdrop').addEventListener('click', e => { if (e.target === $('sheetBackdrop')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+function sheetHead(title, hint) {
+  return '<h2>' + esc(title) + '</h2>' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '');
+}
+function toast(msg, actionLabel, actionFn) {
+  const t = $('toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span>' +
+    (actionLabel ? '<button type="button" id="toastBtn">' + esc(actionLabel) + '</button>' : '');
+  t.classList.remove('hidden');
+  toastAction = actionFn || null;
+  const btn = $('toastBtn');
+  if (btn) btn.addEventListener('click', () => { t.classList.add('hidden'); if (toastAction) toastAction(); });
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add('hidden'), 7000);
+}
+let confirmFn = null;
+function confirmSheet(title, text, confirmLabel, fn) {
+  confirmFn = fn;
+  openSheet(sheetHead(title, text) +
+    '<button class="btn" data-act="confirm-yes">' + esc(confirmLabel) + '</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+
+/* ---------- Formulários ---------- */
+function docForm(prefill, editingId, inboxId) {
+  const d = prefill || {};
+  const categoryOptions = categories().map(c =>
+    '<option value="' + c.id + '"' + (d.categoryId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
+    '<option value="__nova">+ Nova categoria…</option>';
+  const typeOptions = TYPES.map(([v,label]) =>
+    '<option value="' + v + '"' + ((d.type || 'documento') === v ? ' selected' : '') + '>' + label + '</option>').join('');
+  openSheet(sheetHead(editingId ? 'Editar ficha' : 'Nova ficha',
+      d._hint || 'Só o nome é obrigatório. O resto vocês completam no ritmo da casa.') +
+    '<div class="notice" id="formNotice"></div>' +
+    '<label for="fName">Nome</label><input id="fName" value="' + esc(d.name || '') + '" placeholder="Ex.: Nota fiscal do ar-condicionado">' +
+    '<div class="form-grid">' +
+    '<div><label for="fCategory">Categoria</label><select id="fCategory">' + categoryOptions + '</select></div>' +
+    '<div id="fNewCategoryWrap" class="hidden"><label for="fNewCategory">Nova categoria</label>' +
+      '<input id="fNewCategory" placeholder="Ex.: Veículo"></div>' +
+    '<div><label for="fType">Tipo</label><select id="fType">' + typeOptions + '</select></div>' +
+    '<div><label for="fTags">Etiquetas (separadas por vírgula)</label>' +
+      '<input id="fTags" list="tagList" value="' + esc((d.tags || []).join(', ')) + '" placeholder="Casa, Fábio, Bruna…"></div>' +
+    '<div><label for="fRelated">Bem relacionado</label><input id="fRelated" value="' + esc(d.relatedItem || '') + '" placeholder="Ex.: Ar-condicionado da sala"></div>' +
+    '<div><label for="fBrand">Marca / modelo</label><input id="fBrand" value="' + esc(d.brandModel || '') + '"></div>' +
+    '<div><label for="fSerial">Número de série</label><input id="fSerial" value="' + esc(d.serialNumber || '') + '" autocomplete="off"></div>' +
+    '<div><label for="fSupplier">Loja / fornecedor / prestador</label><input id="fSupplier" value="' + esc(d.supplier || '') + '"></div>' +
+    '<div><label for="fPurchase">Data da compra / emissão</label><input id="fPurchase" type="date" value="' + esc(d.purchaseDate || '') + '"></div>' +
+    '<div><label for="fValue">Valor (opcional)</label><input id="fValue" inputmode="decimal" value="' +
+      (d.value != null ? String(d.value).replace('.', ',') : '') + '" placeholder="Ex.: 2.499,90"></div>' +
+    '<div><label for="fWarrantyStart">Garantia começa</label><input id="fWarrantyStart" type="date" value="' + esc(d.warrantyStart || '') + '"></div>' +
+    '<div><label for="fWarrantyMonths">Meses de garantia (para sugerir o fim)</label>' +
+      '<input id="fWarrantyMonths" type="number" min="1" max="240" inputmode="numeric" placeholder="Ex.: 12"></div>' +
+    '<div><label for="fWarrantyEnd">Garantia termina</label><input id="fWarrantyEnd" type="date" value="' + esc(d.warrantyEnd || '') + '"></div>' +
+    '<div><label>&nbsp;</label><button type="button" class="btn ghost" data-act="suggest-warranty" style="width:100%">Sugerir fim da garantia</button></div>' +
+    '<div class="full"><div class="notice" id="warrantySuggestion"></div></div>' +
+    '<div class="full"><label for="fCoverage">Cobertura da garantia</label>' +
+      '<input id="fCoverage" value="' + esc(d.warrantyCoverage || '') + '" placeholder="Ex.: 1 ano total, 10 anos no compressor"></div>' +
+    '<div><label for="fExpires">Vencimento / renovação</label><input id="fExpires" type="date" value="' + esc(d.expiresAt || '') + '"></div>' +
+    '<div><label for="fLocation">Onde está guardado</label><input id="fLocation" value="' + esc(d.physicalLocation || '') + '" placeholder="Ex.: Pasta azul, gaveta do escritório"></div>' +
+    '<div class="full"><label for="fNfce">Chave NFC-e/NF-e (44 dígitos, opcional)</label>' +
+      '<input id="fNfce" inputmode="numeric" autocomplete="off" value="' + esc(d.nfceKey || '') + '" placeholder="Cole ou digite a chave"></div>' +
+    '<div class="full"><label for="fNotes">Observações</label><textarea id="fNotes" rows="3">' + esc(d.notes || '') + '</textarea></div>' +
+    '</div>' +
+    '<button class="btn" data-act="save-doc" data-id="' + esc(editingId || '') + '" data-inbox="' + esc(inboxId || '') + '">Salvar ficha</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fCategory').addEventListener('change', () =>
+    $('fNewCategoryWrap').classList.toggle('hidden', $('fCategory').value !== '__nova'));
+  setTimeout(() => { if (window.innerWidth > 720) $('fName').focus(); }, 50);
+}
+function readDocForm() {
+  return {
+    name: $('fName').value.trim(), categoryChoice: $('fCategory').value,
+    newCategory: $('fNewCategory') ? $('fNewCategory').value.trim() : '',
+    type: $('fType').value, tags: sanitizeTags($('fTags').value),
+    relatedItem: $('fRelated').value.trim(), brandModel: $('fBrand').value.trim(),
+    serialNumber: $('fSerial').value.trim(), supplier: $('fSupplier').value.trim(),
+    purchaseDate: $('fPurchase').value, value: parseMoney($('fValue').value),
+    warrantyStart: $('fWarrantyStart').value, warrantyEnd: $('fWarrantyEnd').value,
+    warrantyCoverage: $('fCoverage').value.trim(), expiresAt: $('fExpires').value,
+    physicalLocation: $('fLocation').value.trim(),
+    nfceKey: $('fNfce').value.replace(/\D/g, ''), notes: $('fNotes').value.trim()
+  };
+}
+function findDuplicates(data, editingId) {
+  const serial = normText(data.serialNumber).replace(/[^a-z0-9]/g, '');
+  const original = editingId ? docById(editingId) : null;
+  const originalSerial = original
+    ? normText(original.serialNumber).replace(/[^a-z0-9]/g, '') : '';
+  const keyChanged = !original || data.nfceKey !== original.nfceKey;
+  const serialChanged = !original || serial !== originalSerial;
+  return documents().filter(d => d.id !== editingId).map(d => {
+    const reasons = [];
+    if (keyChanged && data.nfceKey && d.nfceKey && data.nfceKey === d.nfceKey) reasons.push('mesma chave NFC-e/NF-e');
+    const otherSerial = normText(d.serialNumber).replace(/[^a-z0-9]/g, '');
+    if (serialChanged && serial && otherSerial && serial === otherSerial) reasons.push('mesmo número de série');
+    return reasons.length ? {doc:d, reasons} : null;
+  }).filter(Boolean);
+}
+let pendingSave = null;
+function commitDoc(data, editingId, inboxId) {
+  let categoryId = data.categoryChoice;
+  if (categoryId === '__nova') {
+    const existing = categories().find(c => normText(c.name) === normText(data.newCategory));
+    if (existing) categoryId = existing.id;
+    else {
+      const cat = touch(sanitizeCategory({id:uid(), name:data.newCategory, createdAt:Date.now()}));
+      state.categories.push(cat);
+      categoryId = cat.id;
+      addHistory('', '', 'categoria', 'Categoria criada: ' + cat.name);
+    }
+  }
+  if (!categoryById(categoryId)) categoryId = ensureOtherCategory().id;
+  const fields = {...data, categoryId};
+  delete fields.categoryChoice; delete fields.newCategory;
+  let doc;
+  if (editingId && docById(editingId)) {
+    doc = docById(editingId);
+    Object.assign(doc, fields);
+    doc.deleted = false; doc.trashedAt = 0;
+    touch(doc);
+    addHistory(doc.id, doc.name, 'editado', 'Ficha editada: ' + doc.name);
+  } else {
+    doc = touch(sanitizeDocument({id:uid(), createdAt:Date.now(), ...fields}));
+    state.documents.push(doc);
+    addHistory(doc.id, doc.name, 'criado', 'Ficha criada: ' + doc.name);
+  }
+  if (inboxId) {
+    const item = state.inbox.find(i => i.id === inboxId);
+    if (item) { item.deleted = true; touch(item); }
+  }
+  closeSheet(); saveState();
+  toast('Ficha salva 📁 ' + doc.name);
+}
+function trySaveDoc(editingId, inboxId, confirmedDuplicate) {
+  const data = pendingSave && confirmedDuplicate ? pendingSave.data : readDocForm();
+  const notice = $('formNotice');
+  const fail = msg => { if (notice) notice.textContent = msg; toast(msg); };
+  if (!data.name) { fail('Dê um nome à ficha.'); if ($('fName')) $('fName').focus(); return; }
+  if (data.categoryChoice === '__nova' && !data.newCategory) {
+    fail('Escreva o nome da nova categoria ou escolha uma existente.'); return;
+  }
+  if (data.nfceKey) {
+    const parsed = parseAccessKey(data.nfceKey);
+    if (!parsed.valid) { fail('Chave não confere: ' + parsed.error); return; }
+  }
+  if (data.warrantyStart && data.warrantyEnd && data.warrantyEnd < data.warrantyStart) {
+    fail('O fim da garantia está antes do começo. Confira as datas.'); return;
+  }
+  const duplicates = findDuplicates(data, editingId);
+  if (duplicates.length && !confirmedDuplicate) {
+    pendingSave = {data, editingId, inboxId};
+    openSheet(sheetHead('Possível duplicidade — confira antes',
+        'Nada foi mesclado nem apagado. Já existe ficha parecida:') +
+      duplicates.map(({doc, reasons}) =>
+        '<div class="rowline"><div class="grow"><b>' + esc(doc.name) + '</b><span>' +
+        esc(reasons.join(' · ')) + ' · ' + esc(categoryName(doc.categoryId)) + '</span></div></div>').join('') +
+      '<button class="btn" data-act="save-doc-anyway">Salvar mesmo assim</button>' +
+      '<button class="btn ghost" data-act="back-to-form">Voltar e conferir</button>');
+    return;
+  }
+  pendingSave = null;
+  commitDoc(data, editingId, inboxId);
+}
+function quickCaptureForm() {
+  openSheet(sheetHead('💭 Guardar agora, organizar depois',
+      'Só nome e observação. Sem categoria, sem data, sem compromisso.') +
+    '<label for="qName">O que é?</label><input id="qName" placeholder="Ex.: garantia da geladeira nova">' +
+    '<label for="qNotes">Observação (opcional)</label><textarea id="qNotes" rows="2" placeholder="Onde está, quem entregou…"></textarea>' +
+    '<button class="btn" data-act="save-quick">Guardar para organizar</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => $('qName').focus(), 50);
+}
+function docDetail(doc) {
+  const hist = historyItems().filter(h => h.documentId === doc.id);
+  const row = (label, value) => value ? '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>' : '';
+  openSheet(sheetHead(doc.name) +
+    '<div class="chips">' + statusChipFor(primaryExpiry(doc)) +
+    '<span class="chip gray">' + esc(categoryName(doc.categoryId)) + '</span>' +
+    '<span class="chip gray">' + esc(typeLabel(doc.type)) + '</span>' +
+    doc.tags.map(t => '<span class="chip">🏷 ' + esc(t) + '</span>').join('') + '</div>' +
+    '<dl class="kv">' +
+    row('Bem relacionado', doc.relatedItem) + row('Marca/modelo', doc.brandModel) +
+    row('Número de série', doc.serialNumber) + row('Loja/fornecedor/prestador', doc.supplier) +
+    row('Compra/emissão', doc.purchaseDate ? fmtDate(doc.purchaseDate) : '') +
+    row('Valor', doc.value != null ? fmtMoney(doc.value) : '') +
+    row('Garantia', [doc.warrantyStart ? 'de ' + fmtDate(doc.warrantyStart) : '',
+      doc.warrantyEnd ? 'até ' + fmtDate(doc.warrantyEnd) + ' (' + whenLabel(doc.warrantyEnd) + ')' : '']
+      .filter(Boolean).join(' ')) +
+    row('Cobertura', doc.warrantyCoverage) +
+    row('Vencimento/renovação', doc.expiresAt ? fmtDate(doc.expiresAt) + ' (' + whenLabel(doc.expiresAt) + ')' : '') +
+    row('Onde está guardado', doc.physicalLocation) +
+    row('Chave NFC-e/NF-e', doc.nfceKey) + row('Observações', doc.notes) +
+    '</dl>' +
+    '<button class="btn" data-act="edit-doc" data-id="' + doc.id + '">Editar ficha</button>' +
+    '<button class="btn danger" data-act="trash-doc" data-id="' + doc.id + '">Mover para a lixeira</button>' +
+    '<h3 class="section-title">Histórico desta ficha</h3>' +
+    (hist.length ? hist.map(h => historyRow(h, false)).join('') : '<p class="muted">Nenhum registro ainda.</p>') +
+    '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
+}
+function categoryForm(mode, category) {
+  const title = mode === 'rename' ? 'Renomear categoria' : 'Nova categoria';
+  openSheet(sheetHead(title, mode === 'rename' ? 'As fichas acompanham o novo nome.' : '') +
+    '<label for="cName">Nome da categoria</label><input id="cName" value="' + esc(category ? category.name : '') + '">' +
+    '<button class="btn" data-act="save-category" data-id="' + esc(category ? category.id : '') + '">Salvar categoria</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => $('cName').focus(), 50);
+}
+
+/* ---------- Backup ---------- */
+function downloadBlob(content, type, filename) {
+  const blob = new Blob([content], {type});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportJson() {
+  downloadBlob(JSON.stringify(state, null, 2), 'application/json',
+    'emohouse-documentos-' + todayIso() + '.json');
+  toast('Backup JSON exportado.');
+}
+function csvCell(v) { return '"' + String(v ?? '').replace(/"/g, '""') + '"'; }
+function exportCsv() {
+  const head = ['Nome','Categoria','Tipo','Etiquetas','Bem relacionado','Marca/modelo',
+    'Número de série','Loja/fornecedor/prestador','Compra/emissão','Valor',
+    'Garantia começa','Garantia termina','Cobertura','Vencimento/renovação',
+    'Onde está guardado','Chave NFC-e/NF-e','Situação','Observações'];
+  const lines = [head.map(csvCell).join(';')];
+  sortDocuments(documents()).forEach(d => lines.push([
+    d.name, categoryName(d.categoryId), typeLabel(d.type), d.tags.join(', '),
+    d.relatedItem, d.brandModel, d.serialNumber, d.supplier, d.purchaseDate,
+    d.value != null ? String(d.value).replace('.', ',') : '',
+    d.warrantyStart, d.warrantyEnd, d.warrantyCoverage, d.expiresAt,
+    d.physicalLocation, d.nfceKey, docStatus(d), d.notes
+  ].map(csvCell).join(';')));
+  downloadBlob('\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8',
+    'emohouse-documentos-' + todayIso() + '.csv');
+  toast('Índice CSV exportado.');
+}
+let pendingImport = null;
+function onImportFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  $('importFileName').textContent = file.name;
+  file.text().then(text => {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
+    const err = validateDocImport(obj);
+    if (err) { toast(err); return; }
+    pendingImport = sanitizeDocState(obj);
+    const count = (list, label) => list.filter(x => !x.deleted).length + ' ' + label;
+    openSheet(sheetHead('Importar backup',
+        'Prévia do arquivo: ' + count(pendingImport.documents, 'fichas') + ', ' +
+        count(pendingImport.categories, 'categorias') + ', ' +
+        count(pendingImport.inbox, 'itens para organizar') + ', ' +
+        count(pendingImport.history, 'registros de histórico') +
+        '. Agora há ' + documents().length + ' fichas aqui. Importar substitui o conteúdo atual — e dá para desfazer depois em Mais › Backup.') +
+      '<button class="btn" data-act="confirm-import">Importar e substituir</button>' +
+      '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  }).catch(() => toast('Não consegui ler o arquivo.'));
+}
+
+/* ---------- Sincronização (documents_state) ---------- */
+const CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+};
+let session = null, houseId = null, syncTimer = null;
+function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function headers(auth) {
+  const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  return h;
+}
+async function api(path, opts) {
+  const r = await fetch(CFG.url + path, Object.assign({headers: headers(true)}, opts || {}));
+  if (!r.ok) { const err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+async function ensureSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { session = null; }
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if (!r.ok) return false;
+    session = await r.json();
+    session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(session);
+    return true;
+  } catch (e) { return !!session.access_token; }
+}
+async function syncNow() {
+  if (window.EMOHOUSE_GUEST) { setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar'); return; }
+  if (!navigator.onLine) { setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+  if (!(await ensureSession())) { setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa'); return; }
+  try {
+    if (!houseId) {
+      const uidUser = session.user && session.user.id;
+      if (!uidUser) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+      const mine = await api('/rest/v1/house_members?select=house_id&user_id=eq.' + encodeURIComponent(uidUser));
+      houseId = mine && mine[0] ? mine[0].house_id : null;
+      if (!houseId) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+    }
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
+    setSyncStatus('Sincronizando com a casa…');
+    const rows = await api('/rest/v1/documents_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
+    const uidUser = session.user && session.user.id;
+    const payload = data => JSON.stringify({house_id: houseId, data,
+      updated_at: new Date().toISOString(), updated_by: uidUser || null});
+    if (!rows || !rows.length) {
+      await api('/rest/v1/documents_state', {method:'POST',
+        headers: Object.assign(headers(true), {Prefer:'return=minimal'}), body: payload(state)});
+    } else {
+      const remote = sanitizeDocState(rows[0].data);
+      const merged = mergeDocStates(remote, state);
+      state = merged;
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        await api('/rest/v1/documents_state?house_id=eq.' + encodeURIComponent(houseId), {method:'PATCH',
+          headers: Object.assign(headers(true), {Prefer:'return=minimal'}), body: payload(merged)});
+      }
+      renderAll();
+    }
+    setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
+  } catch (e) {
+    if (e.status === 404 || e.status === 400) {
+      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL de Documentos ser rodado uma vez no Supabase');
+    } else if (!navigator.onLine) {
+      setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
+    } else {
+      setSyncStatus('Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+    }
+  }
+}
+function scheduleSync() {
+  if (window.EMOHOUSE_GUEST) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1200);
+}
+window.addEventListener('online', () => syncNow());
+
+/* ---------- Busca por voz ---------- */
+function setupVoice() {
+  const btn = $('voiceBtn');
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    btn.title = 'Busca por voz não suportada neste navegador — digite a busca';
+    btn.setAttribute('aria-label', 'Busca por voz não suportada neste navegador');
+    btn.addEventListener('click', () => {
+      toast('Este navegador não oferece busca por voz aqui. A busca digitada continua valendo.');
+      $('searchInput').focus();
+    });
+    return;
+  }
+  btn.addEventListener('click', () => {
+    const rec = new Recognition();
+    rec.lang = 'pt-BR';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    btn.classList.add('listening');
+    rec.onresult = ev => {
+      const text = ev.results && ev.results[0] && ev.results[0][0]
+        ? ev.results[0][0].transcript : '';
+      if (text) {
+        $('searchInput').value = text;
+        renderDocumentos(); renderBuscar();
+        setView('buscar');
+      }
+    };
+    rec.onerror = () => toast('Não consegui ouvir agora. A busca digitada continua valendo.');
+    rec.onend = () => btn.classList.remove('listening');
+    try { rec.start(); } catch (e) { btn.classList.remove('listening'); }
+  });
+}
+
+/* ---------- Navegação e cliques ---------- */
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.dock [data-view]').forEach(b =>
+    b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  ['documentos','buscar','adicionar','vencimentos','mais'].forEach(v =>
+    $('view-' + v).classList.toggle('on', v === view));
+  $('filterbar').classList.toggle('hidden', !['documentos','buscar'].includes(view));
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+document.querySelectorAll('.dock [data-view]').forEach(b =>
+  b.addEventListener('click', () => setView(b.dataset.view)));
+['searchInput','categoryFilter','typeFilter','tagFilter','statusFilter'].forEach(id =>
+  $(id).addEventListener('input', () => { renderDocumentos(); renderBuscar(); }));
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  const doc = id ? docById(id) : null;
+  switch (act) {
+    case 'close-sheet': closeSheet(); break;
+    case 'confirm-yes': { const fn = confirmFn; confirmFn = null; closeSheet(); if (fn) fn(); break; }
+    case 'goto-add': setView('adicionar'); break;
+    case 'tag-search':
+      $('tagFilter').value = [...$('tagFilter').options]
+        .find(o => normText(o.value) === normText(el.dataset.tag))?.value || '';
+      renderDocumentos(); renderBuscar(); setView('buscar');
+      break;
+    case 'quick-capture': quickCaptureForm(); break;
+    case 'save-quick': {
+      const name = $('qName').value.trim();
+      if (!name) { toast('Escreva o que você quer guardar.'); $('qName').focus(); break; }
+      state.inbox.push(touch(sanitizeInbox({id:uid(), name,
+        notes:$('qNotes').value.trim(), createdAt:Date.now()})));
+      closeSheet(); saveState();
+      toast('Guardado para organizar 💭');
+      break;
+    }
+    case 'inbox-convert': {
+      const item = state.inbox.find(i => i.id === id && !i.deleted);
+      if (item) docForm({name:item.name, notes:item.notes, categoryId:'cat-outros',
+        _hint:'Organizando o que foi guardado: complete só o que quiser e salve.'}, '', item.id);
+      break;
+    }
+    case 'inbox-discard': {
+      const item = state.inbox.find(i => i.id === id && !i.deleted);
+      if (item) confirmSheet('Descartar item?', '“' + item.name + '” sai da lista para organizar.',
+        'Descartar', () => { item.deleted = true; touch(item); saveState(); toast('Item descartado.'); });
+      break;
+    }
+    case 'new-doc': docForm({categoryId:'cat-bens-garantias'}); break;
+    case 'edit-doc': if (doc && !doc.deleted) docForm(doc, doc.id); break;
+    case 'doc-detail': if (doc && !doc.deleted) docDetail(doc); break;
+    case 'suggest-warranty': {
+      const start = $('fWarrantyStart').value || $('fPurchase').value;
+      const months = parseInt($('fWarrantyMonths').value, 10);
+      const box = $('warrantySuggestion');
+      if (!start || !months) {
+        box.textContent = 'Informe a compra ou o começo da garantia e os meses para eu sugerir o fim.';
+        break;
+      }
+      const suggested = addMonthsIso(start, months);
+      box.innerHTML = 'Sugestão para conferência: garantia até <b>' + esc(fmtDate(suggested)) +
+        '</b> (' + esc(whenLabel(suggested)) + '). Nada foi salvo. ' +
+        '<button type="button" class="btn small" data-act="apply-warranty" data-date="' + suggested +
+        '">Usar esta data</button>';
+      break;
+    }
+    case 'apply-warranty':
+      $('fWarrantyEnd').value = el.dataset.date;
+      $('warrantySuggestion').textContent = 'Data preenchida para conferência. Salve a ficha quando estiver tudo certo.';
+      break;
+    case 'save-doc': trySaveDoc(id || '', el.dataset.inbox || '', false); break;
+    case 'save-doc-anyway':
+      if (pendingSave) trySaveDoc(pendingSave.editingId, pendingSave.inboxId, true);
+      break;
+    case 'back-to-form':
+      if (pendingSave) {
+        const p = pendingSave; pendingSave = null;
+        docForm({...p.data, categoryId: p.data.categoryChoice === '__nova' ? 'cat-outros' : p.data.categoryChoice},
+          p.editingId, p.inboxId);
+        if (p.data.categoryChoice === '__nova') {
+          $('fCategory').value = '__nova';
+          $('fNewCategoryWrap').classList.remove('hidden');
+          $('fNewCategory').value = p.data.newCategory;
+        }
+      }
+      break;
+    case 'trash-doc':
+      if (doc) confirmSheet('Mover para a lixeira?',
+        '“' + doc.name + '” sai das fichas, mas dá para restaurar em Mais › Lixeira.',
+        'Mover para a lixeira', () => {
+          doc.deleted = true; doc.trashedAt = Date.now(); touch(doc);
+          addHistory(doc.id, doc.name, 'lixeira', 'Ficha movida para a lixeira: ' + doc.name);
+          saveState();
+          toast('Ficha na lixeira.', 'Desfazer', () => {
+            doc.deleted = false; doc.trashedAt = 0; touch(doc);
+            addHistory(doc.id, doc.name, 'restaurado', 'Ficha restaurada: ' + doc.name);
+            saveState(); toast('Ficha restaurada 📁');
+          });
+        });
+      break;
+    case 'restore-doc':
+      if (doc) {
+        doc.deleted = false; doc.trashedAt = 0; touch(doc);
+        addHistory(doc.id, doc.name, 'restaurado', 'Ficha restaurada: ' + doc.name);
+        saveState(); toast('Ficha restaurada 📁');
+      }
+      break;
+    case 'purge-doc':
+      if (doc) confirmSheet('Excluir de vez?',
+        '“' + doc.name + '” será apagada definitivamente e não dá para desfazer.',
+        'Excluir de vez', () => {
+          state.documents = state.documents.filter(d => d.id !== doc.id);
+          addHistory(doc.id, doc.name, 'excluido', 'Ficha excluída de vez: ' + doc.name);
+          saveState(); toast('Ficha excluída de vez.');
+        });
+      break;
+    case 'new-category': categoryForm('new'); break;
+    case 'rename-category': {
+      const cat = categoryById(id);
+      if (cat) categoryForm('rename', cat);
+      break;
+    }
+    case 'save-category': {
+      const name = $('cName').value.trim();
+      if (!name) { toast('Escreva o nome da categoria.'); $('cName').focus(); break; }
+      const duplicate = categories().find(c => c.id !== id && normText(c.name) === normText(name));
+      if (duplicate) { toast('Já existe a categoria “' + duplicate.name + '”.'); break; }
+      if (id && categoryById(id)) {
+        const cat = categoryById(id);
+        const before = cat.name;
+        cat.name = name; touch(cat);
+        addHistory('', '', 'categoria', 'Categoria renomeada: ' + before + ' → ' + name);
+      } else {
+        const cat = touch(sanitizeCategory({id:uid(), name, createdAt:Date.now()}));
+        state.categories.push(cat);
+        addHistory('', '', 'categoria', 'Categoria criada: ' + name);
+      }
+      closeSheet(); saveState(); toast('Categoria salva.');
+      break;
+    }
+    case 'delete-category': {
+      const cat = categoryById(id);
+      if (cat && cat.id !== 'cat-outros') {
+        const count = documents().filter(d => d.categoryId === cat.id).length;
+        confirmSheet('Apagar categoria?',
+          '“' + cat.name + '” sai da lista. ' + (count
+            ? count + (count === 1 ? ' ficha vai' : ' fichas vão') + ' para Outros — nenhuma ficha é apagada.'
+            : 'Nenhuma ficha usa esta categoria agora.'),
+          'Apagar categoria', () => {
+            const other = ensureOtherCategory();
+            state.documents.forEach(d => {
+              if (d.categoryId === cat.id && !d.deleted) { d.categoryId = other.id; touch(d); }
+            });
+            cat.deleted = true; touch(cat);
+            addHistory('', '', 'categoria', 'Categoria apagada: ' + cat.name,
+              count ? count + ' ficha(s) movida(s) para Outros' : '');
+            saveState(); toast('Categoria apagada. As fichas estão em Outros.');
+          });
+      }
+      break;
+    }
+    case 'save-alert-days': {
+      const days = [...document.querySelectorAll('[data-alert-day]:checked')]
+        .map(x => parseInt(x.dataset.alertDay, 10));
+      if (!days.length) { toast('Escolha pelo menos um aviso: 90, 30 ou 7 dias.'); break; }
+      state.settings = {alertDays: days.sort((a,b) => b-a), updatedAt: Date.now()};
+      addHistory('', '', 'avisos', 'Avisos de vencimento: ' + days.join(', ') + ' dias');
+      saveState(); toast('Avisos salvos: ' + days.join(', ') + ' dias antes.');
+      break;
+    }
+    case 'export-json': exportJson(); break;
+    case 'export-csv': exportCsv(); break;
+    case 'confirm-import':
+      if (pendingImport) {
+        try { localStorage.setItem(UNDO_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
+        state = pendingImport; pendingImport = null;
+        addHistory('', '', 'importado', 'Backup importado',
+          documents().length + ' ficha(s) após a importação');
+        closeSheet(); saveState();
+        toast('Backup importado. Dá para desfazer em Mais › Backup.');
+      }
+      break;
+    case 'undo-import': {
+      try {
+        const prev = JSON.parse(localStorage.getItem(UNDO_IMPORT_KEY) || 'null');
+        if (prev) {
+          state = sanitizeDocState(prev);
+          localStorage.removeItem(UNDO_IMPORT_KEY);
+          addHistory('', '', 'importacao-desfeita', 'Importação desfeita');
+          saveState(); toast('Importação desfeita. Voltou como estava.');
+        }
+      } catch (e) { toast('Não consegui desfazer a importação.'); }
+      break;
+    }
+  }
+});
+
+/* ---------- Render geral / início ---------- */
+function renderFilters() {
+  const keep = id => $(id).value;
+  const category = keep('categoryFilter'), type = keep('typeFilter'), tag = keep('tagFilter');
+  $('categoryFilter').innerHTML = '<option value="">Todas as categorias</option>' +
+    categories().map(c => '<option value="' + c.id + '"' +
+      (c.id === category ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+  $('typeFilter').innerHTML = '<option value="">Todos os tipos</option>' +
+    TYPES.map(([v,label]) => '<option value="' + v + '"' +
+      (v === type ? ' selected' : '') + '>' + label + '</option>').join('');
+  const tags = [...new Set(['Casa','Fábio','Bruna', ...documents().flatMap(d => d.tags)])]
+    .sort((a,b) => a.localeCompare(b,'pt-BR'));
+  $('tagFilter').innerHTML = '<option value="">Todas as etiquetas</option>' +
+    tags.map(t => '<option value="' + esc(t) + '"' +
+      (normText(t) === normText(tag) ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+  $('tagList').innerHTML = tags.map(t => '<option value="' + esc(t) + '">').join('');
+}
+function renderAll() {
+  renderFilters();
+  renderSummary();
+  renderDocumentos();
+  renderBuscar();
+  renderAdicionar();
+  renderVencimentos();
+  renderMais();
+}
+renderAll();
+setView('documentos');
+setupVoice();
+syncNow();
+</script>
+</body>
+</html>

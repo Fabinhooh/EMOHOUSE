@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T23:00-03:00",
+  "atualizadoEm": "2026-12-30T22:58-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.45",
+  "versaoHub": "3.46",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -51,11 +51,12 @@
       "cronograma/index.html",
       "saude-casa/index.html",
       "prestadores/index.html",
+      "documentos/index.html",
       "shared/hub.css",
       "shared/theme.js",
       "shared/session-bridge.js",
       "shared/guest-gate.js",
-      "sw.js (VERSION 3.44)",
+      "sw.js (VERSION 3.46)",
       "shared/vendor/zxing-browser.min.js (ZXing open source MIT, leitor câmera)",
       "shared/vendor/ZXING-LICENSE.txt",
       "manifest.webmanifest",
@@ -63,6 +64,7 @@
       "schema-supabase-cabelo.sql",
       "schema-supabase-saude-casa.sql",
       "schema-supabase-prestadores.sql",
+      "schema-supabase-documentos.sql",
       "schema-supabase-cronograma.sql",
       "schema-supabase-solicitacoes-acesso.sql",
       "PLANO.md",
@@ -157,11 +159,11 @@
     {
       "id": "documentos",
       "nome": "Documentos",
-      "caminho": "index.html (card + tela em desenvolvimento)",
-      "versao": "Hub 3.42",
-      "estado": "em desenvolvimento — desenho no chat da categoria",
-      "sincronizacao": "nenhuma ainda (sem gaveta)",
-      "resumo": "notas, garantias e manuais"
+      "caminho": "documentos/index.html",
+      "versao": "Hub 3.46",
+      "estado": "publicado (fase 1); sincronização depende de Fábio rodar schema-supabase-documentos.sql uma vez",
+      "sincronizacao": "gaveta documents_state no mesmo Supabase/casa (SQL pendente) + localStorage emohouse_documentos_",
+      "resumo": "notas, garantias, manuais e contratos, tudo junto sem separar o pessoal: fichas com categoria/tipo/etiquetas, captura rápida, busca com voz, vencimentos 90/30/7 só dentro do app, duplicidade avisada, histórico, lixeira e backup JSON/CSV; anexos/links/QR ficam para a fase 2"
     },
     {
       "id": "saude-casa",
@@ -625,6 +627,11 @@
       "versao": "3.45",
       "data": "2026-12-30",
       "resumo": "Fase 6 Estoque: testes de sincronização/offline/PWA/backup com correções de conflito (mescla em três vias, lápides de item apagado/zerado, escolha ao reconectar), importação JSON com prévia mesclar/substituir, CSV com ponto e vírgula, guardas offline Tailwind/PDF e pré-cache de CDN no sw.js (este último já entrou na 3.44)."
+    },
+    {
+      "versao": "3.46",
+      "data": "2026-12-30",
+      "resumo": "Área Documentos, fase 1 (desenho aprovado por Fábio em 2026-12-30: tudo junto, sem separar o pessoal, sem visibilidade diferente e sem cadeado; etiquetas Casa/Fábio/Bruna só organizam): pasta documentos/ no padrão visual/tema das outras áreas, interface de uma mão com topo de leitura e resumo de vencimentos, dock inferior Documentos/Buscar/Adicionar/Vencimentos/Mais, busca e filtros por categoria/tipo/etiqueta/situação acima da dock, formulários e fichas em folhas inferiores, claro/escuro e desktop usável. Fichas CRUD completas (nome obrigatório; categoria essencial editável Bens e garantias/Casa e contratos/Serviços e manutenções/Pessoais/Outros com criar inline, renomear e apagar movendo as fichas para Outros; tipo separado nota fiscal/garantia/manual/contrato/comprovante/documento; etiquetas livres; bem relacionado, marca/modelo, número de série, loja/fornecedor/prestador, compra/emissão, valor, garantia início/fim/cobertura, vencimento/renovação, local físico, chave NFC-e/NF-e opcional validada (44 dígitos, UF, mês, modelo 55/65 e dígito verificador) e observações; modelo já com IDs estáveis e campos de ligação futuros para Finanças/Estoque, Saúde da casa e Prestadores, sem integração visível ainda). Captura rápida “guardar agora, organizar depois” só com nome/observação, convertível em ficha ou descartável. Busca sem diferenciar maiúsculas/acentos por nome, bem, loja, modelo, série, categoria, tipo, etiqueta e observações, com voz pt-BR quando o navegador suporta e busca digitada sempre disponível. Vencimentos em lista própria ordenada (garantia e renovação como eventos), status vigente/vencendo/vencido/sem data, avisos configuráveis 90/30/7 dias só dentro do app e modo quieto respeitado; fim da garantia sugerido a partir de compra + meses somente para conferência, sem salvar sozinho. Possível duplicidade por chave ou número de série avisa e pede conferência, nunca mescla/apaga automaticamente (editar sem mudar chave/série não repete o aviso). Histórico de alterações geral e por ficha, lixeira com restaurar/desfazer e exclusão definitiva só com confirmação. Exportar/importar JSON dos metadados com prévia e desfazer importação, mais índice CSV; restauração nunca sobrescreve em silêncio. Dados em localStorage emohouse_documentos_ + sincronização Supabase no padrão das áreas novas (sessão emohouse_session, mesma casa, gaveta documents_state, mescla por item com updatedAt), schema-supabase-documentos.sql idempotente entregue para Fábio rodar uma vez; sem a tabela, funciona neste aparelho avisando que aguarda o SQL. Convidado isolado via guest-gate (acesso direto volta pelo hub, voltar=documentos). Fase 2 fora desta entrega: anexos foto/PDF, links externos e QR não são prometidos na interface, só o modelo está pronto. Card do hub abre a área real e os atalhos da Saúde da casa apontam para Documentos/Prestadores reais. Testado em Chrome celular claro/escuro e desktop (36 verificações na área: captura e conversão, ficha completa com sugestão de garantia, categoria nova inline, duplicidade por série, chave inválida recusada, busca sem acento e filtros, voz sem suporte avisando, vencimentos, detalhe/edição/histórico, persistência, renomear/apagar categoria, avisos 30/7, lixeira com desfazer/restaurar, exportar JSON/CSV, importar com prévia e desfazer, aviso honesto sem tabela, zero erros) mais regressão do hub (cards/favorito/pin/tema e Documentos/Saúde/Prestadores abrindo as áreas reais). Pendente: Fábio rodar o SQL no Supabase e teste real nos aparelhos dele/Bruna (inclusive voz no Android/iPhone). sw.js VERSION 3.46 (documentos na casca offline)."
     }
   ]
 }
