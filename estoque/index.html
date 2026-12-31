@@ -802,6 +802,7 @@
                     <button onclick="copyShoppingList()" class="flex-1 px-4 py-2 bg-gray-100 dark:bg-gray-800 border dark:border-gray-600 rounded-lg text-sm hover:bg-gray-200 transition min-h-[2.75rem]"><i class="fa-solid fa-copy"></i> Copiar</button>
                     <button onclick="shareWhatsApp()" class="flex-1 px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-bold hover:bg-green-600 transition min-h-[2.75rem]"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
                     <button onclick="shareShoppingList()" class="flex-1 px-4 py-2 bg-violet-600 text-white rounded-lg text-sm font-bold hover:bg-violet-700 transition min-h-[2.75rem]"><i class="fa-solid fa-share-nodes"></i> Compartilhar</button>
+                    <button onclick="sendShoppingToListas()" class="flex-1 px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-bold hover:bg-teal-700 transition min-h-[2.75rem]">📋 Mandar para Listas</button>
                 </div>
                 <button onclick="closeModal('shoppingListModal')" class="btn-fechar w-full sm:w-auto">Fechar</button>
             </div>
@@ -7453,6 +7454,11 @@ Outro item;;1;3,78;Alimentos</pre>
             }
             copyShoppingList();
         }
+        function sendShoppingToListas() {
+            const items = checkedShoppingItems();
+            if(!items.length) { toast('Marque ao menos um item para mandar para as Listas.', 'warning'); return; }
+            if(window.EMOHOUSE_LIST_LINKS) EMOHOUSE_LIST_LINKS.openEstoqueToListas(items);
+        }
         function copyShoppingList() { const txt = getShoppingText(); const out = document.getElementById('shoppingTextOutput'); out.value = txt; out.classList.remove('hidden'); out.select(); out.setSelectionRange(0, 99999); try { document.execCommand('copy'); toast("Lista copiada com sucesso!", 'success'); } catch(e) { toast("Erro ao copiar. Selecione o texto e copie manualmente.", 'error'); } }
         function shareWhatsApp() { window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(getShoppingText())}`, '_blank'); }
 
@@ -8592,5 +8598,6 @@ Outro item;;1;3,78;Alimentos</pre>
 })();
 </script>
 <script src="../shared/document-links.js"></script>
+<script src="../shared/list-links.js"></script>
 </body>
 </html>

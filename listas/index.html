@@ -914,6 +914,12 @@ function renderDetalhe() {
     list.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') +
     (list.archived ? '<span class="chip amber">arquivada</span>' : '') + '</div>' +
     (total ? '<div class="total-box">Total estimado dos pendentes: ' + money(total) + '</div>' : '') +
+    (window.EMOHOUSE_LIST_LINKS && EMOHOUSE_LIST_LINKS.isShoppingList(state, list) &&
+     !EMOHOUSE_LIST_LINKS.isGuest()
+      ? '<div class="actions">' +
+        '<button class="btn ghost" data-act="estoque-done" data-id="' + list.id + '">🧺 Comprados → Estoque</button>' +
+        (total ? '<button class="btn ghost" data-act="finance-commit" data-id="' + list.id + '">💰 Compromisso previsto</button>' : '') +
+        '</div>' : '') +
     '<div class="actions"><button class="btn" data-act="new-item" data-id="' + list.id + '">+ Adicionar item</button>' +
     '<button class="btn ghost" data-act="share-list" data-id="' + list.id + '">Compartilhar</button>' +
     '<button class="btn ghost" data-act="list-actions" data-id="' + list.id + '">Opções da lista</button></div>' +
@@ -1008,6 +1014,11 @@ function listActions(list) {
     '<button class="btn ghost" data-act="move-list" data-id="' + list.id + '" data-dir="1">↓ Descer</button></div>' +
     '<button class="btn ghost" data-act="dup-list" data-id="' + list.id + '">Duplicar lista (itens voltam a pendentes)</button>' +
     '<button class="btn ghost" data-act="share-list" data-id="' + list.id + '">Compartilhar em texto</button>' +
+    (window.EMOHOUSE_LIST_LINKS && EMOHOUSE_LIST_LINKS.isShoppingList(state, list) &&
+     !EMOHOUSE_LIST_LINKS.isGuest()
+      ? '<button class="btn ghost" data-act="estoque-done" data-id="' + list.id + '">🧺 Comprados → Estoque</button>' +
+        '<button class="btn ghost" data-act="finance-commit" data-id="' + list.id + '">💰 Registrar compromisso previsto</button>'
+      : '') +
     '<button class="btn ghost" data-act="archive-list" data-id="' + list.id + '">' +
     (list.archived ? 'Desarquivar lista' : 'Arquivar lista') + '</button>' +
     '<button class="btn danger" data-act="delete-list" data-id="' + list.id + '">Excluir lista</button>' +
@@ -1130,6 +1141,7 @@ function itemDetail(item) {
     (f.ingredients
       ? '<button class="btn ghost" data-act="recipe-to-shopping" data-id="' + item.id + '">🛒 Gerar lista de compras dos ingredientes</button>' : '') +
     '<button class="btn ghost" data-act="edit-item" data-id="' + item.id + '">Editar item</button>' +
+    (window.EMOHOUSE_LIST_LINKS ? EMOHOUSE_LIST_LINKS.itemLinksHtml(item, list) : '') +
     '<button class="btn danger" data-act="delete-item" data-id="' + item.id + '">Excluir item</button>' +
     (hist.length ? '<h2 class="section-title" style="font-size:16px">Histórico</h2>' +
       hist.map(h => '<p class="meta">' + fmtDate(new Date(h.at).toISOString()) + ' — ' + esc(h.text) + '</p>').join('') : '') +
@@ -1519,9 +1531,18 @@ document.addEventListener('click', e => {
         }
         logHistory(item, item.done ? 'Marcado feito' : 'Desmarcado');
         touch(item); closeSheet(); saveState();
-        toast(item.done ? 'Feito ✓' : 'Voltou para pendentes.', () => {
-          item.done = wasDone; item.doneAt = wasAt; touch(item); saveState();
-        });
+        const ownerList = item.listId ? listById(item.listId) : null;
+        if (item.done && ownerList && window.EMOHOUSE_LIST_LINKS &&
+            EMOHOUSE_LIST_LINKS.isShoppingList(state, ownerList) &&
+            !EMOHOUSE_LIST_LINKS.isGuest()) {
+          EMOHOUSE_LIST_LINKS.toast('Comprado ✓ Mandar para o Estoque?',
+            () => EMOHOUSE_LIST_LINKS.openEstoquePreview([item],
+              {listName: ownerList.name}), 'Adicionar');
+        } else {
+          toast(item.done ? 'Feito ✓' : 'Voltou para pendentes.', () => {
+            item.done = wasDone; item.doneAt = wasAt; touch(item); saveState();
+          });
+        }
       }
       break;
     case 'snooze':
@@ -1679,6 +1700,28 @@ document.addEventListener('click', e => {
       if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
       renderAll();
       break;
+    case 'estoque-done': {
+      if (!list || !window.EMOHOUSE_LIST_LINKS) break;
+      const bought = itemsOf(list.id).filter(i => i.done);
+      if (!bought.length) { toast('Nenhum item comprado (feito) nesta lista ainda.'); break; }
+      closeSheet();
+      EMOHOUSE_LIST_LINKS.openEstoquePreview(bought, {listName: list.name});
+      break;
+    }
+    case 'finance-commit': {
+      if (!list || !window.EMOHOUSE_LIST_LINKS) break;
+      closeSheet();
+      EMOHOUSE_LIST_LINKS.openFinancePreview(list, itemsOf(list.id));
+      break;
+    }
+    case 'batch-estoque': {
+      const chosen = [...selectedIds].map(itemById).filter(Boolean);
+      if (!chosen.length || !window.EMOHOUSE_LIST_LINKS) break;
+      const listName = openListId && listById(openListId) ? listById(openListId).name : '';
+      clearSelection(); renderAll();
+      EMOHOUSE_LIST_LINKS.openEstoquePreview(chosen, {listName});
+      break;
+    }
     case 'batch-exit': clearSelection(); renderAll(); break;
     case 'batch-move': batchMoveSheet(); break;
     case 'batch-move-to': runBatch('batch-move-to', el.dataset.list); break;
@@ -2015,7 +2058,8 @@ function renderBatchbar() {
   if (!selectMode) { bar.innerHTML = ''; return; }
   const btns = selectMode === 'items'
     ? [['batch-dup', 'Duplicar'], ['batch-move', 'Mover para…'], ['batch-done', 'Marcar feito'],
-       ['batch-pending', 'Marcar pendente'], ['batch-delete', 'Excluir']]
+       ['batch-pending', 'Marcar pendente'], ['batch-estoque', '🧺 Para o Estoque'],
+       ['batch-delete', 'Excluir']]
     : [['batch-dup', 'Duplicar'], ['batch-archive', 'Arquivar/desarquivar'], ['batch-delete', 'Excluir']];
   bar.innerHTML = '<b>' + n + ' selecionado' + (n === 1 ? '' : 's') + '</b>' +
     btns.map(([act, label]) => '<button class="btn ghost small" data-act="' + act + '"' +
@@ -2148,6 +2192,36 @@ renderAll();
 setView('listas');
 setupVoice();
 syncNow();
+</script>
+<script src="../shared/document-links.js"></script>
+<script src="../shared/list-links.js"></script>
+<script>
+/* Fase 3: deep links (?lista= / ?item=) e recarregar quando uma
+   integração grava ligação no estado das Listas. */
+(function () {
+  window.addEventListener('emohouse-listas-changed', function () {
+    try {
+      var fresh = sanitizeListasState(JSON.parse(
+        localStorage.getItem(STATE_KEY) || 'null'));
+      if (fresh.updatedAt !== state.updatedAt) { state = fresh; renderAll(); }
+    } catch (e) {}
+  });
+  var params = new URLSearchParams(location.search);
+  var listaId = params.get('lista'), itemId = params.get('item');
+  if (!listaId && !itemId) return;
+  var tries = 0;
+  var attempt = function () {
+    var item = itemId ? itemById(itemId) : null;
+    var list = listaId ? listById(listaId)
+      : item && item.listId ? listById(item.listId) : null;
+    if (list) { openListId = list.id; showDone = true; renderDetalhe(); setView('detalhe'); }
+    if (item) { itemDetail(item); return; }
+    if (list && !itemId) return;
+    if (++tries < 8) setTimeout(attempt, 700);
+    else toast('Item não encontrado neste aparelho ainda. Aguarde sincronizar e tente de novo.');
+  };
+  setTimeout(attempt, 400);
+})();
 </script>
 </body>
 </html>

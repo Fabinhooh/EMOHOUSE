@@ -460,6 +460,7 @@
                 <p id="pantryQueueInfo" class="hidden text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl p-3" role="status"></p>
             </div>
             <div id="home-fixed-soon" class="mb-2"></div>
+            <div data-list-links="financas"></div>
             <details id="home-details" class="card sf-tools sf-group">
                 <summary class="uppercase"><span>Detalhes</span><span class="sf-tools-hint">toque para abrir</span></summary>
             <details id="cycle-summary" class="sf-inner sf-group">
@@ -7165,5 +7166,13 @@
     })();
     </script>
 <script src="../shared/document-links.js"></script>
+<script src="../shared/list-links.js"></script>
+<script>
+/* Listas fase 3: compromisso previsto gravado pela integração
+   recarrega a base local e redesenha, sem sobrescrever. */
+window.addEventListener('emohouse-financas-changed', function () {
+  try { db = loadData(); renderHome(); } catch (e) {}
+});
+</script>
 </body>
 </html>

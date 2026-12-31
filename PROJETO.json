@@ -5,7 +5,7 @@
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
   "atualizadoEm": "2026-12-30T23:46-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.56",
+  "versaoHub": "3.57",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -713,6 +713,11 @@
       "versao": "3.56",
       "data": "2026-12-30",
       "resumo": "Mais limpa (sem card Em breve/texto/“+” decorativo) e cards movíveis para o Mais em Editar áreas: sai da inicial/busca/favoritos, aparece no Mais no padrão visual, abre a área (TV Box/Games por ?abrir= no hub), “Voltar p/ inicial” dentro do Mais; preferência inMais por pessoa no aparelho, backup incluso, sem gaveta nova."
+    },
+    {
+      "versao": "3.57",
+      "data": "2026-12-30",
+      "resumo": "Listas fase 3 (integrações visíveis): shared/list-links.js com prévia+confirmação e desfazer — comprados→Estoque somando no existente (e Estoque→Listas), compromisso previsto nas Finanças sem dupla contagem + seção de total estimado, ligação com Prestadores (nunca-mais avisado, fora das sugestões) e Documentos bidirecional, lembretes das Listas no Cronograma concluindo/adiando na fonte, selo discreto no card Listas respeitando o modo quieto, deep links listas/?lista= e ?item=. Sem SQL novo. Integrada sobre a Hub 3.56 paralela. Testes 39/39 fase 3 + 35/35 fase 1 + 39/39 fase 2 + hub 6/6. Pendente teste real nos aparelhos."
     }
   ]
 }

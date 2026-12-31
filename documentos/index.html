@@ -252,10 +252,11 @@ function sanitizeTags(tags) {
   });
   return out.slice(0, 20);
 }
-const RELATION_AREAS = ['financas','estoque','saude-equipamento','saude-cuidado','saude-historico','prestadores'];
+const RELATION_AREAS = ['financas','estoque','saude-equipamento','saude-cuidado','saude-historico','prestadores','listas'];
 const RELATION_LABELS = {financas:'Finanças', estoque:'Estoque',
   'saude-equipamento':'Saúde da casa · equipamento', 'saude-cuidado':'Saúde da casa · cuidado',
-  'saude-historico':'Saúde da casa · manutenção feita', prestadores:'Prestadores de Serviço'};
+  'saude-historico':'Saúde da casa · manutenção feita', prestadores:'Prestadores de Serviço',
+  listas:'Listas'};
 function sanitizeRelation(r) {
   if (!r || typeof r !== 'object' || !RELATION_AREAS.includes(r.area)) return null;
   const recordId = str(r.recordId, 120);
@@ -1141,10 +1142,10 @@ function relationsSection(doc) {
       '" data-rel="' + esc(r.id) + '">Desligar</button></div>';
   }).join('');
   return '<h3 class="section-title">Ligações</h3>' +
-    '<p class="muted">A ficha é a ponte: cupom, equipamento e prestador continuam donos dos dados deles.</p>' +
+    '<p class="muted">A ficha é a ponte: cupom, equipamento, prestador e item de lista continuam donos dos dados deles.</p>' +
     (rows || '<p class="muted">Nenhuma ligação ainda.</p>') +
     '<div class="actions"><button class="btn ghost" data-act="add-relation" data-id="' + doc.id +
-    '">+ Ligar a cupom, equipamento ou prestador</button></div>';
+    '">+ Ligar a cupom, equipamento, prestador ou item de lista</button></div>';
 }
 let relationSearchDocId = '';
 function addRelationSheet(doc) {
@@ -1156,6 +1157,7 @@ function addRelationSheet(doc) {
   if (!window.EMOHOUSE_GUEST && !avail.estoque) missing.push('Estoque');
   if (!avail['saude-equipamento']) missing.push('Saúde da casa');
   if (!avail.prestadores) missing.push('Prestadores');
+  if (!avail.listas) missing.push('Listas');
   openSheet(sheetHead('Ligar ficha a outro registro',
       'Busca neste aparelho por nome, loja ou chave do cupom. Nada é salvo até você tocar em Ligar.') +
     (window.EMOHOUSE_GUEST

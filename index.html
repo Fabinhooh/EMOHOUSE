@@ -19,6 +19,7 @@
 .doc-expiry-badge{position:absolute;left:8px;bottom:8px;z-index:3;display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:4px 8px;white-space:nowrap;font-size:10.5px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgba(146,64,14,.18)}
 .doc-expiry-badge.overdue{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
 .doc-expiry-badge.hidden{display:none}
+.listas-badge{background:#ede9fe;color:#5b21b6;border-color:#c4b5fd}
 .area-actions .fav-btn,.area-actions .pin-btn{appearance:none;-webkit-appearance:none;position:static;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted,#6b7280);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .area-actions svg{width:19px;height:19px;display:block}
 .area-actions .fav-btn[aria-pressed="true"]{color:#d97706}
@@ -275,7 +276,7 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
       <div class="area-wrap" data-area="documentos"><a class="area" href="documentos/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><b>Documentos</b><span id="documentosDesc">Notas, garantias e manuais</span></a><a class="doc-expiry-badge hidden" id="documentosExpiryBadge" href="documentos/?view=vencimentos" aria-label="Ver vencimentos de Documentos"></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="documentos" aria-pressed="false" aria-label="Favoritar Documentos" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="documentos" aria-pressed="false" aria-label="Fixar Documentos no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap" data-area="saude-casa"><a class="area" href="saude-casa/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M8.5 15h2l1.2-2.4 1.6 4 1.2-1.6h1"/></svg></span><b>Saúde da casa</b><span>Manutenção e revisões da casa</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="saude-casa" aria-pressed="false" aria-label="Favoritar Saúde da casa" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="saude-casa" aria-pressed="false" aria-label="Fixar Saúde da casa no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap" data-area="prestadores"><a class="area" href="prestadores/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"/></svg></span><b>Prestadores de Serviço</b><span>Contatos de confiança da casa</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="prestadores" aria-pressed="false" aria-label="Favoritar Prestadores de Serviço" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="prestadores" aria-pressed="false" aria-label="Fixar Prestadores de Serviço no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
-      <div class="area-wrap" data-area="listas"><a class="area" href="listas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 1.5 1.5L8 5"/><path d="m4 12 1.5 1.5L8 11"/><path d="m4 18 1.5 1.5L8 17"/><path d="M11 6h9M11 12h9M11 18h9"/></svg></span><b>Listas</b><span>Listas para tudo da casa</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="listas" aria-pressed="false" aria-label="Favoritar Listas" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="listas" aria-pressed="false" aria-label="Fixar Listas no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
+      <div class="area-wrap" data-area="listas"><a class="area" href="listas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 1.5 1.5L8 5"/><path d="m4 12 1.5 1.5L8 11"/><path d="m4 18 1.5 1.5L8 17"/><path d="M11 6h9M11 12h9M11 18h9"/></svg></span><b>Listas</b><span>Listas para tudo da casa</span></a><a class="doc-expiry-badge listas-badge hidden" id="listasBadge" href="listas/" aria-label="Ver itens pendentes das Listas"></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="listas" aria-pressed="false" aria-label="Favoritar Listas" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="listas" aria-pressed="false" aria-label="Fixar Listas no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
       <div class="area-wrap" data-area="mais"><a class="area plus" href="mais/" aria-label="Mais áreas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Mais</b><span>Outras áreas da casa</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="mais" aria-pressed="false" aria-label="Favoritar Mais" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="mais" aria-pressed="false" aria-label="Fixar Mais no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
     </nav>
     <p class="muted hidden" id="noAreaFound" style="text-align:center">Nenhuma área com esse nome.</p>
@@ -3498,6 +3499,7 @@ async function restorePendingBackup() {
 })();
 </script>
 <script src="shared/document-links.js"></script>
+<script src="shared/list-links.js"></script>
 <script>
 /* Documentos fase 3: resumo discreto de vencimentos no hub.
    Somente leitura, dentro do app (modo quieto respeitado: nenhum
@@ -3518,6 +3520,36 @@ async function restorePendingBackup() {
   function refresh(){
     if(!window.EMOHOUSE_DOC_LINKS) return;
     EMOHOUSE_DOC_LINKS.expirySummaryRemote().then(render).catch(function(){});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',refresh);
+  else refresh();
+  setTimeout(refresh,2500);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) refresh(); });
+})();
+</script>
+
+<script>
+/* Listas fase 3: selo discreto no card, no padrão de Documentos.
+   Somente leitura, dentro do app. Modo quieto: antes de 2027-01-14
+   mostra só pendentes (sem alarme de lembrete); depois, lembretes
+   para hoje/atrasados ganham o selo de atenção. */
+(function(){
+  function render(summary){
+    var badge=document.getElementById('listasBadge');
+    if(!badge||!summary) return;
+    if(!summary.quiet && summary.due){
+      badge.textContent='⏰ '+summary.due+(summary.due===1?' lembrete para hoje':' lembretes para hoje/atrasados');
+      badge.classList.add('overdue');
+      badge.classList.remove('hidden');
+    } else if(summary.pending){
+      badge.textContent='📋 '+summary.pending+(summary.pending===1?' item pendente':' itens pendentes');
+      badge.classList.remove('overdue');
+      badge.classList.remove('hidden');
+    } else badge.classList.add('hidden');
+  }
+  function refresh(){
+    if(!window.EMOHOUSE_LIST_LINKS) return;
+    EMOHOUSE_LIST_LINKS.summaryRemote().then(render).catch(function(){});
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',refresh);
   else refresh();

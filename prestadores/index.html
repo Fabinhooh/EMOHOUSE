@@ -611,6 +611,7 @@ function providerDetail(p) {
     (p.favorite ? 'Desfavoritar' : '⭐ Favoritar') + '</button>' +
     '<button class="btn ghost" data-act="edit" data-id="' + p.id + '">Editar</button></div>' +
     '<div data-doc-links-placeholder="prestadores" data-record-id="' + esc(p.id) + '"></div>' +
+    '<div data-list-links="prestador" data-record-id="' + esc(p.id) + '"></div>' +
     statusButtons +
     '<button class="btn danger" data-act="delete" data-id="' + p.id + '">Excluir prestador</button>' +
     '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
@@ -919,5 +920,6 @@ syncNow();
 })();
 </script>
 <script src="../shared/document-links.js"></script>
+<script src="../shared/list-links.js"></script>
 </body>
 </html>

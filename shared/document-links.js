@@ -13,12 +13,12 @@
     'saude-equipamento': 'Saúde da casa · equipamento',
     'saude-cuidado': 'Saúde da casa · cuidado',
     'saude-historico': 'Saúde da casa · manutenção feita',
-    prestadores: 'Prestadores de Serviço'
+    prestadores: 'Prestadores de Serviço', listas: 'Listas'
   };
   var AREA_SHORT = {
     financas: 'Finanças', estoque: 'Estoque',
     'saude-equipamento': 'Saúde da casa', 'saude-cuidado': 'Saúde da casa',
-    'saude-historico': 'Saúde da casa', prestadores: 'Prestadores'
+    'saude-historico': 'Saúde da casa', prestadores: 'Prestadores', listas: 'Listas'
   };
   var DOC_KEY = 'emohouse_documentos_state';
   var SUPABASE_URL = 'https://edjbkmygbmwgpzegwdvl.supabase.co';
@@ -339,6 +339,24 @@
           relatedItem: p.name || '', categoryId: 'cat-servicos-manutencoes', type: 'comprovante' });
       });
     }
+    if (want('listas')) {
+      var listas = readJSON(keyFor('emohouse_listas_state')) || {};
+      var listNames = {};
+      (listas.lists || []).forEach(function (l) {
+        if (l && !l.deleted) listNames[l.id] = (l.icon || '📋') + ' ' + l.name;
+      });
+      (listas.items || []).forEach(function (i) {
+        if (!i || i.deleted) return;
+        out.push({ area: 'listas', recordId: String(i.id), kind: 'item-lista',
+          title: i.title || 'Item de lista',
+          subtitle: [listNames[i.listId] || 'Caixa de entrada',
+                     i.done ? 'feito' : 'pendente'].join(' · '),
+          supplier: (i.fields && i.fields.store) || '', date: '',
+          value: Number(i.fields && i.fields.price) || 0, key: '',
+          relatedItem: i.title || '', categoryId: 'cat-bens-garantias',
+          type: 'garantia' });
+      });
+    }
     return out;
   }
   function recordById(area, recordId) {
@@ -352,7 +370,8 @@
       financas: !isGuest() && !!localStorage.getItem('sf_1000'),
       estoque: !isGuest() && !!localStorage.getItem('inv_data'),
       'saude-equipamento': !!localStorage.getItem(keyFor('emohouse_saude_casa_state')),
-      prestadores: !!localStorage.getItem(keyFor('emohouse_prestadores_state'))
+      prestadores: !!localStorage.getItem(keyFor('emohouse_prestadores_state')),
+      listas: !!localStorage.getItem(keyFor('emohouse_listas_state'))
     };
     checks['saude-cuidado'] = checks['saude-equipamento'];
     checks['saude-historico'] = checks['saude-equipamento'];
@@ -494,8 +513,8 @@
     // Áreas vivem em /<area>/ e o hub na raiz do site publicado.
     var parts = location.pathname.split('/').filter(Boolean);
     var last = parts[parts.length - 1] || '';
-    var inArea = /^(financas|estoque|saude-casa|prestadores|documentos)$/.test(last) ||
-      /^(financas|estoque|saude-casa|prestadores|documentos)$/.test(parts[parts.length - 2] || '');
+    var inArea = /^(financas|estoque|saude-casa|prestadores|documentos|listas|cronograma)$/.test(last) ||
+      /^(financas|estoque|saude-casa|prestadores|documentos|listas|cronograma)$/.test(parts[parts.length - 2] || '');
     return inArea ? '../' : './';
   }
   function recordUrl(record) {
@@ -506,6 +525,7 @@
     if (record.area === 'saude-cuidado') return b + 'saude-casa/?cuidado=' + id;
     if (record.area === 'saude-historico') return b + 'saude-casa/?historico=' + id;
     if (record.area === 'prestadores') return b + 'prestadores/?prestador=' + id;
+    if (record.area === 'listas') return b + 'listas/?item=' + id;
     return b;
   }
   function documentUrl(docId) {
@@ -770,10 +790,13 @@
     injectStyles();
     var record = recordById(area, recordId);
     var linked = linkedDocuments(area, recordId);
-    var title = area === 'prestadores' ? 'Documentos do prestador'
+    var title = area === 'listas' ? 'Documentos deste item'
+      : area === 'prestadores' ? 'Documentos do prestador'
       : area.indexOf('saude') === 0 ? 'Documentos ligados'
       : 'Documentos deste cupom';
-    var hint = area === 'saude-equipamento'
+    var hint = area === 'listas'
+      ? 'Manual, garantia ou nota ficam em Documentos, ligados a este item da lista.'
+      : area === 'saude-equipamento'
       ? 'Nota, garantia e manual ficam em Documentos, ligados a este equipamento.'
       : area === 'prestadores'
       ? 'Contrato, comprovante ou garantia ficam em Documentos, ligados a este prestador.'
