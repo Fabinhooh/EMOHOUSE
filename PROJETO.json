@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T23:16-03:00",
+  "atualizadoEm": "2026-12-30T23:27-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.50",
+  "versaoHub": "3.51",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -182,6 +182,12 @@
       "estado": "publicado (fase 1); sincronização depende de Fábio rodar schema-supabase-prestadores.sql uma vez",
       "sincronizacao": "gaveta providers_state no mesmo Supabase/casa (SQL pendente) + localStorage emohouse_prestadores_",
       "resumo": "contatos de confiança da casa: já fez serviço, indicados ainda não testados e nunca mais chamar com motivo; WhatsApp direto"
+    },
+    {
+      "id": "listas",
+      "nome": "Listas",
+      "estado": "card na inicial, em desenvolvimento",
+      "resumo": "Listas para tudo da casa, reaproveitável para qualquer assunto; desenho no chat Listas, sem gaveta Supabase ainda."
     }
   ],
   "autenticacao": {
@@ -668,6 +674,11 @@
       "versao": "3.50",
       "data": "2026-12-30",
       "resumo": "Área Documentos, fase 2 (Fábio mandou “Continue!” em 2026-12-30 após a fase 1; tudo junto, sem separar o pessoal, sem visibilidade diferente/cadeado e híbrido por ficha, podendo misturar anexos e links): anexos múltiplos foto/PDF por câmera/galeria/arquivos conforme o aparelho, prévia antes de salvar, nome editável, tipo/tamanho/data/estado, abrir imagem/PDF, baixar/compartilhar quando suportado, renomear e remover com confirmação/desfazer; limite claro de 25 MB por arquivo e tipos imagem/PDF, sem travar a ficha se um arquivo falhar. Storage privado Supabase no bucket emohouse-documentos, caminho <house_id>/<document_id>/<attachment_id>-<nome>, políticas select/insert/update/delete só para membros autenticados da casa e URL assinada temporária para abrir/baixar; schema-supabase-documentos.sql idempotente em uma única execução ativa documents_state + bucket/políticas, sem presumir que o SQL da fase 1 já foi rodado. Offline/sem bucket/convidado: blob em IndexedDB separado para convidado, estado neste aparelho/aguardando sincronizar sem fingir upload, fila enviada ao voltar login/conexão/bucket, convidado nunca envia para a casa, remoção/exclusão definitiva coerentes com lixeira/restauração e fila de deletes remotos. Links externos múltiplos com título e URL http/https validada, selo claro de link externo, abrir/copiar/editar/remover com desfazer, sem buscar nem incorporar conteúdo externo. QR Code da NFC-e/NF-e pela câmera no campo da chave reutilizando BarcodeDetector nativo ou ZXing open source local em shared/vendor/, vídeo só no aparelho, permissão negada/sem suporte com aviso honesto e manual sempre disponível; preenche/valida os 44 dígitos e nunca salva sozinho. Duplicidade por hash SHA-256 avisa anexo repetido na mesma ficha/casa com conferência, nunca apaga/mescla automaticamente. Backup ZIP completo próprio sem CDN (documentos.json, indice.csv, links.csv, relatorio.txt e anexos disponíveis com nomes seguros; relatório do que ficou de fora), importar ZIP/JSON com prévia/conferência, restauração de fichas/anexos para IndexedDB/fila e desfazer importação inclusive arquivos locais, nunca sobrescrevendo em silêncio; CRC/tamanho/hash conferidos e caminho inseguro recusado. Busca/filtros também por ter anexo, ter link e aguardando sincronizar; histórico registra anexar/remover/renomear/link/QR/importação sem conteúdo sensível desnecessário. Interface zona do polegar, folhas inferiores, claro/escuro, desktop usável e controles de arquivo estilizados nos dois temas. Fase 3 (integrações visíveis com Finanças/Estoque, Saúde da casa e Prestadores) continua fora. Integrada sobre a Hub 3.49 paralela (saudação/widgets 3.47 e calçado do dia 3.48/3.49 preservados). Testado em Chrome celular claro/escuro + desktop: fase 2 com prévia imagem/PDF, duplicidade por hash, abrir/baixar/renomear/remover/desfazer, link inválido/válido/copiar/editar/remover, filtros novos, IndexedDB após recarregar, exportar ZIP com unzip -t/CRC e conteúdo, importar ZIP com prévia/desfazer, QR com câmera simulada/ZXing e permissão negada/manual, fila logada sem bucket aguardando sem fingir upload, zero erros; regressão fase 1 e hub/Saúde/Prestadores passando. Pendente: Fábio rodar o SQL único se ainda não rodou e teste real nos aparelhos dele/Bruna, incluindo câmera/QR e sincronização do anexo entre Android/iPhone. sw.js VERSION 3.50."
+    },
+    {
+      "data": "2026-12-30",
+      "versao": "3.51",
+      "resumo": "Card Listas na inicial a pedido de Fábio (chat Brainstorming, 2026-12-30; nome confirmado em português, Listas, não Lists): descrição “Listas para tudo da casa”, padrão único dos cards (ícone/título/descrição à esquerda sem corte, estrela/alfinete discretos, Editar Áreas mostrar/ocultar/renomear, favorito/pin, arrastar/redimensionar, zona do polegar/dock). Abre tela honesta de área em desenvolvimento dizendo que o desenho — listas para tudo, reaproveitável (receitas, refeições, compras, livros, vídeos/músicas, lembretes, jogos, configurações, serviços) — está no chat Listas; sem gaveta Supabase, sem dado inventado e sem função prometida. Ordem salva preservada (nasce antes do Mais). sw.js VERSION 3.51."
     }
   ]
 }
