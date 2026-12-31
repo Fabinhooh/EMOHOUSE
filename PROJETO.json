@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2026-12-30T22:00-03:00",
+  "atualizadoEm": "2026-12-31T01:10-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.37",
+  "versaoHub": "3.38",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -53,7 +53,9 @@
       "shared/theme.js",
       "shared/session-bridge.js",
       "shared/guest-gate.js",
-      "sw.js (VERSION 3.37)",
+      "sw.js (VERSION 3.38)",
+      "shared/vendor/zxing-browser.min.js (ZXing open source MIT, leitor câmera)",
+      "shared/vendor/ZXING-LICENSE.txt",
       "manifest.webmanifest",
       "emohouse-nfce.user.js",
       "schema-supabase-cabelo.sql",
@@ -84,7 +86,7 @@
       "id": "financas",
       "nome": "Finanças",
       "caminho": "financas/index.html",
-      "versao": "1.4",
+      "versao": "1.6",
       "estado": "publicado",
       "sincronizacao": "gaveta finance_state, membros da casa",
       "resumo": "Orçamento por ciclo, compromissos sem dupla contagem, parcelas, caixinhas, categorias nome+cor, âmbito casa/pessoal, lançamento rápido texto/voz, cupons só aqui com destino Finanças/Estoque/Ambos, vouchers, relatórios com filtros, CSV de fatura, histórico de alterações, Detalhes e Ferramentas recolhidos."
@@ -552,6 +554,11 @@
       "versao": "3.37",
       "data": "2026-12-30",
       "resumo": "Criar cômodo dentro do formulário de Novo/Editar dispositivo nas Automações, a pedido de Fábio: botão + Novo cômodo abaixo dos checkboxes expande mini-formulário inline com nome e ícone, Criar e marcar salva pelo mesmo caminho do formulário de cômodo, marca o checkbox e preserva o restante digitado; duplicado por caixa/acentos/espaços só marca o existente, vazio não cria, Enter cria sem salvar o dispositivo, erro mantém texto e clique duplo é bloqueado. sw.js VERSION 3.37."
+    },
+    {
+      "versao": "3.38",
+      "data": "2026-12-31",
+      "resumo": "Fase 3 do Estoque + acréscimo do Fábio (autorizados em 2026-12-30): leitor de código de barras pela câmera no Estoque (busca, folha Adicionar, campo do item, Cadastro rápido e linhas do cupom manual; EAN-13/EAN-8/UPC-A/UPC-E/Code 128/39 com dígito verificador, leitura repetida ignorada, vibração/bip discretos; item conhecido abre folha inferior com total/em uso/reserva/local e +1 entrada no destino escolhido, Acabou, Abri a reserva e Abrir detalhe, tudo com desfazer/movimentações da fase 2; desconhecido oferece Novo item com código, Cadastro rápido ou associar a item sem código, sem inventar nome/preço/categoria; mesmo nome com código diferente pede confirmação antes de criar variante) e leitor de QR Code da NFC-e nos campos de chave de acesso do Estoque (cupom manual) e das Finanças 1.6 (nota, bloco Colar cupom inteiro e prévia), extraindo os 44 dígitos de URL p=, chave solta, outro parâmetro/caminho ou com espaços, validando dígito verificador/modelo e disparando a validação/duplicidade existentes sem salvar sozinho. BarcodeDetector nativo quando existe; senão ZXing open source (@zxing/browser 0.2.1, licença MIT) do próprio repo em shared/vendor/, carregado só ao escanear e guardado na casca offline do PWA; permissão só ao tocar, vídeo local sem gravar/enviar, câmera para ao fechar/sair, lanterna e troca de câmera só se o aparelho suportar, digitação/colar manual sempre disponível. Testado com base semeada e câmera falsa decodificando EAN-13 e QR NFC-e reais gerados para teste (conhecido/desconhecido, dígito inválido, repetida, permissão negada, sem suporte, campo chamador, +1/acabou/abri reserva com desfazer, duplicidade por chave no Estoque e nas Finanças, claro/escuro e desktop); câmera real no Android do Fábio e iPhone da Bruna ainda pendente. Estoque e Finanças standalone não alterados nesta fase. sw.js VERSION 3.38."
     }
   ]
 }

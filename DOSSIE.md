@@ -1,6 +1,6 @@
 # EMOHOUSE — Dossiê consolidado do projeto
 
-> Atualizado em **30/12/2026 (America/Sao_Paulo)** · **Hub 3.37**
+> Atualizado em **31/12/2026 (America/Sao_Paulo)** · **Hub 3.38**
 > Estado estruturado espelhado em [PROJETO.json](PROJETO.json).
 > Sem segredos: senha, PIN, token, chave secreta e endereço de webhook nunca
 > entram neste documento nem no JSON.
@@ -58,7 +58,7 @@ shared/hub.css              tema/estilo comum das telas do hub
 shared/theme.js             tema Claro/Escuro único
 shared/session-bridge.js    ponte de sessão e PINs entre hub e áreas
 shared/guest-gate.js        portão de acesso direto e modo convidado
-sw.js                       service worker único (VERSION 3.37), casca offline
+sw.js                       service worker único (VERSION 3.38), casca offline
 manifest.webmanifest        PWA do hub (standalone, pt-BR)
 icon-*.svg                  ícones any/maskable
 emohouse-nfce.user.js       script Tampermonkey de cupom NFC-e
@@ -851,3 +851,4 @@ acréscimos a partir da reescrita.
   não alterado nesta fase. `sw.js` VERSION 3.35.
 - **2026-12-30 — Hub 3.36:** correção de nomenclatura nas Automações a pedido do Fábio: a seção de favoritos rápidos passa a se chamar **Comandos Favoritos** (sem kicker repetido) e o cartão do resumo superior mostra a contagem de comandos/cenas favoritos como “comandos”. Comportamento, favoritos, dock e dados inalterados. `sw.js` VERSION 3.36.
 - **2026-12-30 — Hub 3.37:** criar cômodo por dentro do formulário de dispositivo, a pedido do Fábio (“Criar cômodo por aí”): em Novo/Editar dispositivo, abaixo dos checkboxes de cômodos, botão grande **+ Novo cômodo** expande mini-formulário inline com nome e ícone (iconPicker existente), **Criar e marcar** e Cancelar, sem fechar o modal nem perder dispositivo/comandos já digitados. Criar salva pelo mesmo caminho do formulário de cômodo (`persistRow('rooms')`, `autoUpsert`, `recordChange`), acrescenta o checkbox já marcado e recolhe com toast; fechar o dispositivo depois não apaga o cômodo, que segue em Mais › Organizar › Cômodos. Nome vazio não cria; duplicado sem caixa/acentos/espaços extras não duplica, só marca o existente e avisa; Enter no nome cria sem salvar o dispositivo; erro mantém mini-formulário e texto; clique duplo bloqueado durante o salvamento; funciona com zero cômodos. Comandos, webhook/cofre, papéis, leituras e favoritos inalterados. `sw.js` VERSION 3.37.
+- **2026-12-31 — Hub 3.38:** Fase 3 do Estoque + acréscimo do Fábio (autorizados em 2026-12-30): leitor de código de barras pela câmera no Estoque (busca, folha Adicionar, campo do item, Cadastro rápido e linhas do cupom manual; EAN-13/EAN-8/UPC-A/UPC-E/Code 128/39 com dígito verificador, leitura repetida ignorada, vibração/bip discretos; item conhecido abre folha inferior com total/em uso/reserva/local e +1 entrada no destino escolhido, Acabou, Abri a reserva e Abrir detalhe, tudo com desfazer/movimentações da fase 2; desconhecido oferece Novo item com código, Cadastro rápido ou associar a item sem código, sem inventar nome/preço/categoria; mesmo nome com código diferente pede confirmação antes de criar variante) e leitor de QR Code da NFC-e nos campos de chave de acesso do Estoque (cupom manual) e das Finanças 1.6 (nota, bloco Colar cupom inteiro e prévia), extraindo os 44 dígitos de URL p=, chave solta, outro parâmetro/caminho ou com espaços, validando dígito verificador/modelo e disparando a validação/duplicidade existentes sem salvar sozinho. BarcodeDetector nativo quando existe; senão ZXing open source (@zxing/browser 0.2.1, licença MIT) do próprio repo em shared/vendor/, carregado só ao escanear e guardado na casca offline do PWA; permissão só ao tocar, vídeo local sem gravar/enviar, câmera para ao fechar/sair, lanterna e troca de câmera só se o aparelho suportar, digitação/colar manual sempre disponível. Testado com base semeada e câmera falsa decodificando EAN-13 e QR NFC-e reais gerados para teste (conhecido/desconhecido, dígito inválido, repetida, permissão negada, sem suporte, campo chamador, +1/acabou/abri reserva com desfazer, duplicidade por chave no Estoque e nas Finanças, claro/escuro e desktop); câmera real no Android do Fábio e iPhone da Bruna ainda pendente. Estoque e Finanças standalone não alterados nesta fase. sw.js VERSION 3.38.
