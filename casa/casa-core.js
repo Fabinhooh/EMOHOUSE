@@ -122,6 +122,13 @@
     { id: 'saude', label: 'Saúde', path: '../saude/', icon: '🩺' },
     { id: 'cronograma', label: 'Cronograma do Fábio', path: '../cronograma/', icon: '🗓️' },
     { id: 'cabelo', label: 'Cabelo da Bruna', path: '../cabelo/', icon: '💇' },
+    { id: 'automacoes', label: 'Automações', path: '../automacoes/', icon: '💡' },
+    { id: 'vida', label: 'Vida', path: '../vida/', icon: '💛' },
+    { id: 'arquivos', label: 'Arquivos', path: '../arquivos/', icon: '📁' },
+    { id: 'playlist', label: 'Playlist', path: '../playlist/', icon: '🎵' },
+    { id: 'acervo', label: 'Acervo', path: '../acervo/', icon: '📚' },
+    { id: 'tvbox', label: 'Controle TV Box', path: '../?abrir=tvbox', icon: '📺' },
+    { id: 'games', label: 'Games', path: '../?abrir=games', icon: '🎮' },
     { id: 'casa', label: 'Casa', path: './', icon: '🌅' }
   ];
   var AREA_BY_ID = {};
@@ -139,6 +146,43 @@
     };
   }
   function live(list) { return arr(list).filter(function (x) { return x && !x.deleted; }); }
+  var OWNER_LABEL = { casa: 'Casa', fabio: 'Fábio', bruna: 'Bruna' };
+  function ownerLabel(v) { return OWNER_LABEL[s(v)] || s(v); }
+
+  /* CPF/CNPJ/chave Pix (pedido de Fábio em 2027-01-01): os campos estão
+     chegando em Prestadores/Finanças/Documentos/Manutenção por outra
+     frente; aqui a leitura é defensiva — vários nomes possíveis, objeto
+     aninhado ou texto — para a busca global indexar e o relatório ganhar
+     as colunas quando existirem, sem quebrar onde ainda não existem.
+     Nunca vai para log: só entra no registro que a própria casa pediu. */
+  function idFieldValue(recs, names) {
+    for (var i = 0; i < recs.length; i++) {
+      var r = obj(recs[i]);
+      for (var j = 0; j < names.length; j++) {
+        var v = r[names[j]];
+        if (v && typeof v === 'object')
+          v = v.chave || v.key || v.value || v.numero || '';
+        if (s(v).trim()) return s(v).trim();
+      }
+    }
+    return '';
+  }
+  function idFields() {
+    var recs = Array.prototype.slice.call(arguments);
+    var out = {};
+    var cpf = idFieldValue(recs, ['cpf', 'CPF', 'documentoCpf', 'cpfCnpj']);
+    var cnpj = idFieldValue(recs, ['cnpj', 'CNPJ', 'documentoCnpj']);
+    var pix = idFieldValue(recs, ['chavePix', 'pix', 'pixKey', 'chave_pix',
+      'pixChave', 'chavePIX']);
+    if (cpf) out['CPF'] = cpf;
+    if (cnpj) out['CNPJ'] = cnpj;
+    if (pix) out['Chave Pix'] = pix;
+    return out;
+  }
+  function withIds(values) {
+    var recs = Array.prototype.slice.call(arguments, 1);
+    return Object.assign({}, values, idFields.apply(null, recs));
+  }
 
   /* Fontes com nome parecido, sem confundir: Manutenção da casa é a
      gaveta home_care_state (cares/equipments/history), aqui em
@@ -212,11 +256,11 @@
         return live(obj(src.financas).notes).map(function (n) {
           return rec(n.id, n.date, n.store || 'Lançamento',
             [dateLabel(isoOf(n.date)), moneyLabel(n.val), n.method].filter(Boolean).join(' · '),
-            { 'Data': isoOf(n.date), 'Loja / descrição': s(n.store), 'Valor (R$)': num(n.val),
+            withIds({ 'Data': isoOf(n.date), 'Loja / descrição': s(n.store), 'Valor (R$)': num(n.val),
               'Forma de pagamento': s(n.method), 'Banco': s(n.bank), 'Quem': s(n.user),
               'Âmbito': s(n.scope || 'Casa'),
               'Chave NFC-e': s(n.key).replace(/\D/g, '').slice(0, 44),
-              'Observações': s(n.notes) });
+              'Observações': s(n.notes) }, n));
         });
       } },
     { id: 'financas-cupons', area: 'financas', label: 'Cupons',
@@ -257,16 +301,16 @@
             out.push(rec(s(n.id) + '-' + i, due, n.store || 'Compromisso',
               'vence ' + dateLabel(due) + ' · ' + moneyLabel(amount) +
                 (paid.indexOf(i) >= 0 ? ' · pago' : ''),
-              { 'Vencimento': due, 'Compromisso': s(n.store), 'Valor (R$)': num(amount),
+            withIds({ 'Vencimento': due, 'Compromisso': s(n.store), 'Valor (R$)': num(amount),
                 'Tipo': s(inst.kind || 'cartao'), 'Parcela': (i + 1) + '/' + amounts.length,
-                'Pago': simNao(paid.indexOf(i) >= 0) }));
+                'Pago': simNao(paid.indexOf(i) >= 0) }, n)));
           });
         });
         live(obj(src.financas).fixedExpenses).forEach(function (f) {
           out.push(rec(f.id, '', f.name || 'Despesa fixa',
             'todo mês, dia ' + (f.day || '?') + ' · ' + moneyLabel(f.val),
-            { 'Vencimento': '', 'Compromisso': s(f.name), 'Valor (R$)': num(f.val),
-              'Tipo': 'despesa fixa (dia ' + s(f.day) + ')', 'Parcela': '', 'Pago': '' }));
+            withIds({ 'Vencimento': '', 'Compromisso': s(f.name), 'Valor (R$)': num(f.val),
+              'Tipo': 'despesa fixa (dia ' + s(f.day) + ')', 'Parcela': '', 'Pago': '' }, f)));
         });
         return out;
       } },
@@ -337,14 +381,14 @@
             [cats[d.categoryId] || '', d.expiresAt ? 'vence ' + dateLabel(isoOf(d.expiresAt)) : '',
              d.warrantyEnd ? 'garantia até ' + dateLabel(isoOf(d.warrantyEnd)) : '']
               .filter(Boolean).join(' · '),
-            { 'Documento': s(d.name), 'Categoria': s(cats[d.categoryId]),
+            withIds({ 'Documento': s(d.name), 'Categoria': s(cats[d.categoryId]),
               'Tipo': s(d.type), 'Etiquetas': joinList(d.tags),
               'Item relacionado': s(d.relatedItem), 'Marca/modelo': s(d.brandModel),
               'Fornecedor': s(d.supplier), 'Compra': isoOf(d.purchaseDate),
               'Valor (R$)': num(d.value), 'Garantia até': isoOf(d.warrantyEnd),
               'Vence em': isoOf(d.expiresAt), 'Onde está o papel': s(d.physicalLocation),
               'Chave NFC-e': s(d.nfceKey).replace(/\D/g, '').slice(0, 44),
-              'Observações': s(d.notes) });
+              'Observações': s(d.notes) }, d));
         });
       } },
     { id: 'documentos-vencimentos', area: 'documentos', label: 'Vencimentos',
@@ -384,14 +428,14 @@
           return rec(p.id, p.createdAt, p.name || 'Prestador',
             [joinList(p.specialties), status[p.status] || p.status,
              p.stars ? p.stars + '★' : ''].filter(Boolean).join(' · '),
-            { 'Nome': s(p.name), 'Especialidades': joinList(p.specialties),
+            withIds({ 'Nome': s(p.name), 'Especialidades': joinList(p.specialties),
               'Situação': status[p.status] || s(p.status),
               'Estrelas': p.stars == null ? '' : num(p.stars),
               'Selos': joinList(p.badges), 'WhatsApp': s(p.whatsapp),
               'Telefone': s(p.phone), 'E-mail': s(p.email), 'Região': s(p.region),
               'Indicado por': s(p.referredBy),
               'Observações': [s(p.notes), p.neverReason ? 'Nunca mais: ' + s(p.neverReason) : '']
-                .filter(Boolean).join(' ') });
+                .filter(Boolean).join(' ') }, p));
         });
       } },
     { id: 'prestadores-servicos', area: 'prestadores', label: 'Serviços',
@@ -402,11 +446,11 @@
           live(p.history).forEach(function (h) {
             out.push(rec(h.id, h.date, (p.name || 'Prestador') + ' — ' + (h.description || 'serviço'),
               [dateLabel(isoOf(h.date)), moneyLabel(h.cost)].filter(Boolean).join(' · '),
-              { 'Data': isoOf(h.date), 'Prestador': s(p.name),
+              withIds({ 'Data': isoOf(h.date), 'Prestador': s(p.name),
                 'Serviço': s(h.description), 'Custo (R$)': num(h.cost),
                 'Pagamento': s(h.payment), 'Garantia até': isoOf(h.warrantyUntil),
                 'Estrelas': h.stars == null ? '' : num(h.stars),
-                'Observações': s(h.note || h.comment) }));
+                'Observações': s(h.note || h.comment) }, h, p)));
           });
         });
         return out;
@@ -472,10 +516,10 @@
             return rec(c.id, c.nextDate || c.lastDone, c.name || 'Cuidado',
               [c.room, c.nextDate ? 'próxima ' + dateLabel(isoOf(c.nextDate)) : 'sem data']
                 .filter(Boolean).join(' · '),
-              { 'Cuidado': s(c.name), 'Tipo': s(c.type), 'Cômodo': s(c.room),
+            withIds({ 'Cuidado': s(c.name), 'Tipo': s(c.type), 'Cômodo': s(c.room),
                 'Última vez': isoOf(c.lastDone), 'Próxima data': isoOf(c.nextDate),
                 'Quem costuma fazer': s(c.usualWho),
-                'Custo estimado (R$)': num(c.estimatedCost), 'Observações': s(c.notes) });
+                'Custo estimado (R$)': num(c.estimatedCost), 'Observações': s(c.notes) }, c));
           });
       } },
     { id: 'manutencao-equipamentos', area: 'manutencao', label: 'Equipamentos',
@@ -485,9 +529,9 @@
           .map(function (e) {
             return rec(e.id, e.warrantyUntil || e.purchaseDate, e.name || 'Equipamento',
               [e.room, e.brandModel].filter(Boolean).join(' · '),
-              { 'Equipamento': s(e.name), 'Cômodo': s(e.room),
+            withIds({ 'Equipamento': s(e.name), 'Cômodo': s(e.room),
                 'Marca/modelo': s(e.brandModel), 'Compra': isoOf(e.purchaseDate),
-                'Garantia até': isoOf(e.warrantyUntil), 'Observações': s(e.notes) });
+                'Garantia até': isoOf(e.warrantyUntil), 'Observações': s(e.notes) }, e));
           });
       } },
     { id: 'manutencao-historico', area: 'manutencao', label: 'Histórico de cuidados',
@@ -496,9 +540,9 @@
         return live(homeCare(src).history).map(function (h) {
           return rec(h.id, h.date, h.careName || 'Cuidado',
             [h.kind, dateLabel(isoOf(h.date))].filter(Boolean).join(' · '),
-            { 'Data': isoOf(h.date), 'Cuidado': s(h.careName), 'Registro': s(h.kind),
+            withIds({ 'Data': isoOf(h.date), 'Cuidado': s(h.careName), 'Registro': s(h.kind),
               'Quem': s(h.who), 'Prestador': s(h.provider),
-              'Custo (R$)': num(h.cost), 'Observações': s(h.notes) });
+              'Custo (R$)': num(h.cost), 'Observações': s(h.notes) }, h));
         });
       } },
 
@@ -523,15 +567,20 @@
     saudeCategory('saude-sintomas-observacoes', 'Sintomas e observações',
       ['sintoma', 'observacao']),
     { id: 'saude-leve', area: 'saude', label: 'Saúde leve',
-      columns: ['Data', 'Quem', 'Humor', 'Energia', 'Sono', 'Anotação'],
+      columns: ['Data', 'Quem', 'Água (ml)', 'Passos', 'Humor', 'Energia', 'Sono', 'Anotação'],
       rows: function (src) {
         var owners = { casa: 'Casa', fabio: 'Fábio', bruna: 'Bruna' };
         return live(saudeData(src).leve).map(function (w) {
           var who = owners[w.owner] || s(w.owner) || 'Casa';
           return rec(w.id, w.date, 'Saúde leve — ' + who,
-            [dateLabel(isoOf(w.date)), s(w.mood), s(w.energy), s(w.sleep)]
+            [dateLabel(isoOf(w.date)),
+             Number(w.waterMl) ? '💧 ' + Number(w.waterMl) + ' ml' : '',
+             Number(w.steps) ? '👟 ' + Number(w.steps) + ' passos' : '',
+             s(w.mood), s(w.energy), s(w.sleep)]
               .filter(Boolean).join(' · '),
-            { 'Data': isoOf(w.date), 'Quem': who, 'Humor': s(w.mood),
+            { 'Data': isoOf(w.date), 'Quem': who,
+              'Água (ml)': Number(w.waterMl) || 0,
+              'Passos': Number(w.steps) || 0, 'Humor': s(w.mood),
               'Energia': s(w.energy), 'Sono': s(w.sleep),
               'Anotação': s(w.note) });
         });
@@ -596,6 +645,324 @@
         });
       } },
 
+    /* Vida (vida_state.data: places/recipes/dates/contacts/infos/
+       photos/outings/wellness/emergency) */
+    { id: 'vida-onde-esta', area: 'vida', label: 'Onde está',
+      columns: ['Coisa', 'Cômodo', 'Detalhe', 'Dono', 'Link'],
+      rows: function (src) {
+        return live(obj(src.vida).places).map(function (p) {
+          return rec(p.id, p.updatedAt || p.createdAt, p.name || 'Coisa',
+            [p.room, p.detail].filter(Boolean).join(' · '),
+            { 'Coisa': s(p.name), 'Cômodo': s(p.room), 'Detalhe': s(p.detail),
+              'Dono': ownerLabel(p.owner), 'Link': s(p.link) });
+        });
+      } },
+    { id: 'vida-receitas', area: 'vida', label: 'Receitas',
+      columns: ['Receita', 'Categorias', 'Tempo', 'Porções', 'Ingredientes', 'Preparo', 'Fonte', 'Favorita', 'Observações'],
+      rows: function (src) {
+        return live(obj(src.vida).recipes).map(function (r) {
+          var cats = joinList(arr(r.categories).concat(arr(r.categoryIds))
+            .concat(r.category ? [r.category] : []));
+          return rec(r.id, r.updatedAt || r.createdAt, r.title || 'Receita',
+            [cats, r.time, r.servings].filter(Boolean).join(' · '),
+            { 'Receita': s(r.title), 'Categorias': cats, 'Tempo': s(r.time),
+              'Porções': s(r.servings), 'Ingredientes': s(r.ingredients),
+              'Preparo': s(r.steps), 'Fonte': s(r.source),
+              'Favorita': simNao(r.favorite), 'Observações': s(r.notes) });
+        });
+      } },
+    { id: 'vida-datas', area: 'vida', label: 'Datas queridas',
+      columns: ['Pessoa / data', 'Tipo', 'Dia', 'Mês', 'Ano', 'Lembrar (dias antes)', 'Observações'],
+      rows: function (src) {
+        var year = new Date().getFullYear();
+        return live(obj(src.vida).dates).map(function (d) {
+          var iso = (Number(d.month) >= 1 && Number(d.day) >= 1)
+            ? year + '-' + String(Number(d.month)).padStart(2, '0') + '-' +
+              String(Number(d.day)).padStart(2, '0') : '';
+          return rec(d.id, iso, d.person || 'Data querida',
+            [d.type, iso ? dateLabel(iso).slice(0, 5) : ''].filter(Boolean).join(' · '),
+            { 'Pessoa / data': s(d.person), 'Tipo': s(d.type),
+              'Dia': num(d.day), 'Mês': num(d.month), 'Ano': num(d.year),
+              'Lembrar (dias antes)': num(d.remindDays),
+              'Observações': s(d.note) });
+        });
+      } },
+    { id: 'vida-contatos', area: 'vida', label: 'Contatos de emergência',
+      columns: ['Nome', 'Papel', 'Telefone', 'Observações'],
+      rows: function (src) {
+        return live(obj(src.vida).contacts).map(function (c) {
+          return rec(c.id, c.updatedAt || c.createdAt, c.name || 'Contato',
+            [c.role, c.phone].filter(Boolean).join(' · '),
+            withIds({ 'Nome': s(c.name), 'Papel': s(c.role),
+              'Telefone': s(c.phone), 'Observações': s(c.note) }, c));
+        });
+      } },
+    { id: 'vida-infos', area: 'vida', label: 'Informações e emergência',
+      columns: ['Informação', 'Valor'],
+      rows: function (src) {
+        var out = live(obj(src.vida).infos).map(function (i) {
+          return rec(i.id, i.updatedAt || i.createdAt, i.label || 'Informação',
+            s(i.value).slice(0, 120),
+            { 'Informação': s(i.label), 'Valor': s(i.value) });
+        });
+        var em = obj(obj(src.vida).emergency);
+        if (s(em.address).trim() || s(em.notes).trim())
+          out.push(rec('emergencia', em.updatedAt, 'Emergência da casa',
+            s(em.address).slice(0, 120),
+            { 'Informação': 'Emergência (endereço e notas)',
+              'Valor': [s(em.address), s(em.notes)].filter(Boolean).join(' — ') }));
+        return out;
+      } },
+    { id: 'vida-fotos', area: 'vida', label: 'Fotos da casa',
+      columns: ['Data', 'Legenda', 'Cômodo', 'Link'],
+      rows: function (src) {
+        return live(obj(src.vida).photos).map(function (p) {
+          return rec(p.id, p.date || p.createdAt, p.caption || 'Foto da casa',
+            [dateLabel(isoOf(p.date)), p.room].filter(Boolean).join(' · '),
+            { 'Data': isoOf(p.date), 'Legenda': s(p.caption),
+              'Cômodo': s(p.room), 'Link': s(p.link) });
+        });
+      } },
+    { id: 'vida-sair', area: 'vida', label: 'Não esquecer ao sair',
+      columns: ['Destino / lista', 'Itens'],
+      rows: function (src) {
+        return live(obj(src.vida).outings).map(function (o) {
+          var items = arr(o.items).map(function (i) { return s(i && i.text); })
+            .filter(Boolean).join(', ');
+          return rec(o.id, o.lastUsedAt || o.updatedAt || o.createdAt,
+            o.name || 'Saída', items.slice(0, 120),
+            { 'Destino / lista': s(o.name), 'Itens': items });
+        });
+      } },
+    { id: 'vida-leve', area: 'vida', label: 'Saúde leve (registros antigos da Vida)',
+      columns: ['Data', 'Quem', 'Sono', 'Água', 'Caminhada', 'Humor', 'Anotação'],
+      rows: function (src) {
+        return live(obj(src.vida).wellness).map(function (w) {
+          return rec(w.id, w.date, 'Saúde leve — ' + ownerLabel(w.owner),
+            [dateLabel(isoOf(w.date)), s(w.mood)].filter(Boolean).join(' · '),
+            { 'Data': isoOf(w.date), 'Quem': ownerLabel(w.owner),
+              'Sono': s(w.sleep), 'Água': s(w.water), 'Caminhada': s(w.walk),
+              'Humor': s(w.mood), 'Anotação': s(w.note) });
+        });
+      } },
+
+    /* Arquivos (arquivos_state.data: files) — anexo só pelo nome */
+    { id: 'arquivos-arquivos', area: 'arquivos', label: 'Arquivos',
+      columns: ['Arquivo', 'Categoria', 'Dono', 'Etiquetas', 'Data', 'Anexo', 'Link', 'Favorito', 'Observações'],
+      rows: function (src) {
+        return live(obj(src.arquivos).files).map(function (f) {
+          return rec(f.id, f.date || f.createdAt, f.name || 'Arquivo',
+            [f.category, dateLabel(isoOf(f.date))].filter(Boolean).join(' · '),
+            { 'Arquivo': s(f.name), 'Categoria': s(f.category),
+              'Dono': ownerLabel(f.owner), 'Etiquetas': joinList(f.tags),
+              'Data': isoOf(f.date),
+              'Anexo': f.attachment ? s(f.attachment.name) : '',
+              'Link': s(f.link), 'Favorito': simNao(f.favorite),
+              'Observações': s(f.note) });
+        });
+      } },
+
+    /* Playlist (playlist_state.data: playlists/tracks) */
+    { id: 'playlist-playlists', area: 'playlist', label: 'Playlists',
+      columns: ['Playlist', 'Tipo', 'Dono', 'Músicas', 'Favorita', 'Arquivada', 'Observações'],
+      rows: function (src) {
+        var tracks = live(obj(src.playlist).tracks);
+        var kinds = { 'pixel-riff': 'Pixel Riff', karaoke: 'Karaokê',
+          setlist: 'Setlist', outra: 'Outra' };
+        return live(obj(src.playlist).playlists).map(function (p) {
+          var n = tracks.filter(function (t) { return t.playlistId === p.id; }).length;
+          return rec(p.id, p.createdAt, p.name || 'Playlist',
+            [kinds[p.kind] || p.kind, n + ' música(s)'].filter(Boolean).join(' · '),
+            { 'Playlist': s(p.name), 'Tipo': kinds[p.kind] || s(p.kind),
+              'Dono': ownerLabel(p.owner), 'Músicas': n,
+              'Favorita': simNao(p.favorite), 'Arquivada': simNao(p.archived),
+              'Observações': s(p.note) });
+        });
+      } },
+    { id: 'playlist-musicas', area: 'playlist', label: 'Músicas',
+      columns: ['Música', 'Artista', 'Álbum', 'Playlist', 'Situação', 'Etiquetas', 'Link', 'Observações'],
+      rows: function (src) {
+        var lists = {};
+        live(obj(src.playlist).playlists).forEach(function (p) { lists[p.id] = p.name; });
+        var status = { tenho: 'já tenho', baixar: 'baixar',
+          baixado: 'baixado', importar: 'importar' };
+        return live(obj(src.playlist).tracks).map(function (t) {
+          return rec(t.id, t.createdAt,
+            (t.artist ? t.artist + ' — ' : '') + (t.title || 'Música'),
+            [lists[t.playlistId] || '', status[t.status] || t.status]
+              .filter(Boolean).join(' · '),
+            { 'Música': s(t.title), 'Artista': s(t.artist),
+              'Álbum': s(t.album), 'Playlist': s(lists[t.playlistId]),
+              'Situação': status[t.status] || s(t.status),
+              'Etiquetas': joinList(t.tags), 'Link': s(t.link),
+              'Observações': s(t.note) });
+        });
+      } },
+
+    /* Acervo (acervo_state.data: items) */
+    { id: 'acervo-itens', area: 'acervo', label: 'Itens do acervo',
+      columns: ['Título', 'Tipo', 'Autor / criador', 'Dono', 'Situação', 'Progresso', 'Progresso (%)', 'Nota', 'Onde está', 'Etiquetas', 'Favorito', 'Link', 'Observações'],
+      rows: function (src) {
+        var types = { livro: 'Livro', jogo: 'Jogo', curso: 'Curso',
+          estudo: 'Estudo', instrumento: 'Instrumento', aula: 'Aula',
+          outro: 'Outro' };
+        var status = { quero: 'quero', fazendo: 'fazendo', feito: 'feito',
+          pausado: 'pausado' };
+        return live(obj(src.acervo).items).map(function (i) {
+          return rec(i.id, i.createdAt, i.title || 'Item do acervo',
+            [types[i.type] || i.type, i.creator, status[i.status] || i.status]
+              .filter(Boolean).join(' · '),
+            { 'Título': s(i.title), 'Tipo': types[i.type] || s(i.type),
+              'Autor / criador': s(i.creator), 'Dono': ownerLabel(i.owner),
+              'Situação': status[i.status] || s(i.status),
+              'Progresso': s(i.progressText),
+              'Progresso (%)': num(i.progressPct),
+              'Nota': num(i.rating), 'Onde está': s(i.whereIs),
+              'Etiquetas': joinList(i.tags), 'Favorito': simNao(i.favorite),
+              'Link': s(i.fileLink), 'Observações': s(i.note) });
+        });
+      } },
+
+    /* Automações (tabelas automation_* / cache local v2). Comando só
+       pelo nome: endereço de webhook é segredo do cofre e nunca entra
+       em busca, relatório ou linha do tempo. */
+    { id: 'automacoes-comodos', area: 'automacoes', label: 'Cômodos',
+      columns: ['Cômodo', 'Dispositivos'],
+      rows: function (src) {
+        var a = obj(src.automacoes), links = arr(a.deviceRooms);
+        var devs = {};
+        arr(a.devices).forEach(function (d) { devs[s(d.id)] = d.name; });
+        return arr(a.rooms).filter(function (r) { return r && s(r.name).trim(); })
+          .map(function (r) {
+            var names = links.filter(function (l) { return s(l.room_id) === s(r.id); })
+              .map(function (l) { return devs[s(l.device_id)]; }).filter(Boolean);
+            return rec(r.id, r.created_at, r.name,
+              names.length ? names.join(', ') : 'sem dispositivos',
+              { 'Cômodo': s(r.name), 'Dispositivos': names.join(', ') });
+          });
+      } },
+    { id: 'automacoes-dispositivos', area: 'automacoes', label: 'Dispositivos',
+      columns: ['Dispositivo', 'Categoria', 'Cômodos', 'Favorito', 'Último comando', 'Último estado', 'Último acionamento', 'Quem acionou'],
+      rows: function (src) {
+        var a = obj(src.automacoes), links = arr(a.deviceRooms), rooms = {};
+        arr(a.rooms).forEach(function (r) { rooms[s(r.id)] = r.name; });
+        return arr(a.devices).filter(function (d) { return d && s(d.name).trim(); })
+          .map(function (d) {
+            var inRooms = links.filter(function (l) { return s(l.device_id) === s(d.id); })
+              .map(function (l) { return rooms[s(l.room_id)]; }).filter(Boolean);
+            return rec(d.id, d.last_at || d.created_at, d.name,
+              [d.category, inRooms.join(', ')].filter(Boolean).join(' · '),
+              { 'Dispositivo': s(d.name), 'Categoria': s(d.category),
+                'Cômodos': inRooms.join(', '), 'Favorito': simNao(d.favorite),
+                'Último comando': s(d.last_command_name),
+                'Último estado': s(d.last_status),
+                'Último acionamento': isoOf(d.last_at),
+                'Quem acionou': s(d.last_by) });
+          });
+      } },
+    { id: 'automacoes-comandos', area: 'automacoes', label: 'Comandos',
+      columns: ['Comando', 'Dispositivo', 'Método', 'Favorito', 'Webhook no cofre', 'Descrição'],
+      rows: function (src) {
+        var a = obj(src.automacoes), devs = {};
+        arr(a.devices).forEach(function (d) { devs[s(d.id)] = d.name; });
+        return arr(a.commands).filter(function (c) { return c && s(c.name).trim(); })
+          .map(function (c) {
+            return rec(c.id, c.created_at, c.name,
+              [devs[s(c.device_id)] || '', c.favorite ? 'favorito' : '']
+                .filter(Boolean).join(' · '),
+              { 'Comando': s(c.name),
+                'Dispositivo': s(devs[s(c.device_id)]),
+                'Método': s(c.method || 'GET'), 'Favorito': simNao(c.favorite),
+                'Webhook no cofre': simNao(c.has_secret),
+                'Descrição': s(c.description) });
+          });
+      } },
+    { id: 'automacoes-cenas', area: 'automacoes', label: 'Cenas',
+      columns: ['Cena', 'Passos', 'Intervalo (s)', 'Favorita'],
+      rows: function (src) {
+        var a = obj(src.automacoes), steps = arr(a.sceneSteps);
+        return arr(a.scenes).filter(function (x) { return x && s(x.name).trim(); })
+          .map(function (x) {
+            var n = steps.filter(function (st) { return s(st.scene_id) === s(x.id); }).length;
+            return rec(x.id, x.created_at, x.name, n + ' passo(s)',
+              { 'Cena': s(x.name), 'Passos': n,
+                'Intervalo (s)': num(x.interval_seconds),
+                'Favorita': simNao(x.favorite) });
+          });
+      } },
+    { id: 'automacoes-rotinas', area: 'automacoes', label: 'Rotinas',
+      columns: ['Rotina', 'Ativada', 'Próxima execução', 'Última execução', 'Execuções feitas'],
+      rows: function (src) {
+        return arr(obj(src.automacoes).routines)
+          .filter(function (r) { return r && s(r.name).trim(); })
+          .map(function (r) {
+            return rec(r.id, r.last_run_at || r.created_at, r.name,
+              r.enabled ? 'ativada' : 'desativada',
+              { 'Rotina': s(r.name), 'Ativada': simNao(r.enabled),
+                'Próxima execução': isoOf(r.next_run_at),
+                'Última execução': isoOf(r.last_run_at),
+                'Execuções feitas': num(r.runs_done) });
+          });
+      } },
+    { id: 'automacoes-historico', area: 'automacoes', label: 'Histórico de acionamentos',
+      columns: ['Data', 'Dispositivo', 'Comando', 'Quem', 'Origem', 'Deu certo', 'Mensagem'],
+      rows: function (src) {
+        var a = obj(src.automacoes);
+        var out = arr(a.history).map(function (h) {
+          return rec(h.id, h.created_at,
+            [h.device_name, h.command_name].filter(Boolean).join(' — ') || 'Acionamento',
+            [dateLabel(isoOf(h.created_at)), h.success ? 'deu certo' : 'falhou']
+              .filter(Boolean).join(' · '),
+            { 'Data': isoOf(h.created_at), 'Dispositivo': s(h.device_name),
+              'Comando': s(h.command_name), 'Quem': s(h.actor_name),
+              'Origem': s(h.origin), 'Deu certo': simNao(h.success),
+              'Mensagem': s(h.message) });
+        });
+        arr(a.changeHistory).forEach(function (h) {
+          out.push(rec(h.id, h.created_at,
+            [h.action, h.entity_name].filter(Boolean).join(' ') || 'Alteração',
+            dateLabel(isoOf(h.created_at)),
+            { 'Data': isoOf(h.created_at), 'Dispositivo': s(h.entity_kind),
+              'Comando': s(h.entity_name), 'Quem': s(h.actor_name),
+              'Origem': 'alteração', 'Deu certo': '',
+              'Mensagem': s(h.detail) }));
+        });
+        return out;
+      } },
+
+    /* Controle TV Box e Games: sem gaveta própria por enquanto — a tela
+       passa o que existe neste aparelho (endereço guardado, jogos e
+       link colado). Sem dado, categoria vazia honesta. */
+    { id: 'tvbox-controle', area: 'tvbox', label: 'Controle TV Box',
+      columns: ['Item', 'Detalhe'],
+      rows: function (src) {
+        var t = obj(src.tvbox), out = [];
+        if (s(t.address).trim())
+          out.push(rec('tvbox-endereco', '', 'Endereço da TV Box guardado',
+            'neste aparelho', { 'Item': 'Endereço guardado',
+              'Detalhe': s(t.address) }));
+        ['devices', 'apps', 'favorites', 'history'].forEach(function (key) {
+          arr(t[key]).forEach(function (x, i) {
+            var name = typeof x === 'string' ? x : s(x && (x.name || x.title));
+            if (!name.trim()) return;
+            out.push(rec('tvbox-' + key + '-' + i, x && x.date, name, key,
+              { 'Item': name, 'Detalhe': s(x && (x.detail || x.note || key)) }));
+          });
+        });
+        return out;
+      } },
+    { id: 'games-jogos', area: 'games', label: 'Jogos',
+      columns: ['Jogo', 'Descrição', 'Link'],
+      rows: function (src) {
+        return arr(obj(src.games).games)
+          .filter(function (g) { return g && s(g.name).trim(); })
+          .map(function (g) {
+            return rec(g.id || g.name, g.date, g.name, s(g.desc).slice(0, 120),
+              { 'Jogo': s(g.name), 'Descrição': s(g.desc),
+                'Link': s(g.url) });
+          });
+      } },
+
     /* Casa (casa_state.data: capturas/eventos/backups) */
     { id: 'casa-capturas', area: 'casa', label: 'Capturas',
       columns: ['Captura', 'Situação', 'Destino', 'Link', 'Foto', 'Guardada em', 'Organizada em'],
@@ -641,6 +1008,135 @@
     return out;
   }
 
+  /* ---------- categorias da busca/tempo: seleção múltipla ----------
+     Pedido de Fábio (2027-01-01, prints 8–10): nada de seleção única.
+     Chips marcam/desmarcam várias áreas, com Todas/Nenhuma; dá para
+     criar categorias personalizadas (agrupando áreas e/ou termos) e
+     configurar quais categorias aparecem — ajuste por pessoa/aparelho,
+     guardado pela tela (localStorage) e valendo na Casa e no Hub.
+     Formato: { visible: null|[areaId], selected: null|[areaId|'custom:id'],
+     custom: [{id,label,areas:[areaId],terms:'texto'}] }
+     visible null = todas aparecem; selected null = todas as visíveis
+     marcadas; selected [] = nenhuma (busca/tempo vazios de propósito). */
+  function sanitizeCustomCategory(c) {
+    if (!c || typeof c !== 'object') return null;
+    var label = s(c.label, 60).trim();
+    if (!label) return null;
+    var areas = arr(c.areas).filter(function (id) { return AREA_BY_ID[id]; });
+    var terms = s(c.terms, 200).trim();
+    if (!areas.length && !terms) return null;
+    var id = s(c.id, 64).trim() ||
+      'custom-' + normText(label).replace(/[^a-z0-9]+/g, '-');
+    return { id: id, label: label, areas: areas, terms: terms };
+  }
+  function sanitizeCategoryPrefs(raw) {
+    var out = { visible: null, selected: null, custom: [], updatedAt: 0 };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    if (Array.isArray(raw.visible))
+      out.visible = raw.visible.filter(function (id) { return AREA_BY_ID[id]; });
+    var seen = {};
+    out.custom = arr(raw.custom).map(sanitizeCustomCategory).filter(function (c) {
+      if (!c || seen[c.id]) return false;
+      seen[c.id] = 1; return true;
+    }).slice(0, 30);
+    out.updatedAt = Number(raw.updatedAt) || 0;
+    if (Array.isArray(raw.selected))
+      out.selected = raw.selected.filter(function (id) {
+        return AREA_BY_ID[id] ||
+          (s(id).indexOf('custom:') === 0 && seen[s(id).slice(7)]);
+      });
+    return out;
+  }
+  /* Chips que a tela desenha: áreas visíveis + personalizadas, já com
+     marcado/desmarcado. excludeAreas tira o sensível do convidado. */
+  function categoryChips(prefs, opts) {
+    opts = opts || {};
+    var p = sanitizeCategoryPrefs(prefs);
+    var exclude = arr(opts.excludeAreas);
+    var visible = p.visible || AREAS.map(function (a) { return a.id; });
+    var chips = AREAS.filter(function (a) {
+      return visible.indexOf(a.id) >= 0 && exclude.indexOf(a.id) < 0;
+    }).map(function (a) {
+      return { id: a.id, label: a.label, icon: a.icon, kind: 'area',
+        selected: p.selected === null || p.selected.indexOf(a.id) >= 0 };
+    });
+    p.custom.forEach(function (c) {
+      chips.push({ id: 'custom:' + c.id, label: c.label, icon: '🏷️',
+        kind: 'custom', custom: c,
+        selected: p.selected === null ||
+          p.selected.indexOf('custom:' + c.id) >= 0 });
+    });
+    return chips;
+  }
+  /* Seleção resolvida para searchHouse/timelineEvents. */
+  function resolveSelection(prefs, opts) {
+    var chips = categoryChips(prefs, opts).filter(function (c) { return c.selected; });
+    return {
+      areas: chips.filter(function (c) { return c.kind === 'area'; })
+        .map(function (c) { return c.id; }),
+      customCategories: chips.filter(function (c) { return c.kind === 'custom'; })
+        .map(function (c) { return c.custom; })
+    };
+  }
+  function compactId(v) {
+    return normText(v).replace(/[^a-z0-9]/g, '');
+  }
+  function recordHaystack(r) {
+    var values = obj(r.values);
+    var list = Object.keys(values).map(function (k) { return values[k]; });
+    var text = normText([r.title, r.subtitle, r.areaLabel, r.categoryLabel]
+      .concat(list).join(' '));
+    /* CPF/CNPJ/telefone acháveis com ou sem pontuação, inclusive
+       digitando só um pedaço: os dígitos e a forma compacta (sem
+       pontuação) dos campos de identificação entram no índice, e a
+       consulta é normalizada do mesmo jeito. */
+    var digits = list.map(function (v) { return s(v).replace(/\D/g, ''); })
+      .filter(function (d) { return d.length >= 8; });
+    ['CPF', 'CNPJ', 'Chave Pix'].forEach(function (k) {
+      var v = s(values[k]).trim();
+      if (!v) return;
+      var d = v.replace(/\D/g, '');
+      if (d.length >= 4) digits.push(d);
+      var compact = compactId(v);
+      if (compact.length >= 4) digits.push(compact);
+    });
+    return text + (digits.length ? ' ' + digits.join(' ') : '');
+  }
+  /* Um termo casa direto, pelos dígitos (123456 acha CPF formatado)
+     ou pela forma compacta (pedaço de chave Pix com pontuação). */
+  function termMatches(hay, term) {
+    if (!term) return false;
+    if (hay.indexOf(term) >= 0) return true;
+    var digits = term.replace(/\D/g, '');
+    if (digits.length >= 4 && digits.length >= term.replace(/[^0-9]/g, '').length &&
+        /^[0-9.\-/()\s]+$/.test(term) && hay.indexOf(digits) >= 0) return true;
+    var compact = compactId(term);
+    return compact.length >= 4 && compact !== term && hay.indexOf(compact) >= 0;
+  }
+  function customMatches(custom, area, hay) {
+    var c = sanitizeCustomCategory(custom);
+    if (!c) return false;
+    if (c.areas.length && c.areas.indexOf(area) < 0) return false;
+    if (c.terms) {
+      var terms = normText(c.terms).split(/[,;]+/).map(function (x) { return x.trim(); })
+        .filter(Boolean);
+      if (terms.length && !terms.some(function (term) { return termMatches(hay, term); }))
+        return false;
+    }
+    return true;
+  }
+  /* opts.areas: undefined = todas; [] = nenhuma. opts.area (legado) =
+     uma só. opts.customCategories: personalizadas marcadas (somam). */
+  function selectionAllows(opts, area, hay) {
+    opts = opts || {};
+    var hasAreas = Array.isArray(opts.areas);
+    var customs = arr(opts.customCategories);
+    if (!hasAreas && !customs.length && !opts.area) return true;
+    if (opts.area && area === opts.area) return true;
+    if (hasAreas && opts.areas.indexOf(area) >= 0) return true;
+    return customs.some(function (c) { return customMatches(c, area, hay || ''); });
+  }
+
   /* ---------- busca global ---------- */
   function searchHouse(src, query, opts) {
     opts = opts || {};
@@ -649,15 +1145,14 @@
     var tokens = q.split(' ').filter(Boolean);
     var scored = [];
     allRecords(src).forEach(function (r) {
-      if (opts.area && r.area !== opts.area) return;
       var title = normText(r.title);
-      var hay = normText(r.title + ' ' + r.subtitle + ' ' + r.areaLabel + ' ' +
-        r.categoryLabel + ' ' + Object.keys(r.values).map(function (k) {
-          return r.values[k];
-        }).join(' '));
+      var hay = recordHaystack(r);
+      if (!selectionAllows(opts, r.area, hay)) return;
       var score = 0, ok = true;
       tokens.forEach(function (t) {
-        if (hay.indexOf(t) < 0) { ok = false; return; }
+        if (!termMatches(hay, t)) {
+          ok = false; return;
+        }
         if (title === t) score += 100;
         else if (title.indexOf(t) === 0) score += 60;
         else if (title.indexOf(t) >= 0) score += 40;
@@ -673,8 +1168,58 @@
     return scored.slice(0, opts.limit || 80).map(function (x) { return x.record; });
   }
 
+  /* ---------- Cronograma: rotina base + extras ----------
+     Mesma regra da área Cronograma e do widget do hub: rotina base a
+     cada 4 dias desde 13/02/2026, só do Fábio; extras recorrentes e
+     lembretes vêm da gaveta schedule_state do usuário logado (quem
+     chama filtra por pessoa — nada vaza de outra pessoa). */
+  function cronogramaCoreTasks(iso) {
+    if (!isoOk(iso)) return [];
+    var diff = diffDays('2026-02-13', iso);
+    var tags = [];
+    if (diff % 4 === 0) {
+      var numEvento = diff / 4;
+      var tipo = (((numEvento % 2) + 2) % 2) === 0 ? 'Banheiro' : 'Barba';
+      tags.push(tipo);
+      var ant = addDays(iso, -4);
+      var day = parseIso(iso).getDate();
+      if (day >= 13 && (parseIso(ant).getMonth() !== parseIso(iso).getMonth() ||
+          parseIso(ant).getDate() < 13)) tags.push('Filtro Ar');
+      if ((((numEvento % 4) + 4) % 4) === 2) tags.push('Umidificador');
+      if (tipo === 'Barba') {
+        var nB = Math.floor(numEvento / 2) + 1;
+        var cB = ((nB % 4) + 4) % 4;
+        if (cB === 0) tags.push('Secadora Lavar', 'Aspirador Lavar');
+        else if (cB === 2) tags.push('Secadora Lavar', 'Aspirador Pincel');
+        else tags.push('Secadora Pincel', 'Aspirador Pincel');
+      }
+    }
+    return tags;
+  }
+  function cronogramaTasksForDate(src, iso, includeBase) {
+    var tags = includeBase ? cronogramaCoreTasks(iso) : [];
+    live(obj(src && src.cronograma).customTasks).forEach(function (task) {
+      if (!isoOk(task.start) || !(Number(task.freq) >= 1) || !s(task.name).trim()) return;
+      var dd = diffDays(task.start, iso);
+      if (dd >= 0 && dd % Number(task.freq) === 0) tags.push(s(task.name));
+    });
+    return tags;
+  }
+  function nextCronograma(src, today, includeBase) {
+    for (var add = 0; add <= 370; add++) {
+      var iso = addDays(today, add);
+      var tasks = cronogramaTasksForDate(src, iso, includeBase);
+      if (tasks.length) return { days: add, date: iso, tasks: tasks };
+    }
+    return null;
+  }
+  function isFabioName(name) {
+    return normText(name).indexOf('fabio') === 0;
+  }
+
   /* ---------- hoje na casa (resumo gentil, só dentro do app) ---------- */
-  function todaySummary(src, today) {
+  function todaySummary(src, today, opts) {
+    opts = opts || {};
     today = isoOk(today) ? today : toIso(new Date());
     var sections = [];
     function section(id, title, items) {
@@ -716,6 +1261,28 @@
     });
     venc.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     section('vencimentos', 'Vencimentos por perto', venc.slice(0, 12));
+
+    /* Estoque crítico/atenção (mesma régua da área: alertRed/
+       alertOrange, padrão 1/3), sem alarde. */
+    var estoqueHoje = [];
+    live(obj(src.estoque).items).forEach(function (i) {
+      if (i.qty == null || s(i.qty).trim() === '') return;
+      var qty = Number(s(i.qty).replace(',', '.'));
+      if (!isFinite(qty)) return;
+      var red = i.alertRed != null ? Number(i.alertRed) : 1;
+      var orange = i.alertOrange != null ? Number(i.alertOrange) : 3;
+      var reserve = i.reserveQty == null ? null : Number(i.reserveQty);
+      if (qty <= red)
+        estoqueHoje.push(item(i.name, 'crítico: ' + qty +
+          (i.unit ? ' ' + i.unit : '') + ' em estoque', 'estoque', today, qty <= 0));
+      else if (qty <= orange)
+        estoqueHoje.push(item(i.name, 'atenção: ' + qty +
+          (i.unit ? ' ' + i.unit : '') + ' em estoque', 'estoque', today));
+      else if (reserve !== null && isFinite(reserve) && reserve <= 0)
+        estoqueHoje.push(item(i.name, 'sem reserva — a dupla redundância quebrou',
+          'estoque', today));
+    });
+    section('estoque', 'Estoque pedindo atenção', estoqueHoje.slice(0, 12));
 
     /* Compromissos de hoje e da semana. */
     var compromissos = [];
@@ -776,25 +1343,54 @@
     saudeHoje.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     section('saude', 'Saúde', saudeHoje.slice(0, 12));
 
-    /* Cronograma: tarefas extras de hoje + lembretes + feitos de hoje. */
+    /* Cronograma no Painel da casa (print 7): sempre aparece, igual ao
+       Cabelo — tarefas de hoje (rotina base só do Fábio + extras do
+       usuário logado), lembretes de hoje/próximos e a próxima tarefa
+       quando hoje está livre. Sem dado de outra pessoa. */
     var cron = [];
-    live(obj(src.cronograma).customTasks).forEach(function (t) {
-      if (!isoOk(t.start) || !(Number(t.freq) >= 1)) return;
-      var dd = diffDays(t.start, today);
-      if (dd >= 0 && dd % Number(t.freq) === 0)
-        cron.push(item(t.name, 'tarefa extra de hoje', 'cronograma', today));
-    });
+    var includeBase = opts.includeCronogramaBase != null
+      ? !!opts.includeCronogramaBase : isFabioName(opts.personName);
+    var doneToday = obj(obj(obj(src.cronograma).completedTasks)[today]);
+    var tasksToday = cronogramaTasksForDate(src, today, includeBase);
+    if (tasksToday.length) {
+      var names = tasksToday.map(function (n) {
+        var entry = doneToday[n];
+        var custom = live(obj(src.cronograma).customTasks)
+          .filter(function (x) { return s(x.name) === n; })[0];
+        if (!entry && custom) entry = doneToday[s(custom.id)];
+        return (entry && entry.status === 'done' ? '✓ ' : '') + n;
+      });
+      cron.push(item('Hoje: ' + names.join(', '),
+        includeBase ? 'rotina do Cronograma do Fábio' : 'suas tarefas de hoje',
+        'cronograma', today));
+    } else {
+      var next = nextCronograma(src, today, includeBase);
+      if (next) cron.push(item(
+        (next.days === 1 ? 'Amanhã' : 'Em ' + next.days + ' dias') +
+          ': ' + next.tasks.join(', '),
+        dateLabel(next.date) + ' · Cronograma', 'cronograma', next.date));
+    }
     live(obj(src.cronograma).generalReminders).forEach(function (r) {
-      if (isoOf(r.date) === today)
-        cron.push(item(r.text, 'lembrete do Cronograma para hoje', 'cronograma', today));
+      var when = isoOf(r.date);
+      if (!when) return;
+      var dd = diffDays(today, when);
+      if (dd >= 0 && dd <= 7)
+        cron.push(item(r.text, dd === 0
+          ? 'lembrete do Cronograma para hoje'
+          : 'lembrete do Cronograma para ' + dateLabel(when),
+          'cronograma', when));
     });
-    var feitos = obj(obj(obj(src.cronograma).completedTasks)[today]);
-    var feitosCount = Object.keys(feitos).filter(function (k) {
-      return feitos[k] && feitos[k].status === 'done';
+    var feitosCount = Object.keys(doneToday).filter(function (k) {
+      return doneToday[k] && doneToday[k].status === 'done';
     }).length;
-    if (feitosCount) cron.push(item(feitosCount + ' tarefa(s) feita(s) hoje',
-      'no Cronograma do Fábio', 'cronograma', today));
-    section('cronograma', 'Cronograma', cron);
+    if (feitosCount && !tasksToday.length)
+      cron.push(item(feitosCount + ' tarefa(s) feita(s) hoje',
+        'no Cronograma', 'cronograma', today));
+    if (!cron.length)
+      cron.push(item('Sem tarefas suas ainda',
+        'abra o Cronograma para montar o seu', 'cronograma', today));
+    sections.push({ id: 'cronograma',
+      title: includeBase ? 'Cronograma do Fábio' : 'Cronograma', items: cron });
 
     /* Cabelo: dia do ciclo ou próximo dia. */
     var cabelo = [];
@@ -831,7 +1427,7 @@
     /* Capturas esperando organização. */
     var pendentes = live(obj(src.casa).capturas)
       .filter(function (c) { return c.status === 'pendente'; });
-    if (pendentes.length) section('capturas', 'Caixa de entrada', [
+    if (pendentes.length) section('capturas', 'Painel da casa', [
       item(pendentes.length + ' captura(s) esperando organização',
         'sem pressa — organize quando der vontade', 'casa', today)
     ]);
@@ -849,16 +1445,21 @@
     'saude-consultas': 1, 'saude-exames': 1, 'saude-vacinas': 1,
     'saude-remedios': 1, 'saude-medidas': 1,
     'saude-sintomas-observacoes': 1,
-    'cronograma-historico': 1, 'cabelo-observacoes': 1, 'casa-eventos': 1
+    'cronograma-historico': 1, 'cabelo-observacoes': 1, 'casa-eventos': 1,
+    'vida-fotos': 1, 'vida-datas': 1, 'arquivos-arquivos': 1,
+    'playlist-musicas': 1, 'acervo-itens': 1, 'automacoes-historico': 1
   };
   function timelineEvents(src, opts) {
     opts = opts || {};
     var out = [];
     CATEGORIES.forEach(function (cat) {
       if (!TIMELINE_CATS[cat.id]) return;
-      if (opts.area && cat.area !== opts.area) return;
       categoryRows(src, cat).forEach(function (r) {
         if (!r.date) return;
+        var hay = recordHaystack({ title: r.title, subtitle: r.subtitle,
+          areaLabel: AREA_BY_ID[cat.area].label, categoryLabel: cat.label,
+          values: r.values });
+        if (!selectionAllows(opts, cat.area, hay)) return;
         if (opts.from && r.date < opts.from) return;
         if (opts.to && r.date > opts.to) return;
         out.push({ id: cat.id + ':' + r.id, date: r.date, title: r.title,
@@ -867,7 +1468,7 @@
       });
     });
     /* Capturas organizadas entram como acontecimento da Casa. */
-    if (!opts.area || opts.area === 'casa') {
+    if (selectionAllows(opts, 'casa', 'captura organizada casa')) {
       live(obj(src.casa).capturas).forEach(function (c) {
         var date = isoOf(c.organizedAt);
         if (!date || c.status !== 'organizada') return;
@@ -903,6 +1504,154 @@
     });
     return counts;
   }
+
+  /* ---------- gráficos do relatório (SVG inline, sem biblioteca) ----------
+     Água/passos ao longo do tempo por perfil, gastos por categoria,
+     itens de estoque por categoria e tarefas por situação. Só entra
+     gráfico da categoria selecionada no relatório — convidado sem a
+     categoria sensível também fica sem o gráfico dela. Texto usa
+     currentColor: Claro/Escuro na tela; na exportação HTML/PDF o
+     fundo é claro e a cor herdada é a do documento. */
+  function chartBars(title, points, color, unit) {
+    var pts = arr(points).filter(function (p) { return p && isFinite(p.value); });
+    if (!pts.length || !pts.some(function (p) { return p.value > 0; })) return null;
+    return { title: title, color: color, unit: unit || '',
+      points: pts.map(function (p) {
+        return { label: s(p.label, 40), value: Math.max(0, Number(p.value) || 0),
+          display: s(p.display, 40) };
+      }) };
+  }
+  function reportCharts(src, opts) {
+    opts = opts || {};
+    var wanted = opts.categoryIds && opts.categoryIds.length
+      ? opts.categoryIds : CATEGORIES.map(function (c) { return c.id; });
+    var charts = [];
+    function inWanted(id) { return wanted.indexOf(id) >= 0; }
+    function inRange(date) { return inPeriod(date, opts); }
+
+    if (inWanted('saude-leve')) {
+      var owners = { fabio: 'Fábio', bruna: 'Bruna', casa: 'Casa' };
+      var leve = live(saudeData(src).leve).filter(function (w) {
+        return isoOk(w.date) && inRange(w.date);
+      });
+      var dates = leve.map(function (w) { return w.date; }).sort();
+      var end = isoOk(opts.to) ? opts.to
+        : (dates.length ? dates[dates.length - 1] : toIso(new Date()));
+      var start = isoOk(opts.from) ? opts.from : addDays(end, -13);
+      if (diffDays(start, end) > 30) start = addDays(end, -30);
+      Object.keys(owners).forEach(function (owner) {
+        var mine = leve.filter(function (w) {
+          return (owners[w.owner] ? w.owner : 'casa') === owner;
+        });
+        if (!mine.length) return;
+        var days = [];
+        for (var d = start; diffDays(d, end) >= 0; d = addDays(d, 1)) {
+          var day = mine.filter(function (w) { return w.date === d; });
+          days.push({ date: d,
+            waterMl: day.reduce(function (a, w) { return a + (Number(w.waterMl) || 0); }, 0),
+            steps: day.reduce(function (a, w) { return a + (Number(w.steps) || 0); }, 0) });
+        }
+        var water = chartBars('Água — ' + owners[owner] + ' (ml/dia)',
+          days.map(function (x) { return { label: dateLabel(x.date).slice(0, 5),
+            value: x.waterMl, display: x.waterMl ? String(x.waterMl) : '' }; }),
+          '#0284c7', 'ml');
+        if (water) charts.push(water);
+        var steps = chartBars('Passos — ' + owners[owner] + ' (por dia)',
+          days.map(function (x) { return { label: dateLabel(x.date).slice(0, 5),
+            value: x.steps, display: x.steps ? String(x.steps) : '' }; }),
+          '#059669', 'passos');
+        if (steps) charts.push(steps);
+      });
+    }
+    if (inWanted('financas-lancamentos')) {
+      var gastos = {};
+      live(obj(src.financas).notes).forEach(function (n) {
+        if (!inRange(isoOf(n.date))) return;
+        var cat = s(n.category || n.cat || n.scope).trim() || 'Sem categoria';
+        gastos[cat] = (gastos[cat] || 0) + Math.abs(Number(n.val) || 0);
+      });
+      var gastoChart = chartBars('Gastos por categoria (R$)',
+        Object.keys(gastos).sort(function (a, b) { return gastos[b] - gastos[a]; })
+          .slice(0, 8).map(function (cat) {
+            return { label: cat, value: Math.round(gastos[cat] * 100) / 100,
+              display: moneyLabel(gastos[cat]) };
+          }), '#7c3aed', 'R$');
+      if (gastoChart) charts.push(gastoChart);
+    }
+    if (inWanted('estoque-itens')) {
+      var porCat = {};
+      live(obj(src.estoque).items).forEach(function (i) {
+        var cat = s(i.cat).trim() || 'Sem categoria';
+        porCat[cat] = (porCat[cat] || 0) + 1;
+      });
+      var estoqueChart = chartBars('Itens de estoque por categoria',
+        Object.keys(porCat).sort(function (a, b) { return porCat[b] - porCat[a]; })
+          .slice(0, 8).map(function (cat) {
+            return { label: cat, value: porCat[cat], display: String(porCat[cat]) };
+          }), '#d97706', 'itens');
+      if (estoqueChart) charts.push(estoqueChart);
+    }
+    if (inWanted('cronograma-historico')) {
+      var situacoes = {};
+      var done = obj(obj(src.cronograma).completedTasks);
+      Object.keys(done).forEach(function (date) {
+        if (!inRange(date)) return;
+        Object.keys(obj(done[date])).forEach(function (taskId) {
+          var status = s(obj(done[date][taskId]).status).trim() || 'registrada';
+          var label = { done: 'Feitas', skipped: 'Puladas',
+            pending: 'Pendentes' }[status] || status;
+          situacoes[label] = (situacoes[label] || 0) + 1;
+        });
+      });
+      var tarefasChart = chartBars('Tarefas do Cronograma por situação',
+        Object.keys(situacoes).sort(function (a, b) {
+          return situacoes[b] - situacoes[a];
+        }).map(function (label) {
+          return { label: label, value: situacoes[label],
+            display: String(situacoes[label]) };
+        }), '#4f46e5', 'tarefas');
+      if (tarefasChart) charts.push(tarefasChart);
+    }
+    return charts;
+  }
+  function chartSvg(chart) {
+    if (!chart || !arr(chart.points).length) return '';
+    var pts = chart.points;
+    var max = Math.max.apply(null, pts.map(function (p) { return p.value; }).concat([1]));
+    var width = 640, height = 220, base = 178, top = 34;
+    var slot = (width - 32) / pts.length;
+    var barW = Math.max(6, Math.min(44, slot * 0.62));
+    var bars = pts.map(function (p, i) {
+      var h = Math.round((base - top) * p.value / max);
+      var x = Math.round(16 + slot * i + (slot - barW) / 2);
+      var y = base - h;
+      var label = p.label.length > 12 ? p.label.slice(0, 11) + '…' : p.label;
+      return '<rect x="' + x + '" y="' + y + '" width="' + Math.round(barW) +
+        '" height="' + h + '" rx="4" fill="' + escXml(chart.color || '#4f46e5') + '">' +
+        '<title>' + escXml(p.label + ': ' + (p.display || p.value)) + '</title></rect>' +
+        (p.display ? '<text x="' + Math.round(x + barW / 2) + '" y="' + (y - 5) +
+          '" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor">' +
+          escXml(p.display) + '</text>' : '') +
+        '<text x="' + Math.round(x + barW / 2) + '" y="' + (base + 16) +
+        '" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".75">' +
+        escXml(label) + '</text>';
+    }).join('');
+    return '<figure class="report-chart" style="margin:18px 0">' +
+      '<figcaption style="font-weight:800;margin-bottom:6px">' +
+      escXml(chart.title) + '</figcaption>' +
+      '<svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" ' +
+      'role="img" aria-label="' + escXml(chart.title) + '" ' +
+      'style="max-width:680px;display:block">' +
+      '<line x1="16" y1="' + base + '" x2="' + (width - 16) + '" y2="' + base +
+      '" stroke="currentColor" opacity=".25"/>' + bars + '</svg></figure>';
+  }
+  function chartsHtml(charts) {
+    var list = arr(charts).map(chartSvg).filter(Boolean);
+    return list.length
+      ? '<section class="report-charts"><h2>Gráficos</h2>' + list.join('') + '</section>'
+      : '';
+  }
+
   function buildReport(src, opts) {
     opts = opts || {};
     var wanted = opts.categoryIds && opts.categoryIds.length
@@ -911,22 +1660,30 @@
     wanted.forEach(function (id) {
       var cat = CATEGORY_BY_ID[id];
       if (!cat) return;
-      var rows = categoryRows(src, cat)
+      var rawRows = categoryRows(src, cat)
         .filter(function (r) { return inPeriod(r.date, opts); })
         .sort(function (a, b) {
           return String(a.date || '9999').localeCompare(String(b.date || '9999')) ||
             a.title.localeCompare(b.title, 'pt-BR');
-        })
-        .map(function (r) {
-          var values = {};
-          cat.columns.forEach(function (col) {
-            values[col] = r.values[col] == null ? '' : r.values[col];
-          });
-          return values;
         });
+      /* CPF/CNPJ/chave Pix viram coluna só quando algum registro tem —
+         relatório sem esses campos continua exatamente como era. */
+      var columns = cat.columns.slice();
+      ['CPF', 'CNPJ', 'Chave Pix'].forEach(function (col) {
+        if (columns.indexOf(col) < 0 && rawRows.some(function (r) {
+          return s(r.values[col]).trim();
+        })) columns.push(col);
+      });
+      var rows = rawRows.map(function (r) {
+        var values = {};
+        columns.forEach(function (col) {
+          values[col] = r.values[col] == null ? '' : r.values[col];
+        });
+        return values;
+      });
       categorias.push({
         id: cat.id, area: cat.area, areaLabel: AREA_BY_ID[cat.area].label,
-        categoria: cat.label, columns: cat.columns.slice(), rows: rows,
+        categoria: cat.label, columns: columns, rows: rows,
         count: rows.length
       });
     });
@@ -936,6 +1693,7 @@
       periodo: { de: opts.from || '', ate: opts.to || '',
         incluirSemData: opts.includeUndated !== false },
       categorias: categorias,
+      graficos: reportCharts(src, Object.assign({}, opts, { categoryIds: wanted })),
       total: categorias.reduce(function (a, c) { return a + c.count; }, 0)
     };
   }
@@ -1207,7 +1965,7 @@
       escXml(dateLabel(isoOf(report.geradoEm))) + ' · período: ' +
       escXml(periodLabel(report)) + ' · ' + report.total + ' registro(s)</p>\n' +
       (print ? '' : '<nav><b>Índice</b><ul>' + index + '</ul></nav>\n') +
-      body +
+      chartsHtml(report.graficos) + body +
       '\n<footer>Gerado no aparelho, sem segredos: tokens, senhas e webhooks nunca entram no relatório.</footer>\n' +
       '</main>\n</body>\n</html>\n';
   }
@@ -1619,11 +2377,16 @@
   }
   function sanitizeCasaState(raw) {
     var out = { format: CASA_FORMAT, version: 1, capturas: [], eventos: [],
-      backups: [], updatedAt: 0 };
+      backups: [], categoryPrefs: null, updatedAt: 0 };
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
     out.capturas = arr(raw.capturas).map(sanitizeCapture).filter(Boolean);
     out.eventos = arr(raw.eventos).map(sanitizeEvent).filter(Boolean);
     out.backups = arr(raw.backups).map(sanitizeBackup).filter(Boolean);
+    /* Categorias da busca (personalizadas + configuração) viajam no
+       backup/exportação da Casa; na gaveta não sobem (ajuste por
+       pessoa/aparelho — ver casaSyncPayload). */
+    out.categoryPrefs = raw.categoryPrefs
+      ? sanitizeCategoryPrefs(raw.categoryPrefs) : null;
     out.updatedAt = Number(raw.updatedAt) || 0;
     return out;
   }
@@ -1642,16 +2405,22 @@
   }
   function mergeCasaStates(a, b) {
     var A = sanitizeCasaState(a), B = sanitizeCasaState(b);
+    var prefs = !A.categoryPrefs ? B.categoryPrefs
+      : !B.categoryPrefs ? A.categoryPrefs
+      : (B.categoryPrefs.updatedAt || 0) >= (A.categoryPrefs.updatedAt || 0)
+        ? B.categoryPrefs : A.categoryPrefs;
     return sanitizeCasaState({
       capturas: mergeById(A.capturas, B.capturas),
       eventos: mergeById(A.eventos, B.eventos),
       backups: mergeById(A.backups, B.backups),
+      categoryPrefs: prefs,
       updatedAt: Math.max(A.updatedAt, B.updatedAt)
     });
   }
   /* O que sobe para a gaveta: sem foto embutida, sem segredo. */
   function casaSyncPayload(state) {
     var clean = sanitizeCasaState(state);
+    delete clean.categoryPrefs;
     clean.capturas = clean.capturas.map(function (c) {
       var copy = Object.assign({}, c);
       delete copy.photoData;
@@ -1663,7 +2432,7 @@
     if (!obj || typeof obj !== 'object' || Array.isArray(obj))
       return 'Arquivo inválido: não é um JSON da Casa.';
     if (obj.format !== CASA_FORMAT && !Array.isArray(obj.capturas) &&
-        !Array.isArray(obj.eventos))
+        !Array.isArray(obj.eventos) && !obj.categoryPrefs)
       return 'Arquivo inválido: não reconheci capturas nem eventos da Casa.';
     return '';
   }
@@ -1833,9 +2602,18 @@
     dateLabel: dateLabel, moneyLabel: moneyLabel, uid: uid,
     scrubSecrets: scrubSecrets, redactText: redactText,
     categoryRows: categoryRows, allRecords: allRecords,
+    sanitizeCategoryPrefs: sanitizeCategoryPrefs,
+    sanitizeCustomCategory: sanitizeCustomCategory,
+    categoryChips: categoryChips, resolveSelection: resolveSelection,
+    selectionAllows: selectionAllows, idFields: idFields,
     searchHouse: searchHouse, todaySummary: todaySummary,
+    cronogramaCoreTasks: cronogramaCoreTasks,
+    cronogramaTasksForDate: cronogramaTasksForDate,
+    nextCronograma: nextCronograma, isFabioName: isFabioName,
     timelineEvents: timelineEvents,
     previewCounts: previewCounts, buildReport: buildReport,
+    reportCharts: reportCharts, chartSvg: chartSvg, chartsHtml: chartsHtml,
+    termMatches: termMatches, recordHaystack: recordHaystack,
     periodLabel: periodLabel, reportBaseName: reportBaseName,
     categoryCsv: categoryCsv, reportCsvFiles: reportCsvFiles,
     crc32: crc32, zipStore: zipStore, utf8: utf8,

@@ -19,7 +19,26 @@
   .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
   .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
   .summary-card .sub{opacity:.92;margin:0}
-  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  /* Topo padronizado (Fábio, 2027-01-01): Hub roxo → logo da área →
+     nome + selo de sincronizado (estado real) → tema sol/lua → foto
+     por último, igual Estoque/Finanças. Sem engrenagem nova: estas
+     áreas não tinham configurações no topo; o Mais segue na dock,
+     na zona do polegar. Título/selo truncam primeiro em 360px. */
+  .topbar{gap:8px}
+  .topbar .brand-mark{width:40px;height:40px;border-radius:13px}
+  .topbar .brand-mark svg{width:22px;height:22px}
+  .topbar-title{min-width:0;flex:1 1 auto}
+  .topbar-title h1{margin:0;font-size:20px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .sync{display:block;margin:1px 0 0;font-size:11px;font-weight:700;line-height:1.25;color:#059669;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html[data-theme="dark"] .topbar .sync{color:#34d399}
+  .topbar .sync[data-state="sincronizando"]{color:#4f46e5}
+  html[data-theme="dark"] .topbar .sync[data-state="sincronizando"]{color:#a5b4fc}
+  .topbar .sync[data-state="offline"],.topbar .sync[data-state="local"]{color:#b45309}
+  html[data-theme="dark"] .topbar .sync[data-state="offline"],html[data-theme="dark"] .topbar .sync[data-state="local"]{color:#fbbf24}
+  .topbar .sync[data-state="erro"]{color:#dc2626}
+  html[data-theme="dark"] .topbar .sync[data-state="erro"]{color:#f87171}
+  .topbar .user-chip{max-width:34vw}
+  @media(max-width:420px){.topbar{gap:6px}.topbar .brand-mark{width:34px;height:34px;border-radius:11px}.topbar .brand-mark svg{width:19px;height:19px}.topbar-title h1{font-size:17px}.hub-back-btn{padding:8px 9px}.topbar .user-chip .user-name{max-width:52px}}
   .view{display:none}.view.on{display:block}
   .grid{display:grid;grid-template-columns:1fr;gap:12px}
   @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
@@ -138,6 +157,35 @@
   .progress{height:10px;border-radius:999px;background:var(--brand-soft);overflow:hidden;margin:10px 0}
   .progress i{display:block;height:100%;background:#4f46e5;border-radius:999px;transition:width .2s ease}
   .sos-card{border:2px solid #b91c1c}
+  /* Categorias de receita: grupos na lista + chips no cartão */
+  .recipe-group-title{margin:20px 0 10px;font-size:17px;display:flex;align-items:center;gap:8px}
+  .recipe-group-title .count{color:var(--muted);font-size:13px;font-weight:800}
+  .cat-create{display:flex;gap:8px;margin:6px 0 12px}
+  .cat-create input{flex:1;min-width:0;margin:0}
+  .cat-create .btn{width:auto!important;flex:none;margin:0!important;min-height:48px}
+  /* Modo cozinha finalizado: selo + confetes caindo (sem biblioteca) */
+  .cook{overflow:hidden}
+  .confetti-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+  .confetti-piece{position:absolute;top:-4vh;display:block;opacity:0;will-change:transform,opacity;
+    animation:confetti-fall var(--dur,3s) cubic-bezier(.2,.6,.4,1) var(--delay,0s) forwards}
+  .confetti-piece.round{border-radius:50%}
+  @keyframes confetti-fall{
+    0%{transform:translate3d(0,-4vh,0) rotate(0deg);opacity:1}
+    85%{opacity:1}
+    100%{transform:translate3d(var(--drift,0px),108vh,0) rotate(var(--spin,540deg));opacity:0}}
+  .cook-done-badge{width:92px;height:92px;margin:8px 0 18px;border-radius:50%;
+    background:#059669;color:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:52px;font-weight:900;box-shadow:0 16px 36px rgba(5,150,105,.35);
+    animation:cook-pop .55s cubic-bezier(.2,1.6,.4,1) both}
+  html[data-theme="dark"] .cook-done-badge{background:#10b981;color:#052e22}
+  @keyframes cook-pop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
+  .cook-final{animation:cook-rise .5s ease .12s both}
+  @keyframes cook-rise{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion: reduce){
+    .confetti-layer{display:none!important}
+    .cook-done-badge,.cook-final,.sheet{animation:none!important}
+    .progress i{transition:none}
+  }
   .big-phone{font-size:22px;font-weight:900;letter-spacing:.01em}
 </style>
 </head>
@@ -145,17 +193,19 @@
 <main class="wrap">
   <div class="topbar">
     <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
-    <div class="spacer"></div>
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8 3.8c0 5.7-8 10.7-8 10.7z"/></svg></span>
+    <div class="topbar-title">
+      <h1>Vida</h1>
+      <span class="sync" id="syncStatus" role="status" data-state="local" title="Neste aparelho">Neste aparelho</span>
+    </div>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
-  <h1>Vida</h1>
   <p class="muted">O dia a dia da casa num lugar só: onde cada coisa mora, o calendário de tudo, receitas, fotos, datas queridas e o que não esquecer ao sair — sem cobrança e sem aviso fora do app.</p>
 
   <section class="card summary-card" aria-label="Resumo da Vida">
     <div class="big" id="summaryBig">Vida da casa</div>
     <p class="sub" id="summarySub">Carregando…</p>
-    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
   </section>
 
   <section class="view on" id="view-hoje" aria-label="Hoje"></section>
@@ -253,14 +303,77 @@ function sanitizePhoto(p) {
     room: str(p.room, 80).trim(), image, link
   });
 }
+/* Categorias de receita: criáveis, várias por receita (café da manhã,
+   sem glúten, proteína…). Sugestões iniciais; as criadas pela casa ficam
+   em state.recipeCategories e as de cada receita em recipe.categories —
+   tudo no mesmo JSON da gaveta vida_state, sem SQL novo. Receita antiga
+   sem o campo continua válida, só sem categoria. */
+const RECIPE_CATEGORY_SUGGESTIONS = ['Café da manhã', 'Almoço', 'Café da tarde',
+  'Janta', 'Lanche prático', 'Sem glúten', 'Proteína', 'Sobremesa'];
+function cleanRecipeCategories(list) {
+  const raw = Array.isArray(list) ? list
+    : (typeof list === 'string' ? list.split(/[,;]/) : []);
+  const seen = new Set(), out = [];
+  raw.forEach(c => {
+    const name = str(c, 40).trim().replace(/\s+/g, ' ');
+    const key = normText(name);
+    if (name && key && !seen.has(key)) { seen.add(key); out.push(name); }
+  });
+  return out.slice(0, 20);
+}
 function sanitizeRecipe(r) {
   if (!r || typeof r !== 'object' || !str(r.title, 160).trim()) return null;
   return Object.assign(baseRec(r), {
     title: str(r.title, 160).trim(), ingredients: str(r.ingredients, 4000),
     steps: str(r.steps, 6000), time: str(r.time, 60).trim(),
     servings: str(r.servings, 60).trim(), source: str(r.source, 160).trim(),
-    notes: str(r.notes, 1000).trim(), favorite: !!r.favorite
+    notes: str(r.notes, 1000).trim(), favorite: !!r.favorite,
+    categories: cleanRecipeCategories(r.categories)
   });
+}
+/* Catálogo para escolher/filtrar/agrupar: sugestões na ordem pensada,
+   depois as criadas/usadas em ordem alfabética, sem repetir (sem acento). */
+function recipeCategoryCatalog(custom, recipes) {
+  const used = [];
+  (recipes || []).forEach(r => {
+    if (r && !r.deleted) used.push(...cleanRecipeCategories(r.categories));
+  });
+  const extras = cleanRecipeCategories([...(Array.isArray(custom) ? custom : []), ...used])
+    .filter(c => !RECIPE_CATEGORY_SUGGESTIONS.some(sug => normText(sug) === normText(c)))
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  /* Se a casa já usa uma sugestão com outra grafia, vale a grafia dela. */
+  const own = cleanRecipeCategories([...(Array.isArray(custom) ? custom : []), ...used]);
+  const suggestions = RECIPE_CATEGORY_SUGGESTIONS.map(sug =>
+    own.find(c => normText(c) === normText(sug)) || sug);
+  return [...suggestions, ...extras];
+}
+function recipeMatchesFilter(recipe, filter) {
+  if (!filter || filter === 'todas') return true;
+  if (filter === 'favoritas') return !!recipe.favorite;
+  const cats = cleanRecipeCategories(recipe.categories);
+  if (filter === 'sem-categoria') return cats.length === 0;
+  if (filter.startsWith('cat:'))
+    return cats.some(c => normText(c) === filter.slice(4));
+  return true;
+}
+/* Agrupa para a lista: receita com várias categorias aparece em cada
+   grupo dela; quem não tem nenhuma vai para "Sem categoria", por último.
+   Só grupos com receita; ordem interna é a que já veio (favoritas/nome). */
+function groupRecipesByCategory(recipes, catalog) {
+  const aliveRecipes = (recipes || []).filter(r => r && !r.deleted);
+  const order = catalog && catalog.length ? catalog
+    : recipeCategoryCatalog([], aliveRecipes);
+  const groups = [];
+  order.forEach(category => {
+    const inGroup = aliveRecipes.filter(r =>
+      cleanRecipeCategories(r.categories).some(c => normText(c) === normText(category)));
+    if (inGroup.length) groups.push({category, recipes: inGroup});
+  });
+  const uncategorized = aliveRecipes.filter(r =>
+    cleanRecipeCategories(r.categories).length === 0);
+  if (uncategorized.length)
+    groups.push({category: 'Sem categoria', recipes: uncategorized});
+  return groups;
 }
 function sanitizeWellness(w) {
   if (!w || typeof w !== 'object' || !isoOk(w.date)) return null;
@@ -319,7 +432,8 @@ const VIDA_LISTS = [
 function sanitizeVidaState(raw) {
   const out = {format: VIDA_FORMAT, version: 1, places: [], photos: [], recipes: [],
     wellness: [], contacts: [], infos: [], dates: [], outings: [],
-    emergency: {address: '', notes: '', updatedAt: 0}, rooms: [], updatedAt: 0};
+    emergency: {address: '', notes: '', updatedAt: 0}, rooms: [],
+    recipeCategories: [], updatedAt: 0};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   VIDA_LISTS.forEach(([key, fn]) => {
     out[key] = Array.isArray(raw[key]) ? raw[key].map(fn).filter(Boolean) : [];
@@ -329,6 +443,11 @@ function sanitizeVidaState(raw) {
     updatedAt: Number(em.updatedAt) || 0};
   if (Array.isArray(raw.rooms))
     out.rooms = [...new Set(raw.rooms.map(r => str(r, 80).trim()).filter(Boolean))].slice(0, 60);
+  /* Categorias criadas + as que as receitas vivas já usam (import antigo
+     ou de outro aparelho não perde categoria nenhuma). */
+  out.recipeCategories = cleanRecipeCategories([
+    ...(Array.isArray(raw.recipeCategories) ? raw.recipeCategories : []),
+    ...out.recipes.filter(r => !r.deleted).flatMap(r => r.categories)]);
   out.updatedAt = Number(raw.updatedAt) || 0;
   return out;
 }
@@ -343,6 +462,7 @@ function mergeById(a, b) {
 function mergeVidaStates(a, b) {
   const A = sanitizeVidaState(a), B = sanitizeVidaState(b);
   const merged = {rooms: [...new Set([...A.rooms, ...B.rooms])],
+    recipeCategories: cleanRecipeCategories([...A.recipeCategories, ...B.recipeCategories]),
     emergency: (B.emergency.updatedAt || 0) >= (A.emergency.updatedAt || 0) ? B.emergency : A.emergency,
     updatedAt: Math.max(A.updatedAt, B.updatedAt)};
   VIDA_LISTS.forEach(([key]) => { merged[key] = mergeById(A[key], B[key]); });
@@ -1047,13 +1167,53 @@ function renderCalendario() {
 }
 
 /* ---------- 12. Receitas ---------- */
+function recipeCatalogNow() {
+  return recipeCategoryCatalog(state.recipeCategories, alive('recipes'));
+}
+function recipeFilterOptions() {
+  return [['todas', 'Todas'], ['favoritas', '⭐ Favoritas']]
+    .concat(recipeCatalogNow().map(c => ['cat:' + normText(c), c]))
+    .concat([['sem-categoria', 'Sem categoria']]);
+}
+/* O filtro mora na barra recolhível de sempre; aqui só mantenho as
+   opções em dia quando uma categoria nova nasce (sem trocar a escolha). */
+function syncRecipeFilterOptions() {
+  if (currentView !== 'receitas') return;
+  const sel = $('filterSelect');
+  const options = recipeFilterOptions();
+  const sig = JSON.stringify(options.map(o => o[0]));
+  if (sel.dataset.recipeSig === sig) return;
+  const current = sel.value;
+  sel.innerHTML = options.map(([v, label]) =>
+    '<option value="' + esc(v) + '">' + esc(label) + '</option>').join('');
+  sel.value = options.some(([v]) => v === current) ? current : 'todas';
+  sel.dataset.recipeSig = sig;
+}
+function recipeCard(r) {
+  const steps = recipeSteps(r).length;
+  const ings = recipeShoppingItems(r).length;
+  const cats = cleanRecipeCategories(r.categories);
+  return '<article class="item-card"><h3>' + (r.favorite ? '⭐ ' : '🍳 ') + esc(r.title) + '</h3>' +
+    '<div class="chips">' +
+    cats.map(c => '<span class="chip teal">' + esc(c) + '</span>').join('') +
+    (r.time ? '<span class="chip">⏱ ' + esc(r.time) + '</span>' : '') +
+    (r.servings ? '<span class="chip">' + esc(r.servings) + '</span>' : '') +
+    '<span class="chip gray">' + ings + ' ingredientes · ' + steps + ' passos</span></div>' +
+    (r.source ? '<p class="meta">Fonte: ' + esc(r.source) + '</p>' : '') +
+    '<div class="actions">' +
+    '<button class="btn small" data-act="cook" data-id="' + r.id + '">Modo cozinha</button>' +
+    '<button class="btn small ghost" data-act="recipe-detail" data-id="' + r.id + '">Ver receita</button>' +
+    '<button class="btn small ghost" data-act="recipe-shopping" data-id="' + r.id + '">Gerar lista de compras</button>' +
+    '</div></article>';
+}
 function renderReceitas() {
+  syncRecipeFilterOptions();
   const q = normText(currentView === 'receitas' ? $('searchInput').value : '');
-  const filter = currentView === 'receitas' ? $('filterSelect').value : '';
-  let recipes = alive('recipes');
-  if (filter === 'favoritas') recipes = recipes.filter(r => r.favorite);
+  const filter = currentView === 'receitas' ? $('filterSelect').value : 'todas';
+  let recipes = alive('recipes').filter(r => recipeMatchesFilter(r, filter));
   if (q) recipes = recipes.filter(r =>
-    normText([r.title, r.ingredients, r.source].join(' ')).includes(q));
+    normText([r.title, r.ingredients, r.source,
+      cleanRecipeCategories(r.categories).join(' ')].join(' ')).includes(q));
   recipes.sort((a, b) => (b.favorite - a.favorite) || a.title.localeCompare(b.title, 'pt-BR'));
   let html = '<h2 class="section-title">Receitas da casa</h2>';
   if (!alive('recipes').length) {
@@ -1061,22 +1221,21 @@ function renderReceitas() {
       'Guarde as receitas da Bruna (e as suas): ingredientes um por linha, passos um por linha. Na hora de cozinhar, o modo cozinha mostra um passo por vez, com letra grande e a tela acesa.');
   } else if (!recipes.length) {
     html += emptyBox('Não achei essa receita', 'Tente outra palavra ou limpe o filtro.');
+  } else if (filter.startsWith('cat:') || filter === 'sem-categoria') {
+    html += '<div class="grid">' + recipes.map(recipeCard).join('') + '</div>';
   } else {
-    html += '<div class="grid">' + recipes.map(r => {
-      const steps = recipeSteps(r).length;
-      const ings = recipeShoppingItems(r).length;
-      return '<article class="item-card"><h3>' + (r.favorite ? '⭐ ' : '🍳 ') + esc(r.title) + '</h3>' +
-        '<div class="chips">' +
-        (r.time ? '<span class="chip">⏱ ' + esc(r.time) + '</span>' : '') +
-        (r.servings ? '<span class="chip">' + esc(r.servings) + '</span>' : '') +
-        '<span class="chip gray">' + ings + ' ingredientes · ' + steps + ' passos</span></div>' +
-        (r.source ? '<p class="meta">Fonte: ' + esc(r.source) + '</p>' : '') +
-        '<div class="actions">' +
-        '<button class="btn small" data-act="cook" data-id="' + r.id + '">Modo cozinha</button>' +
-        '<button class="btn small ghost" data-act="recipe-detail" data-id="' + r.id + '">Ver receita</button>' +
-        '<button class="btn small ghost" data-act="recipe-shopping" data-id="' + r.id + '">Gerar lista de compras</button>' +
-        '</div></article>';
-    }).join('') + '</div>';
+    /* Todas/Favoritas: agrupadas por categoria (receita com várias
+       categorias aparece em cada grupo dela). Sem nenhuma categoria
+       em uso, a lista segue simples, como antes. */
+    const groups = groupRecipesByCategory(recipes, recipeCatalogNow());
+    const anyCategory = recipes.some(r => cleanRecipeCategories(r.categories).length);
+    html += anyCategory
+      ? groups.map(g =>
+          '<h3 class="recipe-group-title">' + esc(g.category) +
+          ' <span class="count">' + g.recipes.length +
+          (g.recipes.length === 1 ? ' receita' : ' receitas') + '</span></h3>' +
+          '<div class="grid">' + g.recipes.map(recipeCard).join('') + '</div>').join('')
+      : '<div class="grid">' + recipes.map(recipeCard).join('') + '</div>';
   }
   $('view-receitas').innerHTML = html;
 }
@@ -1378,9 +1537,12 @@ function setView(view) {
       options = [['todos','Todos os cômodos']].concat(knownRooms().map(r => [r, r]));
     if (view === 'datas')
       options = [['todas','Todos os tipos']].concat(DATE_TYPES.map(t => [t, t]));
+    if (view === 'receitas') options = recipeFilterOptions();
     sel.innerHTML = options.map(([v, label]) =>
       '<option value="' + esc(v) + '">' + esc(label) + '</option>').join('');
     if (options.some(([v]) => v === current)) sel.value = current;
+    if (view === 'receitas')
+      sel.dataset.recipeSig = JSON.stringify(options.map(o => o[0]));
     if (window.EmoSearchCollapse) EmoSearchCollapse.refresh();
   }
   const fab = $('fabBtn');
@@ -1576,7 +1738,14 @@ function photoForm(photo) {
 }
 function recipeForm(recipe) {
   const r = recipe || {title: '', ingredients: '', steps: '', time: '', servings: '',
-    source: '', notes: '', favorite: false};
+    source: '', notes: '', favorite: false, categories: []};
+  const selected = cleanRecipeCategories(r.categories);
+  const catalog = recipeCategoryCatalog(
+    [...(state.recipeCategories || []), ...selected], alive('recipes'));
+  const catChip = c =>
+    '<button type="button" class="choice" data-category="' + esc(c) +
+    '" aria-pressed="' + selected.some(x => normText(x) === normText(c)) + '">' +
+    esc(c) + '</button>';
   openSheet('<h2>' + (recipe ? 'Editar receita' : 'Nova receita') + '</h2>' +
     '<p class="hint">Ingredientes um por linha (com quantidade, se tiver) e passos um por linha — é assim que o modo cozinha e a lista de compras funcionam.</p>' +
     '<label for="fTitle">Nome da receita</label><input id="fTitle" value="' + esc(r.title) + '" placeholder="Ex.: bolo de banana com aveia">' +
@@ -1587,19 +1756,64 @@ function recipeForm(recipe) {
     '<label for="fSteps">Passos (um por linha)</label>' +
     '<textarea id="fSteps" rows="6" placeholder="Amassar as bananas&#10;Misturar os ovos e a aveia&#10;Assar por 30 min">' + esc(r.steps) + '</textarea>' +
     '<label for="fSource">Fonte (opcional)</label><input id="fSource" value="' + esc(r.source) + '" placeholder="Quem ensinou, livro, canal…">' +
+    '<label id="fCategoriesLabel">Categorias (pode marcar várias)</label>' +
+    '<div class="choice-row" id="fCategories" role="group" aria-labelledby="fCategoriesLabel">' +
+    catalog.map(catChip).join('') + '</div>' +
+    '<div class="cat-create"><input id="fNewCategory" maxlength="40" ' +
+    'placeholder="Nova categoria — ex.: sem lactose" aria-label="Nova categoria">' +
+    '<button type="button" class="btn ghost" id="fAddCategory">Criar</button></div>' +
     '<label class="checkline"><input type="checkbox" id="fFavorite"' + (r.favorite ? ' checked' : '') + '> ⭐ Favorita da casa</label>' +
     '<button class="btn" id="fSave">Guardar receita</button>' +
     (recipe ? '<button class="btn danger" data-act="delete-recipe" data-id="' + r.id + '">Apagar receita</button>' : '') +
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  const createdHere = [];
+  $('fCategories').addEventListener('click', e => {
+    const chip = e.target.closest('[data-category]');
+    if (!chip) return;
+    chip.setAttribute('aria-pressed',
+      String(chip.getAttribute('aria-pressed') !== 'true'));
+  });
+  const addCategory = () => {
+    const name = $('fNewCategory').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!name) { toast('Escreva o nome da nova categoria.'); return; }
+    const existing = [...document.querySelectorAll('#fCategories [data-category]')]
+      .find(chip => normText(chip.dataset.category) === normText(name));
+    if (existing) {
+      existing.setAttribute('aria-pressed', 'true');
+      toast('Essa categoria já existe — marquei ela para você.');
+    } else {
+      const chip = document.createElement('button');
+      chip.type = 'button'; chip.className = 'choice';
+      chip.dataset.category = name;
+      chip.setAttribute('aria-pressed', 'true');
+      chip.textContent = name;
+      $('fCategories').appendChild(chip);
+      createdHere.push(name);
+      toast('Categoria “' + name + '” criada e marcada — ela fica guardada ao salvar a receita.');
+    }
+    $('fNewCategory').value = '';
+  };
+  $('fAddCategory').addEventListener('click', addCategory);
+  $('fNewCategory').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addCategory(); }
+  });
   $('fSave').addEventListener('click', () => {
     const title = $('fTitle').value.trim();
     if (!title) { toast('Dê um nome para a receita.'); return; }
+    const categories = cleanRecipeCategories(
+      [...document.querySelectorAll('#fCategories [data-category][aria-pressed="true"]')]
+        .map(chip => chip.dataset.category));
     const rec = {title, time: $('fTime').value.trim(), servings: $('fServings').value.trim(),
       ingredients: $('fIngredients').value, steps: $('fSteps').value,
-      source: $('fSource').value.trim(), favorite: $('fFavorite').checked};
+      source: $('fSource').value.trim(), favorite: $('fFavorite').checked,
+      categories};
     if (recipe) { Object.assign(recipe, rec); touch(recipe); }
     else state.recipes.push(sanitizeRecipe(Object.assign(rec,
       {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+    /* Categoria criada aqui e marcada entra no catálogo da casa. */
+    state.recipeCategories = cleanRecipeCategories([
+      ...(state.recipeCategories || []),
+      ...createdHere.filter(c => categories.some(x => normText(x) === normText(c)))]);
     closeSheet(); saveState();
     toast('Receita guardada: ' + title + '.');
   });
@@ -1607,8 +1821,11 @@ function recipeForm(recipe) {
 function recipeDetail(recipe) {
   const ings = recipeShoppingItems(recipe);
   const steps = recipeSteps(recipe);
+  const cats = cleanRecipeCategories(recipe.categories);
   openSheet('<h2>' + (recipe.favorite ? '⭐ ' : '🍳 ') + esc(recipe.title) + '</h2>' +
     '<p class="hint">' + esc([recipe.time, recipe.servings, recipe.source].filter(Boolean).join(' · ')) + '</p>' +
+    (cats.length ? '<div class="chips">' +
+      cats.map(c => '<span class="chip teal">' + esc(c) + '</span>').join('') + '</div>' : '') +
     (ings.length ? '<h3>Ingredientes</h3>' + ings.map(i =>
       '<div class="rowline"><div class="grow"><b>' + esc(i.raw) + '</b></div></div>').join('') : '') +
     (steps.length ? '<h3>Passos</h3>' + steps.map((s, i) =>
@@ -1764,12 +1981,43 @@ function openCook(recipe) {
   const steps = recipeSteps(recipe);
   if (!steps.length) { toast('Essa receita ainda não tem passos. Edite e escreva um passo por linha.'); return; }
   closeSheet();
-  cookState = {recipe, step: -1, steps};
+  cookState = {recipe, step: -1, steps, celebrated: false};
   renderCook();
   $('cookOverlay').classList.remove('hidden');
   requestWakeLock().then(() => renderCook());
 }
+/* Confetes da etapa final: CSS/JS da própria área, sem biblioteca.
+   Quem prefere menos movimento não recebe confete nem animação. */
+let confettiTimer = null;
+function launchConfetti() {
+  const overlay = $('cookOverlay');
+  if (!overlay || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const old = overlay.querySelector('.confetti-layer');
+  if (old) old.remove();
+  const layer = document.createElement('div');
+  layer.className = 'confetti-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  const colors = ['#4f46e5', '#0ea5a4', '#f59e0b', '#db2777', '#059669', '#e11d48'];
+  for (let i = 0; i < 90; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti-piece' + (Math.random() < 0.35 ? ' round' : '');
+    const size = 6 + Math.random() * 7;
+    piece.style.left = (Math.random() * 100) + '%';
+    piece.style.width = size + 'px';
+    piece.style.height = (Math.random() < 0.5 ? size : size * 0.45) + 'px';
+    piece.style.background = colors[i % colors.length];
+    piece.style.setProperty('--drift', Math.round((Math.random() - 0.5) * 220) + 'px');
+    piece.style.setProperty('--spin', Math.round(360 + Math.random() * 540) + 'deg');
+    piece.style.setProperty('--dur', (2.4 + Math.random() * 1.5).toFixed(2) + 's');
+    piece.style.setProperty('--delay', (Math.random() * 0.35).toFixed(2) + 's');
+    layer.appendChild(piece);
+  }
+  overlay.appendChild(layer);
+  clearTimeout(confettiTimer);
+  confettiTimer = setTimeout(() => layer.remove(), 4600);
+}
 function closeCook() {
+  clearTimeout(confettiTimer);
   cookState = null;
   $('cookOverlay').classList.add('hidden');
   $('cookOverlay').innerHTML = '';
@@ -1785,7 +2033,9 @@ function renderCook() {
       '<div class="step-text small">' + esc(ings.map(i => '• ' + i.raw).join('\n') || 'Sem ingredientes anotados.') + '</div>';
   } else if (step >= steps.length) {
     body = '<p class="step-count">Pronto! 🎉</p>' +
-      '<div class="step-text">Bom apetite! A receita continua guardada para a próxima.</div>';
+      '<div class="progress" aria-hidden="true"><i style="width:100%"></i></div>' +
+      '<div class="cook-done-badge" aria-hidden="true">✓</div>' +
+      '<div class="step-text cook-final">Bom apetite! A receita continua guardada para a próxima.</div>';
   } else {
     body = '<p class="step-count">Passo ' + (step + 1) + ' de ' + steps.length +
       (wakeLock ? ' · tela acesa' : '') + '</p>' +
@@ -1804,6 +2054,14 @@ function renderCook() {
       ? '<button class="btn" data-act="cook-next">' + (step < 0 ? 'Começar ›' : step === steps.length - 1 ? 'Terminar 🎉' : 'Próximo ›') + '</button>'
       : '<button class="btn" data-act="cook-close">Fechar</button>') +
     '</div>';
+  if (step >= steps.length) {
+    if (!cookState.celebrated) {
+      cookState.celebrated = true;
+      launchConfetti();
+    }
+  } else {
+    cookState.celebrated = false;
+  }
 }
 
 /* ---------- Lançar nas Listas (só com prévia e confirmação) ---------- */
@@ -1977,7 +2235,16 @@ const CFG = {
   publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
 };
 let session = null, houseId = null, syncTimer = null;
-function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function setSyncStatus(text) {
+  const el = $('syncStatus');
+  if (!el) return;
+  el.textContent = text;
+  el.title = text;
+  el.dataset.state = /^Sincronizado/.test(text) ? 'sincronizado'
+    : /^Sincronizando/.test(text) ? 'sincronizando'
+    : /^Offline/.test(text) ? 'offline'
+    : /não consegui/.test(text) ? 'erro' : 'local';
+}
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;

@@ -51,6 +51,9 @@
   .shortcut .row-ico{margin-bottom:4px}
   .shortcut b{font-size:16px}.shortcut span{color:var(--muted);font-size:13px;line-height:1.35}
   .capture-photo{max-width:100%;border-radius:1rem;margin-top:10px;display:block}
+  .report-charts{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:6px 16px 12px;margin:14px 0;box-shadow:var(--shadow);color:var(--ink)}
+  .report-charts h2{font-size:19px;margin:14px 0 4px}
+  .confetti-canvas{position:fixed;inset:0;pointer-events:none;z-index:90}
   .check-line{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700;cursor:pointer}
   .check-line input{width:24px;height:24px;accent-color:#4f46e5;flex:none;margin:0}
   .check-line .count{margin-left:auto;color:var(--muted);font-size:13px;font-weight:800;flex:none}
@@ -100,6 +103,25 @@
   .sheet .btn{width:100%;margin-top:8px}
   .sheet .btn-row{display:flex;gap:8px}.sheet .btn-row .btn{flex:1}
   .toast{bottom:calc(210px + env(safe-area-inset-bottom));z-index:80}
+  /* Topo padronizado (decisão 2027-01-01): logo, voltar ao Hub, tema,
+     selo de sincronizado e foto por último — igual às outras áreas. */
+  .sync-seal{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12.5px;font-weight:800;white-space:nowrap}
+  .sync-seal .dot{width:9px;height:9px;border-radius:50%;background:#9ca3af;flex:none}
+  .sync-seal[data-state="ok"]{color:#15803d}.sync-seal[data-state="ok"] .dot{background:#22c55e}
+  .sync-seal[data-state="busy"]{color:var(--brand)}.sync-seal[data-state="busy"] .dot{background:#4f46e5;animation:sync-pulse 1s ease-in-out infinite}
+  .sync-seal[data-state="off"]{color:#b45309}.sync-seal[data-state="off"] .dot{background:#f59e0b}
+  html[data-theme="dark"] .sync-seal[data-state="ok"]{color:#86efac}
+  html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
+  @keyframes sync-pulse{50%{opacity:.35}}
+  @media(max-width:560px){.sync-seal .sync-seal-text{display:none}.sync-seal{padding:6px 10px}}
+  /* Categorias múltiplas (prints 8–10): chips marcar/desmarcar */
+  .cat-chips{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+  .cat-chip{appearance:none;-webkit-appearance:none;min-height:48px;padding:9px 15px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+  .cat-chip:active{transform:scale(.97)}
+  .cat-chip[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .cat-chip.small{min-height:44px;font-size:13px}
+  .cat-actions{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:2px}
+  .filterbar .emo-filter-panel{max-height:46dvh;overflow-y:auto;padding:4px 2px}
   .voice-row{display:flex;gap:8px}.voice-row .btn{flex:1}
   .sticky-actions{position:sticky;bottom:calc(96px + env(safe-area-inset-bottom));z-index:40;margin-top:18px}
   .sticky-actions .btn{width:100%;min-height:60px;font-size:17px;box-shadow:0 16px 36px rgba(49,46,129,.30)}
@@ -108,13 +130,15 @@
 <body>
 <main class="wrap">
   <div class="topbar">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>
     <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
     <div class="spacer"></div>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <span class="sync-seal" id="syncSeal" data-state="busy" role="status" aria-live="polite" title="Sincronizando com a casa…"><span class="dot" aria-hidden="true"></span><span class="sync-seal-text" id="syncSealText">Sincronizando…</span></span>
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
   <h1>Casa</h1>
-  <p class="muted">Hoje na casa, busca em tudo, caixa de entrada única, linha do tempo e o relatório da casa — lendo as áreas que já existem, sem cobrar nada de ninguém.</p>
+  <p class="muted">Hoje na casa, busca em tudo, Painel da casa, linha do tempo e o relatório da casa — lendo as áreas que já existem, sem cobrar nada de ninguém.</p>
 
   <div class="backup-seal" id="backupSeal" role="status">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -129,7 +153,7 @@
 
   <section class="view on" id="view-hoje" aria-label="Hoje na casa"></section>
   <section class="view" id="view-busca" aria-label="Busca global da casa"></section>
-  <section class="view" id="view-capturar" aria-label="Caixa de entrada"></section>
+  <section class="view" id="view-capturar" aria-label="Painel da casa"></section>
   <section class="view" id="view-tempo" aria-label="Linha do tempo da casa"></section>
   <section class="view" id="view-relatorio" aria-label="Relatório da casa"></section>
   <section class="view" id="view-mais" aria-label="Mais: papéis, backup e fontes"></section>
@@ -140,9 +164,15 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="searchInput" type="search" placeholder="Buscar em toda a casa…" aria-label="Buscar em toda a casa">
   </div>
-  <select id="searchArea" aria-label="Filtrar busca por área">
-    <option value="">Área: todas</option>
-  </select>
+  <div data-emo-filter-panel>
+    <div class="cat-chips" id="searchCats" role="group" aria-label="Categorias da busca (pode marcar várias)"></div>
+    <div class="cat-actions">
+      <button type="button" class="cat-chip small" data-cat-all>Todas</button>
+      <button type="button" class="cat-chip small" data-cat-none>Nenhuma</button>
+      <button type="button" class="cat-chip small" data-cat-config>⚙️ Categorias…</button>
+      <input type="checkbox" id="searchCatsPartial" data-emo-filter class="hidden" aria-hidden="true" tabindex="-1">
+    </div>
+  </div>
 </div>
 
 <nav class="dock" aria-label="Navegação da Casa">
@@ -164,7 +194,7 @@
 <script>
 'use strict';
 /* Casa — LEVA 1 das melhorias do hub (pedido de Fábio em 2026-12-31):
-   busca global, caixa de entrada única, resumo gentil do dia, linha do
+   busca global, Painel da casa, resumo gentil do dia, linha do
    tempo, modo convidado/papéis, selo de backup e relatório da casa em
    10 opções agrupadas (PDF, HTML, DOCX, XLSX, CSV, JSON, XML, TXT, MD
    e pacote completo), com seleção múltipla de formatos.
@@ -191,7 +221,25 @@ const SOURCES = {
   saude:       { table: 'saude_state',     filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_saude_state' },
   cronograma:  { table: 'schedule_state',  filter: (h, u) => 'house_id=eq.' + encodeURIComponent(h) + '&user_id=eq.' + encodeURIComponent(u) },
   cabelo:      { table: 'hair_state',      filter: h => 'house_id=eq.' + encodeURIComponent(h) },
+  vida:        { table: 'vida_state',      filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_vida_state' },
+  arquivos:    { table: 'arquivos_state',  filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_arquivos_state' },
+  playlist:    { table: 'playlist_state',  filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_playlist_state' },
+  acervo:      { table: 'acervo_state',    filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_acervo_state' },
   casa:        { table: 'casa_state',      filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: STATE_KEY }
+};
+/* Automações não tem gaveta única: tabelas automation_* (só colunas sem
+   segredo — endereço de webhook nunca sai do cofre) + cache local v2.
+   Controle TV Box e Games moram neste aparelho (hub), sem gaveta. */
+const AUTO_TABLES = {
+  rooms: 'automation_rooms?id,name,icon,sort,created_at',
+  devices: 'automation_devices?id,name,icon,category,favorite,last_command_name,last_status,last_at,last_by,created_at',
+  deviceRooms: 'automation_device_rooms?device_id,room_id',
+  commands: 'automation_commands?id,device_id,name,description,icon,method,favorite,sort,has_secret,created_at',
+  scenes: 'automation_scenes?id,name,icon,favorite,interval_seconds,created_at',
+  sceneSteps: 'automation_scene_steps?id,scene_id,command_id,sort',
+  routines: 'automation_routines?id,name,icon,enabled,target_type,target_id,next_run_at,last_run_at,runs_done,max_runs,created_at',
+  history: 'automation_history?id,device_name,command_name,actor_name,origin,success,message,created_at',
+  changeHistory: 'automation_change_history?id,entity_kind,entity_name,action,actor_name,detail,created_at'
 };
 let state = loadCasaState();
 let sources = {};
@@ -201,15 +249,16 @@ let session = null, houseId = null, myRole = '', syncTimer = null;
 let currentView = 'hoje';
 let emergencyExists = false;
 let pendingImport = null;
+let importUndo = null;
 let organizeCtx = null;
 
 /* Áreas sensíveis para convidado autenticado (matriz de permissões):
-   Finanças, Documentos e Saúde não aparecem na Casa — nem do cache
+   Finanças, Documentos, Saúde e Arquivos não aparecem na Casa — nem do cache
    local deste aparelho, nem das gavetas do servidor. Convidado sem
    login (EMOHOUSE_GUEST) já é isolado e não entra nesta regra. O
    papel vem do módulo shared/permissions.js quando ele já sabe;
    senão vale o myRole lido da casa (loadMembership), como antes. */
-const SENSITIVE_AREAS = ['financas', 'documentos', 'saude'];
+const SENSITIVE_AREAS = ['financas', 'documentos', 'saude', 'arquivos'];
 function permsRole() {
   try {
     return (window.EMOHOUSE_PERMS && EMOHOUSE_PERMS.role)
@@ -237,14 +286,164 @@ function applySensitiveFilter() {
     delete fontesMeta[area];
     fontesStatus[area] = 'sem acesso para convidado';
   });
-  const sel = $('searchArea');
-  if (sel) {
-    Array.from(sel.options).forEach(opt => {
-      if (SENSITIVE_AREAS.includes(opt.value)) opt.hidden = true;
-    });
-    if (SENSITIVE_AREAS.includes(sel.value)) sel.value = '';
+  renderCategoryChips();
+}
+
+/* Quem está logado (para Cronograma sem vazar e prefs por pessoa). */
+function personName() {
+  try {
+    return (window.EMOHOUSE_BRIDGE && EMOHOUSE_BRIDGE.currentUserName()) || '';
+  } catch (e) { return ''; }
+}
+function isFabio() { return Core.isFabioName(personName()); }
+function categoryPrefsKey() {
+  const name = Core.normText(personName()) || 'casa';
+  return 'emohouse_categorias_' + name;
+}
+let categoryPrefs = null;
+function loadCategoryPrefs() {
+  if (categoryPrefs) return categoryPrefs;
+  try {
+    categoryPrefs = Core.sanitizeCategoryPrefs(
+      JSON.parse(localStorage.getItem(categoryPrefsKey()) || 'null'));
+  } catch (e) { categoryPrefs = Core.sanitizeCategoryPrefs(null); }
+  return categoryPrefs;
+}
+function saveCategoryPrefs(prefs) {
+  categoryPrefs = Core.sanitizeCategoryPrefs(Object.assign({}, prefs,
+    { updatedAt: Date.now() }));
+  try {
+    localStorage.setItem(categoryPrefsKey(), JSON.stringify(categoryPrefs));
+  } catch (e) {}
+  return categoryPrefs;
+}
+function excludedAreas() {
+  return isConvidadoAutenticado() ? SENSITIVE_AREAS : [];
+}
+function currentSelection() {
+  return Core.resolveSelection(loadCategoryPrefs(),
+    { excludeAreas: excludedAreas() });
+}
+function chipsHtml() {
+  return Core.categoryChips(loadCategoryPrefs(),
+    { excludeAreas: excludedAreas() }).map(chip =>
+    '<button type="button" class="cat-chip" data-cat-chip="' + esc(chip.id) +
+    '" aria-pressed="' + chip.selected + '">' + chip.icon + ' ' +
+    esc(chip.label) + '</button>').join('');
+}
+function renderCategoryChips() {
+  const box = $('searchCats');
+  if (box) box.innerHTML = chipsHtml();
+  const tempoBox = $('tempoCats');
+  if (tempoBox) tempoBox.innerHTML = chipsHtml();
+  const chips = Core.categoryChips(loadCategoryPrefs(),
+    { excludeAreas: excludedAreas() });
+  const partial = chips.some(c => !c.selected);
+  const flag = $('searchCatsPartial');
+  if (flag) flag.checked = partial;
+}
+function toggleCategoryChip(id) {
+  const prefs = loadCategoryPrefs();
+  const chips = Core.categoryChips(prefs, { excludeAreas: excludedAreas() });
+  let selected = prefs.selected === null
+    ? chips.map(c => c.id) : prefs.selected.slice();
+  selected = selected.includes(id)
+    ? selected.filter(x => x !== id) : selected.concat(id);
+  /* Marcar tudo de novo volta ao padrão (todas, inclusive futuras). */
+  if (chips.every(c => selected.includes(c.id))) selected = null;
+  saveCategoryPrefs(Object.assign({}, prefs, { selected }));
+  renderCategoryChips();
+  renderBusca();
+  if ($('tempoList')) renderTempoList();
+}
+function setAllCategories(all) {
+  const prefs = loadCategoryPrefs();
+  saveCategoryPrefs(Object.assign({}, prefs,
+    { selected: all ? null : [] }));
+  renderCategoryChips();
+  renderBusca();
+  if ($('tempoList')) renderTempoList();
+}
+/* Configurar categorias: quais aparecem (por toda a casa: Casa + hub)
+   e categorias personalizadas agrupando áreas e/ou termos. */
+function categoryConfigForm() {
+  const prefs = loadCategoryPrefs();
+  const visible = prefs.visible ||
+    Core.AREAS.map(a => a.id);
+  let html = sheetHead('Categorias da busca e da linha do tempo',
+    'Vale para a Casa e para a busca da inicial do hub, só para você ' +
+    'neste aparelho. Desmarque o que não quer ver nos chips.') +
+    '<h3>Quais categorias aparecem</h3>' +
+    Core.AREAS.filter(a => !excludedAreas().includes(a.id)).map(a =>
+      '<label class="check-line"><input type="checkbox" data-cat-visible="' +
+      a.id + '"' + (visible.includes(a.id) ? ' checked' : '') + '> ' +
+      a.icon + ' ' + esc(a.label) + '</label>').join('') +
+    '<h3>Suas categorias</h3>';
+  html += prefs.custom.length ? prefs.custom.map(c =>
+    '<div class="row-card"><span class="row-ico">🏷️</span>' +
+    '<span class="row-body"><b>' + esc(c.label) + '</b><span>' +
+    esc([c.areas.map(id => Core.AREA_BY_ID[id].label).join(', '),
+      c.terms ? 'termos: ' + c.terms : ''].filter(Boolean).join(' · ')) +
+    '</span></span><button type="button" class="btn small danger" ' +
+    'data-cat-delete="' + esc(c.id) + '">Apagar</button></div>').join('')
+    : '<p class="muted">Nenhuma ainda. Ex.: “Cozinha” agrupando Estoque e ' +
+      'Manutenção, ou “Pix” com o termo pix.</p>';
+  html += '<label for="newCatLabel">Nova categoria</label>' +
+    '<input id="newCatLabel" type="text" maxlength="60" placeholder="Ex.: Cozinha">' +
+    '<label>Áreas dela (pode marcar várias)</label>' +
+    Core.AREAS.filter(a => !excludedAreas().includes(a.id)).map(a =>
+      '<label class="check-line"><input type="checkbox" data-cat-new-area="' +
+      a.id + '"> ' + a.icon + ' ' + esc(a.label) + '</label>').join('') +
+    '<label for="newCatTerms">Termos (opcional, separados por vírgula)</label>' +
+    '<input id="newCatTerms" type="text" maxlength="200" placeholder="Ex.: pix, garantia">' +
+    '<button type="button" class="btn" data-act="create-category">Criar categoria</button>' +
+    '<button type="button" class="btn ghost" data-act="close-sheet">Fechar</button>';
+  openSheet(html);
+  document.querySelectorAll('[data-cat-visible]').forEach(cb =>
+    cb.addEventListener('change', () => {
+      const now = Array.from(document.querySelectorAll('[data-cat-visible]:checked'))
+        .map(x => x.dataset.catVisible);
+      const all = Core.AREAS.map(a => a.id);
+      saveCategoryPrefs(Object.assign({}, loadCategoryPrefs(), {
+        visible: now.length === all.length ? null : now
+      }));
+      renderCategoryChips();
+      renderBusca();
+      if ($('tempoList')) renderTempoList();
+    }));
+  document.querySelectorAll('[data-cat-delete]').forEach(btn =>
+    btn.addEventListener('click', () => {
+      const prefsNow = loadCategoryPrefs();
+      saveCategoryPrefs(Object.assign({}, prefsNow, {
+        custom: prefsNow.custom.filter(c => c.id !== btn.dataset.catDelete),
+        selected: prefsNow.selected === null ? null
+          : prefsNow.selected.filter(x => x !== 'custom:' + btn.dataset.catDelete)
+      }));
+      renderCategoryChips();
+      renderBusca();
+      if ($('tempoList')) renderTempoList();
+      categoryConfigForm();
+    }));
+}
+function createCategory() {
+  const label = $('newCatLabel').value.trim();
+  const areas = Array.from(document.querySelectorAll('[data-cat-new-area]:checked'))
+    .map(x => x.dataset.catNewArea);
+  const terms = $('newCatTerms').value.trim();
+  const custom = Core.sanitizeCustomCategory({
+    id: 'custom-' + Core.uid(), label, areas, terms });
+  if (!custom) {
+    toast('Dê um nome e marque pelo menos uma área ou escreva um termo.');
+    return;
   }
-  if (SENSITIVE_AREAS.includes(tempoUi.area)) tempoUi.area = '';
+  const prefs = loadCategoryPrefs();
+  saveCategoryPrefs(Object.assign({}, prefs,
+    { custom: prefs.custom.concat(custom) }));
+  renderCategoryChips();
+  renderBusca();
+  if ($('tempoList')) renderTempoList();
+  toast('Categoria “' + custom.label + '” criada.');
+  categoryConfigForm();
 }
 
 function loadCasaState() {
@@ -273,11 +472,17 @@ function localSources() {
     const key = SOURCES[area].localKey;
     if (key) out[area] = readLocal(key);
   });
-  out.cronograma = {
+  /* Cache local do Cronograma é do Fábio: só entra se for ele logado.
+     Outra pessoa lê a própria gaveta schedule_state (user_id dela). */
+  out.cronograma = isFabio() ? {
     completedTasks: readLocal('fabio_completed_tasks') || {},
     customTasks: readLocal('fabio_custom_tasks') || [],
     generalReminders: readLocal('fabio_general_reminders') || []
-  };
+  } : {};
+  out.automacoes = readLocal('emohouse_automacoes_v2') ||
+    readLocal('emohouse_automacoes') || {};
+  out.tvbox = localTvbox();
+  out.games = localGames();
   out.cabelo = {
     config: readLocal('emohouse_cabelo_config') || {},
     notas: readLocal('emohouse_cabelo_notas') || {},
@@ -286,8 +491,46 @@ function localSources() {
   out.casa = state;
   return out;
 }
+/* TV Box/Games moram no hub, por pessoa neste aparelho. */
+function scanLocalKeys(prefix) {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(prefix) === 0) out.push(k);
+    }
+  } catch (e) {}
+  return out;
+}
+function localTvbox() {
+  const mine = 'emohouse_hub_tvbox_' + Core.normText(personName());
+  const key = localStorage.getItem(mine) != null ? mine
+    : scanLocalKeys('emohouse_hub_tvbox_')[0];
+  const address = key ? localStorage.getItem(key) || '' : '';
+  return address ? { address } : {};
+}
+function localGames() {
+  const mine = 'emohouse_hub_games_' + Core.normText(personName());
+  const key = readLocal(mine) ? mine : scanLocalKeys('emohouse_hub_games_')[0];
+  const cfg = (key && readLocal(key)) || {};
+  return { games: [
+    { id: 'my-emoguxo', name: 'My Emoguxo',
+      desc: 'Seu miguxinho virtual: crie e personalize o Emoguxo',
+      url: cfg['my-emoguxo'] || '' },
+    { id: 'songguess', name: 'SongGuess',
+      desc: 'Adivinhe a música e o artista, sozinho ou em dupla',
+      url: 'https://fabinhooh.github.io/SongGuess/' }
+  ] };
+}
 function role() { return Core.roleInfo(myRole, !!window.EMOHOUSE_GUEST); }
 function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function setSyncSeal(state, text) {
+  const seal = $('syncSeal');
+  if (!seal) return;
+  seal.dataset.state = state;
+  seal.title = text;
+  $('syncSealText').textContent = text;
+}
 let toastTimer = null;
 function toast(msg) {
   const el = $('toast');
@@ -314,11 +557,12 @@ $('sheetBackdrop').addEventListener('click', e => {
 /* ---------- resumo / selo ---------- */
 function renderSummary() {
   const today = Core.toIso(new Date());
-  const summary = Core.todaySummary(visibleSources(), today);
+  const summary = Core.todaySummary(visibleSources(), today,
+    { personName: personName() });
   const hour = new Date().getHours();
   const greet = hour < 6 ? 'Boa madrugada' : hour < 12 ? 'Bom dia'
     : hour < 18 ? 'Boa tarde' : 'Boa noite';
-  const name = window.EMOHOUSE_BRIDGE ? EMOHOUSE_BRIDGE.currentUserName() : '';
+  const name = personName();
   $('summaryBig').textContent = greet + (name ? ', ' + name : '') + ' 🌅';
   $('summarySub').textContent = summary.total
     ? 'Hoje na casa: ' + summary.total + ' coisinha(s) no radar, sem cobrança.'
@@ -350,7 +594,7 @@ function renderHoje() {
   let html = guestNote() + readOnlyNote();
   html += '<div class="shortcut-grid">' +
     '<button type="button" class="shortcut" data-act="go" data-view="busca"><span class="row-ico">🔎</span><b>Buscar na casa</b><span>Documento, item, prestador, lista, cupom…</span></button>' +
-    '<button type="button" class="shortcut" data-act="go" data-view="capturar"><span class="row-ico">📥</span><b>Caixa de entrada</b><span>Guardar rápido e organizar depois</span></button>' +
+    '<button type="button" class="shortcut" data-act="go" data-view="capturar"><span class="row-ico">🌅</span><b>Painel da casa</b><span>Guardar rápido e organizar depois</span></button>' +
     '<button type="button" class="shortcut" data-act="go" data-view="relatorio"><span class="row-ico">🧾</span><b>Relatório da casa</b><span>10 formatos, do PDF ao pacote completo</span></button>' +
     '<button type="button" class="shortcut" data-act="go" data-view="tempo"><span class="row-ico">🕰️</span><b>Linha do tempo</b><span>O que já aconteceu na casa</span></button>' +
     '</div>';
@@ -360,7 +604,7 @@ function renderHoje() {
   }
   if (!summary.sections.length && !window.EMOHOUSE_GUEST) {
     html += '<div class="empty"><b>Nada no radar hoje</b>' +
-      'Vencimentos, cuidados, compromissos, cronograma e cabelo aparecem ' +
+      'Vencimentos, cuidados, compromissos e cabelo aparecem ' +
       'aqui quando estiverem por perto — só dentro do app, sem aviso fora dele.</div>';
   }
   summary.sections.forEach(sec => {
@@ -385,20 +629,25 @@ function renderHoje() {
 /* ---------- Busca global ---------- */
 function renderBusca() {
   const q = $('searchInput').value;
-  const area = $('searchArea').value;
   let html = guestNote() + readOnlyNote();
   if (!q.trim()) {
     html += '<div class="empty"><b>Buscar em toda a casa</b>' +
       'Digite ou fale (microfone na barra de busca): documento, item do ' +
-      'estoque, prestador, lista, cupom, cuidado, tarefa, observação do ' +
-      'cabelo… O resultado abre a área correspondente.</div>';
+      'estoque, prestador, lista, cupom, cuidado, tarefa, música, livro, ' +
+      'arquivo, comando… Marque várias categorias na seta da barra de ' +
+      'busca. O resultado abre a área correspondente.</div>';
     $('view-busca').innerHTML = html;
     return;
   }
-  const areaFilter = area &&
-    !(isConvidadoAutenticado() && SENSITIVE_AREAS.includes(area))
-    ? area : undefined;
-  const results = Core.searchHouse(visibleSources(), q, { area: areaFilter })
+  const selection = currentSelection();
+  if (!selection.areas.length && !selection.customCategories.length) {
+    html += '<div class="empty"><b>Nenhuma categoria marcada</b>' +
+      'Marque pelo menos uma categoria na seta da barra de busca, ou ' +
+      'toque em Todas.</div>';
+    $('view-busca').innerHTML = html;
+    return;
+  }
+  const results = Core.searchHouse(visibleSources(), q, selection)
     .filter(r => !isConvidadoAutenticado() || !SENSITIVE_AREAS.includes(r.area));
   if (!results.length) {
     html += '<div class="empty"><b>Nada encontrado para “' + esc(q) + '”</b>' +
@@ -423,7 +672,7 @@ function renderBusca() {
   $('view-busca').innerHTML = html;
 }
 
-/* ---------- Caixa de entrada ---------- */
+/* ---------- Painel da casa (capturas) ---------- */
 function captureCard(c) {
   const r = role();
   let html = '<div class="row-card"><span class="row-ico">📥</span>' +
@@ -444,7 +693,7 @@ function captureCard(c) {
 function renderCapturar() {
   const r = role();
   let html = guestNote() + readOnlyNote();
-  html += '<h2 class="section-title">Caixa de entrada única</h2>' +
+  html += '<h2 class="section-title">Painel da casa</h2>' +
     '<p class="muted">Guarde rápido texto, voz, foto ou link. Depois, com calma, organize para a área certa com prévia e confirmação.</p>';
   if (!r.readOnly) {
     html += '<div class="actions"><button type="button" class="btn" data-act="new-capture">＋ Guardar captura</button></div>';
@@ -455,7 +704,7 @@ function renderCapturar() {
     .sort((a, b) => (b.organizedAt || b.createdAt) - (a.organizedAt || a.createdAt));
   html += '<h2 class="section-title">Esperando organização (' + pendentes.length + ')</h2>';
   html += pendentes.length ? pendentes.map(captureCard).join('')
-    : '<div class="empty"><b>Caixa vazia</b>Nada esperando organização. Que delícia.</div>';
+    : '<div class="empty"><b>Painel vazio</b>Nada esperando organização. Que delícia.</div>';
   if (resolvidas.length) {
     html += '<h2 class="section-title">Já organizadas / arquivadas</h2>';
     resolvidas.slice(0, 30).forEach(c => {
@@ -468,6 +717,43 @@ function renderCapturar() {
     });
   }
   $('view-capturar').innerHTML = html;
+}
+/* Confetes ao zerar o Painel da casa (e conclusões equivalentes),
+   respeitando prefers-reduced-motion: sem animação para quem pediu. */
+function pendingCaptures() {
+  return state.capturas.filter(c => !c.deleted && c.status === 'pendente').length;
+}
+function celebratePainelZerado(before) {
+  if (!before || pendingCaptures() > 0) return;
+  toast('🎉 Painel da casa zerado! Nada esperando organização.');
+  if (window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'confetti-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const colors = ['#4f46e5', '#0ea5a4', '#f59e0b', '#ec4899', '#22c55e'];
+  const pieces = Array.from({ length: 90 }, (_, i) => ({
+    x: Math.random() * canvas.width, y: -20 - Math.random() * canvas.height * 0.4,
+    w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+    vy: 2.2 + Math.random() * 2.6, vx: -1.2 + Math.random() * 2.4,
+    rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+    color: colors[i % colors.length]
+  }));
+  const started = performance.now();
+  (function frame(now) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(pc => {
+      pc.x += pc.vx; pc.y += pc.vy; pc.rot += pc.vr;
+      ctx.save(); ctx.translate(pc.x, pc.y); ctx.rotate(pc.rot);
+      ctx.fillStyle = pc.color; ctx.fillRect(-pc.w / 2, -pc.h / 2, pc.w, pc.h);
+      ctx.restore();
+    });
+    if (now - started < 2600) requestAnimationFrame(frame);
+    else canvas.remove();
+  })(started);
 }
 let capturePhoto = { name: '', data: '' };
 function captureForm() {
@@ -483,7 +769,7 @@ function captureForm() {
     '<span class="file-name" id="capPhotoName">nenhuma foto</span>' +
     '<input id="capPhoto" type="file" accept="image/*"></div>' +
     '<div id="capPhotoPreview"></div>' +
-    '<button type="button" class="btn" data-act="save-capture">Guardar na caixa de entrada</button>' +
+    '<button type="button" class="btn" data-act="save-capture">Guardar no Painel da casa</button>' +
     '<button type="button" class="btn ghost" data-act="close-sheet">Cancelar</button>');
   $('capPhoto').addEventListener('change', onCapturePhoto);
   $('capText').focus();
@@ -537,7 +823,7 @@ function saveCapture() {
   saveCasaState();
   closeSheet();
   renderAll();
-  toast('Guardado na caixa de entrada. Organize quando der vontade.');
+  toast('Guardado no Painel da casa. Organize quando der vontade.');
 }
 function organizeForm(id) {
   const cap = state.capturas.find(c => c.id === id && !c.deleted);
@@ -596,6 +882,7 @@ async function confirmOrganize() {
     room: $('organizeRoom') ? $('organizeRoom').value : ''
   });
   if (result.error) { toast(result.error); return; }
+  const pendingBefore = pendingCaptures();
   state.capturas = state.capturas.map(c => c.id === cap.id ? result.capture : c);
   saveCasaState();
   closeSheet();
@@ -614,25 +901,24 @@ async function confirmOrganize() {
   }
   organizeCtx = null;
   renderAll();
+  celebratePainelZerado(pendingBefore);
 }
 
 /* ---------- Linha do tempo ---------- */
-let tempoUi = { area: '', from: '', to: '' };
+let tempoUi = { from: '', to: '' };
 function renderTempo() {
-  if ($('tempoArea')) tempoUi = { area: $('tempoArea').value,
-    from: $('tempoFrom').value, to: $('tempoTo').value };
+  if ($('tempoFrom')) tempoUi = { from: $('tempoFrom').value,
+    to: $('tempoTo').value };
   const r = role();
   let html = guestNote() + readOnlyNote();
   html += '<h2 class="section-title">Linha do tempo da casa</h2>' +
-    '<p class="muted">Serviços, cupons, documentos, cuidados feitos, capturas organizadas e eventos que vocês registrarem.</p>' +
+    '<p class="muted">Serviços, cupons, documentos, cuidados feitos, acionamentos, fotos, capturas organizadas e eventos que vocês registrarem. Marque várias categorias:</p>' +
+    '<div class="cat-chips" id="tempoCats" role="group" aria-label="Categorias da linha do tempo (pode marcar várias)"></div>' +
+    '<div class="cat-actions">' +
+    '<button type="button" class="cat-chip small" data-cat-all>Todas</button>' +
+    '<button type="button" class="cat-chip small" data-cat-none>Nenhuma</button>' +
+    '<button type="button" class="cat-chip small" data-cat-config>⚙️ Categorias…</button></div>' +
     '<div class="form-grid">' +
-    '<div><label for="tempoArea">Área</label><select id="tempoArea">' +
-    '<option value="">Todas</option>' +
-    Core.AREAS.filter(a =>
-      !isConvidadoAutenticado() || !SENSITIVE_AREAS.includes(a.id))
-      .map(a => '<option value="' + a.id + '"' +
-      (tempoUi.area === a.id ? ' selected' : '') + '>' + a.icon + ' ' + esc(a.label) + '</option>').join('') +
-    '</select></div>' +
     '<div><label for="tempoFrom">De</label><input id="tempoFrom" type="date" value="' + esc(tempoUi.from) + '"></div>' +
     '<div><label for="tempoTo">Até</label><input id="tempoTo" type="date" value="' + esc(tempoUi.to) + '"></div>' +
     '</div>' +
@@ -640,23 +926,27 @@ function renderTempo() {
       '<div class="actions"><button type="button" class="btn" data-act="new-event">＋ Registrar evento</button></div>') +
     '<div id="tempoList"></div>';
   $('view-tempo').innerHTML = html;
-  ['tempoArea', 'tempoFrom', 'tempoTo'].forEach(id =>
+  ['tempoFrom', 'tempoTo'].forEach(id =>
     $(id).addEventListener('input', renderTempoList));
+  renderCategoryChips();
   renderTempoList();
 }
 function renderTempoList() {
-  const tempoArea = $('tempoArea').value;
-  const events = Core.timelineEvents(visibleSources(), {
-    area: tempoArea &&
-      !(isConvidadoAutenticado() && SENSITIVE_AREAS.includes(tempoArea))
-      ? tempoArea : undefined,
+  const selection = currentSelection();
+  const events = Core.timelineEvents(visibleSources(), Object.assign({}, selection, {
     from: $('tempoFrom').value || undefined,
     to: $('tempoTo').value || undefined
-  }).filter(ev =>
+  })).filter(ev =>
     !isConvidadoAutenticado() || !SENSITIVE_AREAS.includes(ev.area));
   if (!events.length) {
-    $('tempoList').innerHTML = '<div class="empty"><b>Nada por aqui ainda</b>' +
-      'Conforme as áreas forem usadas, a história da casa aparece nesta linha.</div>';
+    $('tempoList').innerHTML = '<div class="empty"><b>' +
+      (!selection.areas.length && !selection.customCategories.length
+        ? 'Nenhuma categoria marcada'
+        : 'Nada por aqui ainda') + '</b>' +
+      (!selection.areas.length && !selection.customCategories.length
+        ? 'Marque pelo menos uma categoria acima, ou toque em Todas.'
+        : 'Conforme as áreas forem usadas, a história da casa aparece nesta linha.') +
+      '</div>';
     return;
   }
   let html = '', lastDate = '';
@@ -765,7 +1055,8 @@ function renderRelatorio() {
       ((reportUi ? reportUi.formats.includes(f.id) : f.id === 'pdf') ? ' checked' : '') + '>' +
       '<span><b>' + esc(f.label) + '</b><span>' + esc(f.desc) + '</span></span></label>';
   });
-  html += '<p class="muted" id="repPreview" role="status"></p>' +
+  html += '<div id="repCharts"></div>' +
+    '<p class="muted" id="repPreview" role="status"></p>' +
     '<div class="sticky-actions"><button type="button" class="btn" id="repDownload" ' +
     'data-act="download-report"' + (r.readOnly ? ' disabled' : '') +
     '>Baixar</button></div>';
@@ -831,6 +1122,16 @@ function updateReportPreview() {
       ? 'Imprimir / salvar PDF' : 'Baixar ' + f.label;
   } else btn.textContent = 'Baixar ' + formats.length + ' formatos num zip';
   btn.disabled = role().readOnly || !formats.length || !cats.length;
+  const chartsBox = $('repCharts');
+  if (chartsBox) {
+    const charts = Core.reportCharts(visibleSources(),
+      Object.assign(reportOpts(), { categoryIds: cats }));
+    chartsBox.innerHTML = charts.length
+      ? Core.chartsHtml(charts) +
+        '<p class="muted">Os gráficos vão junto nas exportações visuais ' +
+        '(HTML e PDF/impressão).</p>'
+      : '';
+  }
 }
 function downloadBlob(data, filename, mime) {
   const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
@@ -908,8 +1209,9 @@ function renderMais() {
     '<p style="margin-top:0"><b>' + esc(Core.backupSeal(state, fontesMeta).text) + '</b></p>' +
     '<p class="muted">O selo fica visível no topo da Casa. Registrar aqui ' +
     'não faz backup sozinho: é o carimbo de quando ele foi feito. ' +
-    'Exportar gera o JSON da Casa (capturas, eventos e registros de ' +
-    'backup) para guardar onde vocês quiserem.</p>' +
+    'Exportar gera o JSON da Casa (capturas, eventos, registros de ' +
+    'backup e as categorias da busca com a configuração) para guardar ' +
+    'onde vocês quiserem.</p>' +
     (r.readOnly ? '' :
       '<div class="actions">' +
       '<button type="button" class="btn small" data-act="register-backup">Registrar backup feito agora</button>' +
@@ -935,7 +1237,8 @@ function registerBackup() {
   toast('Backup registrado agora. O selo no topo já mostra.');
 }
 function exportCasa() {
-  const clean = Core.scrubSecrets(Core.sanitizeCasaState(state));
+  const clean = Core.scrubSecrets(Core.sanitizeCasaState(Object.assign({}, state,
+    { categoryPrefs: loadCategoryPrefs() })));
   /* A foto da captura é dado da casa e volta para o backup; segredo não. */
   const photos = {};
   state.capturas.forEach(c => { if (c.photoData) photos[c.id] = c.photoData; });
@@ -959,9 +1262,17 @@ function importCasaFile(file) {
     pendingImport = Core.sanitizeCasaState(obj);
     const nc = pendingImport.capturas.filter(c => !c.deleted).length;
     const ne = pendingImport.eventos.filter(e => !e.deleted).length;
+    const ncat = pendingImport.categoryPrefs
+      ? pendingImport.categoryPrefs.custom.length : 0;
     openSheet(sheetHead('Importar backup da Casa',
-      'Prévia do arquivo: ' + nc + ' captura(s) e ' + ne + ' evento(s). ' +
-      'Importar mescla com o que já está aqui, registro a registro — nada some.') +
+      'Prévia do arquivo: ' + nc + ' captura(s), ' + ne + ' evento(s)' +
+      (pendingImport.categoryPrefs
+        ? ' e as categorias da busca (' + ncat + ' personalizada(s) + ' +
+          'configuração de quais aparecem/marcadas)'
+        : '') +
+      '. Importar mescla com o que já está aqui, registro a registro — ' +
+      'nada some; categorias do arquivo valem se forem mais novas, e dá ' +
+      'para desfazer logo depois.') +
       '<button type="button" class="btn" data-act="confirm-import">Mesclar com a Casa</button>' +
       '<button type="button" class="btn ghost" data-act="close-sheet">Cancelar</button>');
   }).catch(() => toast('Não consegui ler o arquivo.'));
@@ -1052,6 +1363,30 @@ async function fetchArea(area) {
   sources[area] = rows[0].data;
   fontesStatus[area] = 'sincronizado com a casa';
 }
+async function fetchAutomacoes() {
+  const entries = Object.entries(AUTO_TABLES);
+  const results = await Promise.allSettled(entries.map(([key, spec]) => {
+    const [table, cols] = spec.split('?');
+    return api('/rest/v1/' + table + '?select=' + cols +
+      '&house_id=eq.' + encodeURIComponent(houseId))
+      .then(rows => [key, rows || []]);
+  }));
+  const out = {};
+  let ok = 0;
+  results.forEach(r => {
+    if (r.status === 'fulfilled') { out[r.value[0]] = r.value[1]; ok++; }
+  });
+  if (!ok) throw new Error('automações sem resposta');
+  /* Histórico vem grande: só os mais recentes para busca/tempo. */
+  ['history', 'changeHistory'].forEach(key => {
+    if (Array.isArray(out[key]))
+      out[key] = out[key].slice().sort((a, b) =>
+        String(b.created_at || '').localeCompare(String(a.created_at || '')))
+        .slice(0, 300);
+  });
+  sources.automacoes = out;
+  fontesStatus.automacoes = 'sincronizado com a casa';
+}
 async function syncCasaOnly() {
   if (window.EMOHOUSE_GUEST || !navigator.onLine) return;
   if (!(await ensureSession()) || !(await loadMembership())) return;
@@ -1134,34 +1469,42 @@ async function pushAreaState(area, targetState) {
   }
 }
 async function refreshSources() {
+  setSyncSeal('busy', 'Sincronizando…');
   sources = localSources();
   applySensitiveFilter();
   Core.AREAS.forEach(a => {
     if (!fontesStatus[a.id]) fontesStatus[a.id] = sources[a.id]
       ? 'cache deste aparelho' : 'sem dados neste aparelho ainda';
   });
+  fontesStatus.tvbox = 'neste aparelho (configuração do hub)';
+  fontesStatus.games = 'neste aparelho (catálogo do hub)';
   renderAll();
   if (window.EMOHOUSE_GUEST) {
     setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar');
+    setSyncSeal('off', 'Só neste aparelho');
     return;
   }
   if (!navigator.onLine) {
     setSyncStatus('Offline — vale o cache deste aparelho');
+    setSyncSeal('off', 'Offline');
     return;
   }
   if (!(await ensureSession())) {
     setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa');
+    setSyncSeal('off', 'Só neste aparelho');
     renderAll();
     return;
   }
   try {
     if (!(await loadMembership())) {
       setSyncStatus('Neste aparelho — conta ainda não ligada à casa');
+      setSyncSeal('off', 'Só neste aparelho');
       renderAll();
       return;
     }
   } catch (e) {
     setSyncStatus('Neste aparelho — não consegui falar com a casa agora');
+    setSyncSeal('off', 'Offline');
     renderAll();
     return;
   }
@@ -1172,8 +1515,7 @@ async function refreshSources() {
   setSyncStatus('Lendo as áreas da casa…');
   const areasToFetch = Object.keys(SOURCES).filter(area =>
     !(isConvidadoAutenticado() && SENSITIVE_AREAS.includes(area)));
-  const results = await Promise.allSettled(
-    areasToFetch.map(area => fetchArea(area).catch(err => {
+  const jobs = areasToFetch.map(area => fetchArea(area).catch(err => {
       fontesStatus[area] = (err.status === 404 || err.status === 400)
         ? 'gaveta ainda não ativada (SQL pendente); vale o cache deste aparelho'
         : 'cache deste aparelho (não consegui ler a gaveta agora)';
@@ -1181,12 +1523,20 @@ async function refreshSources() {
         fontesStatus[area] = 'neste aparelho — sincronização aguarda o SQL da Casa (schema-supabase-casa.sql)';
       }
       throw err;
-    })));
+    }));
+  jobs.push(fetchAutomacoes().catch(err => {
+    fontesStatus.automacoes =
+      'cache deste aparelho (não consegui ler as tabelas agora)';
+    throw err;
+  }));
+  const results = await Promise.allSettled(jobs);
   const okCount = results.filter(r => r.status === 'fulfilled').length;
   setSyncStatus(okCount
     ? 'Sincronizado com a casa — ' + okCount + ' de ' +
-      areasToFetch.length + ' gavetas lidas'
+      jobs.length + ' gavetas lidas'
     : 'Neste aparelho — nenhuma gaveta respondeu agora');
+  setSyncSeal(okCount ? 'ok' : 'off',
+    okCount ? 'Sincronizado' : 'Só neste aparelho');
   renderAll();
 }
 function checkEmergency() {
@@ -1217,21 +1567,19 @@ function setView(view) {
 }
 document.querySelectorAll('.dock [data-view]').forEach(b =>
   b.addEventListener('click', () => setView(b.dataset.view)));
-const areaSelect = $('searchArea');
-Core.AREAS.forEach(a => {
-  const opt = document.createElement('option');
-  opt.value = a.id;
-  opt.textContent = a.icon + ' ' + a.label;
-  areaSelect.appendChild(opt);
-});
-['searchInput', 'searchArea'].forEach(id =>
-  $(id).addEventListener('input', renderBusca));
+$('searchInput').addEventListener('input', renderBusca);
+renderCategoryChips();
 $('importFile').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];
   if (file) importCasaFile(file);
   e.target.value = '';
 });
 document.addEventListener('click', e => {
+  const chip = e.target.closest('[data-cat-chip]');
+  if (chip) { toggleCategoryChip(chip.dataset.catChip); return; }
+  if (e.target.closest('[data-cat-all]')) { setAllCategories(true); return; }
+  if (e.target.closest('[data-cat-none]')) { setAllCategories(false); return; }
+  if (e.target.closest('[data-cat-config]')) { categoryConfigForm(); return; }
   const go = e.target.closest('[data-act="go"]');
   if (go) { e.preventDefault(); setView(go.dataset.view); return; }
   const el = e.target.closest('[data-act]');
@@ -1247,17 +1595,22 @@ document.addEventListener('click', e => {
     case 'archive-capture': {
       const cap = state.capturas.find(c => c.id === id);
       if (cap) {
+        const before = pendingCaptures();
         const result = Core.organizeCapture(cap, 'arquivar', sources, {});
         state.capturas = state.capturas.map(c => c.id === id ? result.capture : c);
         saveCasaState(); renderAll(); toast('Captura arquivada como nota.');
+        celebratePainelZerado(before);
       }
       break;
     }
-    case 'delete-capture':
+    case 'delete-capture': {
+      const before = pendingCaptures();
       state.capturas = state.capturas.map(c => c.id === id
         ? Object.assign({}, c, { deleted: true, updatedAt: Date.now() }) : c);
       saveCasaState(); renderAll(); toast('Captura apagada.');
+      celebratePainelZerado(before);
       break;
+    }
     case 'new-event': eventForm(); break;
     case 'save-event': saveEvent(); break;
     case 'download-report': downloadReport(); break;
@@ -1266,16 +1619,38 @@ document.addEventListener('click', e => {
     case 'import-casa': $('importFile').click(); break;
     case 'confirm-import':
       if (pendingImport) {
+        importUndo = { state: JSON.parse(JSON.stringify(state)),
+          prefs: loadCategoryPrefs() };
         state = Core.mergeCasaStates(state, pendingImport);
+        if (state.categoryPrefs &&
+            (state.categoryPrefs.updatedAt || 0) >=
+              (importUndo.prefs.updatedAt || 0))
+          saveCategoryPrefs(state.categoryPrefs);
         pendingImport = null;
-        saveCasaState(); closeSheet(); renderAll();
+        saveCasaState(); renderAll();
+        openSheet(sheetHead('Backup mesclado com a Casa',
+          'Capturas, eventos e categorias já valem aqui. Se não era ' +
+          'isso, desfaça agora — volta exatamente como estava.') +
+          '<button type="button" class="btn ghost" data-act="undo-import">Desfazer importação</button>' +
+          '<button type="button" class="btn" data-act="close-sheet">Pronto</button>');
         toast('Backup mesclado com a Casa.');
       }
       break;
+    case 'undo-import':
+      if (importUndo) {
+        state = Core.sanitizeCasaState(importUndo.state);
+        saveCategoryPrefs(importUndo.prefs);
+        importUndo = null;
+        saveCasaState(); closeSheet(); renderAll();
+        toast('Importação desfeita. Voltou como estava.');
+      }
+      break;
+    case 'create-category': createCategory(); break;
     case 'refresh': refreshSources(); toast('Atualizando as áreas da casa…'); break;
   }
 });
 window.addEventListener('online', () => refreshSources());
+window.addEventListener('offline', () => setSyncSeal('off', 'Offline'));
 sources = localSources();
 applySensitiveFilter();
 renderAll();

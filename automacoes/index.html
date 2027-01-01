@@ -181,7 +181,7 @@ html[data-theme="dark"] .reading-meta.warn{color:#fbbf24}
 main.wrap{padding-top:18px;padding-bottom:calc(224px + env(safe-area-inset-bottom))}
 body.guest-mode main.wrap{padding-bottom:calc(304px + env(safe-area-inset-bottom))}
 .onehand-hero{min-height:min(47dvh,440px);display:flex;flex-direction:column;padding:2px 2px 18px}
-.onehand-top{display:flex;align-items:center;justify-content:flex-end;min-height:36px}
+.onehand-top{display:flex;align-items:center;gap:8px;min-height:44px}
 .onehand-eyebrow{margin:18px 0 4px;color:var(--brand);font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
 .onehand-hero h1{margin:0;font-size:clamp(40px,11vw,58px);line-height:.98;letter-spacing:-.035em}
 .onehand-lead{max-width:34rem;margin:12px 0 0;color:var(--muted);font-size:16px;line-height:1.45}
@@ -283,7 +283,10 @@ html[data-theme="dark"]{color-scheme:dark}
 <body>
 <main class="wrap">
   <header class="onehand-hero">
-    <div class="onehand-top">
+    <div class="onehand-top topbar">
+      <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+      <div class="spacer"></div>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro" title="Alternar tema claro/escuro"></button>
       <span class="user-chip hidden" data-user-chip role="status"></span>
     </div>
     <p class="onehand-eyebrow">EMOHOUSE · Casa inteligente</p>

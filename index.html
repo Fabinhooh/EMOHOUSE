@@ -146,6 +146,49 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
 .home-date span{color:var(--muted);font-size:14.5px}
 .home-date span strong{color:var(--brand);font-size:17px}
 @media(max-width:760px){.area-actions .fav-btn,.area-actions .pin-btn{width:36px;height:36px}}
+/* Selo de sincronizado da homepage (print 13) + busca Casa toda +
+   widget Comandos Favoritos — topo só de leitura, ações no polegar. */
+.sync-seal{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:3px 10px;border-radius:999px;border:1px solid var(--line,rgba(99,102,241,.25));background:var(--card,#fff);color:var(--muted,#6b7280);font-size:12px;font-weight:800;white-space:nowrap}
+.sync-seal .dot{width:8px;height:8px;border-radius:50%;background:#9ca3af;flex:none}
+.sync-seal[data-state="ok"]{color:#15803d}.sync-seal[data-state="ok"] .dot{background:#22c55e}
+.sync-seal[data-state="busy"]{color:var(--brand,#4f46e5)}.sync-seal[data-state="busy"] .dot{background:#4f46e5;animation:sync-pulse 1s ease-in-out infinite}
+.sync-seal[data-state="off"]{color:#b45309}.sync-seal[data-state="off"] .dot{background:#f59e0b}
+html[data-theme="dark"] .sync-seal[data-state="ok"]{color:#86efac}
+html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
+@keyframes sync-pulse{50%{opacity:.35}}
+.search-mode{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line,rgba(99,102,241,.25));border-radius:999px;background:var(--card,#fff);box-shadow:var(--shadow,0 8px 24px rgba(49,46,129,.08))}
+.search-mode button{appearance:none;-webkit-appearance:none;min-height:40px;padding:8px 16px;border:0;border-radius:999px;background:transparent;color:var(--muted,#6b7280);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.search-mode button[aria-pressed="true"]{background:#4f46e5;color:#fff}
+.area-filter{align-items:center;flex-wrap:wrap}
+.area-filter .spacer{flex:1}
+.cat-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.cat-chip{appearance:none;-webkit-appearance:none;min-height:48px;padding:9px 15px;border-radius:999px;border:1px solid var(--line,rgba(99,102,241,.25));background:var(--card,#fff);color:var(--muted,#6b7280);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.cat-chip:active{transform:scale(.97)}
+.cat-chip[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.cat-chip.small{min-height:44px;font-size:13px}
+.house-results{margin:4px 0 14px}
+.house-results h3{margin:16px 2px 8px;font-size:16px}
+.house-result{display:flex;gap:12px;align-items:center;background:var(--card,#fff);border:1px solid var(--line,rgba(99,102,241,.25));border-radius:1.25rem;padding:13px 15px;margin:8px 0;color:inherit;text-decoration:none;box-shadow:var(--shadow,0 8px 24px rgba(49,46,129,.08));width:100%;text-align:left;font:inherit;cursor:pointer;box-sizing:border-box}
+.house-result:active{transform:scale(.99)}
+.house-result .row-ico{width:42px;height:42px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;font-size:21px;flex:none;background:var(--brand-soft,#eef2ff)}
+.house-result .row-body{flex:1;min-width:0}
+.house-result .row-body b{display:block;overflow-wrap:anywhere}
+.house-result .row-body span{color:var(--muted,#6b7280);font-size:13.5px;display:block;margin-top:2px;overflow-wrap:anywhere}
+.hub-presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hub-preset{flex:1 1 44%;min-height:52px}
+.hub-steps-row{display:flex;gap:8px;margin-top:10px}
+.hub-steps-row input{flex:1;min-width:0;min-height:52px;font-size:17px}
+.hub-steps-row .cmd-btn{flex:0 0 auto;padding:10px 18px}
+.cmd-widget{height:100%;margin:0;display:flex;flex-direction:column;overflow:hidden;padding:14px;border-radius:1.5rem;color:#fff;background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);box-shadow:0 16px 34px rgba(79,70,229,.28);box-sizing:border-box}
+.cmd-widget small{font-weight:900;letter-spacing:.06em;text-transform:uppercase;font-size:11px;opacity:.9}
+.cmd-widget .cmd-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;margin-top:10px;padding-right:2px}
+.cmd-btn{appearance:none;-webkit-appearance:none;min-height:52px;padding:10px 16px;border:0;border-radius:999px;background:rgba(255,255,255,.96);color:#3730a3;font:inherit;font-weight:900;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.cmd-btn:active{transform:scale(.97)}
+.cmd-btn[disabled]{opacity:.55;cursor:default}
+.cmd-btn.ok{background:#dcfce7;color:#166534}
+.cmd-btn.fail{background:#fee2e2;color:#991b1b}
+.cmd-widget .cmd-note{font-size:13px;opacity:.92;margin-top:8px;line-height:1.4}
+.cmd-widget .cmd-note a{color:#fff;font-weight:900}
 </style>
 <script src="shared/theme.js"></script>
 <script src="shared/session-bridge.js"></script>
@@ -236,6 +279,7 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
         <div class="home-hello-text">
           <b id="helloName">Olá!</b>
           <div class="muted" id="syncState">Casa EMOHOUSE</div>
+          <span class="sync-seal" id="syncSeal" data-state="busy" role="status" aria-live="polite" title="Sincronizando com a casa…"><span class="dot" aria-hidden="true"></span><span id="syncSealText">Sincronizando…</span></span>
         </div>
         <button class="icon-btn edit-areas-btn" id="editAreasBtn" type="button" aria-label="Editar áreas" title="Editar áreas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
       </div>
@@ -261,20 +305,39 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-estoque" data-info-widget="estoque"><section class="info-widget" tabindex="0" aria-label="Informação: Estoque"><div class="info-widget-body" id="infoWidget-estoque"></div></section></div>
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-cabelo" data-info-widget="cabelo"><section class="info-widget" tabindex="0" aria-label="Informação: Cabelo da Bruna"><div class="info-widget-body" id="infoWidget-cabelo"></div></section></div>
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-automacoes" data-info-widget="automacoes"><section class="info-widget" tabindex="0" aria-label="Informação: Automações"><div class="info-widget-body" id="infoWidget-automacoes"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-2x1 hidden" data-area="info-comandos" data-info-widget="comandos"><section class="cmd-widget" tabindex="0" aria-label="Comandos Favoritos das Automações"><div class="info-widget-body" id="infoWidget-comandos" style="display:flex;flex-direction:column;flex:1;min-height:0"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-2x1 hidden" data-area="info-hoje" data-info-widget="hoje"><section class="info-widget" tabindex="0" aria-label="Hoje na casa"><div class="info-widget-body" id="infoWidget-hoje"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-2x1 hidden" data-area="info-agua" data-info-widget="agua"><section class="info-widget" tabindex="0" aria-label="Água do dia"><div class="info-widget-body" id="infoWidget-agua"></div></section></div>
+      <div class="area-wrap widget-wrap info-widget-wrap size-2x1 hidden" data-area="info-passos" data-info-widget="passos"><section class="info-widget" tabindex="0" aria-label="Passos do dia"><div class="info-widget-body" id="infoWidget-passos"></div></section></div>
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-cronograma" data-info-widget="cronograma"><section class="info-widget" tabindex="0" aria-label="Informação: Cronograma"><div class="info-widget-body" id="infoWidget-cronograma"></div></section></div>
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-clima" data-info-widget="clima"><section class="info-widget" tabindex="0" aria-label="Informação: Clima"><div class="info-widget-body" id="infoWidget-clima"></div></section></div>
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-clima2" data-info-widget="clima2"><section class="info-widget" tabindex="0" aria-label="Informação: Clima 2"><div class="info-widget-body" id="infoWidget-clima2"></div></section></div>
       <div class="area-wrap widget-wrap info-widget-wrap size-1x1 hidden" data-area="info-clima3" data-info-widget="clima3"><section class="info-widget" tabindex="0" aria-label="Informação: Clima 3"><div class="info-widget-body" id="infoWidget-clima3"></div></section></div>
     </nav>
-    <div data-emo-search="hub-areas">
+    <div id="hubSearchBlock">
     <div class="search-box" id="areaSearchBox">
-      <label class="hidden" for="areaSearch">Buscar área</label>
+      <label class="hidden" for="areaSearch">Buscar área ou em toda a casa</label>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="areaSearch" type="search" placeholder="Buscar área…" autocomplete="off">
     </div>
-    <div class="area-filter" role="group" aria-label="Filtrar áreas" data-emo-filter-panel>
+    <div class="area-filter" role="group" aria-label="Filtrar áreas">
       <button class="filter-chip is-on" id="filterAllBtn" type="button" aria-pressed="true">Todas</button>
-      <button class="filter-chip" data-emo-active-chip id="filterFavsBtn" type="button" aria-pressed="false">Favoritos</button>
+      <button class="filter-chip" id="filterFavsBtn" type="button" aria-pressed="false">Favoritos</button>
+      <button class="filter-chip" id="hubCaptureBtn" type="button">＋ Guardar</button>
+      <span class="spacer"></span>
+      <span class="search-mode" role="group" aria-label="Onde buscar">
+        <button type="button" id="searchModeAreas" aria-pressed="true">Áreas</button>
+        <button type="button" id="searchModeCasa" aria-pressed="false">Casa toda</button>
+      </span>
     </div>
+    <section class="house-results hidden" id="houseSearchBox" aria-label="Resultados em toda a casa">
+      <div class="cat-chips" id="houseCats" role="group" aria-label="Categorias da busca (pode marcar várias)"></div>
+      <div class="cat-chips" style="margin-top:-2px">
+        <button type="button" class="cat-chip small" data-house-cat-all>Todas</button>
+        <button type="button" class="cat-chip small" data-house-cat-none>Nenhuma</button>
+        <button type="button" class="cat-chip small" data-house-cat-config>⚙️ Categorias…</button>
+      </div>
+      <div id="houseSearchResults" role="status"></div>
+    </section>
     </div>
     <nav class="areas" id="areasNav" aria-label="Áreas do EMOHOUSE">
       <div class="area-wrap" data-area="financas"><a class="area" href="financas/"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg></span><b>Finanças</b><span>Orçamento, cupons e caixinhas</span></a><span class="area-actions"><button class="fav-btn" type="button" data-fav="financas" aria-pressed="false" aria-label="Favoritar Finanças" title="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button><button class="pin-btn" type="button" data-pin="financas" aria-pressed="false" aria-label="Fixar Finanças no topo" title="Fixar no topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3.5 3.5a1 1 0 0 1-.7 1.5H7.2a1 1 0 0 1-.7-1.5L10 11z"/><path d="M12 16v5"/></svg></button></span></div>
@@ -359,6 +422,14 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
       <select class="group-select" id="editWidgetGroupCabelo" aria-label="Como mostrar Cabelo da Bruna"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
       <label class="checkline"><input type="checkbox" id="editWidgetItemAutomacoes"> Automações</label>
       <select class="group-select" id="editWidgetGroupAutomacoes" aria-label="Como mostrar Automações"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
+      <label class="checkline"><input type="checkbox" id="editWidgetItemComandos"> Comandos Favoritos (acionáveis da inicial)</label>
+      <select class="group-select" id="editWidgetGroupComandos" aria-label="Como mostrar Comandos Favoritos"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
+      <label class="checkline"><input type="checkbox" id="editWidgetItemHoje"> Hoje na casa (resumo do dia)</label>
+      <select class="group-select" id="editWidgetGroupHoje" aria-label="Como mostrar Hoje na casa"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
+      <label class="checkline"><input type="checkbox" id="editWidgetItemAgua"> Água do dia (bebi um copo)</label>
+      <select class="group-select" id="editWidgetGroupAgua" aria-label="Como mostrar Água do dia"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
+      <label class="checkline"><input type="checkbox" id="editWidgetItemPassos"> Passos do dia</label>
+      <select class="group-select" id="editWidgetGroupPassos" aria-label="Como mostrar Passos do dia"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
       <label class="checkline"><input type="checkbox" id="editWidgetItemCronograma"> Cronograma</label>
       <select class="group-select" id="editWidgetGroupCronograma" aria-label="Como mostrar Cronograma"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card</option></select>
       <label class="checkline"><input type="checkbox" id="editWidgetItemClima"> Clima</label>
@@ -453,6 +524,18 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
       <label class="checkline"><input type="checkbox" id="casaItemAutomacoes"> Automações: favoritos</label>
       <input id="casaLabelAutomacoes" type="text" maxlength="40" placeholder="Rótulo (ex.: Automações)" aria-label="Rótulo de Automações">
       <select class="group-select" id="casaGroupAutomacoes" aria-label="Como mostrar Automações"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
+      <label class="checkline"><input type="checkbox" id="casaItemComandos"> Comandos Favoritos: acionar da inicial (ex.: ligar/desligar o ar)</label>
+      <input id="casaLabelComandos" type="text" maxlength="40" placeholder="Rótulo (ex.: Comandos Favoritos)" aria-label="Rótulo de Comandos Favoritos">
+      <select class="group-select" id="casaGroupComandos" aria-label="Como mostrar Comandos Favoritos"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
+      <label class="checkline"><input type="checkbox" id="casaItemHoje"> Hoje na casa: resumo gentil do dia</label>
+      <input id="casaLabelHoje" type="text" maxlength="40" placeholder="Rótulo (ex.: Hoje na casa)" aria-label="Rótulo de Hoje na casa">
+      <select class="group-select" id="casaGroupHoje" aria-label="Como mostrar Hoje na casa"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
+      <label class="checkline"><input type="checkbox" id="casaItemAgua"> Água do dia: bebi um copo (medidas da Saúde)</label>
+      <input id="casaLabelAgua" type="text" maxlength="40" placeholder="Rótulo (ex.: Água do dia)" aria-label="Rótulo de Água do dia">
+      <select class="group-select" id="casaGroupAgua" aria-label="Como mostrar Água do dia"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
+      <label class="checkline"><input type="checkbox" id="casaItemPassos"> Passos do dia: ver e registrar</label>
+      <input id="casaLabelPassos" type="text" maxlength="40" placeholder="Rótulo (ex.: Passos do dia)" aria-label="Rótulo de Passos do dia">
+      <select class="group-select" id="casaGroupPassos" aria-label="Como mostrar Passos do dia"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
       <label class="checkline"><input type="checkbox" id="casaItemCronograma"> Cronograma</label>
       <input id="casaLabelCronograma" type="text" maxlength="40" placeholder="Rótulo (ex.: Cronograma do Fábio)" aria-label="Rótulo do Cronograma">
       <select class="group-select" id="casaGroupCronograma" aria-label="Como mostrar Cronograma"><option value="separado">Widget separado na grade</option><option value="junto">Unido no card Informações importantes</option></select>
@@ -514,6 +597,34 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
   </section>
   </div>
 </main>
+<div id="hubCaptureModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hubCaptureTitle">
+  <div class="modal">
+    <h2 id="hubCaptureTitle">Guardar no Painel da casa</h2>
+    <p class="muted">Texto, link ou foto, sem entrar em área. Cai no Painel da casa para organizar depois, com calma.</p>
+    <label for="hubCapText">O que você quer guardar?</label>
+    <textarea id="hubCapText" rows="3" placeholder="Ex.: trocar o filtro do ar, garantia da geladeira, ideia de receita…"></textarea>
+    <label for="hubCapLink">Link (opcional)</label>
+    <input id="hubCapLink" type="url" inputmode="url" placeholder="https://…">
+    <label>Foto (opcional, fica neste aparelho)</label>
+    <div class="file-field"><label class="file-btn" for="hubCapPhoto">📷 Escolher foto</label><span class="file-name" id="hubCapPhotoName">nenhuma foto</span><input id="hubCapPhoto" type="file" accept="image/*"></div>
+    <div id="hubCapPhotoPreview"></div>
+    <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn" id="hubCapSaveBtn" type="button">Guardar no Painel da casa</button>
+      <button class="btn ghost" id="hubCapCloseBtn" type="button">Cancelar</button>
+    </p>
+  </div>
+</div>
+<div id="houseCatConfigModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="houseCatConfigTitle">
+  <div class="modal">
+    <h2 id="houseCatConfigTitle">Categorias da busca</h2>
+    <p class="muted">Vale para a busca da inicial e para a área Casa, só para você neste aparelho.</p>
+    <div id="houseCatConfigBody"></div>
+    <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn" id="houseCatCreateBtn" type="button">Criar categoria</button>
+      <button class="btn ghost" id="houseCatCloseBtn" type="button">Fechar</button>
+    </p>
+  </div>
+</div>
 <div id="tvboxModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tvboxTitle">
   <section class="modal-card" aria-label="Controle TV Box">
     <div class="modal-head"><h2 id="tvboxTitle">Controle TV Box</h2>
@@ -605,6 +716,7 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
   <button type="button" id="dockHomeBtn" class="is-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Casa</button>
   <button type="button" id="dockFavsBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>Favoritos</button>
   <button type="button" id="dockSearchBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>Buscar</button>
+  <button type="button" id="dockCaptureBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Guardar</button>
   <button type="button" id="dockEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>Editar</button>
   <button type="button" id="dockSettingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Ajustes</button>
 </nav>
@@ -872,6 +984,7 @@ async function enterAsGuest() {
   myName = 'Convidado';
   await enterHome();
   $('syncState').textContent = 'Modo convidado neste aparelho — não está sincronizando';
+  refreshSyncSeal();
 }
 $('guestBtn').addEventListener('click', enterAsGuest);
 $('guestPinBtn').addEventListener('click', enterAsGuest);
@@ -1435,7 +1548,7 @@ function areaPrefsKey(name) { return 'emohouse_hub_area_prefs_' + personSuffix(n
 function sizesKey(name) { return 'emohouse_hub_sizes_' + personSuffix(name); }
 function calcadoKey(name) { return 'emohouse_hub_calcado_' + personSuffix(name); }
 const WIDGET_ID = 'informacoes';
-const INFO_ITEMS = ['saudacao','financas','estoque','cabelo','automacoes','cronograma','clima','clima2','clima3'];
+const INFO_ITEMS = ['saudacao','financas','estoque','cabelo','automacoes','comandos','hoje','agua','passos','cronograma','clima','clima2','clima3'];
 const INFO_WIDGET_IDS = INFO_ITEMS.map(k => 'info-' + k);
 const ORDER_IDS = AREA_IDS.concat(WIDGET_ID, INFO_WIDGET_IDS);
 // Ordem padrão pelo uso real perto do polegar: raras em cima,
@@ -1502,7 +1615,11 @@ function sanitizeSizes(v) {
 function sizeFor(id, sizes, widgetSize) {
   // Padrões comportados: card unido 2x1, cada informação separada 1x1.
   if (id === WIDGET_ID) return migrateSize(widgetSize) || '2x1';
-  return migrateSize(sizes && sizes[id]) || '1x1';
+  /* Comandos/Hoje/Água/Passos nascem largura dupla (botões e linhas
+     respiram); tamanho já escolhido pela pessoa continua valendo. */
+  const wideDefault = ['info-comandos','info-hoje','info-agua','info-passos']
+    .includes(id) ? '2x1' : '1x1';
+  return migrateSize(sizes && sizes[id]) || wideDefault;
 }
 function infoWidgetId(item) { return 'info-' + item; }
 function sanitizeGrouping(raw) {
@@ -1710,6 +1827,10 @@ function openEditOneArea(id) {
     $('editWidgetItemEstoque').checked = cfg.items.estoque !== false;
     $('editWidgetItemCabelo').checked = cfg.items.cabelo !== false;
     $('editWidgetItemAutomacoes').checked = cfg.items.automacoes !== false;
+    $('editWidgetItemComandos').checked = cfg.items.comandos !== false;
+    $('editWidgetItemHoje').checked = cfg.items.hoje !== false;
+    $('editWidgetItemAgua').checked = cfg.items.agua !== false;
+    $('editWidgetItemPassos').checked = cfg.items.passos !== false;
     $('editWidgetItemCronograma').checked = cfg.items.cronograma !== false;
     $('editWidgetItemClima').checked = cfg.items.clima === true;
     $('editWidgetItemClima2').checked = cfg.items.clima2 === true;
@@ -1756,6 +1877,10 @@ $('editOneSaveBtn').addEventListener('click', () => {
     cfg.items.estoque = $('editWidgetItemEstoque').checked;
     cfg.items.cabelo = $('editWidgetItemCabelo').checked;
     cfg.items.automacoes = $('editWidgetItemAutomacoes').checked;
+    cfg.items.comandos = $('editWidgetItemComandos').checked;
+    cfg.items.hoje = $('editWidgetItemHoje').checked;
+    cfg.items.agua = $('editWidgetItemAgua').checked;
+    cfg.items.passos = $('editWidgetItemPassos').checked;
     cfg.items.cronograma = $('editWidgetItemCronograma').checked;
     cfg.items.clima = $('editWidgetItemClima').checked;
     cfg.items.clima2 = $('editWidgetItemClima2').checked;
@@ -1913,7 +2038,7 @@ const homeGrids = [$('widgetsNav'), $('areasNav')];
 homeGrids.forEach(grid => grid.addEventListener('pointerdown', e => {
   if (e.button != null && e.button > 0) return;
   if ($('areaSearch').value.trim() || loadFavFilter()) return; // buscando/filtrando: ordem guardada não muda
-  if (e.target.closest('.fav-btn,.pin-btn,.resize-frame')) return;
+  if (e.target.closest('.fav-btn,.pin-btn,.resize-frame,.cmd-btn,.hub-preset,#hubStepsInput')) return;
   const wrap = e.target.closest('.area-wrap');
   if (!wrap) return;
   if (wrap.classList.contains('resizing')) return; // moldura aberta: gesto é redimensionar, não arrastar
@@ -2153,12 +2278,12 @@ async function afterLogin() {
 // ---------- Informações importantes: card opcional montado nos Ajustes ----------
 // (chave interna histórica casa_hoje mantida para não perder a escolha antiga)
 const CASA_LABEL_DEFAULTS = {saudacao:'', financas:'Finanças', estoque:'Estoque',
-  cabelo:'Cabelo da Bruna', automacoes:'Automações', cronograma:'Cronograma do Fábio', clima:'Clima',
+  cabelo:'Cabelo da Bruna', automacoes:'Automações', comandos:'Comandos Favoritos', hoje:'Hoje na casa', agua:'Água do dia', passos:'Passos do dia', cronograma:'Cronograma do Fábio', clima:'Clima',
   clima2:'Clima 2', clima3:'Clima 3'};
 const CASA_HOJE_DEFAULT = {enabled:false, title:'Informações importantes',
   subtitle:'Resumo escolhido por você', position:'fim', size:'2x1', fontSize:'normal', separate:true,
-  grouping:{saudacao:'separado', financas:'separado', estoque:'separado', cabelo:'separado', automacoes:'separado', cronograma:'separado', clima:'separado', clima2:'separado', clima3:'separado'},
-  items:{saudacao:true, financas:true, estoque:true, cabelo:true, automacoes:true, cronograma:true, clima:false, clima2:false, clima3:false},
+  grouping:{saudacao:'separado', financas:'separado', estoque:'separado', cabelo:'separado', automacoes:'separado', comandos:'separado', hoje:'separado', agua:'separado', passos:'separado', cronograma:'separado', clima:'separado', clima2:'separado', clima3:'separado'},
+  items:{saudacao:true, financas:true, estoque:true, cabelo:true, automacoes:true, comandos:true, hoje:true, agua:true, passos:true, cronograma:true, clima:false, clima2:false, clima3:false},
   labels:Object.assign({}, CASA_LABEL_DEFAULTS)};
 function sanitizeCasaHojeCfg(raw) {
   const cfg = JSON.parse(JSON.stringify(CASA_HOJE_DEFAULT));
@@ -2186,7 +2311,7 @@ function loadCasaHojeCfg() {
       // configurou — inclusive ocultando — mantém a própria escolha.
       const cfg = sanitizeCasaHojeCfg(null);
       cfg.enabled = true;
-      INFO_ITEMS.forEach(k => { cfg.items[k] = k === 'cronograma'; });
+      INFO_ITEMS.forEach(k => { cfg.items[k] = ['cronograma','comandos','hoje','agua','passos'].includes(k); });
       return cfg;
     }
     return sanitizeCasaHojeCfg(JSON.parse(raw));
@@ -2196,6 +2321,10 @@ function saveCasaHojeCfg(cfg) { try { localStorage.setItem(casaHojeKey(), JSON.s
 const CASA_CONTROLS = [['saudacao','casaItemSaudacao','casaLabelSaudacao','casaGroupSaudacao'],
   ['financas','casaItemFinancas','casaLabelFinancas','casaGroupFinancas'],['estoque','casaItemEstoque','casaLabelEstoque','casaGroupEstoque'],
   ['cabelo','casaItemCabelo','casaLabelCabelo','casaGroupCabelo'],['automacoes','casaItemAutomacoes','casaLabelAutomacoes','casaGroupAutomacoes'],
+  ['comandos','casaItemComandos','casaLabelComandos','casaGroupComandos'],
+  ['hoje','casaItemHoje','casaLabelHoje','casaGroupHoje'],
+  ['agua','casaItemAgua','casaLabelAgua','casaGroupAgua'],
+  ['passos','casaItemPassos','casaLabelPassos','casaGroupPassos'],
   ['cronograma','casaItemCronograma','casaLabelCronograma','casaGroupCronograma'],
   ['clima','casaItemClima','casaLabelClima','casaGroupClima'],['clima2','casaItemClima2','casaLabelClima2','casaGroupClima2'],
   ['clima3','casaItemClima3','casaLabelClima3','casaGroupClima3']];
@@ -2305,6 +2434,10 @@ const CASA_ICONS = {
   estoque:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
   cabelo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg>',
   automacoes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg>',
+  comandos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>',
+  hoje:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9h12v-9"/><path d="M9.5 19v-5h5v5"/></svg>',
+  agua:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.5 4.2 6 7.6 6 10.6A6 6 0 0 1 6 13.6C6 10.6 8.5 7.2 12 3z"/></svg>',
+  passos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c-1.2 0-2-1-2-2.4C3 13 5.5 9.5 8 8c1.6-1 3.4.2 3.4 2 0 2.6-1.4 4-1.4 6 0 1.7-1.8 3-5 3z"/><path d="M15.5 5.5c1.8-1 4 .3 4.4 2.4.4 2.4-1.2 4.6-3.2 5.6"/></svg>',
   cronograma:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 16 2 2 4-4"/></svg>',
   clima:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M8 2.5v1.6M2.5 8h1.6M4.1 4.1l1.1 1.1M11.9 4.1l-1.1 1.1"/><path d="M10 20h8.5a3.8 3.8 0 0 0 .6-7.5A5.5 5.5 0 0 0 8.6 14 3.4 3.4 0 0 0 10 20z"/></svg>',
   clima2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18h11.5a4 4 0 0 0 .7-7.9A6 6 0 0 0 6.6 11 3.6 3.6 0 0 0 6 18z"/><path d="M8 21h.01M12 21h.01M16 21h.01"/></svg>',
@@ -2407,6 +2540,215 @@ function casaAutomacoesTile() {
     names || ((a.rooms || []).length + ' cômodos · ' + devices.length + ' dispositivos'),
     'automacoes/');
 }
+
+// ---------- Selo de sincronizado da homepage (print 13) ----------
+// Estado real, discreto, junto da saudação: sincronizando ao entrar/
+// buscar, sincronizado com sessão+casa, offline/só neste aparelho.
+function setSyncSeal(state, text) {
+  const seal = $('syncSeal');
+  if (!seal) return;
+  seal.dataset.state = state;
+  seal.title = text;
+  $('syncSealText').textContent = text;
+}
+function refreshSyncSeal() {
+  if (myName === 'Convidado' && !session) {
+    setSyncSeal('off', 'Só neste aparelho');
+  } else if (!navigator.onLine) {
+    setSyncSeal('off', 'Offline — sincroniza ao voltar');
+  } else if (session && houseId) {
+    setSyncSeal('ok', 'Sincronizado');
+  } else if (session) {
+    setSyncSeal('busy', 'Sincronizando…');
+  } else {
+    setSyncSeal('off', 'Só neste aparelho');
+  }
+}
+window.addEventListener('online', refreshSyncSeal);
+window.addEventListener('offline', refreshSyncSeal);
+
+// ---------- Widget Comandos Favoritos (Automações na inicial) ----------
+// Aciona direto da homepage pelo mesmo caminho da área: Edge Function
+// do cofre (Opção 1) com {action:'execute', command_id} — o endereço
+// do webhook nunca sai do servidor nem aparece aqui. Convidado vê os
+// favoritos, mas não executa (shared/permissions.js + servidor).
+let favCommandsCache = null;
+const executingCmds = new Set();
+const cmdFeedback = new Map();
+function canExecuteCommands() {
+  if (!session || !houseId) return false;
+  try {
+    if (window.EMOHOUSE_PERMS && EMOHOUSE_PERMS.canFor)
+      return EMOHOUSE_PERMS.canFor(
+        EMOHOUSE_PERMS.role() || myRole, 'automacoes', 'execute');
+  } catch(e) {}
+  return myRole !== 'convidado';
+}
+function localAutomacoes() {
+  try {
+    return JSON.parse(localStorage.getItem('emohouse_automacoes_v2') || 'null') ||
+      JSON.parse(localStorage.getItem('emohouse_automacoes') || '{}') || {};
+  } catch(e) { return {}; }
+}
+async function loadFavoriteCommands() {
+  const local = localAutomacoes();
+  let commands = (Array.isArray(local.commands) ? local.commands : [])
+    .filter(c => c && c.favorite);
+  let scenes = (Array.isArray(local.scenes) ? local.scenes : [])
+    .filter(s => s && s.favorite);
+  let devices = Array.isArray(local.devices) ? local.devices : [];
+  let history = Array.isArray(local.history) ? local.history : [];
+  let sceneSteps = Array.isArray(local.sceneSteps) ? local.sceneSteps : [];
+  let fromServer = false;
+  if (session && houseId && navigator.onLine) {
+    try {
+      const h = '&house_id=eq.' + encodeURIComponent(houseId);
+      const [cmds, scns, devs, hist, steps] = await Promise.all([
+        api('/rest/v1/automation_commands?select=id,device_id,name,description,method,favorite,sort,has_secret' + h + '&favorite=eq.true&order=sort.asc'),
+        api('/rest/v1/automation_scenes?select=id,name,icon,favorite,interval_seconds,sort' + h + '&favorite=eq.true&order=sort.asc').catch(() =>
+          api('/rest/v1/automation_scenes?select=id,name,icon,favorite,interval_seconds' + h + '&favorite=eq.true')),
+        api('/rest/v1/automation_devices?select=id,name,last_command_name,last_status,last_at,last_by' + h),
+        api('/rest/v1/automation_history?select=id,command_id,device_name,command_name,actor_name,origin,success,message,created_at' + h + '&order=created_at.desc&limit=60').catch(() => []),
+        api('/rest/v1/automation_scene_steps?select=id,scene_id,command_id,sort' + h + '&order=sort.asc').catch(() => [])
+      ]);
+      commands = cmds || []; scenes = scns || []; devices = devs || [];
+      history = hist || []; sceneSteps = steps || [];
+      fromServer = true;
+    } catch(e) { /* vale o cache deste aparelho */ }
+  }
+  favCommandsCache = { commands, scenes, devices, history, sceneSteps, fromServer };
+  return favCommandsCache;
+}
+function lastCommandState(data, cmd) {
+  const dev = data.devices.find(d => String(d.id) === String(cmd.device_id));
+  const hist = data.history.find(h =>
+    String(h.command_id) === String(cmd.id) ||
+    (h.command_name === cmd.name && (!dev || h.device_name === dev.name)));
+  if (hist && hist.created_at) {
+    const when = new Date(hist.created_at).toLocaleString('pt-BR',
+      {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+    return (hist.success ? '✓ ' : '✕ ') + when +
+      (hist.actor_name ? ' · ' + hist.actor_name : '');
+  }
+  if (dev && dev.last_at && dev.last_command_name === cmd.name)
+    return 'último: ' + new Date(dev.last_at).toLocaleString('pt-BR',
+      {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+  return dev ? dev.name : '';
+}
+function comandosTileHtml(data) {
+  const cfg = loadCasaHojeCfg();
+  const label = (cfg.labels.comandos || '').trim() || 'Comandos Favoritos';
+  const canRun = canExecuteCommands();
+  let h = '<small>' + esc(label) + '</small>';
+  const items = [];
+  (data ? data.commands : []).forEach(cmd => items.push({ kind: 'command', item: cmd }));
+  (data ? data.scenes : []).forEach(scene => items.push({ kind: 'scene', item: scene }));
+  if (!data) {
+    h += '<div class="cmd-list"><span class="cmd-note">Carregando favoritos…</span></div>';
+    return h;
+  }
+  if (!items.length) {
+    h += '<div class="cmd-note">Nenhum comando favorito ainda. Marque a ' +
+      'estrela num comando em <a href="automacoes/">Automações</a> e ele ' +
+      'aparece aqui para acionar da inicial.</div>';
+    return h;
+  }
+  h += '<div class="cmd-list">' + items.map(({kind, item}) => {
+    const fb = cmdFeedback.get(kind + ':' + item.id);
+    const busy = executingCmds.has(kind + ':' + item.id);
+    const noSecret = kind === 'command' && item.has_secret === false;
+    const disabled = !canRun || busy || noSecret;
+    const sub = kind === 'command' ? lastCommandState(data, item) : 'cena';
+    return '<button type="button" class="cmd-btn' +
+      (fb ? ' ' + fb.kind : '') + '" data-run-' + kind + '="' + esc(item.id) + '"' +
+      (disabled ? ' disabled' : '') +
+      ' aria-label="Acionar ' + esc(item.name) + '">' +
+      (busy ? '…' : fb ? (fb.kind === 'ok' ? '✓' : '✕') : '⚡') +
+      '<span>' + esc(item.name) +
+      (sub ? '<br><span style="font-size:11.5px;font-weight:700;opacity:.75">' +
+        esc(sub) + '</span>' : '') + '</span></button>';
+  }).join('') + '</div>';
+  if (!canRun)
+    h += '<div class="cmd-note">' + (!session
+      ? 'Entre na casa para acionar daqui.'
+      : 'Você pode ver os favoritos; acionar é para quem mora na casa.') + '</div>';
+  else if (!data.fromServer)
+    h += '<div class="cmd-note">Mostrando os favoritos deste aparelho; ' +
+      'acionar precisa da casa sincronizada.</div>';
+  return h;
+}
+async function casaComandosTile() {
+  const data = await loadFavoriteCommands();
+  return comandosTileHtml(data);
+}
+async function callAutomacoesFunction(payload) {
+  const r = await fetch(CFG.url + '/functions/v1/emohouse-automacoes', {
+    method: 'POST', headers: headers(true), body: JSON.stringify(payload)
+  });
+  const text = await r.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch(e) {}
+  if (!r.ok || !data || data.ok === false)
+    throw new Error((data && data.error) || ('HTTP ' + r.status));
+  return data;
+}
+function paintComandosWidget() {
+  const body = $('infoWidget-comandos');
+  if (body && favCommandsCache) body.innerHTML = comandosTileHtml(favCommandsCache);
+  document.querySelectorAll('[data-casa-comandos]').forEach(el => {
+    if (favCommandsCache) el.innerHTML = comandosTileHtml(favCommandsCache);
+  });
+}
+async function executeFavorite(kind, id) {
+  const key = kind + ':' + id;
+  if (executingCmds.has(key) || !canExecuteCommands()) return;
+  const data = favCommandsCache || await loadFavoriteCommands();
+  const item = (kind === 'command' ? data.commands : data.scenes)
+    .find(x => String(x.id) === String(id));
+  if (!item) return;
+  executingCmds.add(key);
+  paintComandosWidget();
+  let ok = false, message = '';
+  try {
+    if (kind === 'command') {
+      const res = await callAutomacoesFunction(
+        { action: 'execute', command_id: item.id, origin: 'manual' });
+      ok = !!res.success;
+      message = res.message || (ok ? 'Deu certo.' : 'Falhou.');
+    } else {
+      const steps = data.sceneSteps
+        .filter(s => String(s.scene_id) === String(item.id))
+        .sort((a, b) => (a.sort || 0) - (b.sort || 0));
+      if (!steps.length) throw new Error('Esta cena não tem passos.');
+      let done = 0;
+      for (const step of steps) {
+        const res = await callAutomacoesFunction(
+          { action: 'execute', command_id: step.command_id, origin: 'cena' });
+        if (res.success) done++;
+        if (item.interval_seconds)
+          await new Promise(r => setTimeout(r, item.interval_seconds * 1000));
+      }
+      ok = done === steps.length;
+      message = done + ' de ' + steps.length + ' passos deram certo.';
+    }
+  } catch(e) {
+    ok = false;
+    message = e.message || 'Falha ao executar.';
+  }
+  executingCmds.delete(key);
+  cmdFeedback.set(key, { kind: ok ? 'ok' : 'fail' });
+  toast((ok ? 'Deu certo: ' : 'Falhou: ') + item.name +
+    (message && message !== 'Deu certo.' ? ' — ' + message : ''));
+  await loadFavoriteCommands().catch(() => {});
+  paintComandosWidget();
+  setTimeout(() => { cmdFeedback.delete(key); paintComandosWidget(); }, 4000);
+}
+document.addEventListener('click', e => {
+  const cmd = e.target.closest('[data-run-command]');
+  if (cmd) { executeFavorite('command', cmd.dataset.runCommand); return; }
+  const scene = e.target.closest('[data-run-scene]');
+  if (scene) executeFavorite('scene', scene.dataset.runScene);
+});
 
 // ---------- Controle TV Box e Games (Hub 3.30) ----------
 // TV Box: espaço honesto do controle futuro; endereço local opcional
@@ -3205,6 +3547,434 @@ async function syncClimaSettings() {
 }
 
 let casaRenderSeq = 0;
+// ---------- Widgets Hoje na casa, Água e Passos (2027-01-01) ----------
+// Configuráveis como as outras Informações importantes: mostrar/
+// ocultar, unido/separado, arrastar e redimensionar por pessoa/
+// aparelho. Hoje é só leitura (modo quieto); Água/Passos leem e
+// gravam no mesmo saude_state da área Saúde — sem fonte duplicada,
+// sem sequência de dias.
+function hubOwnerKey() {
+  const n = (window.CasaCore ? CasaCore.normText(myName)
+    : String(myName || '').toLowerCase());
+  if (n.includes('bruna')) return 'bruna';
+  if (n.includes('fabio') || n.includes('fabiss')) return 'fabio';
+  return 'casa';
+}
+function hubIsGuestRole() {
+  let role = myRole;
+  try {
+    if (window.EMOHOUSE_PERMS) role = EMOHOUSE_PERMS.role() || role;
+  } catch(e) {}
+  return !session || role === 'convidado';
+}
+function readLocalJson(key, fallback) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || 'null');
+    return v == null ? fallback : v;
+  } catch(e) { return fallback; }
+}
+async function fetchDrawer(table, filter) {
+  if (!session || !houseId || !navigator.onLine) return null;
+  try {
+    const rows = await api('/rest/v1/' + table + '?select=data&' + filter);
+    return rows && rows[0] ? rows[0].data : null;
+  } catch(e) { return null; }
+}
+async function loadHojeSources() {
+  const guest = hubIsGuestRole();
+  const src = {
+    estoque: readLocalJson('inv_data', {}),
+    listas: readLocalJson('emohouse_listas_state', {}),
+    manutencao: readLocalJson('emohouse_saude_casa_state', {}),
+    casa: readLocalJson('emohouse_casa_state', {}),
+    cabelo: {
+      config: readLocalJson('emohouse_cabelo_config', {}),
+      notas: readLocalJson('emohouse_cabelo_notas', {}),
+      selecao: readLocalJson('emohouse_cabelo_selecao', [])
+    },
+    cronograma: (window.CasaCore && CasaCore.isFabioName(myName)) ? {
+      completedTasks: readLocalJson('fabio_completed_tasks', {}),
+      customTasks: readLocalJson('fabio_custom_tasks', []),
+      generalReminders: readLocalJson('fabio_general_reminders', [])
+    } : {}
+  };
+  if (!guest) {
+    src.financas = readLocalJson('sf_1000', {});
+    src.documentos = readLocalJson('emohouse_documentos_state', {});
+    src.saude = readLocalJson('emohouse_saude_state', {});
+  }
+  if (!session || !houseId || !navigator.onLine) return src;
+  const h = 'house_id=eq.' + encodeURIComponent(houseId);
+  const uid = session.user && session.user.id;
+  const jobs = [
+    ['estoque', 'house_state', 'id=eq.' + encodeURIComponent(houseId)],
+    ['listas', 'lists_state', h],
+    ['manutencao', 'home_care_state', h],
+    ['casa', 'casa_state', h],
+    ['cabelo', 'hair_state', h],
+    ['cronograma', 'schedule_state',
+      h + '&user_id=eq.' + encodeURIComponent(uid || '')]
+  ];
+  if (!guest) jobs.push(
+    ['financas', 'finance_state', h],
+    ['documentos', 'documents_state', h],
+    ['saude', 'saude_state', h]);
+  await Promise.allSettled(jobs.map(async ([area, table, filter]) => {
+    const data = await fetchDrawer(table, filter);
+    if (data) src[area] = data;
+  }));
+  return src;
+}
+function hojeTileHtml(summary, weatherText) {
+  const cfg = loadCasaHojeCfg();
+  const label = (cfg.labels.hoje || '').trim() || 'Hoje na casa';
+  const lines = [];
+  if (weatherText) lines.push('🌤️ ' + weatherText);
+  (summary ? summary.sections : []).forEach(section => {
+    section.items.slice(0, 2).forEach(it =>
+      lines.push(section.title + ': ' + it.title));
+  });
+  const shown = lines.slice(0, 6);
+  return '<a class="casa-tile" data-casa-item="hoje" href="casa/">' +
+    '<span class="casa-tile-ico">' + CASA_ICONS.hoje + '</span>' +
+    '<span class="casa-tile-body"><small>' + esc(label) + '</small>' +
+    (shown.length
+      ? '<b>' + esc(shown[0]) + '</b>' +
+        shown.slice(1).map(l => '<span>' + esc(l) + '</span>').join('')
+      : '<b>Dia tranquilo por aqui</b><span>Nada pedindo atenção agora.</span>') +
+    '<span>Toque para abrir a Casa</span></span></a>';
+}
+async function casaHojeTile() {
+  const src = await loadHojeSources();
+  const summary = window.CasaCore
+    ? CasaCore.todaySummary(src, isoLocal(new Date()), { personName: myName })
+    : null;
+  let weatherText = '';
+  try {
+    const reading = hubWeatherReadings && hubWeatherReadings[0];
+    if (reading && reading.temperatura != null)
+      weatherText = climaFmt(reading.temperatura, 'ºC') +
+        (reading.condicao ? ' · ' + reading.condicao : '');
+  } catch(e) {}
+  return hojeTileHtml(summary, weatherText);
+}
+
+/* Água e passos: mesmo estado da Saúde (emohouse_saude_state /
+   saude_state), registro leve do dono logado, medidas configuradas
+   na Saúde (settings.waterPresets) e metas por perfil quando houver. */
+let saudeHubState = null;
+let saudeHubLoading = null;
+function saudeDefaults() {
+  return { format: 'emohouse-saude', version: 1, profiles: [], records: [],
+    leve: [], categories: [],
+    settings: { waterPresets: [
+      { label: 'Um copo', ml: 250 }, { label: 'Copo grande', ml: 350 },
+      { label: 'Garrafa', ml: 500 }, { label: 'Garrafão', ml: 1000 }],
+      goals: {}, updatedAt: 0 },
+    updatedAt: 0 };
+}
+function mergeLeveById(a, b) {
+  const map = new Map();
+  [...(a || []), ...(b || [])].forEach(item => {
+    if (!item || !item.id) return;
+    const cur = map.get(item.id);
+    if (!cur || (item.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(item.id, item);
+  });
+  return [...map.values()];
+}
+async function loadSaudeHubState(force) {
+  if (saudeHubState && !force) return saudeHubState;
+  if (saudeHubLoading) return saudeHubLoading;
+  saudeHubLoading = (async () => {
+    const local = readLocalJson('emohouse_saude_state', null);
+    let state = Object.assign(saudeDefaults(), local || {});
+    const remote = await fetchDrawer('saude_state',
+      'house_id=eq.' + encodeURIComponent(houseId || ''));
+    if (remote) {
+      const merged = Object.assign(saudeDefaults(), remote);
+      merged.leve = mergeLeveById(remote.leve, state.leve);
+      merged.profiles = mergeLeveById(remote.profiles, state.profiles);
+      merged.records = mergeLeveById(remote.records, state.records);
+      merged.categories = mergeLeveById(remote.categories, state.categories);
+      if ((state.settings && state.settings.updatedAt || 0) >
+          (remote.settings && remote.settings.updatedAt || 0))
+        merged.settings = state.settings;
+      merged.updatedAt = Math.max(state.updatedAt || 0, remote.updatedAt || 0);
+      state = merged;
+    }
+    saudeHubState = state;
+    return state;
+  })();
+  try { return await saudeHubLoading; } finally { saudeHubLoading = null; }
+}
+function saudeGoalFor(state, owner) {
+  const settings = (state && state.settings) || {};
+  if (settings.goals && settings.goals[owner]) return settings.goals[owner];
+  return { waterGoalMl: settings.waterGoalMl || null,
+    stepsGoal: settings.stepsGoal || null };
+}
+function leveToday(state, owner) {
+  const today = isoLocal(new Date());
+  const entries = (state.leve || []).filter(w =>
+    w && !w.deleted && w.date === today && (w.owner || 'casa') === owner);
+  return { entries,
+    waterMl: entries.reduce((a, w) => a + (Number(w.waterMl) || 0), 0),
+    steps: entries.reduce((a, w) => a + (Number(w.steps) || 0), 0) };
+}
+function fmtMl(ml) {
+  return ml >= 1000
+    ? (ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' L'
+    : ml + ' ml';
+}
+function aguaTileHtml(state) {
+  const cfg = loadCasaHojeCfg();
+  const label = (cfg.labels.agua || '').trim() || 'Água do dia';
+  if (hubIsGuestRole())
+    return casaTile('agua', label, 'Entre na casa',
+      'A água do dia é do seu perfil na Saúde', 'saude/');
+  const owner = hubOwnerKey();
+  const today = leveToday(state, owner);
+  const goal = saudeGoalFor(state, owner).waterGoalMl;
+  const presets = ((state.settings && state.settings.waterPresets) || [])
+    .filter(p => p && Number(p.ml) > 0).slice(0, 4);
+  const list = presets.length ? presets
+    : [{ label: 'Um copo', ml: 250 }];
+  return '<div class="casa-tile" data-casa-item="agua">' +
+    '<span class="casa-tile-ico">' + CASA_ICONS.agua + '</span>' +
+    '<span class="casa-tile-body"><small>' + esc(label) + '</small>' +
+    '<b>💧 ' + esc(fmtMl(today.waterMl)) + ' hoje</b>' +
+    '<span>' + (goal
+      ? (today.waterMl >= goal ? 'Meta do dia batida 🎉'
+        : 'de ' + fmtMl(goal) + ' da sua referência')
+      : 'Bebi um copo? Toque numa medida:') + '</span>' +
+    '<span class="hub-presets">' + list.map(p =>
+      '<button type="button" class="cmd-btn hub-preset" data-add-water="' +
+      Number(p.ml) + '">💧 ' + esc(p.label || fmtMl(Number(p.ml))) +
+      '<br><small>+' + esc(fmtMl(Number(p.ml))) + '</small></button>').join('') +
+    '</span><span><a href="saude/">Abrir a Saúde</a></span></span></div>';
+}
+function passosTileHtml(state) {
+  const cfg = loadCasaHojeCfg();
+  const label = (cfg.labels.passos || '').trim() || 'Passos do dia';
+  if (hubIsGuestRole())
+    return casaTile('passos', label, 'Entre na casa',
+      'Os passos do dia são do seu perfil na Saúde', 'saude/');
+  const owner = hubOwnerKey();
+  const today = leveToday(state, owner);
+  const goal = saudeGoalFor(state, owner).stepsGoal;
+  return '<div class="casa-tile" data-casa-item="passos">' +
+    '<span class="casa-tile-ico">' + CASA_ICONS.passos + '</span>' +
+    '<span class="casa-tile-body"><small>' + esc(label) + '</small>' +
+    '<b>👟 ' + today.steps.toLocaleString('pt-BR') + ' passos hoje</b>' +
+    '<span>' + (goal
+      ? (today.steps >= goal ? 'Meta do dia batida 🎉'
+        : 'referência de ' + Number(goal).toLocaleString('pt-BR'))
+      : 'Registre o total de hoje:') + '</span>' +
+    '<span class="hub-steps-row">' +
+    '<input id="hubStepsInput" type="number" inputmode="numeric" min="0" ' +
+    'max="200000" value="' + today.steps + '" aria-label="Passos de hoje (total)">' +
+    '<button type="button" class="cmd-btn hub-preset" data-save-steps>Salvar</button>' +
+    '</span><span><a href="saude/">Abrir a Saúde</a></span></span></div>';
+}
+async function casaAguaTile() { return aguaTileHtml(await loadSaudeHubState()); }
+async function casaPassosTile() { return passosTileHtml(await loadSaudeHubState()); }
+function paintAguaPassos() {
+  if (!saudeHubState) return;
+  const agua = $('infoWidget-agua');
+  if (agua && agua.innerHTML) agua.innerHTML = aguaTileHtml(saudeHubState);
+  const passos = $('infoWidget-passos');
+  if (passos && passos.innerHTML) passos.innerHTML = passosTileHtml(saudeHubState);
+  document.querySelectorAll('[data-casa-agua]').forEach(el =>
+    el.innerHTML = aguaTileHtml(saudeHubState));
+  document.querySelectorAll('[data-casa-passos]').forEach(el =>
+    el.innerHTML = passosTileHtml(saudeHubState));
+}
+async function saveSaudeHubState() {
+  saudeHubState.updatedAt = Date.now();
+  try {
+    localStorage.setItem('emohouse_saude_state', JSON.stringify(saudeHubState));
+  } catch(e) {}
+  if (!session || !houseId || !navigator.onLine) return false;
+  try {
+    const remote = await fetchDrawer('saude_state',
+      'house_id=eq.' + encodeURIComponent(houseId));
+    if (remote) {
+      saudeHubState.leve = mergeLeveById(remote.leve, saudeHubState.leve);
+      saudeHubState.records = mergeLeveById(remote.records, saudeHubState.records);
+      saudeHubState.profiles = mergeLeveById(remote.profiles, saudeHubState.profiles);
+      saudeHubState.categories =
+        mergeLeveById(remote.categories, saudeHubState.categories);
+      try {
+        localStorage.setItem('emohouse_saude_state',
+          JSON.stringify(saudeHubState));
+      } catch(e) {}
+    }
+    const uid = session.user && session.user.id;
+    const payload = JSON.stringify({ house_id: houseId, data: saudeHubState,
+      updated_at: new Date().toISOString(), updated_by: uid || null });
+    if (remote) {
+      await api('/rest/v1/saude_state?house_id=eq.' +
+        encodeURIComponent(houseId),
+        { method: 'PATCH',
+          headers: Object.assign(headers(true), { Prefer: 'return=minimal' }),
+          body: payload });
+    } else {
+      await api('/rest/v1/saude_state',
+        { method: 'POST',
+          headers: Object.assign(headers(true), { Prefer: 'return=minimal' }),
+          body: payload });
+    }
+    return true;
+  } catch(e) { return false; }
+}
+function leveEntryToday(state, owner) {
+  const today = isoLocal(new Date());
+  let entry = (state.leve || []).find(w =>
+    w && !w.deleted && w.date === today && (w.owner || 'casa') === owner);
+  if (!entry) {
+    entry = { id: 'leve-' + Date.now().toString(36) + '-' +
+        Math.random().toString(36).slice(2, 8),
+      owner, date: today, mood: '', energy: '', sleep: '',
+      waterMl: 0, steps: 0, note: '',
+      createdAt: Date.now(), updatedAt: Date.now(), deleted: false };
+    state.leve = state.leve || [];
+    state.leve.push(entry);
+  }
+  return entry;
+}
+async function addWaterHub(ml) {
+  if (hubIsGuestRole()) { toast('Entre na casa para registrar a água.'); return; }
+  const amount = Math.round(Number(ml));
+  if (!(amount > 0)) return;
+  const state = await loadSaudeHubState();
+  const entry = leveEntryToday(state, hubOwnerKey());
+  entry.waterMl = Math.min(20000, (Number(entry.waterMl) || 0) + amount);
+  entry.updatedAt = Date.now();
+  paintAguaPassos();
+  const synced = await saveSaudeHubState();
+  paintAguaPassos();
+  toast('💧 +' + fmtMl(amount) + ' · hoje: ' + fmtMl(entry.waterMl) +
+    (synced ? '' : ' (neste aparelho; sincroniza quando der)'));
+}
+async function saveStepsHub() {
+  if (hubIsGuestRole()) { toast('Entre na casa para registrar os passos.'); return; }
+  const input = $('hubStepsInput');
+  const value = Math.round(Number(input && input.value));
+  if (!isFinite(value) || value < 0 || value > 200000) {
+    toast('Confira os passos (ex.: 6000).'); return;
+  }
+  const state = await loadSaudeHubState();
+  const entry = leveEntryToday(state, hubOwnerKey());
+  entry.steps = value;
+  entry.updatedAt = Date.now();
+  paintAguaPassos();
+  const synced = await saveSaudeHubState();
+  paintAguaPassos();
+  toast('👟 ' + value.toLocaleString('pt-BR') + ' passos hoje' +
+    (synced ? '' : ' (neste aparelho; sincroniza quando der)'));
+}
+document.addEventListener('click', e => {
+  const water = e.target.closest('[data-add-water]');
+  if (water) { addWaterHub(water.dataset.addWater); return; }
+  if (e.target.closest('[data-save-steps]')) saveStepsHub();
+});
+
+// ---------- Captura rápida na homepage ----------
+// Texto/link/foto sem entrar em área: cai no Painel da casa existente
+// (casa_state.capturas, mesmo formato da área Casa; foto redimensionada
+// fica neste aparelho e só o nome sincroniza, como lá).
+let hubCapturePhoto = { name: '', data: '' };
+function openHubCapture() {
+  if (hubIsGuestRole()) {
+    toast('Entre na casa para guardar no Painel da casa.');
+    return;
+  }
+  hubCapturePhoto = { name: '', data: '' };
+  $('hubCapText').value = '';
+  $('hubCapLink').value = '';
+  $('hubCapPhotoName').textContent = 'nenhuma foto';
+  $('hubCapPhotoPreview').innerHTML = '';
+  openModal('hubCaptureModal');
+  setTimeout(() => $('hubCapText').focus(), 60);
+}
+function onHubCapturePhoto(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.onload = () => {
+    const max = 1200;
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    hubCapturePhoto = { name: file.name,
+      data: canvas.toDataURL('image/jpeg', 0.82) };
+    $('hubCapPhotoName').textContent = file.name;
+    $('hubCapPhotoPreview').innerHTML =
+      '<img alt="Prévia da foto" src="' + hubCapturePhoto.data +
+      '" style="max-width:100%;border-radius:1rem;margin-top:10px;display:block">';
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () =>
+    toast('Não consegui ler essa foto. A captura em texto continua valendo.');
+  img.src = url;
+}
+async function saveHubCapture() {
+  const link = $('hubCapLink').value.trim();
+  let text = $('hubCapText').value.trim();
+  if (!text && link) text = link;
+  if (!text && hubCapturePhoto.name) text = 'Foto: ' + hubCapturePhoto.name;
+  if (!text) { toast('Escreva, cole um link ou escolha uma foto primeiro.'); return; }
+  const Core = window.CasaCore;
+  const now = Date.now();
+  const capture = Core ? Core.sanitizeCapture({
+    id: Core.uid(), text, link,
+    photoName: hubCapturePhoto.name, photoData: hubCapturePhoto.data,
+    status: 'pendente', createdAt: now, updatedAt: now
+  }) : { id: 'cap-' + now, text, link, photoName: hubCapturePhoto.name,
+    photoData: hubCapturePhoto.data, status: 'pendente',
+    createdAt: now, updatedAt: now, deleted: false };
+  let state = readLocalJson('emohouse_casa_state', null) ||
+    { format: 'emohouse-casa', version: 1, capturas: [], eventos: [],
+      backups: [], updatedAt: 0 };
+  state.capturas = (state.capturas || []).concat(capture);
+  state.updatedAt = now;
+  try { localStorage.setItem('emohouse_casa_state', JSON.stringify(state)); }
+  catch(e) {}
+  closeModal('hubCaptureModal');
+  toast('Guardado no Painel da casa. Organize quando der vontade.');
+  /* Sincroniza a gaveta casa_state mesclando com o servidor, sem a
+     foto embutida (mesmo caminho da área Casa). */
+  if (!session || !houseId || !navigator.onLine || !Core) return;
+  try {
+    setSyncSeal('busy', 'Sincronizando…');
+    const remote = await fetchDrawer('casa_state',
+      'house_id=eq.' + encodeURIComponent(houseId));
+    const merged = remote ? Core.mergeCasaStates(remote, state) : state;
+    try { localStorage.setItem('emohouse_casa_state', JSON.stringify(merged)); }
+    catch(e) {}
+    const uid = session.user && session.user.id;
+    const payload = JSON.stringify({ house_id: houseId,
+      data: Core.casaSyncPayload(merged),
+      updated_at: new Date().toISOString(), updated_by: uid || null });
+    if (remote) {
+      await api('/rest/v1/casa_state?house_id=eq.' +
+        encodeURIComponent(houseId),
+        { method: 'PATCH',
+          headers: Object.assign(headers(true), { Prefer: 'return=minimal' }),
+          body: payload });
+    } else {
+      await api('/rest/v1/casa_state',
+        { method: 'POST',
+          headers: Object.assign(headers(true), { Prefer: 'return=minimal' }),
+          body: payload });
+    }
+    refreshSyncSeal();
+  } catch(e) { refreshSyncSeal(); }
+}
+
 async function renderCasaHoje() {
   const cfg = loadCasaHojeCfg();
   const card = $('casaHoje'), grid = $('casaHojeGrid');
@@ -3233,8 +4003,10 @@ async function renderCasaHoje() {
   };
   if (chosen.includes('saudacao')) paintSaudacao('');
   chosen.filter(k => k !== 'saudacao' && !climaItems.includes(k)).forEach(k => {
-    tiles[k] = casaTile(k, {financas:'Finanças',estoque:'Estoque',cabelo:'Cabelo da Bruna',automacoes:'Automações',cronograma:'Cronograma do Fábio'}[k],
-      'Carregando…', '', {financas:'financas/',estoque:'estoque/',cabelo:'cabelo/',automacoes:'automacoes/',cronograma:'cronograma/'}[k]);
+    tiles[k] = k === 'comandos'
+      ? '<div class="cmd-widget" data-casa-comandos>' + comandosTileHtml(null) + '</div>'
+      : casaTile(k, {financas:'Finanças',estoque:'Estoque',cabelo:'Cabelo da Bruna',automacoes:'Automações',hoje:'Hoje na casa',agua:'Água do dia',passos:'Passos do dia',cronograma:'Cronograma do Fábio'}[k],
+        'Carregando…', '', {financas:'financas/',estoque:'estoque/',cabelo:'cabelo/',automacoes:'automacoes/',hoje:'casa/',agua:'saude/',passos:'saude/',cronograma:'cronograma/'}[k]);
   });
   climaItems.forEach((item, i) => {
     if (chosen.includes(item))
@@ -3256,6 +4028,24 @@ async function renderCasaHoje() {
   if (chosen.includes('cabelo')) jobs.push(casaCabeloTile().then(t => tiles.cabelo = t)
     .catch(() => tiles.cabelo = casaTile('cabelo','Cabelo da Bruna','Não consegui ler agora','A área continua disponível','cabelo/')).then(paint));
   if (chosen.includes('automacoes')) { tiles.automacoes = casaAutomacoesTile(); paint(); }
+  if (chosen.includes('comandos')) jobs.push(casaComandosTile().then(html => {
+      tiles.comandos = split.separate.includes('comandos')
+        ? html
+        : '<div class="cmd-widget" data-casa-comandos>' + html + '</div>';
+    }).catch(() => {
+      tiles.comandos = '<div class="cmd-widget" data-casa-comandos>' +
+        comandosTileHtml({commands:[],scenes:[],devices:[],history:[],sceneSteps:[],fromServer:false}) + '</div>';
+    }).then(paint));
+  if (chosen.includes('hoje')) jobs.push(casaHojeTile().then(t => tiles.hoje = t)
+    .catch(() => tiles.hoje = casaTile('hoje','Hoje na casa','Não consegui ler agora','A Casa continua disponível','casa/')).then(paint));
+  if (chosen.includes('agua')) jobs.push(casaAguaTile().then(html => {
+      tiles.agua = split.separate.includes('agua') ? html
+        : '<div data-casa-agua>' + html + '</div>';
+    }).catch(() => tiles.agua = casaTile('agua','Água do dia','Não consegui ler agora','A Saúde continua disponível','saude/')).then(paint));
+  if (chosen.includes('passos')) jobs.push(casaPassosTile().then(html => {
+      tiles.passos = split.separate.includes('passos') ? html
+        : '<div data-casa-passos>' + html + '</div>';
+    }).catch(() => tiles.passos = casaTile('passos','Passos do dia','Não consegui ler agora','A Saúde continua disponível','saude/')).then(paint));
   if (chosen.includes('cronograma')) jobs.push(casaCronogramaTile().then(t => tiles.cronograma = t)
     .catch(() => tiles.cronograma = casaTile('cronograma','Cronograma do Fábio','Não consegui ler agora','A área continua disponível','cronograma/')).then(paint));
   // Clima: widget(s) escolhidos e/ou junto do widget de data (slot 1,
@@ -3396,7 +4186,9 @@ async function enterHome() {
   renderHomeDate();
   $('myAvatar').innerHTML = avatarHtml(myName);
   $('syncState').textContent = navigator.onLine ? 'Casa EMOHOUSE · conectado' : 'Casa EMOHOUSE · offline, sincroniza ao voltar';
-  if (!houseId) { try { await loadHouse(); } catch(e) {} }
+  refreshSyncSeal();
+  if (!houseId && session) { try { await loadHouse(); } catch(e) {} }
+  refreshSyncSeal();
   renderCasaHoje(); // desligado por padrão: inicial minimalista, sem buscar nada
   const abrir = new URLSearchParams(location.search).get('abrir');
   if (abrir === 'tvbox' || abrir === 'games') {
@@ -3648,6 +4440,12 @@ async function restorePendingBackup() {
   $('filterAllBtn').addEventListener('click', syncDockFavs);
   $('filterFavsBtn').addEventListener('click', syncDockFavs);
   $('dockSearchBtn').addEventListener('click', () => { $('areaSearchBox').scrollIntoView({behavior:'smooth', block:'center'}); setTimeout(() => $('areaSearch').focus({preventScroll:true}), 350); });
+  $('dockCaptureBtn').addEventListener('click', openHubCapture);
+  $('hubCaptureBtn').addEventListener('click', openHubCapture);
+  $('hubCapPhoto').addEventListener('change', onHubCapturePhoto);
+  $('hubCapSaveBtn').addEventListener('click', saveHubCapture);
+  $('hubCapCloseBtn').addEventListener('click', () => closeModal('hubCaptureModal'));
+  $('hubCaptureModal').addEventListener('click', e => { if (e.target === $('hubCaptureModal')) closeModal('hubCaptureModal'); });
   $('dockEditBtn').addEventListener('click', openEditAreas);
   $('dockSettingsBtn').addEventListener('click', () => $('gearBtn').click());
   syncDockFavs();
@@ -3747,6 +4545,345 @@ async function restorePendingBackup() {
   else refresh();
   setTimeout(refresh,2500);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) refresh(); });
+})();
+</script>
+<script src="casa/casa-core.js"></script>
+<script>
+/* Busca em toda a casa direto da inicial (complemento de Fábio,
+   2027-01-01): mesma lupa, alternância Áreas | Casa toda. Reaproveita
+   o índice/catálogo da Casa (casa/casa-core.js) e as mesmas categorias
+   configuráveis por pessoa/aparelho da área Casa — seleção múltipla,
+   personalizadas e quais aparecem valem nos dois lugares. Quem só quer
+   achar um card continua no modo Áreas, sem mudança. */
+(function () {
+  'use strict';
+  const Core = window.CasaCore;
+  if (!Core) return;
+  const input = $('areaSearch');
+  const box = $('houseSearchBox');
+  const resultsBox = $('houseSearchResults');
+  let mode = 'areas';
+  let sources = null;
+  let loading = null;
+  let debounce = null;
+  const SENSITIVE = ['financas', 'documentos', 'saude', 'arquivos'];
+  const DRAWERS = {
+    estoque: ['house_state', h => 'id=eq.' + encodeURIComponent(h), 'inv_data'],
+    financas: ['finance_state', h => 'house_id=eq.' + encodeURIComponent(h), 'sf_1000'],
+    documentos: ['documents_state', h => 'house_id=eq.' + encodeURIComponent(h), 'emohouse_documentos_state'],
+    prestadores: ['providers_state', h => 'house_id=eq.' + encodeURIComponent(h), 'emohouse_prestadores_state'],
+    listas: ['lists_state', h => 'house_id=eq.' + encodeURIComponent(h), 'emohouse_listas_state'],
+    manutencao: ['home_care_state', h => 'house_id=eq.' + encodeURIComponent(h), 'emohouse_saude_casa_state'],
+    saude: ['saude_state', h => 'house_id=eq.' + encodeURIComponent(h), 'emohouse_saude_state'],
+    cronograma: ['schedule_state', (h, u) => 'house_id=eq.' + encodeURIComponent(h) + '&user_id=eq.' + encodeURIComponent(u), null],
+    cabelo: ['hair_state', h => 'house_id=eq.' + encodeURIComponent(h), null],
+    vida: ['vida_state', h => 'house_id=eq.' + encodeURIComponent(h), 'emohouse_vida_state'],
+    arquivos: ['arquivos_state', h => 'house_id=eq.' + encodeURIComponent(h), 'emohouse_arquivos_state'],
+    playlist: ['playlist_state', h => 'house_id=eq.' + encodeURIComponent(h), 'emohouse_playlist_state'],
+    acervo: ['acervo_state', h => 'house_id=eq.' + encodeURIComponent(h), 'emohouse_acervo_state'],
+    casa: ['casa_state', h => 'house_id=eq.' + encodeURIComponent(h), 'emohouse_casa_state']
+  };
+  const AUTO_TABLES = {
+    rooms: 'automation_rooms?id,name,icon,sort,created_at',
+    devices: 'automation_devices?id,name,icon,category,favorite,last_command_name,last_status,last_at,last_by,created_at',
+    deviceRooms: 'automation_device_rooms?device_id,room_id',
+    commands: 'automation_commands?id,device_id,name,description,icon,method,favorite,sort,has_secret,created_at',
+    scenes: 'automation_scenes?id,name,icon,favorite,interval_seconds,created_at',
+    sceneSteps: 'automation_scene_steps?id,scene_id,command_id,sort',
+    routines: 'automation_routines?id,name,icon,enabled,target_type,target_id,next_run_at,last_run_at,runs_done,max_runs,created_at',
+    history: 'automation_history?id,device_name,command_name,actor_name,origin,success,message,created_at',
+    changeHistory: 'automation_change_history?id,entity_kind,entity_name,action,actor_name,detail,created_at'
+  };
+  function isGuestNoLogin() { return !session; }
+  function excluded() {
+    let role = myRole;
+    try {
+      if (window.EMOHOUSE_PERMS) role = EMOHOUSE_PERMS.role() || role;
+    } catch(e) {}
+    return role === 'convidado' ? SENSITIVE : [];
+  }
+  function prefsKey() {
+    return 'emohouse_categorias_' + (Core.normText(myName) || 'casa');
+  }
+  function loadPrefs() {
+    try {
+      return Core.sanitizeCategoryPrefs(
+        JSON.parse(localStorage.getItem(prefsKey()) || 'null'));
+    } catch(e) { return Core.sanitizeCategoryPrefs(null); }
+  }
+  function savePrefs(prefs) {
+    try {
+      localStorage.setItem(prefsKey(), JSON.stringify(
+        Core.sanitizeCategoryPrefs(Object.assign({}, prefs,
+          { updatedAt: Date.now() }))));
+    } catch(e) {}
+  }
+  function readLocal(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); }
+    catch(e) { return null; }
+  }
+  function localSources() {
+    const out = {};
+    Object.entries(DRAWERS).forEach(([area, cfg]) => {
+      if (excluded().includes(area)) return;
+      if (cfg[2]) out[area] = readLocal(cfg[2]);
+    });
+    /* Cronograma local é do Fábio; outra pessoa lê a própria gaveta. */
+    out.cronograma = Core.isFabioName(myName) ? {
+      completedTasks: readLocal('fabio_completed_tasks') || {},
+      customTasks: readLocal('fabio_custom_tasks') || [],
+      generalReminders: readLocal('fabio_general_reminders') || []
+    } : {};
+    out.cabelo = {
+      config: readLocal('emohouse_cabelo_config') || {},
+      notas: readLocal('emohouse_cabelo_notas') || {},
+      selecao: readLocal('emohouse_cabelo_selecao') || []
+    };
+    out.automacoes = localAutomacoes();
+    let tvAddr = '';
+    try { tvAddr = localStorage.getItem(tvboxKey()) || ''; } catch(e) {}
+    out.tvbox = tvAddr ? { address: tvAddr } : {};
+    const gamesCfg = loadGamesCfg();
+    out.games = { games: GAMES.map(g => ({
+      id: g.id, name: g.name, desc: g.desc,
+      url: g.configurable ? String(gamesCfg[g.id] || '') : g.url })) };
+    return out;
+  }
+  async function loadSources() {
+    if (sources) return sources;
+    if (loading) return loading;
+    loading = (async () => {
+      const out = localSources();
+      sources = out;
+      if (!session || !houseId || !navigator.onLine) return out;
+      setSyncSeal('busy', 'Sincronizando…');
+      const uid = session.user && session.user.id;
+      const jobs = Object.entries(DRAWERS)
+        .filter(([area]) => !excluded().includes(area))
+        .map(async ([area, cfg]) => {
+          const rows = await api('/rest/v1/' + cfg[0] +
+            '?select=data&' + cfg[1](houseId, uid));
+          if (rows && rows[0] && rows[0].data) out[area] = rows[0].data;
+        });
+      jobs.push((async () => {
+        const entries = Object.entries(AUTO_TABLES);
+        const results = await Promise.allSettled(entries.map(([key, spec]) => {
+          const [table, cols] = spec.split('?');
+          return api('/rest/v1/' + table + '?select=' + cols +
+            '&house_id=eq.' + encodeURIComponent(houseId))
+            .then(rows => [key, rows || []]);
+        }));
+        const auto = {};
+        let ok = 0;
+        results.forEach(r => {
+          if (r.status === 'fulfilled') { auto[r.value[0]] = r.value[1]; ok++; }
+        });
+        if (ok) {
+          ['history', 'changeHistory'].forEach(key => {
+            if (Array.isArray(auto[key]))
+              auto[key] = auto[key].slice().sort((a, b) =>
+                String(b.created_at || '').localeCompare(String(a.created_at || '')))
+                .slice(0, 300);
+          });
+          out.automacoes = auto;
+        }
+      })());
+      await Promise.allSettled(jobs);
+      refreshSyncSeal();
+      return out;
+    })();
+    try { return await loading; } finally { loading = null; }
+  }
+  function renderChips() {
+    $('houseCats').innerHTML = Core.categoryChips(loadPrefs(),
+      { excludeAreas: excluded() }).map(chip =>
+      '<button type="button" class="cat-chip" data-house-chip="' + esc(chip.id) +
+      '" aria-pressed="' + chip.selected + '">' + chip.icon + ' ' +
+      esc(chip.label) + '</button>').join('');
+  }
+  function areaHref(r) {
+    if (r.area === 'casa') return 'casa/';
+    return r.path.replace(/^\.\.\//, '');
+  }
+  async function renderResults() {
+    if (mode !== 'casa') return;
+    renderChips();
+    const q = input.value.trim();
+    if (isGuestNoLogin()) {
+      resultsBox.innerHTML = '<p class="muted">Entre na casa para buscar ' +
+        'em toda a casa daqui. Como convidado, a busca de áreas continua ' +
+        'valendo.</p>';
+      return;
+    }
+    if (!q) {
+      resultsBox.innerHTML = '<p class="muted">Digite para buscar em ' +
+        'toda a casa: documento, item, prestador, lista, cupom, música, ' +
+        'livro, arquivo, comando… Os cards das áreas continuam abaixo.</p>';
+      return;
+    }
+    const selection = Core.resolveSelection(loadPrefs(),
+      { excludeAreas: excluded() });
+    if (!selection.areas.length && !selection.customCategories.length) {
+      resultsBox.innerHTML = '<p class="muted">Nenhuma categoria marcada. ' +
+        'Marque pelo menos uma acima, ou toque em Todas.</p>';
+      return;
+    }
+    resultsBox.innerHTML = '<p class="muted">Buscando na casa…</p>';
+    const src = await loadSources();
+    if (mode !== 'casa' || input.value.trim() !== q) return;
+    const results = Core.searchHouse(src, q, selection)
+      .filter(r => !excluded().includes(r.area));
+    if (!results.length) {
+      resultsBox.innerHTML = '<p class="muted">Nada encontrado para “' +
+        esc(q) + '” nas categorias marcadas.</p>';
+      return;
+    }
+    let html = '', lastArea = '';
+    results.forEach(r => {
+      if (r.area !== lastArea) {
+        html += '<h3>' + Core.AREA_BY_ID[r.area].icon + ' ' +
+          esc(r.areaLabel) + '</h3>';
+        lastArea = r.area;
+      }
+      const inner = '<span class="row-ico">' + Core.AREA_BY_ID[r.area].icon +
+        '</span><span class="row-body"><b>' + esc(r.title) + '</b><span>' +
+        esc([r.categoryLabel, r.subtitle].filter(Boolean).join(' · ')) +
+        '</span></span>';
+      html += (r.area === 'tvbox' || r.area === 'games')
+        ? '<button type="button" class="house-result" data-house-open="' +
+          r.area + '">' + inner + '</button>'
+        : '<a class="house-result" href="' + esc(areaHref(r)) + '">' +
+          inner + '</a>';
+    });
+    resultsBox.innerHTML = html;
+  }
+  function setMode(next) {
+    mode = next;
+    $('searchModeAreas').setAttribute('aria-pressed', String(mode === 'areas'));
+    $('searchModeCasa').setAttribute('aria-pressed', String(mode === 'casa'));
+    box.classList.toggle('hidden', mode !== 'casa');
+    input.placeholder = mode === 'casa'
+      ? 'Buscar em toda a casa…' : 'Buscar área…';
+    if (mode === 'casa') renderResults();
+  }
+  $('searchModeAreas').addEventListener('click', () => setMode('areas'));
+  $('searchModeCasa').addEventListener('click', () => setMode('casa'));
+  input.addEventListener('input', () => {
+    if (mode !== 'casa') return;
+    clearTimeout(debounce);
+    debounce = setTimeout(renderResults, 220);
+  });
+  document.addEventListener('click', e => {
+    const chip = e.target.closest('[data-house-chip]');
+    if (chip) {
+      const prefs = loadPrefs();
+      const chips = Core.categoryChips(prefs, { excludeAreas: excluded() });
+      let selected = prefs.selected === null
+        ? chips.map(c => c.id) : prefs.selected.slice();
+      const id = chip.dataset.houseChip;
+      selected = selected.includes(id)
+        ? selected.filter(x => x !== id) : selected.concat(id);
+      if (chips.every(c => selected.includes(c.id))) selected = null;
+      savePrefs(Object.assign({}, prefs, { selected }));
+      renderResults();
+      return;
+    }
+    if (e.target.closest('[data-house-cat-all]')) {
+      savePrefs(Object.assign({}, loadPrefs(), { selected: null }));
+      renderResults();
+      return;
+    }
+    if (e.target.closest('[data-house-cat-none]')) {
+      savePrefs(Object.assign({}, loadPrefs(), { selected: [] }));
+      renderResults();
+      return;
+    }
+    if (e.target.closest('[data-house-cat-config]')) {
+      openCategoryConfig();
+      return;
+    }
+    const open = e.target.closest('[data-house-open]');
+    if (open) {
+      if (open.dataset.houseOpen === 'tvbox') openTvbox();
+      else openGames();
+    }
+  });
+  /* Configurar categorias (mesmo ajuste da área Casa). */
+  function openCategoryConfig() {
+    const prefs = loadPrefs();
+    const visible = prefs.visible || Core.AREAS.map(a => a.id);
+    let html = '<h3>Quais categorias aparecem</h3>' +
+      Core.AREAS.filter(a => !excluded().includes(a.id)).map(a =>
+        '<label class="checkline"><input type="checkbox" data-hcat-visible="' +
+        a.id + '"' + (visible.includes(a.id) ? ' checked' : '') + '> ' +
+        a.icon + ' ' + esc(a.label) + '</label>').join('') +
+      '<h3>Suas categorias</h3>';
+    html += prefs.custom.length ? prefs.custom.map(c =>
+      '<p style="margin:8px 0">🏷️ <b>' + esc(c.label) + '</b> <span class="muted">' +
+      esc([c.areas.map(id => Core.AREA_BY_ID[id].label).join(', '),
+        c.terms ? 'termos: ' + c.terms : ''].filter(Boolean).join(' · ')) +
+      '</span> <button type="button" class="btn ghost" data-hcat-delete="' +
+      esc(c.id) + '">Apagar</button></p>').join('')
+      : '<p class="muted">Nenhuma ainda. Ex.: “Cozinha” agrupando Estoque ' +
+        'e Manutenção, ou “Pix” com o termo pix.</p>';
+    html += '<label for="hNewCatLabel">Nova categoria</label>' +
+      '<input id="hNewCatLabel" type="text" maxlength="60" placeholder="Ex.: Cozinha">' +
+      '<p class="muted" style="margin:10px 0 4px">Áreas dela (pode marcar várias)</p>' +
+      Core.AREAS.filter(a => !excluded().includes(a.id)).map(a =>
+        '<label class="checkline"><input type="checkbox" data-hcat-new-area="' +
+        a.id + '"> ' + a.icon + ' ' + esc(a.label) + '</label>').join('') +
+      '<label for="hNewCatTerms">Termos (opcional, separados por vírgula)</label>' +
+      '<input id="hNewCatTerms" type="text" maxlength="200" placeholder="Ex.: pix, garantia">';
+    $('houseCatConfigBody').innerHTML = html;
+    openModal('houseCatConfigModal');
+    document.querySelectorAll('[data-hcat-visible]').forEach(cb =>
+      cb.addEventListener('change', () => {
+        const now = Array.from(
+          document.querySelectorAll('[data-hcat-visible]:checked'))
+          .map(x => x.dataset.hcatVisible);
+        const all = Core.AREAS.map(a => a.id);
+        savePrefs(Object.assign({}, loadPrefs(), {
+          visible: now.length === all.length ? null : now }));
+        renderResults();
+      }));
+    document.querySelectorAll('[data-hcat-delete]').forEach(btn =>
+      btn.addEventListener('click', () => {
+        const now = loadPrefs();
+        savePrefs(Object.assign({}, now, {
+          custom: now.custom.filter(c => c.id !== btn.dataset.hcatDelete),
+          selected: now.selected === null ? null
+            : now.selected.filter(x => x !== 'custom:' + btn.dataset.hcatDelete)
+        }));
+        renderResults();
+        openCategoryConfig();
+      }));
+  }
+  $('houseCatCreateBtn').addEventListener('click', () => {
+    const custom = Core.sanitizeCustomCategory({
+      id: 'custom-' + Core.uid(),
+      label: $('hNewCatLabel').value.trim(),
+      areas: Array.from(document.querySelectorAll('[data-hcat-new-area]:checked'))
+        .map(x => x.dataset.hcatNewArea),
+      terms: $('hNewCatTerms').value.trim()
+    });
+    if (!custom) {
+      toast('Dê um nome e marque pelo menos uma área ou escreva um termo.');
+      return;
+    }
+    const prefs = loadPrefs();
+    savePrefs(Object.assign({}, prefs,
+      { custom: prefs.custom.concat(custom) }));
+    toast('Categoria “' + custom.label + '” criada.');
+    renderResults();
+    openCategoryConfig();
+  });
+  $('houseCatCloseBtn').addEventListener('click', () =>
+    closeModal('houseCatConfigModal'));
+  $('houseCatConfigModal').addEventListener('click', e => {
+    if (e.target === $('houseCatConfigModal'))
+      closeModal('houseCatConfigModal');
+  });
+  window.__emoHouseSearch = { setMode, renderResults };
 })();
 </script>
 <script src="shared/search-collapse.js"></script>

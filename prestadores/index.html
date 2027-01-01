@@ -133,13 +133,37 @@
   .spec-create .btn{flex:none;width:auto;margin:0}
   .warn-box{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:1.25rem;padding:14px 16px;margin:12px 0;font-size:15px}
   html[data-theme="dark"] .warn-box{background:rgba(220,38,38,.16);color:#fca5a5;border-color:rgba(220,38,38,.4)}
+
+  /* Topo padronizado (padrão Estoque/Finanças): Hub roxo, logo, selo de
+     sincronizado com estado real, tema sol/lua e foto por último. */
+  .header-logo{flex:none;width:36px;height:36px;border-radius:10px;display:block}
+  .sync-seal{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:#047857;font-size:11px;font-weight:800;line-height:1.15;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sync-seal::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+  .sync-seal[data-state="sincronizando"]{color:#4f46e5}
+  .sync-seal[data-state="offline"],.sync-seal[data-state="local"],.sync-seal[data-state="convidado"],.sync-seal[data-state="pendente"]{color:#b45309}
+  html[data-theme="dark"] .sync-seal{color:#6ee7b7}
+  html[data-theme="dark"] .sync-seal[data-state="sincronizando"]{color:#a5b4fc}
+  html[data-theme="dark"] .sync-seal[data-state="offline"],html[data-theme="dark"] .sync-seal[data-state="local"],html[data-theme="dark"] .sync-seal[data-state="convidado"],html[data-theme="dark"] .sync-seal[data-state="pendente"]{color:#fbbf24}
+  .topbar .user-chip .user-name{display:inline-block;max-width:110px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  @media(max-width:560px){.topbar{gap:6px}.header-logo{width:30px;height:30px}.sync-seal{font-size:10px;padding:6px 8px}.topbar .icon-btn{width:40px;height:40px}.topbar .user-chip{padding:3px 3px 3px 8px}.topbar .user-chip .avatar{width:32px;height:32px}.topbar .user-chip .user-name{max-width:44px}}
+  @media(max-width:380px){.topbar .user-chip .user-name{display:none}.topbar .user-chip{padding:3px}}
+  /* CPF/CNPJ/Pix digitáveis: máscara leve, aviso brando, copiar Pix. */
+  .pix-row{display:flex;gap:8px;align-items:stretch}
+  .pix-row input{flex:1;min-width:0}
+  .sheet .pix-row .btn{width:auto;flex:none;margin:6px 0 12px;min-height:48px;padding:10px 14px}
+  .tax-warn{color:#b45309;font-size:13px;font-weight:700;margin:0 0 10px}
+  html[data-theme="dark"] .tax-warn{color:#fbbf24}
+  .tax-warn:empty{display:none}
+  .copy-pix-btn{min-height:44px}
 </style>
 </head>
 <body>
 <main class="wrap">
   <div class="topbar">
     <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <img class="header-logo" src="../icon-192.svg" alt="" aria-hidden="true">
     <div class="spacer"></div>
+    <span class="sync-seal" id="syncStatus" role="status" data-state="local" title="Neste aparelho" aria-label="Sincronização: Neste aparelho">Neste aparelho</span>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
@@ -149,7 +173,6 @@
   <section class="card summary-card" aria-label="Resumo dos prestadores">
     <div class="big" id="summaryBig">Contatos da casa</div>
     <p class="sub" id="summarySub">Carregando…</p>
-    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
   </section>
 
   <section class="view on" id="view-prestadores" aria-label="Prestadores"></section>
@@ -163,7 +186,7 @@
 <div class="filterbar" id="filterbar" role="search">
   <div class="search-box">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="searchInput" type="search" placeholder="Buscar nome, especialidade…" aria-label="Buscar prestador">
+    <input id="searchInput" type="search" placeholder="Buscar nome, especialidade, CPF, CNPJ, Pix…" aria-label="Buscar prestador">
   </div>
   <select id="specialtyFilter" aria-label="Filtrar por especialidade"></select>
   <select id="statusFilter" aria-label="Filtrar por situação">
@@ -259,6 +282,57 @@ function normText(v) {
   return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 function specKey(v) { return normText(v).replace(/\s+/g, ' '); }
+/* CPF, CNPJ e chave Pix digitáveis (ideia de Fábio, 2027-01-01): campos
+   cpf/cnpj/pix no estado JSON existente, opcionais e editáveis em cada
+   área. Máscara/formatação leves; validação branda — incompleto avisa,
+   mas nunca bloqueia salvar. Só o que a pessoa digitar; sem exemplo real. */
+function cleanCpf(v) { return String(v || '').replace(/\D/g, '').slice(0, 11); }
+function cleanCnpj(v) { return String(v || '').replace(/\D/g, '').slice(0, 14); }
+function cleanPix(v) { return String(v || '').trim().slice(0, 140); }
+function fmtCpf(v) {
+  const d = cleanCpf(v);
+  if (d.length !== 11) return d;
+  return d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-' + d.slice(9);
+}
+function fmtCnpj(v) {
+  const d = cleanCnpj(v);
+  if (d.length !== 14) return d;
+  return d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8, 12) + '-' + d.slice(12);
+}
+function taxIdWarning(cpf, cnpj) {
+  const a = cleanCpf(cpf), b = cleanCnpj(cnpj), w = [];
+  if (a && a.length !== 11) w.push('CPF incompleto (' + a.length + '/11 dígitos)');
+  if (b && b.length !== 14) w.push('CNPJ incompleto (' + b.length + '/14 dígitos)');
+  return w.join(' · ');
+}
+function taxPixSearchText(o) {
+  o = o || {};
+  return [o.cpf ? 'cpf ' + cleanCpf(o.cpf) + ' ' + fmtCpf(o.cpf) : '',
+    o.cnpj ? 'cnpj ' + cleanCnpj(o.cnpj) + ' ' + fmtCnpj(o.cnpj) : '',
+    o.pix ? 'pix ' + cleanPix(o.pix) : ''].join(' ');
+}
+function maskTaxIdInput(el, kind) {
+  const d = String(el.value || '').replace(/\D/g, '').slice(0, kind === 'cnpj' ? 14 : 11);
+  let out = d;
+  if (kind === 'cnpj') {
+    out = d.slice(0, 2) + (d.length > 2 ? '.' + d.slice(2, 5) : '') +
+      (d.length > 5 ? '.' + d.slice(5, 8) : '') + (d.length > 8 ? '/' + d.slice(8, 12) : '') +
+      (d.length > 12 ? '-' + d.slice(12) : '');
+  } else {
+    out = d.slice(0, 3) + (d.length > 3 ? '.' + d.slice(3, 6) : '') +
+      (d.length > 6 ? '.' + d.slice(6, 9) : '') + (d.length > 9 ? '-' + d.slice(9) : '');
+  }
+  el.value = out;
+  const warnId = el.dataset ? el.dataset.warn : '';
+  const warnEl = warnId ? document.getElementById(warnId) : null;
+  if (warnEl) {
+    const cpfEl = document.getElementById(el.dataset.cpf || '');
+    const cnpjEl = document.getElementById(el.dataset.cnpj || '');
+    const w = taxIdWarning(cpfEl ? cpfEl.value : '', cnpjEl ? cnpjEl.value : '');
+    warnEl.textContent = w ? 'Confira: ' + w + '. Dá para salvar assim mesmo e completar depois.' : '';
+  }
+}
+
 function cleanSpecialties(list, cap) {
   const out = [], seen = new Set();
   (Array.isArray(list) ? list : []).forEach(s => {
@@ -297,6 +371,7 @@ function sanitizeProvider(p) {
     lastNeverReason: str(p.lastNeverReason, 500).trim(),
     whatsapp: str(p.whatsapp, 40).trim(), phone: str(p.phone, 40).trim(),
     email: str(p.email, 160).trim(), address: str(p.address, 240).trim(),
+    cpf: cleanCpf(p.cpf), cnpj: cleanCnpj(p.cnpj), pix: cleanPix(p.pix ?? p.chavePix),
     region: str(p.region, 160).trim(), hours: str(p.hours, 160).trim(),
     urgency: !!p.urgency, referredBy: str(p.referredBy, 160).trim(),
     notes: str(p.notes, 1000).trim(), favorite: !!p.favorite,
@@ -395,7 +470,8 @@ function providerMatches(p, query) {
   const q = normText(query);
   if (!q) return true;
   const hay = normText([p.name, p.specialties.join(' '), p.region, p.address,
-    p.referredBy, p.notes, p.email, (p.badges || []).join(' '), p.decisionBadge].join(' '));
+    p.referredBy, p.notes, p.email, (p.badges || []).join(' '), p.decisionBadge,
+    taxPixSearchText(p)].join(' '));
   return q.split(/\s+/).every(word => hay.includes(word));
 }
 /* Ordenação: favoritos primeiro, testados antes dos indicados,
@@ -595,6 +671,8 @@ function financeNoteForService(provider, service, noteId) {
     photos: [], user: '', time: '', discount: 0, pantryStatus: '', destination: '',
     notes: 'Serviço de prestador: ' + service.description +
       ' (Prestadores de Serviço). Não lance de novo.',
+    cpf: cleanCpf(provider.cpf), cnpj: cleanCnpj(provider.cnpj),
+    pix: cleanPix(provider.pix ?? provider.chavePix),
     source: 'prestadores', sourcePrestadorId: String(provider.id),
     sourcePrestadorServiceId: String(service.id),
     items: [{name: service.description, qty: 1, price: service.cost || 0}],
@@ -605,6 +683,24 @@ function financeAlreadyLaunched(notes, serviceId) {
   return (notes || []).some(n => n && String(n.sourcePrestadorServiceId || '') === String(serviceId));
 }
 /* === PRESTADORES PURE END === */
+/* Copiar chave Pix com um toque (só onde a chave já está visível). */
+function copyPixKey(key) {
+  const text = cleanPix(key);
+  if (!text) return;
+  const done = () => toast('Chave Pix copiada ✓');
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done)
+      .catch(() => toast('Não consegui copiar — selecione a chave e copie manualmente.'));
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-999999px';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); done(); }
+  catch (e) { toast('Não consegui copiar — selecione a chave e copie manualmente.'); }
+  ta.remove();
+}
+
 
 /* ---------- Estado local ---------- */
 let state = loadState();
@@ -680,6 +776,7 @@ function contactActions(p) {
     html += '<button class="btn ghost" data-act="edit" data-id="' + p.id + '">Adicionar WhatsApp</button>';
   if (tel && p.status !== 'nunca-mais')
     html += '<a class="btn ghost" href="' + tel + '">' + PHONE_SVG + 'Ligar</a>';
+  if (p.pix) html += '<button type="button" class="btn ghost copy-pix-btn" onclick="copyPixKey(this.dataset.pix)" data-pix="' + esc(p.pix) + '">Copiar Pix</button>';
   html += '<button class="btn ghost" data-act="detail" data-id="' + p.id + '">Ficha</button>';
   return html;
 }
@@ -925,6 +1022,11 @@ function providerForm(p, editingId) {
     '<div><label for="fAddress">Endereço / bairro</label><input id="fAddress" value="' + v('address') + '" placeholder="Opcional" autocomplete="off"></div>' +
     '<div><label for="fRegion">Região que atende</label><input id="fRegion" value="' + v('region') + '" placeholder="Ex.: Palhoça e região" autocomplete="off"></div>' +
     '<div class="full"><label for="fHours">Horário que costuma atender</label><input id="fHours" value="' + v('hours') + '" placeholder="Ex.: seg a sex, horário comercial" autocomplete="off"></div>' +
+    '<div><label for="fCpf">CPF (opcional)</label><input id="fCpf" value="' + esc(fmtCpf(p.cpf || '')) + '" placeholder="Só se quiser guardar" inputmode="numeric" autocomplete="off" data-warn="fTaxWarn" data-cpf="fCpf" data-cnpj="fCnpj" oninput="maskTaxIdInput(this,\'cpf\')"></div>' +
+    '<div><label for="fCnpj">CNPJ (opcional)</label><input id="fCnpj" value="' + esc(fmtCnpj(p.cnpj || '')) + '" placeholder="Só se quiser guardar" inputmode="numeric" autocomplete="off" data-warn="fTaxWarn" data-cpf="fCpf" data-cnpj="fCnpj" oninput="maskTaxIdInput(this,\'cnpj\')"></div>' +
+    '<div class="full"><label for="fPix">Chave Pix (opcional)</label><div class="pix-row"><input id="fPix" value="' + v('pix') + '" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" autocomplete="off">' +
+    (p.pix ? '<button type="button" class="btn ghost copy-pix-btn" onclick="copyPixKey(document.getElementById(\'fPix\').value)">Copiar</button>' : '') + '</div></div>' +
+    '<div class="full"><p class="tax-warn" id="fTaxWarn" role="status">' + esc(taxIdWarning(p.cpf, p.cnpj) ? 'Confira: ' + taxIdWarning(p.cpf, p.cnpj) + '. Dá para salvar assim mesmo e completar depois.' : '') + '</p></div>' +
     '</div>' +
     '<label class="checkline"><input type="checkbox" id="fUrgency"' + (p.urgency ? ' checked' : '') + '> Atende urgência</label>' +
     '<label class="checkline"><input type="checkbox" id="fFavorite"' + (p.favorite ? ' checked' : '') + '> Favorito da casa ⭐</label>' +
@@ -941,7 +1043,9 @@ function readForm() {
     whatsapp: $('fWhatsapp').value.trim(), phone: $('fPhone').value.trim(),
     email: $('fEmail').value.trim(), referredBy: $('fReferredBy').value.trim(),
     address: $('fAddress').value.trim(), region: $('fRegion').value.trim(),
-    hours: $('fHours').value.trim(), urgency: $('fUrgency').checked,
+    hours: $('fHours').value.trim(), cpf: cleanCpf($('fCpf').value),
+    cnpj: cleanCnpj($('fCnpj').value), pix: cleanPix($('fPix').value),
+    urgency: $('fUrgency').checked,
     favorite: $('fFavorite').checked, notes: $('fNotes').value.trim()
   };
 }
@@ -961,6 +1065,9 @@ function providerDetail(p) {
   row('Endereço/bairro', esc(p.address));
   row('Região', esc(p.region));
   row('Horário', esc(p.hours));
+  row('CPF', esc(fmtCpf(p.cpf)));
+  row('CNPJ', esc(fmtCnpj(p.cnpj)));
+  row('Chave Pix', p.pix ? esc(p.pix) + ' <button type="button" class="btn ghost small copy-pix-btn" onclick="copyPixKey(this.dataset.pix)" data-pix="' + esc(p.pix) + '">Copiar Pix</button>' : '');
   row('Urgência', p.urgency ? 'Atende urgência' : '');
   row('Observações', esc(p.notes));
   if (p.status !== 'nunca-mais' && p.lastNeverReason)
@@ -1199,6 +1306,7 @@ function financePreviewSheet(p, service) {
     '<dt>Data</dt><dd>' + fmtDate(service.date) + '</dd>' +
     '<dt>Valor</dt><dd>' + fmtMoney(service.cost) + '</dd>' +
     '<dt>Pagamento</dt><dd>' + esc(service.payment || 'Pix') + '</dd>' +
+    (p.pix ? '<dt>Chave Pix</dt><dd>' + esc(p.pix) + ' (vai como sugestão editável nas Finanças)</dd>' : '') +
     '<dt>Escopo</dt><dd>Casa</dd></dl>' +
     '<button class="btn" data-act="confirm-finance" data-id="' + p.id + '" data-service="' + service.id + '">Confirmar lançamento</button>' +
     '<button class="btn ghost" data-act="detail" data-id="' + p.id + '">Agora não, só o serviço</button>');
@@ -1266,7 +1374,18 @@ const CFG = {
   publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
 };
 let session = null, houseId = null, syncTimer = null;
-function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function setSyncStatus(text) {
+  const el = $('syncStatus'); if (!el) return;
+  const t = String(text || '');
+  let state = 'local', label = 'Neste aparelho';
+  if (/aguardando sincronizar/i.test(t)) { state = 'pendente'; label = 'Pendente'; }
+  else if (/^Sincronizado/i.test(t)) { state = 'sincronizado'; label = 'Sincronizado ✓'; }
+  else if (/^Sincronizando/i.test(t)) { state = 'sincronizando'; label = 'Sincronizando…'; }
+  else if (/^Offline/i.test(t)) { state = 'offline'; label = 'Offline'; }
+  else if (/convidado/i.test(t)) { state = 'convidado'; label = 'Convidado'; }
+  el.textContent = label; el.dataset.state = state; el.title = t;
+  el.setAttribute('aria-label', 'Sincronização: ' + t);
+}
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
@@ -1451,7 +1570,8 @@ document.addEventListener('click', e => {
         state.providers.push(touch(sanitizeProvider(Object.assign({id: uid(), createdAt: Date.now()}, data))));
       }
       closeSheet(); saveState();
-      toast('Prestador salvo 🔧');
+      { const w = taxIdWarning(data.cpf, data.cnpj);
+        toast('Prestador salvo 🔧' + (w ? ' · Confira: ' + w + ' — salvei assim mesmo.' : '')); }
       setView(data.status === 'nunca-mais' ? 'nunca' : 'prestadores');
       break;
     }

@@ -19,7 +19,26 @@
   .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
   .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
   .summary-card .sub{opacity:.92;margin:0}
-  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  /* Topo padronizado (Fábio, 2027-01-01): Hub roxo → logo da área →
+     nome + selo de sincronizado (estado real) → tema sol/lua → foto
+     por último, igual Estoque/Finanças. Sem engrenagem nova: estas
+     áreas não tinham configurações no topo; o Mais segue na dock,
+     na zona do polegar. Título/selo truncam primeiro em 360px. */
+  .topbar{gap:8px}
+  .topbar .brand-mark{width:40px;height:40px;border-radius:13px}
+  .topbar .brand-mark svg{width:22px;height:22px}
+  .topbar-title{min-width:0;flex:1 1 auto}
+  .topbar-title h1{margin:0;font-size:20px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .sync{display:block;margin:1px 0 0;font-size:11px;font-weight:700;line-height:1.25;color:#059669;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html[data-theme="dark"] .topbar .sync{color:#34d399}
+  .topbar .sync[data-state="sincronizando"]{color:#4f46e5}
+  html[data-theme="dark"] .topbar .sync[data-state="sincronizando"]{color:#a5b4fc}
+  .topbar .sync[data-state="offline"],.topbar .sync[data-state="local"]{color:#b45309}
+  html[data-theme="dark"] .topbar .sync[data-state="offline"],html[data-theme="dark"] .topbar .sync[data-state="local"]{color:#fbbf24}
+  .topbar .sync[data-state="erro"]{color:#dc2626}
+  html[data-theme="dark"] .topbar .sync[data-state="erro"]{color:#f87171}
+  .topbar .user-chip{max-width:34vw}
+  @media(max-width:420px){.topbar{gap:6px}.topbar .brand-mark{width:34px;height:34px;border-radius:11px}.topbar .brand-mark svg{width:19px;height:19px}.topbar-title h1{font-size:17px}.hub-back-btn{padding:8px 9px}.topbar .user-chip .user-name{max-width:52px}}
   .view{display:none}.view.on{display:block}
   .grid{display:grid;grid-template-columns:1fr;gap:12px}
   @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
@@ -116,6 +135,15 @@
   .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
   .choice[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
   .choice.icon-choice{font-size:20px;padding:8px 13px}
+  /* Categorias com seleção múltipla (2027-01-01): chips marcáveis +
+     criar nova, igual Vida/Saúde; filtro em chips na busca recolhível. */
+  .cat-create{display:flex;gap:8px;margin:6px 0 12px}
+  .cat-create input{flex:1;min-width:0;margin:0}
+  .cat-create .btn{width:auto!important;flex:none;margin:0!important;min-height:48px}
+  .cat-hint{font-size:13px;color:var(--muted)}
+  .cat-filter{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .cat-filter .choice{min-height:40px;padding:7px 13px;font-size:13.5px}
+  .cat-filter-label{font-size:13px;font-weight:800;color:var(--muted)}
   .star-row{display:flex;gap:4px;margin:4px 0 12px}
   .star-btn{appearance:none;border:0;background:transparent;color:var(--muted);font-size:30px;cursor:pointer;padding:4px 6px;line-height:1;font-family:inherit}
   .star-btn.on{color:#d97706}
@@ -176,17 +204,19 @@
 <main class="wrap">
   <div class="topbar">
     <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
-    <div class="spacer"></div>
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 1.5 1.5L8 5"/><path d="m4 12 1.5 1.5L8 11"/><path d="m4 18 1.5 1.5L8 17"/><path d="M11 6h9M11 12h9M11 18h9"/></svg></span>
+    <div class="topbar-title">
+      <h1>Listas</h1>
+      <span class="sync" id="syncStatus" role="status" data-state="local" title="Neste aparelho">Neste aparelho</span>
+    </div>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
-  <h1>Listas</h1>
   <p class="muted">Listas para tudo da casa: receitas, refeições, compras, livros, assistir e ouvir, lembretes, jogos, configurações e serviços — um motor só, reaproveitável.</p>
 
   <section class="card summary-card" aria-label="Resumo das listas">
     <div class="big" id="summaryBig">Listas da casa</div>
     <p class="sub" id="summarySub">Carregando…</p>
-    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
   </section>
 
   <section class="view on" id="view-listas" aria-label="Listas"></section>
@@ -208,7 +238,7 @@
     <option value="">Dono: todos</option>
     <option value="casa">Casa</option><option value="fabio">Fábio</option><option value="bruna">Bruna</option>
   </select>
-  <select id="tagFilter" aria-label="Filtrar por etiqueta"></select>
+  <div class="cat-filter hidden" id="tagFilter" role="group" aria-label="Filtrar por categorias (pode marcar várias)"></div>
   <select id="stateFilter" aria-label="Filtrar por estado">
     <option value="">Estado: todos</option>
     <option value="pendente">Só pendentes</option>
@@ -318,6 +348,28 @@ function cleanTags(list) {
   });
   return out.slice(0, 12);
 }
+/* Categorias (Fábio, 2027-01-01): várias por lista e por item,
+   criáveis no formulário, filtro marcando várias (vale quem tem
+   todas as marcadas). O campo histórico `tags` continua sendo a
+   fonte (busca global e links leem dele); `categories` espelha o
+   mesmo conteúdo no estado/export, e categoria única antiga
+   (`category` em texto) entra na lista sem perder nada. Sem SQL
+   novo: tudo mora no mesmo JSON de sempre. */
+function categoriesOf(x) {
+  if (!x || typeof x !== 'object') return [];
+  return cleanTags([...cleanTags(x.tags), ...cleanTags(x.categories),
+    ...cleanTags(x.category)]);
+}
+function hasAllCategories(have, wanted) {
+  const keys = new Set(cleanTags(have).map(normText));
+  return cleanTags(wanted).every(c => keys.has(normText(c)));
+}
+function categoryCatalog(state) {
+  const alive = list => (list || []).filter(x => x && !x.deleted);
+  return cleanTags([...alive(state && state.lists).flatMap(l => categoriesOf(l)),
+    ...alive(state && state.items).flatMap(i => categoriesOf(i))])
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
 function cleanFields(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -382,13 +434,14 @@ function sanitizeTemplate(t) {
 }
 function sanitizeList(l) {
   if (!l || typeof l !== 'object' || !str(l.name, 120).trim()) return null;
+  const tags = categoriesOf(l);
   return {
     id: str(l.id, 64) || uid(), name: str(l.name, 120).trim(),
     templateId: str(l.templateId, 64) || 'checklist',
     icon: str(l.icon, 8) || '📋', color: cleanColor(l.color),
     templateSnapshot: sanitizeTemplate(l.templateSnapshot),
     owner: OWNERS[l.owner] ? l.owner : 'casa',
-    tags: cleanTags(l.tags), favorite: !!l.favorite, archived: !!l.archived,
+    tags, categories: [...tags], favorite: !!l.favorite, archived: !!l.archived,
     order: Number(l.order) || 0, deleted: !!l.deleted,
     createdAt: Number(l.createdAt) || 0, updatedAt: Number(l.updatedAt) || 0
   };
@@ -396,12 +449,13 @@ function sanitizeList(l) {
 function sanitizeItem(i) {
   if (!i || typeof i !== 'object' || !str(i.title, 300).trim()) return null;
   const prio = Number(i.priority);
+  const tags = categoriesOf(i);
   return {
     id: str(i.id, 64) || uid(), listId: str(i.listId, 64),
     title: str(i.title, 300).trim(),
     done: !!i.done, doneAt: Number(i.doneAt) || 0,
     priority: prio >= 0 && prio <= 3 ? prio : 0,
-    tags: cleanTags(i.tags),
+    tags, categories: [...tags],
     owner: OWNERS[i.owner] ? i.owner : 'casa',
     note: str(i.note, 2000).trim(), link: str(i.link, 600).trim(),
     fields: cleanFields(i.fields), links: cleanLinks(i.links),
@@ -630,6 +684,7 @@ let openListId = '';
 let showDone = false;
 let selectMode = ''; /* '' | 'items' | 'lists' */
 const selectedIds = new Set();
+const selectedCategories = new Set(); /* filtro: várias categorias */
 let weekOffset = 0;
 function clearSelection() { selectMode = ''; selectedIds.clear(); }
 function loadState() {
@@ -663,7 +718,7 @@ function toast(msg, undoFn) {
 }
 function filters() {
   return {query: $('searchInput').value, template: $('templateFilter').value,
-    owner: $('ownerFilter').value, tag: $('tagFilter').value,
+    owner: $('ownerFilter').value, categories: [...selectedCategories],
     estado: $('stateFilter').value, sort: $('sortSelect').value};
 }
 function todayIso() {
@@ -726,7 +781,7 @@ function itemRow(item) {
     '<button class="item-body" type="button" data-act="' + (selecting ? 'toggle-select' : 'item-detail') + '" data-id="' + item.id + '">' +
     '<span class="item-title">' + esc(item.title) + '</span>' +
     (sub ? '<span class="item-sub">' + sub + '</span>' : '') +
-    (item.tags.length ? '<span class="chips">' + item.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') + '</span>' : '') +
+    (item.tags.length ? '<span class="chips">' + item.tags.map(t => '<span class="chip gray">🏷️ ' + esc(t) + '</span>').join('') + '</span>' : '') +
     '</button>' +
     '<button class="drag-handle" type="button" data-drag-handle data-id="' + item.id +
     '" aria-label="Arrastar para reordenar: ' + esc(item.title) + '" title="Arrastar para reordenar">⠿</button></div>';
@@ -755,7 +810,7 @@ function listCard(list) {
     '" aria-pressed="' + !!list.favorite + '" aria-label="' + (list.favorite ? 'Desfavoritar ' : 'Favoritar ') + esc(list.name) + '" title="Favorita">' + STAR_SVG + '</button></div>' +
     '<div class="chips"><span class="chip">' + esc(tpl.name) + '</span>' +
     (list.owner !== 'casa' ? '<span class="chip gray">' + OWNERS[list.owner] + '</span>' : '') +
-    list.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') +
+    list.tags.map(t => '<span class="chip gray">🏷️ ' + esc(t) + '</span>').join('') +
     (avg ? '<span class="chip amber">★ ' + fmtStars(avg) + ' média</span>' : '') +
     (list.archived ? '<span class="chip amber">arquivada</span>' : '') + '</div>' +
     '<p class="meta">' + (items.length
@@ -781,8 +836,8 @@ function visibleLists(opts) {
     if (opts.favoritesOnly && !l.favorite) return false;
     if (f.template && l.templateId !== f.template) return false;
     if (f.owner && l.owner !== f.owner) return false;
-    if (f.tag && !l.tags.some(t => normText(t) === normText(f.tag)) &&
-        !itemsOf(l.id).some(i => i.tags.some(t => normText(t) === normText(f.tag)))) return false;
+    if (f.categories.length && !hasAllCategories(l.tags, f.categories) &&
+        !itemsOf(l.id).some(i => hasAllCategories(i.tags, f.categories))) return false;
     if (f.query) {
       const inList = normText(l.name + ' ' + l.tags.join(' ')).includes(normText(f.query));
       const inItems = itemsOf(l.id).some(i => itemMatches(i, f.query));
@@ -900,7 +955,7 @@ function renderDetalhe() {
   let items = itemsOf(list.id).filter(i =>
     itemMatches(i, f.query) &&
     (!f.owner || i.owner === f.owner) &&
-    (!f.tag || i.tags.some(t => normText(t) === normText(f.tag))) &&
+    hasAllCategories(i.tags, f.categories) &&
     (f.estado !== 'pendente' || !i.done) &&
     (f.estado !== 'feito' || i.done) &&
     (f.estado !== 'bem-avaliados' || i.fields.stars >= 4));
@@ -912,7 +967,7 @@ function renderDetalhe() {
     '<h2>' + esc(list.icon || tpl.icon) + ' ' + esc(list.name) + '</h2></div>' +
     '<div class="chips"><span class="chip">' + esc(tpl.name) + '</span>' +
     '<span class="chip gray">' + OWNERS[list.owner] + '</span>' +
-    list.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') +
+    list.tags.map(t => '<span class="chip gray">🏷️ ' + esc(t) + '</span>').join('') +
     (list.archived ? '<span class="chip amber">arquivada</span>' : '') + '</div>' +
     (total ? '<div class="total-box">Total estimado dos pendentes: ' + money(total) + '</div>' : '') +
     (window.EMOHOUSE_LIST_LINKS && EMOHOUSE_LIST_LINKS.isShoppingList(state, list) &&
@@ -941,13 +996,18 @@ function refreshFilterOptions() {
   tplSel.innerHTML = '<option value="">Modelos</option>' +
     allTemplates(state).map(t => '<option value="' + t.id + '">' + esc(t.icon + ' ' + t.name) + '</option>').join('');
   tplSel.value = curTpl;
-  const tags = cleanTags([...lists().flatMap(l => l.tags),
-    ...state.items.filter(i => !i.deleted).flatMap(i => i.tags)])
-    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  const tagSel = $('tagFilter'), curTag = tagSel.value;
-  tagSel.innerHTML = '<option value="">Etiquetas</option>' +
-    tags.map(t => '<option value="' + esc(t) + '">#' + esc(t) + '</option>').join('');
-  tagSel.value = curTag;
+  const cats = categoryCatalog(state);
+  [...selectedCategories].forEach(c => {
+    if (!cats.some(x => normText(x) === normText(c))) selectedCategories.delete(c);
+  });
+  const box = $('tagFilter');
+  box.classList.toggle('hidden', !cats.length);
+  box.innerHTML = cats.length
+    ? '<span class="cat-filter-label">Categorias:</span>' + cats.map(c =>
+        '<button type="button" class="choice" data-act="toggle-cat-filter" ' +
+        'data-emo-active-chip data-category="' + esc(c) + '" aria-pressed="' +
+        selectedCategories.has(c) + '">🏷️ ' + esc(c) + '</button>').join('')
+    : '';
 }
 function renderAll() {
   renderSummary();
@@ -982,6 +1042,47 @@ function ownerChoicesHtml(current) {
     '" aria-pressed="' + (current === o) + '">' + OWNERS[o] + '</button>').join('');
 }
 let formOwner = 'casa', formIcon = '📋', formStars = 0, formPriority = 0;
+let formCategories = new Set();
+function catChipsHtml() {
+  const catalog = cleanTags([...categoryCatalog(state), ...formCategories])
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return catalog.length ? catalog.map(c =>
+    '<button type="button" class="choice" data-act="toggle-category" data-category="' +
+    esc(c) + '" aria-pressed="' + formCategories.has(c) + '">🏷️ ' + esc(c) + '</button>').join('')
+    : '<span class="cat-hint">Nenhuma categoria ainda — crie a primeira aqui embaixo, se quiser.</span>';
+}
+function categoriesFieldHtml(selected) {
+  formCategories = new Set(cleanTags(selected));
+  return '<label id="catsLabel">Categorias (pode marcar várias)</label>' +
+    '<div class="choice-row" id="catChoices" role="group" aria-labelledby="catsLabel">' +
+    catChipsHtml() + '</div>' +
+    '<div class="cat-create"><input id="newCategory" maxlength="40" ' +
+    'placeholder="Nova categoria — ex.: urgente" aria-label="Nova categoria" autocomplete="off">' +
+    '<button type="button" class="btn ghost" data-act="create-category">Criar</button></div>';
+}
+function bindCategoryCreate() {
+  const input = $('newCategory');
+  if (input) input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); createFormCategory(); }
+  });
+}
+function createFormCategory() {
+  const input = $('newCategory');
+  const name = input ? input.value.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
+  if (!name) { toast('Escreva o nome da nova categoria.'); if (input) input.focus(); return; }
+  const existing = cleanTags([...categoryCatalog(state), ...formCategories])
+    .find(c => normText(c) === normText(name));
+  formCategories.add(existing || name);
+  if (input) input.value = '';
+  const box = $('catChoices');
+  if (box) box.innerHTML = catChipsHtml();
+  toast(existing ? 'Essa categoria já existe — marquei ela para você.'
+    : 'Categoria “' + name + '” criada e marcada — ela fica guardada ao salvar.');
+}
+function readFormCategories() {
+  const typed = $('newCategory') ? cleanTags($('newCategory').value) : [];
+  return cleanTags([...formCategories, ...typed]);
+}
 
 /* ---------- Formulário de lista ---------- */
 function listForm(list, templateId) {
@@ -998,11 +1099,11 @@ function listForm(list, templateId) {
       '" aria-pressed="' + (formIcon === i) + '" aria-label="Ícone ' + i + '">' + i + '</button>').join('') + '</div>' +
     '<label>De quem é (só para filtrar — tudo junto)</label>' +
     '<div class="choice-row" id="ownerChoices">' + ownerChoicesHtml(formOwner) + '</div>' +
-    '<label for="lTags">Etiquetas (separadas por vírgula)</label>' +
-    '<input id="lTags" value="' + esc(list ? list.tags.join(', ') : '') + '" placeholder="Ex.: casa, urgente" autocomplete="off">' +
+    categoriesFieldHtml(list ? list.tags : []) +
     '<button class="btn" data-act="save-list" data-id="' + (list ? list.id : '') +
     '" data-template="' + tpl.id + '">Salvar lista</button>' +
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  bindCategoryCreate();
   setTimeout(() => { const n = $('lName'); if (n && !list) n.focus(); }, 60);
 }
 function listActions(list) {
@@ -1077,14 +1178,14 @@ function itemForm(item, listId) {
       '" aria-pressed="' + (formPriority === i) + '">' + p + '</button>').join('') + '</div>' +
     '<label>De quem é (só para filtrar)</label>' +
     '<div class="choice-row" id="ownerChoices">' + ownerChoicesHtml(formOwner) + '</div>' +
-    '<label for="iTags">Etiquetas (separadas por vírgula)</label>' +
-    '<input id="iTags" value="' + esc(item ? item.tags.join(', ') : '') + '" placeholder="Ex.: urgente, casa" autocomplete="off">' +
+    categoriesFieldHtml(item ? item.tags : []) +
     '<label for="iLink">Link</label><input id="iLink" value="' + esc(item ? item.link : '') +
     '" placeholder="https://…" inputmode="url" autocomplete="off">' +
     '<label for="iNote">Nota</label><textarea id="iNote" rows="3" placeholder="Detalhes que ajudam depois…">' +
     esc(item ? item.note : '') + '</textarea>' +
     '<button class="btn" data-act="save-item" data-id="' + (item ? item.id : '') + '">Salvar item</button>' +
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  bindCategoryCreate();
   setTimeout(() => { const n = $('iTitle'); if (n && !item) n.focus(); }, 60);
 }
 function readItemFields(listId, existing) {
@@ -1126,7 +1227,7 @@ function itemDetail(item) {
     else if (def.type === 'link') row(def.label, '<a class="doclink" href="' + esc(f[k]) + '" target="_blank" rel="noopener">' + esc(f[k]) + '</a>');
     else row(def.label, esc(f[k]));
   });
-  row('Etiquetas', item.tags.map(t => '#' + esc(t)).join(' '));
+  row('Categorias', item.tags.map(t => '🏷️ ' + esc(t)).join(' · '));
   row('Link', item.link ? '<a class="doclink" href="' + esc(item.link) + '" target="_blank" rel="noopener">' + esc(item.link) + '</a>' : '');
   row('Nota', esc(item.note));
   const hist = (item.history || []).slice(-6).reverse();
@@ -1211,7 +1312,16 @@ const CFG = {
   publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
 };
 let session = null, houseId = null, syncTimer = null;
-function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function setSyncStatus(text) {
+  const el = $('syncStatus');
+  if (!el) return;
+  el.textContent = text;
+  el.title = text;
+  el.dataset.state = /^Sincronizado/.test(text) ? 'sincronizado'
+    : /^Sincronizando/.test(text) ? 'sincronizando'
+    : /^Offline/.test(text) ? 'offline'
+    : /não consegui/.test(text) ? 'erro' : 'local';
+}
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
@@ -1339,7 +1449,7 @@ document.querySelectorAll('.dock [data-view]').forEach(b =>
     }
     setView(b.dataset.view);
   }));
-['searchInput','templateFilter','ownerFilter','tagFilter','stateFilter','sortSelect'].forEach(id =>
+['searchInput','templateFilter','ownerFilter','stateFilter','sortSelect'].forEach(id =>
   $(id).addEventListener('input', renderAll));
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList &&
@@ -1385,6 +1495,22 @@ document.addEventListener('click', e => {
       document.querySelectorAll('#prioChoices .choice').forEach(c =>
         c.setAttribute('aria-pressed', String(Number(c.dataset.priority) === formPriority)));
       break;
+    case 'toggle-category': {
+      const cat = el.dataset.category;
+      if (formCategories.has(cat)) formCategories.delete(cat);
+      else formCategories.add(cat);
+      el.setAttribute('aria-pressed', String(formCategories.has(cat)));
+      break;
+    }
+    case 'create-category': createFormCategory(); break;
+    case 'toggle-cat-filter': {
+      const cat = el.dataset.category;
+      if (selectedCategories.has(cat)) selectedCategories.delete(cat);
+      else selectedCategories.add(cat);
+      el.setAttribute('aria-pressed', String(selectedCategories.has(cat)));
+      renderListas(); renderFavoritas(); renderArquivadas(); renderDetalhe();
+      break;
+    }
     case 'set-stars':
       formStars = formStars === Number(el.dataset.stars) ? 0 : Number(el.dataset.stars);
       document.querySelectorAll('#starRow .star-btn').forEach((b, i) =>
@@ -1395,7 +1521,8 @@ document.addEventListener('click', e => {
     case 'save-list': {
       const name = $('lName').value.trim();
       if (!name) { toast('Dê um nome à lista.'); $('lName').focus(); break; }
-      const data = {name, icon: formIcon, owner: formOwner, tags: cleanTags($('lTags').value)};
+      const cats = readFormCategories();
+      const data = {name, icon: formIcon, owner: formOwner, tags: cats, categories: [...cats]};
       if (id && list) {
         Object.assign(list, data); touch(list); closeSheet(); saveState();
         toast('Lista salva 📋');
@@ -1492,7 +1619,8 @@ document.addEventListener('click', e => {
       const targetListId = $('iList').value;
       const data = {
         title, listId: targetListId, priority: formPriority, owner: formOwner,
-        tags: cleanTags($('iTags').value), link, note: $('iNote').value.trim(),
+        tags: readFormCategories(), categories: readFormCategories(),
+        link, note: $('iNote').value.trim(),
         fields: readItemFields(targetListId, item ? item.fields : null)
       };
       if (id && item) {

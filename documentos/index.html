@@ -129,13 +129,44 @@
   .key-row .btn{width:auto!important;flex:0 0 auto;margin:8px 0!important;min-height:48px;white-space:nowrap}
   .hidden-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
   .progress-note{color:var(--muted);font-size:14px;margin:8px 0}
+
+  /* Topo padronizado (padrão Estoque/Finanças): Hub roxo, logo, selo de
+     sincronizado com estado real, tema sol/lua e foto por último. */
+  .header-logo{flex:none;width:36px;height:36px;border-radius:10px;display:block}
+  .sync-seal{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:#047857;font-size:11px;font-weight:800;line-height:1.15;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sync-seal::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+  .sync-seal[data-state="sincronizando"]{color:#4f46e5}
+  .sync-seal[data-state="offline"],.sync-seal[data-state="local"],.sync-seal[data-state="convidado"],.sync-seal[data-state="pendente"]{color:#b45309}
+  html[data-theme="dark"] .sync-seal{color:#6ee7b7}
+  html[data-theme="dark"] .sync-seal[data-state="sincronizando"]{color:#a5b4fc}
+  html[data-theme="dark"] .sync-seal[data-state="offline"],html[data-theme="dark"] .sync-seal[data-state="local"],html[data-theme="dark"] .sync-seal[data-state="convidado"],html[data-theme="dark"] .sync-seal[data-state="pendente"]{color:#fbbf24}
+  .topbar .user-chip .user-name{display:inline-block;max-width:110px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  @media(max-width:560px){.topbar{gap:6px}.header-logo{width:30px;height:30px}.sync-seal{font-size:10px;padding:6px 8px}.topbar .icon-btn{width:40px;height:40px}.topbar .user-chip{padding:3px 3px 3px 8px}.topbar .user-chip .avatar{width:32px;height:32px}.topbar .user-chip .user-name{max-width:44px}}
+  @media(max-width:380px){.topbar .user-chip .user-name{display:none}.topbar .user-chip{padding:3px}}
+  /* CPF/CNPJ/Pix digitáveis: máscara leve, aviso brando, copiar Pix. */
+  .pix-row{display:flex;gap:8px;align-items:stretch}
+  .pix-row input{flex:1;min-width:0}
+  .sheet .pix-row .btn{width:auto;flex:none;margin:6px 0 12px;min-height:48px;padding:10px 14px}
+  .tax-warn{color:#b45309;font-size:13px;font-weight:700;margin:0 0 10px}
+  html[data-theme="dark"] .tax-warn{color:#fbbf24}
+  .tax-warn:empty{display:none}
+  .copy-pix-btn{min-height:44px}
+
+  .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+  .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
+  .choice[aria-pressed="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
+  .new-cat{display:flex;gap:8px;align-items:stretch;margin:0 0 8px}
+  .new-cat input{flex:1;margin:0;min-width:0}
+  .sheet .new-cat .btn{width:auto;flex:none;margin:0;min-height:48px}
 </style>
 </head>
 <body>
 <main class="wrap">
   <div class="topbar">
     <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <img class="header-logo" src="../icon-192.svg" alt="" aria-hidden="true">
     <div class="spacer"></div>
+    <span class="sync-seal" id="syncStatus" role="status" data-state="local" title="Neste aparelho" aria-label="Sincronização: Neste aparelho">Neste aparelho</span>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
@@ -145,7 +176,6 @@
   <section class="card summary-card" aria-label="Resumo de vencimentos">
     <div class="big" id="summaryBig">Documentos em dia</div>
     <p class="sub" id="summarySub">Carregando…</p>
-    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
   </section>
 
   <section class="view on" id="view-documentos" aria-label="Documentos"></section>
@@ -159,7 +189,7 @@
   <div class="search-row">
     <div class="search-box">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="searchInput" type="search" placeholder="Buscar nome, bem, loja, modelo, série…" aria-label="Buscar documentos">
+      <input id="searchInput" type="search" placeholder="Buscar nome, bem, loja, modelo, série, CPF, CNPJ, Pix…" aria-label="Buscar documentos">
     </div>
     <button class="voice-btn" id="voiceBtn" type="button" aria-label="Buscar por voz" title="Buscar por voz">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
@@ -243,6 +273,70 @@ function numOrNull(v) { const n = Number(v); return v === '' || v == null || !is
 function normText(v) {
   return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
+
+/* CPF, CNPJ e chave Pix digitáveis (ideia de Fábio, 2027-01-01): campos
+   cpf/cnpj/pix no estado JSON existente, opcionais e editáveis em cada
+   área. Máscara/formatação leves; validação branda — incompleto avisa,
+   mas nunca bloqueia salvar. Só o que a pessoa digitar; sem exemplo real. */
+function cleanCpf(v) { return String(v || '').replace(/\D/g, '').slice(0, 11); }
+function cleanCnpj(v) { return String(v || '').replace(/\D/g, '').slice(0, 14); }
+function cleanPix(v) { return String(v || '').trim().slice(0, 140); }
+function fmtCpf(v) {
+  const d = cleanCpf(v);
+  if (d.length !== 11) return d;
+  return d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-' + d.slice(9);
+}
+function fmtCnpj(v) {
+  const d = cleanCnpj(v);
+  if (d.length !== 14) return d;
+  return d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8, 12) + '-' + d.slice(12);
+}
+function taxIdWarning(cpf, cnpj) {
+  const a = cleanCpf(cpf), b = cleanCnpj(cnpj), w = [];
+  if (a && a.length !== 11) w.push('CPF incompleto (' + a.length + '/11 dígitos)');
+  if (b && b.length !== 14) w.push('CNPJ incompleto (' + b.length + '/14 dígitos)');
+  return w.join(' · ');
+}
+function taxPixSearchText(o) {
+  o = o || {};
+  return [o.cpf ? 'cpf ' + cleanCpf(o.cpf) + ' ' + fmtCpf(o.cpf) : '',
+    o.cnpj ? 'cnpj ' + cleanCnpj(o.cnpj) + ' ' + fmtCnpj(o.cnpj) : '',
+    o.pix ? 'pix ' + cleanPix(o.pix) : ''].join(' ');
+}
+function maskTaxIdInput(el, kind) {
+  const d = String(el.value || '').replace(/\D/g, '').slice(0, kind === 'cnpj' ? 14 : 11);
+  let out = d;
+  if (kind === 'cnpj') {
+    out = d.slice(0, 2) + (d.length > 2 ? '.' + d.slice(2, 5) : '') +
+      (d.length > 5 ? '.' + d.slice(5, 8) : '') + (d.length > 8 ? '/' + d.slice(8, 12) : '') +
+      (d.length > 12 ? '-' + d.slice(12) : '');
+  } else {
+    out = d.slice(0, 3) + (d.length > 3 ? '.' + d.slice(3, 6) : '') +
+      (d.length > 6 ? '.' + d.slice(6, 9) : '') + (d.length > 9 ? '-' + d.slice(9) : '');
+  }
+  el.value = out;
+  const warnId = el.dataset ? el.dataset.warn : '';
+  const warnEl = warnId ? document.getElementById(warnId) : null;
+  if (warnEl) {
+    const cpfEl = document.getElementById(el.dataset.cpf || '');
+    const cnpjEl = document.getElementById(el.dataset.cnpj || '');
+    const w = taxIdWarning(cpfEl ? cpfEl.value : '', cnpjEl ? cnpjEl.value : '');
+    warnEl.textContent = w ? 'Confira: ' + w + '. Dá para salvar assim mesmo e completar depois.' : '';
+  }
+}
+
+/* Categorias múltiplas (2027-01-01): categoryIds guarda todas; categoryId
+   continua sendo a primeira (principal), então ficha antiga com categoria
+   única migra sem quebrar filtro, busca global nem integrações. */
+function cleanCategoryIds(list, legacyId) {
+  const out = [], seen = new Set();
+  const push = id => { const v = str(id, 64).trim();
+    if (v && !seen.has(v)) { seen.add(v); out.push(v); } };
+  push(legacyId);
+  (Array.isArray(list) ? list : []).forEach(push);
+  return out.slice(0, 20);
+}
+function docCategoryIds(d) { return cleanCategoryIds(d && d.categoryIds, d && d.categoryId); }
 function sanitizeTags(tags) {
   const list = Array.isArray(tags) ? tags : String(tags || '').split(',');
   const seen = new Set(), out = [];
@@ -399,12 +493,15 @@ function extractAccessKeyFromQr(raw) {
 function sanitizeDocument(d) {
   if (!d || typeof d !== 'object' || !str(d.name, 200).trim()) return null;
   const type = TYPES.some(t => t[0] === d.type) ? d.type : 'documento';
+  const categoryIds = cleanCategoryIds(d.categoryIds, str(d.categoryId, 64));
+  if (!categoryIds.length) categoryIds.push('cat-outros');
   return syncLegacyLinks({
     id: str(d.id, 64) || uid(), name: str(d.name, 200).trim(),
-    categoryId: str(d.categoryId, 64) || 'cat-outros', type,
+    categoryId: categoryIds[0], categoryIds, type,
     tags: sanitizeTags(d.tags), relatedItem: str(d.relatedItem, 200),
     brandModel: str(d.brandModel, 200), serialNumber: str(d.serialNumber, 120),
     supplier: str(d.supplier, 200),
+    cpf: cleanCpf(d.cpf), cnpj: cleanCnpj(d.cnpj), pix: cleanPix(d.pix ?? d.chavePix),
     purchaseDate: isoOk(d.purchaseDate) ? d.purchaseDate : '',
     value: numOrNull(d.value),
     warrantyStart: isoOk(d.warrantyStart) ? d.warrantyStart : '',
@@ -545,6 +642,24 @@ function documentEvents(doc) {
   return events;
 }
 /* === DOCUMENTOS PURE END === */
+/* Copiar chave Pix com um toque (só onde a chave já está visível). */
+function copyPixKey(key) {
+  const text = cleanPix(key);
+  if (!text) return;
+  const done = () => toast('Chave Pix copiada ✓');
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done)
+      .catch(() => toast('Não consegui copiar — selecione a chave e copie manualmente.'));
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-999999px';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); done(); }
+  catch (e) { toast('Não consegui copiar — selecione a chave e copie manualmente.'); }
+  ta.remove();
+}
+
 
 
 /* ---------- Estado local ---------- */
@@ -569,6 +684,7 @@ const categories = () => state.categories.filter(c => !c.deleted)
   .sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'));
 const categoryById = id => state.categories.find(c => c.id === id && !c.deleted);
 const categoryName = id => (categoryById(id) || {}).name || 'Outros';
+const docCategoryNames = doc => docCategoryIds(doc).map(categoryName);
 const docById = id => state.documents.find(d => d.id === id);
 const inboxItems = () => state.inbox.filter(i => !i.deleted).sort((a,b) => b.createdAt - a.createdAt);
 const historyItems = () => state.history.filter(h => !h.deleted)
@@ -662,7 +778,7 @@ function matchesFilters(doc) {
   const status = $('statusFilter').value;
   const content = $('contentFilter').value;
   const linkArea = $('linkFilter') ? $('linkFilter').value : '';
-  if (category && doc.categoryId !== category) return false;
+  if (category && !docCategoryIds(doc).includes(category)) return false;
   if (type && doc.type !== type) return false;
   if (tag && !doc.tags.some(t => normText(t) === normText(tag))) return false;
   if (status && docStatus(doc) !== status) return false;
@@ -675,7 +791,7 @@ function matchesFilters(doc) {
   if (q) {
     const hay = normText([
       doc.name, doc.relatedItem, doc.supplier, doc.brandModel, doc.serialNumber,
-      categoryName(doc.categoryId), typeLabel(doc.type), doc.tags.join(' '),
+      docCategoryNames(doc).join(' '), typeLabel(doc.type), doc.tags.join(' '), taxPixSearchText(doc),
       doc.notes, doc.physicalLocation, doc.warrantyCoverage, doc.nfceKey,
       activeAttachments(doc).map(a => a.name + ' ' + attachmentKindLabel(a)).join(' '),
       activeLinks(doc).map(l => l.title + ' ' + l.url).join(' '),
@@ -704,7 +820,7 @@ function sortDocuments(list) {
 function docCard(doc) {
   const expiry = primaryExpiry(doc);
   const chips = [statusChipFor(expiry),
-    '<span class="chip gray">' + esc(categoryName(doc.categoryId)) + '</span>',
+    ...docCategoryNames(doc).map(n => '<span class="chip gray">' + esc(n) + '</span>'),
     '<span class="chip gray">' + esc(typeLabel(doc.type)) + '</span>',
     ...doc.tags.map(t => '<span class="chip">🏷 ' + esc(t) + '</span>'),
     activeAttachments(doc).length ? '<span class="chip teal">📎 ' + activeAttachments(doc).length + '</span>' : '',
@@ -718,6 +834,8 @@ function docCard(doc) {
   if (doc.brandModel) bits.push(doc.brandModel);
   if (doc.supplier) bits.push(doc.supplier);
   if (doc.value != null) bits.push(fmtMoney(doc.value));
+  if (doc.cpf) bits.push('CPF ' + fmtCpf(doc.cpf));
+  if (doc.cnpj) bits.push('CNPJ ' + fmtCnpj(doc.cnpj));
   const dates = [];
   if (doc.warrantyEnd) dates.push('Garantia ' + whenLabel(doc.warrantyEnd));
   if (doc.expiresAt) dates.push('Vencimento/renovação ' + whenLabel(doc.expiresAt));
@@ -725,6 +843,8 @@ function docCard(doc) {
     (bits.length ? '<p class="meta">' + esc(bits.join(' · ')) + '</p>' : '') +
     (dates.length ? '<p class="meta"><b>' + esc(dates.join(' · ')) + '</b></p>' : '<p class="meta">Sem vencimento marcado.</p>') +
     (doc.physicalLocation ? '<p class="meta">Guardado em: ' + esc(doc.physicalLocation) + '</p>' : '') +
+    (doc.pix ? '<p class="meta">Chave Pix: ' + esc(doc.pix) +
+      ' <button type="button" class="btn ghost small copy-pix-btn" onclick="copyPixKey(this.dataset.pix)" data-pix="' + esc(doc.pix) + '">Copiar Pix</button></p>' : '') +
     '<div class="actions"><button class="btn" data-act="doc-detail" data-id="' + doc.id + '">Abrir ficha</button>' +
     '<button class="btn ghost" data-act="edit-doc" data-id="' + doc.id + '">Editar</button></div></article>';
 }
@@ -739,7 +859,7 @@ function inboxRow(item) {
 }
 function eventRow(ev) {
   return '<div class="rowline"><div class="grow"><b>' + esc(ev.doc.name) + ' — ' + esc(ev.label) + '</b>' +
-    '<span>' + esc(whenLabel(ev.date)) + ' · ' + esc(categoryName(ev.doc.categoryId)) + '</span></div>' +
+    '<span>' + esc(whenLabel(ev.date)) + ' · ' + esc(docCategoryNames(ev.doc).join(', ')) + '</span></div>' +
     statusChipFor(ev.date) +
     '<button class="btn small ghost" data-act="doc-detail" data-id="' + ev.doc.id + '">Abrir</button></div>';
 }
@@ -849,7 +969,7 @@ function renderMais() {
   $('view-mais').innerHTML =
     '<h2 class="section-title">Categorias</h2>' +
     categories().map(c => {
-      const count = documents().filter(d => d.categoryId === c.id).length;
+      const count = documents().filter(d => docCategoryIds(d).includes(c.id)).length;
       return '<div class="rowline"><div class="grow"><b>' + esc(c.name) + '</b><span>' +
         count + (count === 1 ? ' ficha' : ' fichas') + '</span></div>' +
         '<button class="btn small ghost" data-act="rename-category" data-id="' + c.id + '">Renomear</button>' +
@@ -857,7 +977,7 @@ function renderMais() {
           '<button class="btn small danger" data-act="delete-category" data-id="' + c.id + '">Apagar</button>') + '</div>';
     }).join('') +
     '<div class="actions"><button class="btn ghost" data-act="new-category">+ Nova categoria</button></div>' +
-    '<p class="muted">Apagar uma categoria não apaga ficha nenhuma: as fichas dela vão para Outros.</p>' +
+    '<p class="muted">Apagar uma categoria não apaga ficha nenhuma: ela sai das fichas (que mantêm as outras categorias) e quem só tinha ela vai para Outros.</p>' +
     '<h2 class="section-title">Avisos de vencimento</h2>' +
     '<p class="muted">Só dentro do app, sem notificação empurrada. Escolha com quantos dias de antecedência uma ficha entra em “vencendo”.</p>' +
     '<div class="alert-days">' + [90,30,7].map(days =>
@@ -867,7 +987,7 @@ function renderMais() {
     '<h2 class="section-title">Lixeira' + (trash.length ? ' (' + trash.length + ')' : '') + '</h2>' +
     (trash.length ? trash.map(d =>
       '<div class="rowline"><div class="grow"><b>' + esc(d.name) + '</b><span>' +
-      esc(categoryName(d.categoryId)) + ' · ' + esc(typeLabel(d.type)) + '</span></div>' +
+      esc(docCategoryNames(d).join(', ')) + ' · ' + esc(typeLabel(d.type)) + '</span></div>' +
       '<button class="btn small" data-act="restore-doc" data-id="' + d.id + '">Restaurar</button>' +
       '<button class="btn small danger" data-act="purge-doc" data-id="' + d.id + '">Excluir de vez</button></div>').join('')
       : emptyBox('Lixeira vazia', 'Ficha excluída fica aqui até vocês restaurarem ou excluírem de vez.')) +
@@ -933,12 +1053,17 @@ function confirmSheet(title, text, confirmLabel, fn) {
 
 /* ---------- Formulários ---------- */
 let pendingRelation = null;
+let formCategoryIds = [];
+function categoryChoicesHtml() {
+  return categories().map(c =>
+    '<button type="button" class="choice cat" data-act="toggle-doc-category" data-id="' + c.id +
+    '" aria-pressed="' + formCategoryIds.includes(c.id) + '">' + esc(c.name) + '</button>').join('');
+}
 function docForm(prefill, editingId, inboxId) {
   const d = prefill || {};
   pendingRelation = d._relation || null;
-  const categoryOptions = categories().map(c =>
-    '<option value="' + c.id + '"' + (d.categoryId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
-    '<option value="__nova">+ Nova categoria…</option>';
+  formCategoryIds = cleanCategoryIds(d.categoryIds || d.categoryChoices, d.categoryId)
+    .filter(id => categoryById(id));
   const typeOptions = TYPES.map(([v,label]) =>
     '<option value="' + v + '"' + ((d.type || 'documento') === v ? ' selected' : '') + '>' + label + '</option>').join('');
   openSheet(sheetHead(editingId ? 'Editar ficha' : 'Nova ficha',
@@ -946,9 +1071,11 @@ function docForm(prefill, editingId, inboxId) {
     '<div class="notice" id="formNotice"></div>' +
     '<label for="fName">Nome</label><input id="fName" value="' + esc(d.name || '') + '" placeholder="Ex.: Nota fiscal do ar-condicionado">' +
     '<div class="form-grid">' +
-    '<div><label for="fCategory">Categoria</label><select id="fCategory">' + categoryOptions + '</select></div>' +
-    '<div id="fNewCategoryWrap" class="hidden"><label for="fNewCategory">Nova categoria</label>' +
-      '<input id="fNewCategory" placeholder="Ex.: Veículo"></div>' +
+    '<div class="full"><label>Categorias (pode marcar várias)</label>' +
+    '<div class="choice-row" id="catChoices">' + categoryChoicesHtml() + '</div>' +
+    '<div class="new-cat"><input id="fNewCategory" value="' + esc(d.newCategory || '') + '" placeholder="Nova categoria… Ex.: Veículo" aria-label="Nova categoria">' +
+    '<button type="button" class="btn ghost" data-act="add-doc-category">+ Criar</button></div>' +
+    '<p class="meta">Sem nenhuma marcada, a ficha vai para Outros. A primeira marcada é a principal.</p></div>' +
     '<div><label for="fType">Tipo</label><select id="fType">' + typeOptions + '</select></div>' +
     '<div><label for="fTags">Etiquetas (separadas por vírgula)</label>' +
       '<input id="fTags" list="tagList" value="' + esc((d.tags || []).join(', ')) + '" placeholder="Casa, Fábio, Bruna…"></div>' +
@@ -956,6 +1083,11 @@ function docForm(prefill, editingId, inboxId) {
     '<div><label for="fBrand">Marca / modelo</label><input id="fBrand" value="' + esc(d.brandModel || '') + '"></div>' +
     '<div><label for="fSerial">Número de série</label><input id="fSerial" value="' + esc(d.serialNumber || '') + '" autocomplete="off"></div>' +
     '<div><label for="fSupplier">Loja / fornecedor / prestador</label><input id="fSupplier" value="' + esc(d.supplier || '') + '"></div>' +
+    '<div><label for="fCpf">CPF (opcional)</label><input id="fCpf" value="' + esc(fmtCpf(d.cpf || '')) + '" placeholder="Do contrato/garantia, se quiser" inputmode="numeric" autocomplete="off" data-warn="fTaxWarn" data-cpf="fCpf" data-cnpj="fCnpj" oninput="maskTaxIdInput(this,\'cpf\')"></div>' +
+    '<div><label for="fCnpj">CNPJ (opcional)</label><input id="fCnpj" value="' + esc(fmtCnpj(d.cnpj || '')) + '" placeholder="Da loja/prestador, se quiser" inputmode="numeric" autocomplete="off" data-warn="fTaxWarn" data-cpf="fCpf" data-cnpj="fCnpj" oninput="maskTaxIdInput(this,\'cnpj\')"></div>' +
+    '<div class="full"><label for="fPix">Chave Pix (opcional)</label><div class="pix-row"><input id="fPix" value="' + esc(d.pix || '') + '" placeholder="Para pagar de novo sem caçar a chave" autocomplete="off">' +
+    (d.pix ? '<button type="button" class="btn ghost copy-pix-btn" onclick="copyPixKey(document.getElementById(\'fPix\').value)">Copiar</button>' : '') + '</div></div>' +
+    '<div class="full"><p class="tax-warn" id="fTaxWarn" role="status">' + esc(taxIdWarning(d.cpf, d.cnpj) ? 'Confira: ' + taxIdWarning(d.cpf, d.cnpj) + '. Dá para salvar assim mesmo e completar depois.' : '') + '</p></div>' +
     '<div><label for="fPurchase">Data da compra / emissão</label><input id="fPurchase" type="date" value="' + esc(d.purchaseDate || '') + '"></div>' +
     '<div><label for="fValue">Valor (opcional)</label><input id="fValue" inputmode="decimal" value="' +
       (d.value != null ? String(d.value).replace('.', ',') : '') + '" placeholder="Ex.: 2.499,90"></div>' +
@@ -976,17 +1108,17 @@ function docForm(prefill, editingId, inboxId) {
     '</div>' +
     '<button class="btn" data-act="save-doc" data-id="' + esc(editingId || '') + '" data-inbox="' + esc(inboxId || '') + '">Salvar ficha</button>' +
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
-  $('fCategory').addEventListener('change', () =>
-    $('fNewCategoryWrap').classList.toggle('hidden', $('fCategory').value !== '__nova'));
   setTimeout(() => { if (window.innerWidth > 720) $('fName').focus(); }, 50);
 }
 function readDocForm() {
   return {
-    name: $('fName').value.trim(), categoryChoice: $('fCategory').value,
+    name: $('fName').value.trim(), categoryChoice: formCategoryIds[0] || '',
+    categoryChoices: [...formCategoryIds],
     newCategory: $('fNewCategory') ? $('fNewCategory').value.trim() : '',
     type: $('fType').value, tags: sanitizeTags($('fTags').value),
     relatedItem: $('fRelated').value.trim(), brandModel: $('fBrand').value.trim(),
     serialNumber: $('fSerial').value.trim(), supplier: $('fSupplier').value.trim(),
+    cpf: cleanCpf($('fCpf').value), cnpj: cleanCnpj($('fCnpj').value), pix: cleanPix($('fPix').value),
     purchaseDate: $('fPurchase').value, value: parseMoney($('fValue').value),
     warrantyStart: $('fWarrantyStart').value, warrantyEnd: $('fWarrantyEnd').value,
     warrantyCoverage: $('fCoverage').value.trim(), expiresAt: $('fExpires').value,
@@ -1011,20 +1143,21 @@ function findDuplicates(data, editingId) {
 }
 let pendingSave = null;
 function commitDoc(data, editingId, inboxId) {
-  let categoryId = data.categoryChoice;
-  if (categoryId === '__nova') {
+  let categoryIds = cleanCategoryIds(data.categoryChoices, data.categoryChoice);
+  if (data.newCategory) {
     const existing = categories().find(c => normText(c.name) === normText(data.newCategory));
-    if (existing) categoryId = existing.id;
+    if (existing) { if (!categoryIds.includes(existing.id)) categoryIds.push(existing.id); }
     else {
       const cat = touch(sanitizeCategory({id:uid(), name:data.newCategory, createdAt:Date.now()}));
       state.categories.push(cat);
-      categoryId = cat.id;
+      categoryIds.push(cat.id);
       addHistory('', '', 'categoria', 'Categoria criada: ' + cat.name);
     }
   }
-  if (!categoryById(categoryId)) categoryId = ensureOtherCategory().id;
-  const fields = {...data, categoryId};
-  delete fields.categoryChoice; delete fields.newCategory;
+  categoryIds = categoryIds.filter(id => categoryById(id));
+  if (!categoryIds.length) categoryIds = [ensureOtherCategory().id];
+  const fields = {...data, categoryId: categoryIds[0], categoryIds};
+  delete fields.categoryChoice; delete fields.categoryChoices; delete fields.newCategory;
   let doc;
   if (editingId && docById(editingId)) {
     doc = docById(editingId);
@@ -1053,16 +1186,14 @@ function commitDoc(data, editingId, inboxId) {
     if (item) { item.deleted = true; touch(item); }
   }
   closeSheet(); saveState();
-  toast('Ficha salva 📁 ' + doc.name);
+  { const w = taxIdWarning(doc.cpf, doc.cnpj);
+    toast('Ficha salva 📁 ' + doc.name + (w ? ' · Confira: ' + w + ' — salvei assim mesmo.' : '')); }
 }
 function trySaveDoc(editingId, inboxId, confirmedDuplicate) {
   const data = pendingSave && confirmedDuplicate ? pendingSave.data : readDocForm();
   const notice = $('formNotice');
   const fail = msg => { if (notice) notice.textContent = msg; toast(msg); };
   if (!data.name) { fail('Dê um nome à ficha.'); if ($('fName')) $('fName').focus(); return; }
-  if (data.categoryChoice === '__nova' && !data.newCategory) {
-    fail('Escreva o nome da nova categoria ou escolha uma existente.'); return;
-  }
   if (data.nfceKey) {
     const parsed = parseAccessKey(data.nfceKey);
     if (!parsed.valid) { fail('Chave não confere: ' + parsed.error); return; }
@@ -1077,7 +1208,7 @@ function trySaveDoc(editingId, inboxId, confirmedDuplicate) {
         'Nada foi mesclado nem apagado. Já existe ficha parecida:') +
       duplicates.map(({doc, reasons}) =>
         '<div class="rowline"><div class="grow"><b>' + esc(doc.name) + '</b><span>' +
-        esc(reasons.join(' · ')) + ' · ' + esc(categoryName(doc.categoryId)) + '</span></div></div>').join('') +
+        esc(reasons.join(' · ')) + ' · ' + esc(docCategoryNames(doc).join(', ')) + '</span></div></div>').join('') +
       '<button class="btn" data-act="save-doc-anyway">Salvar mesmo assim</button>' +
       '<button class="btn ghost" data-act="back-to-form">Voltar e conferir</button>');
     return;
@@ -1099,7 +1230,7 @@ function docDetail(doc) {
   const row = (label, value) => value ? '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>' : '';
   openSheet(sheetHead(doc.name) +
     '<div class="chips">' + statusChipFor(primaryExpiry(doc)) +
-    '<span class="chip gray">' + esc(categoryName(doc.categoryId)) + '</span>' +
+    docCategoryNames(doc).map(n => '<span class="chip gray">' + esc(n) + '</span>').join('') +
     '<span class="chip gray">' + esc(typeLabel(doc.type)) + '</span>' +
     doc.tags.map(t => '<span class="chip">🏷 ' + esc(t) + '</span>').join('') + '</div>' +
     '<dl class="kv">' +
@@ -1113,6 +1244,9 @@ function docDetail(doc) {
     row('Cobertura', doc.warrantyCoverage) +
     row('Vencimento/renovação', doc.expiresAt ? fmtDate(doc.expiresAt) + ' (' + whenLabel(doc.expiresAt) + ')' : '') +
     row('Onde está guardado', doc.physicalLocation) +
+    row('CPF', fmtCpf(doc.cpf)) + row('CNPJ', fmtCnpj(doc.cnpj)) +
+    (doc.pix ? '<dt>Chave Pix</dt><dd>' + esc(doc.pix) +
+      ' <button type="button" class="btn ghost small copy-pix-btn" onclick="copyPixKey(this.dataset.pix)" data-pix="' + esc(doc.pix) + '">Copiar Pix</button></dd>' : '') +
     row('Chave NFC-e/NF-e', doc.nfceKey) + row('Observações', doc.notes) +
     '</dl>' + relationsSection(doc) + attachmentsSection(doc) +
     '<button class="btn" data-act="edit-doc" data-id="' + doc.id + '">Editar ficha</button>' +
@@ -1677,14 +1811,15 @@ function linksCsvText() {
   return '\ufeff' + lines.join('\r\n');
 }
 function documentsCsvText() {
-  const head = ['Nome','Categoria','Tipo','Etiquetas','Bem relacionado','Marca/modelo',
-    'Número de série','Loja/fornecedor/prestador','Compra/emissão','Valor',
+  const head = ['Nome','Categorias','Tipo','Etiquetas','Bem relacionado','Marca/modelo',
+    'Número de série','Loja/fornecedor/prestador','CPF','CNPJ','Chave Pix','Compra/emissão','Valor',
     'Garantia começa','Garantia termina','Cobertura','Vencimento/renovação',
     'Onde está guardado','Chave NFC-e/NF-e','Situação','Anexos','Links externos','Ligações','Observações'];
   const lines = [head.map(csvCell).join(';')];
   sortDocuments(documents()).forEach(d => lines.push([
-    d.name, categoryName(d.categoryId), typeLabel(d.type), d.tags.join(', '),
-    d.relatedItem, d.brandModel, d.serialNumber, d.supplier, d.purchaseDate,
+    d.name, docCategoryNames(d).join(' | '), typeLabel(d.type), d.tags.join(', '),
+    d.relatedItem, d.brandModel, d.serialNumber, d.supplier,
+    fmtCpf(d.cpf), fmtCnpj(d.cnpj), d.pix || '', d.purchaseDate,
     d.value != null ? String(d.value).replace('.', ',') : '',
     d.warrantyStart, d.warrantyEnd, d.warrantyCoverage, d.expiresAt,
     d.physicalLocation, d.nfceKey, docStatus(d),
@@ -1871,7 +2006,18 @@ const CFG = {
   publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
 };
 let session = null, houseId = null, syncTimer = null;
-function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function setSyncStatus(text) {
+  const el = $('syncStatus'); if (!el) return;
+  const t = String(text || '');
+  let state = 'local', label = 'Neste aparelho';
+  if (/aguardando sincronizar/i.test(t)) { state = 'pendente'; label = 'Pendente'; }
+  else if (/^Sincronizado/i.test(t)) { state = 'sincronizado'; label = 'Sincronizado ✓'; }
+  else if (/^Sincronizando/i.test(t)) { state = 'sincronizando'; label = 'Sincronizando…'; }
+  else if (/^Offline/i.test(t)) { state = 'offline'; label = 'Offline'; }
+  else if (/convidado/i.test(t)) { state = 'convidado'; label = 'Convidado'; }
+  el.textContent = label; el.dataset.state = state; el.title = t;
+  el.setAttribute('aria-label', 'Sincronização: ' + t);
+}
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
@@ -2102,15 +2248,11 @@ function restoreFormAfterQr(key) {
   const data = qrScan.returnData || {};
   if (key) data.nfceKey = key;
   const prefill = {...data,
-    categoryId: data.categoryChoice === '__nova' ? 'cat-outros' : data.categoryChoice,
+    categoryId: data.categoryChoice || 'cat-outros',
+    categoryChoices: data.categoryChoices || [],
     _hint: key ? 'Chave preenchida pela leitura da nota para conferência. Nada foi salvo ainda.'
                : 'Voltou do leitor da nota. Nada foi alterado.'};
   docForm(prefill, qrScan.editingId, qrScan.inboxId);
-  if (data.categoryChoice === '__nova') {
-    $('fCategory').value = '__nova';
-    $('fNewCategoryWrap').classList.remove('hidden');
-    $('fNewCategory').value = data.newCategory || '';
-  }
   if (key) {
     const parsed = parseAccessKey(key);
     $('formNotice').textContent = parsed.valid
@@ -2430,6 +2572,31 @@ document.addEventListener('click', e => {
       $('fWarrantyEnd').value = el.dataset.date;
       $('warrantySuggestion').textContent = 'Data preenchida para conferência. Salve a ficha quando estiver tudo certo.';
       break;
+    case 'toggle-doc-category': {
+      if (formCategoryIds.includes(id)) formCategoryIds = formCategoryIds.filter(x => x !== id);
+      else if (id) formCategoryIds.push(id);
+      $('catChoices').innerHTML = categoryChoicesHtml();
+      break;
+    }
+    case 'add-doc-category': {
+      const name = $('fNewCategory').value.trim();
+      if (!name) { toast('Escreva o nome da nova categoria.'); $('fNewCategory').focus(); break; }
+      const existing = categories().find(c => normText(c.name) === normText(name));
+      if (existing) {
+        if (!formCategoryIds.includes(existing.id)) formCategoryIds.push(existing.id);
+        toast('Categoria “' + existing.name + '” marcada ✓');
+      } else {
+        const cat = touch(sanitizeCategory({id:uid(), name, createdAt:Date.now()}));
+        state.categories.push(cat);
+        formCategoryIds.push(cat.id);
+        addHistory('', '', 'categoria', 'Categoria criada: ' + cat.name);
+        saveState();
+        toast('Categoria “' + cat.name + '” criada e marcada ✓');
+      }
+      $('fNewCategory').value = '';
+      $('catChoices').innerHTML = categoryChoicesHtml();
+      break;
+    }
     case 'save-doc': trySaveDoc(id || '', el.dataset.inbox || '', false); break;
     case 'save-doc-anyway':
       if (pendingSave) trySaveDoc(pendingSave.editingId, pendingSave.inboxId, true);
@@ -2437,13 +2604,8 @@ document.addEventListener('click', e => {
     case 'back-to-form':
       if (pendingSave) {
         const p = pendingSave; pendingSave = null;
-        docForm({...p.data, categoryId: p.data.categoryChoice === '__nova' ? 'cat-outros' : p.data.categoryChoice},
+        docForm({...p.data, categoryId: p.data.categoryChoice || 'cat-outros'},
           p.editingId, p.inboxId);
-        if (p.data.categoryChoice === '__nova') {
-          $('fCategory').value = '__nova';
-          $('fNewCategoryWrap').classList.remove('hidden');
-          $('fNewCategory').value = p.data.newCategory;
-        }
       }
       break;
     case 'trash-doc':
@@ -2508,20 +2670,26 @@ document.addEventListener('click', e => {
     case 'delete-category': {
       const cat = categoryById(id);
       if (cat && cat.id !== 'cat-outros') {
-        const count = documents().filter(d => d.categoryId === cat.id).length;
+        const count = documents().filter(d => docCategoryIds(d).includes(cat.id)).length;
         confirmSheet('Apagar categoria?',
           '“' + cat.name + '” sai da lista. ' + (count
-            ? count + (count === 1 ? ' ficha vai' : ' fichas vão') + ' para Outros — nenhuma ficha é apagada.'
+            ? 'Ela sai de ' + count + (count === 1 ? ' ficha' : ' fichas') +
+              ' (as outras categorias ficam; quem só tinha ela vai para Outros) — nenhuma ficha é apagada.'
             : 'Nenhuma ficha usa esta categoria agora.'),
           'Apagar categoria', () => {
             const other = ensureOtherCategory();
             state.documents.forEach(d => {
-              if (d.categoryId === cat.id && !d.deleted) { d.categoryId = other.id; touch(d); }
+              if (!d.deleted && docCategoryIds(d).includes(cat.id)) {
+                d.categoryIds = docCategoryIds(d).filter(x => x !== cat.id);
+                if (!d.categoryIds.length) d.categoryIds = [other.id];
+                d.categoryId = d.categoryIds[0];
+                touch(d);
+              }
             });
             cat.deleted = true; touch(cat);
             addHistory('', '', 'categoria', 'Categoria apagada: ' + cat.name,
-              count ? count + ' ficha(s) movida(s) para Outros' : '');
-            saveState(); toast('Categoria apagada. As fichas estão em Outros.');
+              count ? count + ' ficha(s) sem esta categoria' : '');
+            saveState(); toast('Categoria apagada. Nenhuma ficha foi apagada.');
           });
       }
       break;

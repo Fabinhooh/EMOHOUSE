@@ -190,6 +190,11 @@
             padding:8px 10px; border-radius:999px; background:#4f46e5; color:#fff; text-decoration:none;
             font-size:12.5px; font-weight:800; line-height:1; box-shadow:0 4px 14px rgba(79,70,229,.30); }
         .hub-back-btn:active { transform:scale(.98); }
+        .header-logo { flex:none; width:36px; height:36px; border-radius:10px; display:block; }
+        #syncStatusHeader[data-state="sincronizando"] { color:#4f46e5; } body.theme-dark #syncStatusHeader[data-state="sincronizando"] { color:#a5b4fc; }
+        #syncStatusHeader[data-state="offline"], #syncStatusHeader[data-state="local"], #syncStatusHeader[data-state="semcasa"] { color:#b45309; } body.theme-dark #syncStatusHeader[data-state="offline"], body.theme-dark #syncStatusHeader[data-state="local"], body.theme-dark #syncStatusHeader[data-state="semcasa"] { color:#fbbf24; }
+        #syncStatusHeader[data-state="erro"] { color:#dc2626; } body.theme-dark #syncStatusHeader[data-state="erro"] { color:#f87171; }
+        @media (max-width: 359px) { #btnSettingsHeader { display:none !important; } }
         #header-user { font-size:15px; line-height:1.15; letter-spacing:0; white-space:nowrap;
             overflow:hidden; text-overflow:ellipsis; }
         #btnSwitchUser { min-height:0; padding:2px 0; font-size:10px; line-height:1.25; letter-spacing:0; font-weight:800;
@@ -267,7 +272,10 @@
 
         /* 1.5 — redesign de um polegar: leitura em cima, ação na metade inferior */
         #main-header { min-height:58px; }
-        #main-header button, #main-header .hub-back-btn { display:none !important; }
+        /* Topo (print 12, igual ao Estoque): Hub roxo à esquerda, logo,
+           nome + sincronizado, tema e engrenagem antes da foto (foto por
+           último). Trocar de pessoa e histórico ficam na folha Mais. */
+        #main-header #btnSwitchUser, #main-header #btnHistoryHeader { display:none !important; }
         #accessBanner:not(.hidden) { position:fixed; left:16px; right:16px; bottom:calc(112px + env(safe-area-inset-bottom)); z-index:850; margin:0; box-shadow:0 16px 40px rgba(49,46,129,.20); }
         #accessBanner button { min-height:52px; }
         .screen { padding-bottom:calc(158px + env(safe-area-inset-bottom)); }
@@ -311,6 +319,13 @@
         .qr-scan-frame { position:relative; overflow:hidden; border-radius:1.5rem; background:#0b0d14; aspect-ratio:1/1; max-height:52dvh; margin:0 auto; width:min(100%,52dvh); }
         .qr-scan-frame video { width:100%; height:100%; object-fit:cover; display:block; }
         .qr-scan-guide { position:absolute; left:14%; right:14%; top:14%; bottom:14%; border:3px solid rgba(52,211,153,.95); border-radius:1rem; box-shadow:0 0 0 999px rgba(0,0,0,.38); pointer-events:none; }
+
+        /* CPF/CNPJ/Pix digitáveis: máscara leve, aviso brando, copiar Pix. */
+        .pix-row{display:flex;gap:8px;align-items:stretch}
+        .pix-row input{flex:1;min-width:0}
+        .tax-warn{color:#b45309;font-size:11px;font-weight:800;margin:0}
+        body.theme-dark .tax-warn{color:#fbbf24}
+        .tax-warn:empty{display:none}
     </style>
 <script src="../shared/session-bridge.js"></script>
 <script src="../shared/permissions.js" data-area="financas"></script>
@@ -408,14 +423,15 @@
     <!-- HEADER -->
     <header id="main-header" class="flex items-center hidden no-print">
         <a href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE" class="hub-back-btn">🏠 Hub</a>
+        <img id="headerLogo" src="../icon-192.svg" alt="" aria-hidden="true" class="header-logo">
         <div class="flex-1 min-w-0">
             <h1 id="header-user" class="font-black">---</h1>
             <button id="btnSwitchUser" onclick="logout()">Trocar de pessoa ⇄</button>
             <p id="syncStatusHeader" class="text-emerald-600" aria-live="polite"></p>
         </div>
         <button type="button" id="btn-theme-toggle" onclick="setTheme(document.body.classList.contains('theme-dark')?'light':'dark')" aria-label="Ativar tema escuro" title="Ativar tema escuro" class="header-icon-btn">🌙</button>
-        <button type="button" onclick="openHistory()" aria-label="Histórico de alterações" title="Histórico de alterações" class="header-icon-btn">🕘</button>
-        <button type="button" onclick="showScr('scr-cfg')" aria-label="Abrir Ajustes" title="Ajustes" class="header-icon-btn">⚙️</button>
+        <button type="button" id="btnHistoryHeader" onclick="openHistory()" aria-label="Histórico de alterações" title="Histórico de alterações" class="header-icon-btn">🕘</button>
+        <button type="button" id="btnSettingsHeader" onclick="showScr('scr-cfg')" aria-label="Abrir Ajustes" title="Ajustes" class="header-icon-btn">⚙️</button>
         <div id="user-avatar-container" class="u-avatar">--</div>
     </header>
 
@@ -1015,6 +1031,12 @@
                     </select>
                     <input id="n-bank" type="text" placeholder="Instituição Bancária" class="w-full p-3 border rounded-xl text-sm">
                 </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label for="n-cpf" class="field-label">CPF do favorecido (opcional)</label><input id="n-cpf" type="text" placeholder="Só se quiser guardar" inputmode="numeric" autocomplete="off" data-warn="n-tax-warn" data-cpf="n-cpf" data-cnpj="n-cnpj" oninput="maskTaxIdInput(this,'cpf')" class="w-full p-3 border rounded-xl text-sm"></div>
+                    <div><label for="n-cnpj" class="field-label">CNPJ do favorecido (opcional)</label><input id="n-cnpj" type="text" placeholder="Só se quiser guardar" inputmode="numeric" autocomplete="off" data-warn="n-tax-warn" data-cpf="n-cpf" data-cnpj="n-cnpj" oninput="maskTaxIdInput(this,'cnpj')" class="w-full p-3 border rounded-xl text-sm"></div>
+                </div>
+                <div><label for="n-pix" class="field-label">Chave Pix do favorecido (opcional)</label><div class="pix-row"><input id="n-pix" type="text" placeholder="Para pagar de novo sem caçar a chave" autocomplete="off" class="w-full p-3 border rounded-xl text-sm"><button type="button" onclick="copyPixKey(document.getElementById('n-pix').value)" class="flex-none min-h-[3rem] px-3 rounded-xl bg-emerald-100 text-emerald-700 font-black text-xs">Copiar</button></div>
+                <p class="tax-warn" id="n-tax-warn" role="status"></p></div>
                 <div class="bg-gray-50 border rounded-2xl p-3 space-y-3">
                     <label class="sf-switch-row text-sm font-black"><span>Parcelado / pagamento futuro</span><input type="checkbox" id="n-installment-toggle" onchange="toggleInstallmentFields()" class="w-5 h-5 accent-emerald-500"></label>
                     <p class="text-[11px] font-bold opacity-60">Cartão de crédito, crediário (carnê) ou pagamento futuro. A compra não entra inteira no ciclo da compra: cada parcela entra no orçamento do ciclo em que vence.</p>
@@ -1069,6 +1091,12 @@
                         <input id="fx-color" type="color" value="#10b981" class="w-full h-11 p-1 rounded-xl border">
                     </div>
                     <input type="number" step="0.01" id="fx-value" placeholder="Valor R$" class="p-3 rounded-xl border text-sm font-bold">
+                    <div class="grid grid-cols-2 gap-2 w-full">
+                        <input type="text" id="fx-cpf" placeholder="CPF do favorecido (opcional)" inputmode="numeric" autocomplete="off" data-warn="fx-tax-warn" data-cpf="fx-cpf" data-cnpj="fx-cnpj" oninput="maskTaxIdInput(this,'cpf')" class="p-3 rounded-xl border text-sm">
+                        <input type="text" id="fx-cnpj" placeholder="CNPJ do favorecido (opcional)" inputmode="numeric" autocomplete="off" data-warn="fx-tax-warn" data-cpf="fx-cpf" data-cnpj="fx-cnpj" oninput="maskTaxIdInput(this,'cnpj')" class="p-3 rounded-xl border text-sm">
+                    </div>
+                    <div class="pix-row"><input type="text" id="fx-pix" placeholder="Chave Pix do favorecido (opcional)" autocomplete="off" class="p-3 rounded-xl border text-sm"><button type="button" onclick="copyPixKey(document.getElementById('fx-pix').value)" class="flex-none min-h-[3rem] px-3 rounded-xl bg-emerald-100 text-emerald-700 font-black text-xs">Copiar</button></div>
+                    <p class="tax-warn" id="fx-tax-warn" role="status"></p>
                     <div class="flex gap-2">
                         <button id="fx-btn-save" onclick="saveFixedExpense()" class="flex-1 bg-emerald-500 text-white font-black p-3 rounded-xl uppercase text-xs shadow-md">Adicionar</button>
                         <button id="fx-btn-cancel" onclick="clearFixedForm()" class="hidden bg-gray-300 text-gray-800 font-bold p-3 rounded-xl uppercase text-xs">Cancelar</button>
@@ -1436,6 +1464,76 @@
         function safeColor(v, fallback='#10b981') { return /^#[0-9a-fA-F]{3,8}$/.test(String(v||'')) ? String(v) : fallback; }
         function safeImg(v) { const s=String(v||''); return (/^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(s) || /^https:\/\//i.test(s)) ? esc(s) : ''; }
         function money(v) { return 'R$ ' + (parseFloat(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+/* CPF, CNPJ e chave Pix digitáveis (ideia de Fábio, 2027-01-01): campos
+   cpf/cnpj/pix no estado JSON existente, opcionais e editáveis em cada
+   área. Máscara/formatação leves; validação branda — incompleto avisa,
+   mas nunca bloqueia salvar. Só o que a pessoa digitar; sem exemplo real. */
+function cleanCpf(v) { return String(v || '').replace(/\D/g, '').slice(0, 11); }
+function cleanCnpj(v) { return String(v || '').replace(/\D/g, '').slice(0, 14); }
+function cleanPix(v) { return String(v || '').trim().slice(0, 140); }
+function fmtCpf(v) {
+  const d = cleanCpf(v);
+  if (d.length !== 11) return d;
+  return d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-' + d.slice(9);
+}
+function fmtCnpj(v) {
+  const d = cleanCnpj(v);
+  if (d.length !== 14) return d;
+  return d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8, 12) + '-' + d.slice(12);
+}
+function taxIdWarning(cpf, cnpj) {
+  const a = cleanCpf(cpf), b = cleanCnpj(cnpj), w = [];
+  if (a && a.length !== 11) w.push('CPF incompleto (' + a.length + '/11 dígitos)');
+  if (b && b.length !== 14) w.push('CNPJ incompleto (' + b.length + '/14 dígitos)');
+  return w.join(' · ');
+}
+function taxPixSearchText(o) {
+  o = o || {};
+  return [o.cpf ? 'cpf ' + cleanCpf(o.cpf) + ' ' + fmtCpf(o.cpf) : '',
+    o.cnpj ? 'cnpj ' + cleanCnpj(o.cnpj) + ' ' + fmtCnpj(o.cnpj) : '',
+    o.pix ? 'pix ' + cleanPix(o.pix) : ''].join(' ');
+}
+function maskTaxIdInput(el, kind) {
+  const d = String(el.value || '').replace(/\D/g, '').slice(0, kind === 'cnpj' ? 14 : 11);
+  let out = d;
+  if (kind === 'cnpj') {
+    out = d.slice(0, 2) + (d.length > 2 ? '.' + d.slice(2, 5) : '') +
+      (d.length > 5 ? '.' + d.slice(5, 8) : '') + (d.length > 8 ? '/' + d.slice(8, 12) : '') +
+      (d.length > 12 ? '-' + d.slice(12) : '');
+  } else {
+    out = d.slice(0, 3) + (d.length > 3 ? '.' + d.slice(3, 6) : '') +
+      (d.length > 6 ? '.' + d.slice(6, 9) : '') + (d.length > 9 ? '-' + d.slice(9) : '');
+  }
+  el.value = out;
+  const warnId = el.dataset ? el.dataset.warn : '';
+  const warnEl = warnId ? document.getElementById(warnId) : null;
+  if (warnEl) {
+    const cpfEl = document.getElementById(el.dataset.cpf || '');
+    const cnpjEl = document.getElementById(el.dataset.cnpj || '');
+    const w = taxIdWarning(cpfEl ? cpfEl.value : '', cnpjEl ? cnpjEl.value : '');
+    warnEl.textContent = w ? 'Confira: ' + w + '. Dá para salvar assim mesmo e completar depois.' : '';
+  }
+}
+
+/* Copiar chave Pix com um toque (só onde a chave já está visível). */
+function copyPixKey(key) {
+  const text = cleanPix(key);
+  if (!text) return;
+  const done = () => toast('Chave Pix copiada ✓');
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done)
+      .catch(() => toast('Não consegui copiar — selecione a chave e copie manualmente.'));
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-999999px';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); done(); }
+  catch (e) { toast('Não consegui copiar — selecione a chave e copie manualmente.'); }
+  ta.remove();
+}
+
         function csvCell(v) { let s=String(v ?? ''); if(/^[=+\-@\t\r]/.test(s)) s="'" + s; return '"' + s.replace(/"/g,'""') + '"'; }
         function toast(msg, type='success', actionLabel='', actionFn=null, ms=5200) {
             const wrap=document.getElementById('toast-wrap'); if(!wrap) return;
@@ -1694,11 +1792,12 @@
             if(!d.profiles || typeof d.profiles!=='object' || !Object.keys(d.profiles).length) d.profiles=defaultData().profiles;
             Object.keys(d.profiles).forEach(k=>{ const p=d.profiles[k]||{}; d.profiles[k]={name:String(p.name||k), photo:p.photo||null, color:safeColor(p.color)}; });
             const fix=(arr,fields)=>arr.forEach((x,i)=>{ if(!x||typeof x!=='object') arr[i]=x={}; if(x.id===undefined||x.id===null||x.id==='') x.id=Date.now()+i; fields.forEach(f=>{ if(x[f]===undefined) x[f]=(f==='photos'?[]:(f==='used'||f==='showOnCal'?false:'')); }); if(!Array.isArray(x.photos)) x.photos=x.photos?[x.photos]:[]; });
-            fix(d.notes,['date','store','val','key','method','bank','color','photos','user','time','discount','pantryStatus','destination','notes','source','pantryReceiptId']);
-            d.notes.forEach(n=>{ if(!Array.isArray(n.items)) n.items=[]; n.installments=normalizeInstallments(n.installments, n.val); if(!n.scope) n.scope='Casa'; }); // antiga: à vista, âmbito Casa
+            fix(d.notes,['date','store','val','key','method','bank','color','photos','user','time','discount','pantryStatus','destination','notes','source','pantryReceiptId','cpf','cnpj','pix']);
+            d.notes.forEach(n=>{ if(!Array.isArray(n.items)) n.items=[]; n.installments=normalizeInstallments(n.installments, n.val); if(!n.scope) n.scope='Casa'; n.cpf=cleanCpf(n.cpf); n.cnpj=cleanCnpj(n.cnpj); n.pix=cleanPix(n.pix ?? n.chavePix); }); // antiga: à vista, âmbito Casa
             fix(d.vouchers,['store','val','code','dateGen','dateExp','photos','used']);
             fix(d.reminders,['text','date','showOnCal','color']);
-            fix(d.fixedExpenses,['name','day','val','color']);
+            fix(d.fixedExpenses,['name','day','val','color','cpf','cnpj','pix']);
+            d.fixedExpenses.forEach(fx=>{ fx.cpf=cleanCpf(fx.cpf); fx.cnpj=cleanCnpj(fx.cnpj); fx.pix=cleanPix(fx.pix ?? fx.chavePix); });
             fix(d.fixedPayments,['fixedId','cycleKey','paidAt']);
             d.reserves.forEach(r=>{ if(!r||typeof r!=='object') return; if(r.id===undefined||r.id===null||r.id==='') r.id=Date.now()+Math.random();
                 r.name=String(r.name||'Caixinha'); r.goal=parseFloat(r.goal)||0; r.goalMonths=parseFloat(r.goalMonths)||0; r.color=safeColor(r.color,'#059669');
@@ -1864,7 +1963,7 @@
         }
         function noteSearchText(n){
             const cat=categoryOf(n);
-            return [n.store,n.key,n.user,n.method,n.bank,cat?cat.label:'',getLegendName(n.color),
+            return [n.store,n.key,n.user,n.method,n.bank,cat?cat.label:'',getLegendName(n.color),taxPixSearchText(n),
                 n.installments?COMMITMENT_KINDS[n.installments.kind]+' '+(n.installments.detail||'')+' '+(n.installments.obs||''):''
             ].join(' ').toLowerCase();
         }
@@ -2171,7 +2270,8 @@
         // ===== 1.0 — Importação CSV de fatura/extrato =====
         const CSV_FIELDS=[['date','Data'],['store','Estabelecimento'],['value','Valor (total da compra)'],['payment','Pagamento'],
             ['bank','Banco / Cartão'],['category','Categoria'],['user','Responsável'],['installments','Parcelas'],
-            ['currentInstallment','Parcela atual'],['due','Vencimento'],['obs','Observações']];
+            ['currentInstallment','Parcela atual'],['due','Vencimento'],['obs','Observações'],
+            ['cpf','CPF (opcional)'],['cnpj','CNPJ (opcional)'],['pix','Chave Pix (opcional)']];
         function csvDateBR(s){
             s=String(s||'').trim(); if(!s) return '';
             let m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s); if(m) return m[1]+'-'+m[2]+'-'+m[3];
@@ -2210,7 +2310,7 @@
                 bank:['banco','cartao','bancocartao','conta','instituicao'],category:['categoria','cor','categoriafinanceira'],
                 user:['responsavel','usuario','pessoa','quem'],installments:['parcelas','numeroparcelas','qtdparcelas','totalparcelas'],
                 currentInstallment:['parcelaatual','parcelanumero','numerodaparcela'],due:['vencimento','datavencimento','primeirovencimento'],
-                obs:['observacoes','observacao','obs','nota','detalhe']};
+                obs:['observacoes','observacao','obs','nota','detalhe'],cpf:['cpf'],cnpj:['cnpj'],pix:['pix','chavepix','chave']};
             const norm=headers.map(normalizeHeaderKey2); const map={};
             Object.keys(aliases).forEach(f=>{ const idx=norm.findIndex(h=>aliases[f].includes(h)); map[f]=idx; });
             return map;
@@ -2228,7 +2328,8 @@
             const dueRaw=get('due'); const due=dueRaw?csvDateBR(dueRaw):'';
             if(dueRaw&&!due) errors.push('vencimento inválido');
             return {date,store,value,payment:get('payment'),bank:get('bank'),category:get('category'),
-                user:get('user'),installments,currentInstallment:current,due,obs:get('obs'),errors};
+                user:get('user'),installments,currentInstallment:current,due,obs:get('obs'),
+                cpf:cleanCpf(get('cpf')),cnpj:cleanCnpj(get('cnpj')),pix:cleanPix(get('pix')),errors};
         }
         function csvRowDuplicate(parsed){
             return (db.notes||[]).some(n=>n.date===parsed.date
@@ -2329,7 +2430,8 @@
                 const note={id:Date.now()+i, date:p.date, store:p.store, val:p.value, key:'',
                     method:p.payment||(p.installments>1?'Cartão de Crédito':'Pix'), bank:p.bank||'',
                     color, photos:[], user, time:'', discount:0, pantryStatus:'', destination:'',
-                    notes:p.obs||'', source:'csv', pantryReceiptId:'', items:[], installments:null};
+                    notes:p.obs||'', source:'csv', pantryReceiptId:'', items:[], installments:null,
+                    cpf:p.cpf||'', cnpj:p.cnpj||'', pix:p.pix||''};
                 if(p.installments>1||(p.due&&p.due>p.date)){
                     const firstDue=p.due?addMonthsClamped(p.due,-(p.currentInstallment-1)):(p.installments>1?addMonthsClamped(p.date,1):p.date);
                     note.installments=normalizeInstallments({
@@ -3802,6 +3904,8 @@
         function clearFixedForm() {
             fxEditId = null; document.getElementById('fx-mod-title').innerText = "Adicionar Nova";
             document.getElementById('fx-name').value = ''; document.getElementById('fx-day').value = ''; document.getElementById('fx-value').value = '';
+            document.getElementById('fx-cpf').value = ''; document.getElementById('fx-cnpj').value = '';
+            document.getElementById('fx-pix').value = ''; document.getElementById('fx-tax-warn').textContent = '';
             document.getElementById('fx-color').value = '#10b981';
             document.getElementById('fx-btn-save').innerText = 'Adicionar';
             document.getElementById('fx-btn-cancel').classList.add('hidden');
@@ -3811,19 +3915,29 @@
             document.getElementById('fx-mod-title').innerText = "Editar Despesa";
             document.getElementById('fx-name').value = fx.name; document.getElementById('fx-day').value = fx.day;
             document.getElementById('fx-value').value = fx.val; document.getElementById('fx-color').value = fx.color;
+            document.getElementById('fx-cpf').value = fmtCpf(fx.cpf || '');
+            document.getElementById('fx-cnpj').value = fmtCnpj(fx.cnpj || '');
+            document.getElementById('fx-pix').value = fx.pix || '';
+            { const w=taxIdWarning(fx.cpf,fx.cnpj);
+              document.getElementById('fx-tax-warn').textContent = w ? 'Confira: '+w+'. Dá para salvar assim mesmo e completar depois.' : ''; }
             document.getElementById('fx-btn-save').innerText = 'Salvar Alteração';
             document.getElementById('fx-btn-cancel').classList.remove('hidden');
         }
         function saveFixedExpense() {
             const name = document.getElementById('fx-name').value, day = document.getElementById('fx-day').value, val = document.getElementById('fx-value').value, color = document.getElementById('fx-color').value;
-            if(!name || !day || !val) return toast("Preencha todos os campos da despesa fixa.","warning");
+            const cpf = cleanCpf(document.getElementById('fx-cpf').value),
+                  cnpj = cleanCnpj(document.getElementById('fx-cnpj').value),
+                  pix = cleanPix(document.getElementById('fx-pix').value);
+            if(!name || !day || !val) return toast("Preencha nome, dia e valor da despesa fixa.","warning");
             if(fxEditId) {
                 const i = db.fixedExpenses.findIndex(f => String(f.id) === String(fxEditId));
-                db.fixedExpenses[i] = { id: fxEditId, name, day, val, color };
+                db.fixedExpenses[i] = { ...db.fixedExpenses[i], id: fxEditId, name, day, val, color, cpf, cnpj, pix };
             } else {
-                db.fixedExpenses.push({ id: Date.now(), name, day, val, color });
+                db.fixedExpenses.push({ id: Date.now(), name, day, val, color, cpf, cnpj, pix });
             }
             save(); clearFixedForm(); renderFixedList(); renderCalendar(); renderHome();
+            { const w=taxIdWarning(cpf,cnpj);
+              if(w) toast('Despesa fixa salva. Confira: '+w+' — salvei assim mesmo.','warning'); }
         }
         function renderFixedList() {
             const list = document.getElementById('fixed-list');
@@ -3844,6 +3958,8 @@
                         </div>
                         <button onclick="event.stopPropagation(); delFixed(${encArg(fx.id)})" aria-label="Excluir despesa fixa" class="text-red-500 bg-red-50 w-11 h-11 rounded-full text-xs border border-red-100 flex items-center justify-center flex-none">🗑️</button>
                     </div>
+                    ${(fx.cpf||fx.cnpj) ? '<p class="text-[10px] font-bold opacity-60 mt-1">'+esc([fx.cpf?'CPF '+fmtCpf(fx.cpf):'',fx.cnpj?'CNPJ '+fmtCnpj(fx.cnpj):''].filter(Boolean).join(' · '))+'</p>' : ''}
+                    ${fx.pix ? '<p class="text-[11px] font-bold mt-1">Chave Pix: '+esc(fx.pix)+' <button type="button" onclick="event.stopPropagation();copyPixKey(this.dataset.pix)" data-pix="'+esc(fx.pix)+'" class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-black text-[10px] uppercase">Copiar Pix</button></p>' : ''}
                     <button type="button" onclick="toggleFixedPaid(${encArg(fx.id)},${encArg(sum.cycleKey)})" class="mt-2 w-full py-2.5 rounded-xl font-black text-[11px] uppercase ${paid?'bg-gray-200 text-gray-600':'bg-emerald-500 text-white'}">${paid?'Desfazer pagamento do ciclo':'Marcar paga neste ciclo'}</button>
                 </div>`;
             }).join('');
@@ -4098,6 +4214,7 @@
                         ||(f.bank&&!String(n.bank||'').toLowerCase().includes(f.bank)
                             &&!String(inst?n.installments.detail||'':'').toLowerCase().includes(f.bank))) return;
                     const base={note:n,store:n.store,user:n.user||'',method:n.method||'',bank:n.bank||'',
+                        cpf:n.cpf||'',cnpj:n.cnpj||'',pix:n.pix||'',
                         scope:n.scope||'Casa',category:getLegendName(n.color),
                         color:categoryOf(n)?categoryOf(n).color:'#9ca3af'};
                     if(inst){
@@ -4126,9 +4243,10 @@
                         const status=isFixedPaid(fx.id,key)?'pago':'pendente';
                         if(f.status&&f.status!==status) return;
                         if(f.store&&!fx.name.toLowerCase().includes(f.store)) return;
-                        if(q&&!fx.name.toLowerCase().includes(q)) return;
+                        if(q&&!(fx.name+' '+taxPixSearchText(fx)).toLowerCase().includes(q)) return;
                         rows.push({kind:'fixa',type:'fixa',date:due,amount:parseFloat(fx.val)||0,status,
                             store:fx.name,user:'',method:'Despesa fixa',bank:'',scope:'Casa',
+                            cpf:fx.cpf||'',cnpj:fx.cnpj||'',pix:fx.pix||'',
                             category:'Despesas fixas',color:fx.color,label:'Fixa · '+status});
                     });
                 });
@@ -4227,6 +4345,8 @@
                         </div>
                         <details class="sf-group mt-1" onclick="event.stopPropagation()"><summary class="text-[11px] uppercase">Detalhes</summary>
                             <p class="text-[11px] font-bold opacity-70 py-1">${esc(r.label||'')} · Pagamento: ${esc(r.method||'—')}${r.bank?' · '+esc(r.bank):''} · Responsável: ${esc(r.user||'—')} · Âmbito: ${esc(r.scope||'Casa')}
+                            ${r.cpf?'<br>CPF: '+esc(fmtCpf(r.cpf)):''}${r.cnpj?'<br>CNPJ: '+esc(fmtCnpj(r.cnpj)):''}
+                            ${r.pix?'<br>Chave Pix: <span class="font-mono">'+esc(r.pix)+'</span> <button type="button" onclick="event.stopPropagation();copyPixKey(this.dataset.pix)" data-pix="'+esc(r.pix)+'" class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-black text-[10px] uppercase">Copiar Pix</button>':''}
                             ${r.note&&r.note.key?'<br>Chave: <span class="font-mono">'+esc(r.note.key)+'</span>':''}
                             ${r.voucher&&r.voucher.code?'<br>Código: <span class="font-mono">'+esc(r.voucher.code)+'</span>':''}</p>
                         </details>
@@ -4251,13 +4371,14 @@
         }
         function exportCSV() {
             const {rows}=reportRows();
-            let csv='\uFEFFData;Estabelecimento;Valor;Tipo;Pagamento;BancoCartao;Responsavel;Ambito;Categoria;Status;Destino;Chave\n';
+            let csv='\uFEFFData;Estabelecimento;Valor;Tipo;Pagamento;BancoCartao;Responsavel;Ambito;Categoria;Status;Destino;Chave;CPF;CNPJ;ChavePix\n';
             rows.forEach(r=>{
                 csv+=[formatDate(r.date),csvCell(r.store),r.amount.toFixed(2).replace('.',','),
                     csvCell(r.label||r.type),csvCell(r.method||''),csvCell(r.bank||''),
                     csvCell(r.user||''),csvCell(r.scope||'Casa'),csvCell(r.category||''),
                     csvCell(r.status),csvCell(r.note?pantryStatusLabel(r.note)||'':''),
-                    csvCell(r.note?r.note.key||'':r.voucher?r.voucher.code||'':'')].join(';')+'\n';
+                    csvCell(r.note?r.note.key||'':r.voucher?r.voucher.code||'':''),
+                    csvCell(fmtCpf(r.cpf||'')),csvCell(fmtCnpj(r.cnpj||'')),csvCell(r.pix||'')].join(';')+'\n';
             });
             downloadTextFile(csv,'Financas_recorte_'+todayISO()+'.csv','text/csv;charset=utf-8;');
             toast('CSV do recorte exportado.');
@@ -4267,7 +4388,8 @@
             const items=rows.map(r=>({data:r.date,estabelecimento:r.store,valor:r.amount,tipo:r.type,
                 detalhe:r.label||'',pagamento:r.method||'',bancoCartao:r.bank||'',responsavel:r.user||'',
                 ambito:r.scope||'Casa',categoria:r.category||'',status:r.status,
-                destino:r.note?(pantryStatusLabel(r.note)||''):'',chave:r.note?(r.note.key||''):(r.voucher?(r.voucher.code||''):'')}));
+                destino:r.note?(pantryStatusLabel(r.note)||''):'',chave:r.note?(r.note.key||''):(r.voucher?(r.voucher.code||''):'') ,
+                cpf:fmtCpf(r.cpf||''),cnpj:fmtCnpj(r.cnpj||''),chavePix:r.pix||''}));
             downloadJson({app:'Finanças EMOHOUSE',versao:APP_VERSION,exportadoEm:new Date().toISOString(),
                 modo:reportMode,filtros:filters,total,itens:items},
                 'Financas_recorte_'+todayISO()+'.json');
@@ -4283,7 +4405,8 @@
             const sum=cycleSummary();
             lines.push('Ciclo atual ('+formatDate(isoDate(sum.dates.start))+' a '+formatDate(isoDate(sum.dates.end))+'): entradas '
                 +money(sum.incomesTotal)+' · disponível '+money(sum.remaining)+' · sobra prevista '+money(sum.forecastAvailable)+'.');
-            rows.slice(0,10).forEach(r=>lines.push('• '+formatDate(r.date)+' '+r.store+' — '+money(r.amount)+(r.label?' ('+r.label+')':'')));
+            rows.slice(0,10).forEach(r=>lines.push('• '+formatDate(r.date)+' '+r.store+' — '+money(r.amount)+(r.label?' ('+r.label+')':'')
+                +(r.cpf?' · CPF '+fmtCpf(r.cpf):'')+(r.cnpj?' · CNPJ '+fmtCnpj(r.cnpj):'')+(r.pix?' · Pix '+r.pix:'')));
             if(rows.length>10) lines.push('… e mais '+(rows.length-10)+' item(ns).');
             return lines.join('\n');
         }
@@ -4314,7 +4437,10 @@
                     +row('Instituição', item.bank || '---')
                     +row('Responsável', item.user || '---')
                     +row('Categoria', cat ? cat.label : 'Sem categoria')
-                    +(item.scope ? row('Âmbito', item.scope) : '');
+                    +(item.scope ? row('Âmbito', item.scope) : '')
+                    +(item.cpf ? row('CPF', fmtCpf(item.cpf)) : '')
+                    +(item.cnpj ? row('CNPJ', fmtCnpj(item.cnpj)) : '')
+                    +(item.pix ? row('Chave Pix', item.pix) : '');
                 if(isInstallmentNote(item)) {
                     body+=row(COMMITMENT_KINDS[item.installments.kind] || 'Parcelado',
                         item.installments.count+' parcela(s) · restante '+money(installmentRemaining(item))
@@ -4395,6 +4521,9 @@
                         ${(item.items||[]).length ? `<details class="border border-gray-100 rounded-2xl p-3 bg-gray-50"><summary class="text-[10px] font-black uppercase cursor-pointer">Ver itens desta nota (${item.items.length})</summary><div class="space-y-1 mt-2">${item.items.map(i=>`<div class="flex justify-between gap-2 text-xs font-bold"><span class="truncate">${esc(i.name)} <span class="opacity-50">${esc(fmtQtyPantry(parseFloat(i.qty)||0))} ${esc(i.unit||'un')} × ${money(i.price)}${i.cat ? ' · ' + esc(i.cat) : ''}${i.send===false ? ' · não foi p/ despensa' : ''}</span></span><span class="font-black text-emerald-600">${money((parseFloat(i.qty)||0)*(parseFloat(i.price)||0))}</span></div>`).join('')}</div></details>` : ''}
                         <div class="flex justify-between border-b border-gray-100 pb-2"><span class="opacity-40 font-bold uppercase text-[10px]">Pagamento</span><span class="font-black text-gray-800">${esc(item.method)}</span></div>
                         <div class="flex justify-between border-b border-gray-100 pb-2"><span class="opacity-40 font-bold uppercase text-[10px]">Instituição</span><span class="font-black text-gray-800">${esc(item.bank || '---')}</span></div>
+                        ${item.cpf ? `<div class="flex justify-between border-b border-gray-100 pb-2"><span class="opacity-40 font-bold uppercase text-[10px]">CPF</span><span class="font-black text-gray-800">${esc(fmtCpf(item.cpf))}</span></div>` : ''}
+                        ${item.cnpj ? `<div class="flex justify-between border-b border-gray-100 pb-2"><span class="opacity-40 font-bold uppercase text-[10px]">CNPJ</span><span class="font-black text-gray-800">${esc(fmtCnpj(item.cnpj))}</span></div>` : ''}
+                        ${item.pix ? `<div class="flex justify-between items-center gap-2 border-b border-gray-100 pb-2"><span class="opacity-40 font-bold uppercase text-[10px]">Chave Pix</span><span class="font-black text-gray-800 break-all text-right">${esc(item.pix)} <button type="button" onclick="copyPixKey(this.dataset.pix)" data-pix="${esc(item.pix)}" class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-black text-[10px] uppercase">Copiar Pix</button></span></div>` : ''}
                         <div class="flex justify-between border-b border-gray-100 pb-2"><span class="opacity-40 font-bold uppercase text-[10px]">Responsável</span><span class="font-black text-gray-800">${esc(item.user)}</span></div>
                         ${db.cfg.useColors ? `<div class="flex justify-between border-b border-gray-100 pb-2 items-center"><span class="opacity-40 font-bold uppercase text-[10px]">Categoria</span>${categoryBadge(item)||'<span class="font-black text-gray-800 text-xs">Sem categoria</span>'}</div>` : ''}
                         ${isInstallmentNote(item) ? `<div class="border border-violet-100 bg-violet-50 rounded-2xl p-3">
@@ -4536,6 +4665,11 @@
             document.getElementById('n-method').value = n && n.method ? n.method : "Cartão de Crédito";
             if(!document.getElementById('n-method').value) document.getElementById('n-method').value = paymentMethodNames()[0] || 'Pix';
             document.getElementById('n-bank').value = n ? n.bank : "";
+            document.getElementById('n-cpf').value = n ? fmtCpf(n.cpf || '') : "";
+            document.getElementById('n-cnpj').value = n ? fmtCnpj(n.cnpj || '') : "";
+            document.getElementById('n-pix').value = n ? (n.pix || '') : "";
+            { const w=n?taxIdWarning(n.cpf,n.cnpj):'';
+              document.getElementById('n-tax-warn').textContent = w ? 'Confira: '+w+'. Dá para salvar assim mesmo e completar depois.' : ''; }
             document.getElementById('n-scope').value = n ? (n.scope||'Casa') : 'Casa';
             updateColorSelectors();
             document.getElementById('n-color-sel').value = n ? (n.color || "") : "";
@@ -4590,6 +4724,8 @@
                 id: editingId || Date.now(), date: getRawDate('n-date'), store: document.getElementById('n-store').value.trim(),
                 val: document.getElementById('n-val').value, key: document.getElementById('n-key').value,
                 method: (document.getElementById('n-method').value==='__new__'?'Pix':document.getElementById('n-method').value), bank: document.getElementById('n-bank').value,
+                cpf: cleanCpf(document.getElementById('n-cpf').value), cnpj: cleanCnpj(document.getElementById('n-cnpj').value),
+                pix: cleanPix(document.getElementById('n-pix').value),
                 color, scope:document.getElementById('n-scope').value||'Casa', installments:instResult.installments,
                 photos: currentPhotos, user: db.profiles[currentUser].name
             };
@@ -4598,7 +4734,9 @@
             clearFinanceTombstoneForNote(data); // lançamento manual vence tombstone do zerar
             if(editingId) { const i = db.notes.findIndex(n => String(n.id) === String(editingId)); const old = db.notes[i] || {}; db.notes[i] = { ...old, ...data, items:old.items || [], pantryStatus:old.pantryStatus || '', destination:old.destination || '', discount:old.discount || 0, time:old.time || '', notes:old.notes || '', source:old.source || '' }; }
             else { db.notes.push(data); }
-            if(!save()) return; closeMod('mod-entry'); toast(editingId?'Nota atualizada.':'Nota salva.');
+            if(!save()) return; closeMod('mod-entry');
+            { const w=taxIdWarning(data.cpf,data.cnpj);
+              toast((editingId?'Nota atualizada.':'Nota salva.')+(w?' Confira: '+w+' — salvei assim mesmo.':''), w?'warning':'success'); }
             updateColorSelectors(); refreshCommitmentViews();
             if(window.EMOHOUSE_DOC_LINKS) setTimeout(()=>{ const rec=EMOHOUSE_DOC_LINKS.recordById('financas', data.id); if(rec) EMOHOUSE_DOC_LINKS.maybeSuggestCoupon('financas', rec); }, 450);
         }
@@ -5034,7 +5172,7 @@
             setStatus(st) {
                 this.status = st;
                 const labels = { login:'🔐 Entre com sua conta', local:'🏠 Modo local neste aparelho', semcasa:'🏠 Você ainda não entrou na casa', sincronizado:'☁️ Sincronizado', sincronizando:'🔄 Sincronizando…', offline:'📴 Offline — sincroniza ao voltar', erro:'⚠️ Erro de sincronização' };
-                ['syncStatus','syncStatusHeader'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent = labels[st] || ''; });
+                ['syncStatus','syncStatusHeader'].forEach(id => { const el=document.getElementById(id); if(el) { el.textContent = labels[st] || ''; el.dataset.state = st; el.title = labels[st] || ''; } });
                 const info = document.getElementById('syncSettingsInfo');
                 if(info) info.textContent = this.session
                     ? 'Conta conectada: ' + ((this.session.user && this.session.user.email) || '') + ' · ' + (labels[st] || st) + (this.dirty ? ' · há alterações aguardando envio' : '')

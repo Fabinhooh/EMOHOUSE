@@ -19,7 +19,26 @@
   .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
   .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
   .summary-card .sub{opacity:.92;margin:0}
-  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  /* Topo padronizado (Fábio, 2027-01-01): Hub roxo → logo da área →
+     nome + selo de sincronizado (estado real) → tema sol/lua → foto
+     por último, igual Estoque/Finanças. Sem engrenagem nova: estas
+     áreas não tinham configurações no topo; o Mais segue na dock,
+     na zona do polegar. Título/selo truncam primeiro em 360px. */
+  .topbar{gap:8px}
+  .topbar .brand-mark{width:40px;height:40px;border-radius:13px}
+  .topbar .brand-mark svg{width:22px;height:22px}
+  .topbar-title{min-width:0;flex:1 1 auto}
+  .topbar-title h1{margin:0;font-size:20px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .sync{display:block;margin:1px 0 0;font-size:11px;font-weight:700;line-height:1.25;color:#059669;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html[data-theme="dark"] .topbar .sync{color:#34d399}
+  .topbar .sync[data-state="sincronizando"]{color:#4f46e5}
+  html[data-theme="dark"] .topbar .sync[data-state="sincronizando"]{color:#a5b4fc}
+  .topbar .sync[data-state="offline"],.topbar .sync[data-state="local"]{color:#b45309}
+  html[data-theme="dark"] .topbar .sync[data-state="offline"],html[data-theme="dark"] .topbar .sync[data-state="local"]{color:#fbbf24}
+  .topbar .sync[data-state="erro"]{color:#dc2626}
+  html[data-theme="dark"] .topbar .sync[data-state="erro"]{color:#f87171}
+  .topbar .user-chip{max-width:34vw}
+  @media(max-width:420px){.topbar{gap:6px}.topbar .brand-mark{width:34px;height:34px;border-radius:11px}.topbar .brand-mark svg{width:19px;height:19px}.topbar-title h1{font-size:17px}.hub-back-btn{padding:8px 9px}.topbar .user-chip .user-name{max-width:52px}}
   .view{display:none}.view.on{display:block}
   .grid{display:grid;grid-template-columns:1fr;gap:12px}
   @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
@@ -86,6 +105,15 @@
   .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
   .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
   .choice[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  /* Categorias com seleção múltipla (2027-01-01): chips marcáveis +
+     criar nova, igual Vida/Saúde; filtro em chips na busca recolhível. */
+  .cat-create{display:flex;gap:8px;margin:6px 0 12px}
+  .cat-create input{flex:1;min-width:0;margin:0}
+  .cat-create .btn{width:auto!important;flex:none;margin:0!important;min-height:48px}
+  .cat-hint{font-size:13px;color:var(--muted)}
+  .cat-filter{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .cat-filter .choice{min-height:40px;padding:7px 13px;font-size:13.5px}
+  .cat-filter-label{font-size:13px;font-weight:800;color:var(--muted)}
   .toast{bottom:calc(250px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
   .toast button{appearance:none;border:0;background:#fff;color:#312e81;font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
   .shortcut{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);min-height:60px}
@@ -124,17 +152,19 @@
 <main class="wrap">
   <div class="topbar">
     <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
-    <div class="spacer"></div>
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7z"/><path d="M5 18.5V4.5M19 18H6.7A1.7 1.7 0 0 0 5 19.7"/></svg></span>
+    <div class="topbar-title">
+      <h1>Acervo</h1>
+      <span class="sync" id="syncStatus" role="status" data-state="local" title="Neste aparelho">Neste aparelho</span>
+    </div>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
-  <h1>Acervo</h1>
   <p class="muted">Livros, jogos, cursos, estudos, instrumentos e aulas: o que vocês têm, estão fazendo e querem fazer — com capa, progresso e onde cada coisa está.</p>
 
   <section class="card summary-card" aria-label="Resumo de Acervo">
     <div class="big" id="summaryBig">Acervo</div>
     <p class="sub" id="summarySub">Carregando…</p>
-    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
   </section>
 
   <section class="view on" id="view-acervo" aria-label="Acervo"></section>
@@ -178,6 +208,7 @@
     <option value="avaliacao">Ordenar: avaliação</option>
     <option value="progresso">Ordenar: progresso</option>
   </select>
+  <div class="cat-filter hidden" id="categoryFilter" role="group" aria-label="Filtrar por categorias (pode marcar várias)"></div>
 </div>
 
 <nav class="dock" aria-label="Navegação de Acervo">
@@ -239,6 +270,25 @@ function cleanTags(list) {
   });
   return out.slice(0, 12);
 }
+/* Categorias (Fábio, 2027-01-01): várias por item, criáveis na
+   ficha, filtro marcando várias (vale quem tem todas as marcadas).
+   O campo histórico `tags` continua a fonte; `categories` espelha
+   no estado/export, e categoria única antiga (`category`) entra
+   na lista sem perder nada. Sem SQL novo: mesmo JSON de sempre. */
+function categoriesOf(x) {
+  if (!x || typeof x !== 'object') return [];
+  return cleanTags([...cleanTags(x.tags), ...cleanTags(x.categories),
+    ...cleanTags(x.category)]);
+}
+function hasAllCategories(have, wanted) {
+  const keys = new Set(cleanTags(have).map(normText));
+  return cleanTags(wanted).every(c => keys.has(normText(c)));
+}
+function categoryCatalog(state) {
+  return cleanTags((state && state.items || [])
+    .filter(i => i && !i.deleted).flatMap(i => categoriesOf(i)))
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
 function validExternalUrl(raw) {
   try {
     const url = new URL(String(raw || '').trim());
@@ -259,6 +309,7 @@ function clampPct(v) {
 function sanitizeAcervoItem(i) {
   if (!i || typeof i !== 'object' || !str(i.title, 300).trim()) return null;
   const rating = Number(i.rating);
+  const tags = categoriesOf(i);
   return {
     id: str(i.id, 64) || uid(),
     type: ACERVO_TYPES[i.type] ? i.type : 'outro',
@@ -275,7 +326,7 @@ function sanitizeAcervoItem(i) {
     arquivoId: str(i.arquivoId, 64),
     fileLink: validExternalUrl(i.fileLink),
     note: str(i.note, 1500).trim(),
-    tags: cleanTags(i.tags),
+    tags, categories: [...tags],
     favorite: !!i.favorite, deleted: !!i.deleted,
     createdAt: Number(i.createdAt) || 0, updatedAt: Number(i.updatedAt) || 0
   };
@@ -322,6 +373,10 @@ function filterAcervo(state, filters) {
   if (filters.type) out = out.filter(i => i.type === filters.type);
   if (filters.status) out = out.filter(i => i.status === filters.status);
   if (filters.owner) out = out.filter(i => i.owner === filters.owner);
+  const wantedCats = cleanTags([...cleanTags(filters.categories),
+    ...cleanTags(filters.category), ...cleanTags(filters.tag)]);
+  if (wantedCats.length)
+    out = out.filter(i => hasAllCategories(i.tags, wantedCats));
   if (filters.favoritesOnly) out = out.filter(i => i.favorite);
   out = out.filter(i => acervoMatches(i, filters.query));
   const sort = filters.sort || 'recente';
@@ -381,12 +436,13 @@ const IMPORT_COUNT_TEXT = s => {
   return n + ' item' + (n === 1 ? '' : 's') + ' do acervo';
 };
 let currentView = 'acervo';
+const selectedCategories = new Set(); /* filtro: várias categorias */
 const aliveItems = () => state.items.filter(i => !i.deleted);
 const itemById = id => state.items.find(i => i.id === id && !i.deleted);
 function filters() {
   return {query: $('searchInput').value, type: $('typeFilter').value,
     status: $('statusFilter').value, owner: $('ownerFilter').value,
-    sort: $('sortFilter').value};
+    categories: [...selectedCategories], sort: $('sortFilter').value};
 }
 
 /* ---------- Estado local ---------- */
@@ -592,7 +648,7 @@ function itemCard(i) {
     (i.creator ? '<p class="meta">' + esc(i.creator) + '</p>' : '') +
     '<div class="chips"><span class="chip">' + ACERVO_TYPES[i.type].icon + ' ' +
     ACERVO_TYPES[i.type].label + '</span>' + statusChip(i) + ownerChip(i.owner) +
-    i.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') + '</div>' +
+    i.tags.map(t => '<span class="chip gray">🏷️ ' + esc(t) + '</span>').join('') + '</div>' +
     (i.progressPct !== null
       ? '<div class="progress" role="progressbar" aria-valuenow="' + i.progressPct +
         '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + i.progressPct + '%"></i></div>'
@@ -685,7 +741,23 @@ function renderMais() {
       : '<p class="muted">Lixeira vazia. Item excluído passa por aqui antes de sumir de vez.</p>');
   bindImport();
 }
+function refreshCategoryFilter() {
+  const cats = categoryCatalog(state);
+  [...selectedCategories].forEach(c => {
+    if (!cats.some(x => normText(x) === normText(c))) selectedCategories.delete(c);
+  });
+  const box = $('categoryFilter');
+  if (!box) return;
+  box.classList.toggle('hidden', !cats.length);
+  box.innerHTML = cats.length
+    ? '<span class="cat-filter-label">Categorias:</span>' + cats.map(c =>
+        '<button type="button" class="choice" data-act="toggle-cat-filter" ' +
+        'data-emo-active-chip data-category="' + esc(c) + '" aria-pressed="' +
+        selectedCategories.has(c) + '">🏷️ ' + esc(c) + '</button>').join('')
+    : '';
+}
 function renderAll() {
+  refreshCategoryFilter();
   renderSummary();
   renderAcervo();
   renderFazendo();
@@ -697,6 +769,47 @@ function renderAll() {
 /* ---------- Ficha / formulário ---------- */
 let formRating = 0;
 let pendingCoverThumb = '';
+let formCategories = new Set();
+function catChipsHtml() {
+  const catalog = cleanTags([...categoryCatalog(state), ...formCategories])
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return catalog.length ? catalog.map(c =>
+    '<button type="button" class="choice" data-act="toggle-category" data-category="' +
+    esc(c) + '" aria-pressed="' + formCategories.has(c) + '">🏷️ ' + esc(c) + '</button>').join('')
+    : '<span class="cat-hint">Nenhuma categoria ainda — crie a primeira aqui embaixo, se quiser.</span>';
+}
+function categoriesFieldHtml(selected) {
+  formCategories = new Set(cleanTags(selected));
+  return '<label id="catsLabel">Categorias (pode marcar várias)</label>' +
+    '<div class="choice-row" id="catChoices" role="group" aria-labelledby="catsLabel">' +
+    catChipsHtml() + '</div>' +
+    '<div class="cat-create"><input id="newCategory" maxlength="40" ' +
+    'placeholder="Nova categoria — ex.: emo, presente" aria-label="Nova categoria" autocomplete="off">' +
+    '<button type="button" class="btn ghost" data-act="create-category">Criar</button></div>';
+}
+function bindCategoryCreate() {
+  const input = $('newCategory');
+  if (input) input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); createFormCategory(); }
+  });
+}
+function createFormCategory() {
+  const input = $('newCategory');
+  const name = input ? input.value.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
+  if (!name) { toast('Escreva o nome da nova categoria.'); if (input) input.focus(); return; }
+  const existing = cleanTags([...categoryCatalog(state), ...formCategories])
+    .find(c => normText(c) === normText(name));
+  formCategories.add(existing || name);
+  if (input) input.value = '';
+  const box = $('catChoices');
+  if (box) box.innerHTML = catChipsHtml();
+  toast(existing ? 'Essa categoria já existe — marquei ela para você.'
+    : 'Categoria “' + name + '” criada e marcada — ela fica guardada ao salvar.');
+}
+function readFormCategories() {
+  const typed = $('newCategory') ? cleanTags($('newCategory').value) : [];
+  return cleanTags([...formCategories, ...typed]);
+}
 function ratingInputHtml() {
   let out = '<span class="stars" id="ratingInput" role="group" aria-label="Avaliação">';
   for (let n = 1; n <= 5; n++)
@@ -724,13 +837,12 @@ function itemForm(i, editingId) {
         (s === (i.status || 'quero') ? ' selected' : '') + '>' + ACERVO_STATUS_LABEL[s] + '</option>').join('') +
       '</select></div>' +
     '<div><label for="fOwner">De quem é</label><select id="fOwner">' + ownerOptions(i.owner || 'casa') + '</select></div>' +
-    '<div><label for="fTags">Etiquetas</label><input id="fTags" value="' + esc((i.tags || []).join(', ')) +
-      '" placeholder="Ex.: emo, presente…" autocomplete="off"></div>' +
     '<div><label for="fProgressText">Onde parou</label><input id="fProgressText" value="' + v('progressText') +
       '" placeholder="Ex.: página 120, módulo 3, fase 5…" autocomplete="off"></div>' +
     '<div><label for="fProgressPct">Progresso (%)</label><input id="fProgressPct" type="number" min="0" max="100" inputmode="numeric" value="' +
       (i.progressPct === null || i.progressPct === undefined ? '' : i.progressPct) + '" placeholder="0 a 100"></div>' +
     '</div>' +
+    categoriesFieldHtml(i.tags || i.categories || []) +
     '<label>Avaliação (opcional)</label><div>' + ratingInputHtml() + '</div>' +
     '<label for="fCoverUrl">Capa por link (opcional)</label><input id="fCoverUrl" type="url" inputmode="url" value="' +
       v('coverUrl') + '" placeholder="https://…">' +
@@ -758,6 +870,7 @@ function itemForm(i, editingId) {
     $('fCoverName').textContent = pendingCoverThumb
       ? file.name + ' (reduzida ✓)' : 'Não consegui reduzir essa foto; tente outra.';
   });
+  bindCategoryCreate();
   setTimeout(() => { const n = $('fTitle'); if (n && !n.value) n.focus(); }, 60);
 }
 function saveItem(editingId) {
@@ -774,7 +887,7 @@ function saveItem(editingId) {
   const item = sanitizeAcervoItem({
     id: existing ? existing.id : uid(), title,
     creator: $('fCreator').value, type: $('fType').value,
-    status: $('fStatus').value, owner: $('fOwner').value, tags: $('fTags').value,
+    status: $('fStatus').value, owner: $('fOwner').value, tags: readFormCategories(),
     progressText: $('fProgressText').value, progressPct: $('fProgressPct').value,
     rating: formRating, coverUrl,
     coverThumb: pendingCoverThumb || (existing ? existing.coverThumb : ''),
@@ -797,7 +910,7 @@ function detailSheet(i) {
     (src ? '<div class="preview-box"><img alt="Capa de ' + esc(i.title) + '" src="' + esc(src) + '"></div>' : '') +
     '<div class="chips"><span class="chip">' + ACERVO_TYPES[i.type].icon + ' ' +
     ACERVO_TYPES[i.type].label + '</span>' + statusChip(i) + ownerChip(i.owner) +
-    i.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') + '</div>' +
+    i.tags.map(t => '<span class="chip gray">🏷️ ' + esc(t) + '</span>').join('') + '</div>' +
     (i.progressPct !== null
       ? '<div class="progress" role="progressbar" aria-valuenow="' + i.progressPct +
         '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + i.progressPct + '%"></i></div>'
@@ -853,6 +966,22 @@ document.addEventListener('click', e => {
     case 'new-item': itemForm({type: el.dataset.type, status: 'quero'}, ''); break;
     case 'edit': if (i) itemForm(i, i.id); break;
     case 'save-item': saveItem(id || ''); break;
+    case 'toggle-category': {
+      const cat = el.dataset.category;
+      if (formCategories.has(cat)) formCategories.delete(cat);
+      else formCategories.add(cat);
+      el.setAttribute('aria-pressed', String(formCategories.has(cat)));
+      break;
+    }
+    case 'create-category': createFormCategory(); break;
+    case 'toggle-cat-filter': {
+      const cat = el.dataset.category;
+      if (selectedCategories.has(cat)) selectedCategories.delete(cat);
+      else selectedCategories.add(cat);
+      el.setAttribute('aria-pressed', String(selectedCategories.has(cat)));
+      renderAcervo(); renderFazendo(); renderQuero();
+      break;
+    }
     case 'set-rating': {
       const value = Number(el.dataset.value);
       formRating = formRating === value ? 0 : value;
@@ -925,7 +1054,16 @@ const CFG = {
   publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
 };
 let session = null, houseId = null, syncTimer = null;
-function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function setSyncStatus(text) {
+  const el = $('syncStatus');
+  if (!el) return;
+  el.textContent = text;
+  el.title = text;
+  el.dataset.state = /^Sincronizado/.test(text) ? 'sincronizado'
+    : /^Sincronizando/.test(text) ? 'sincronizando'
+    : /^Offline/.test(text) ? 'offline'
+    : /não consegui/.test(text) ? 'erro' : 'local';
+}
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;

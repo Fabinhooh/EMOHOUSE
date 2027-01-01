@@ -101,13 +101,60 @@
   .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
   .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0}
   a.doclink{color:var(--brand);font-weight:800;word-break:break-all}
+
+  /* Topo padronizado (padrão Estoque/Finanças): Hub roxo, logo, selo de
+     sincronizado com estado real, tema sol/lua e foto por último. */
+  .header-logo{flex:none;width:36px;height:36px;border-radius:10px;display:block}
+  .sync-seal{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:#047857;font-size:11px;font-weight:800;line-height:1.15;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sync-seal::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+  .sync-seal[data-state="sincronizando"]{color:#4f46e5}
+  .sync-seal[data-state="offline"],.sync-seal[data-state="local"],.sync-seal[data-state="convidado"],.sync-seal[data-state="pendente"]{color:#b45309}
+  html[data-theme="dark"] .sync-seal{color:#6ee7b7}
+  html[data-theme="dark"] .sync-seal[data-state="sincronizando"]{color:#a5b4fc}
+  html[data-theme="dark"] .sync-seal[data-state="offline"],html[data-theme="dark"] .sync-seal[data-state="local"],html[data-theme="dark"] .sync-seal[data-state="convidado"],html[data-theme="dark"] .sync-seal[data-state="pendente"]{color:#fbbf24}
+  .topbar .user-chip .user-name{display:inline-block;max-width:110px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  @media(max-width:560px){.topbar{gap:6px}.header-logo{width:30px;height:30px}.sync-seal{font-size:10px;padding:6px 8px}.topbar .icon-btn{width:40px;height:40px}.topbar .user-chip{padding:3px 3px 3px 8px}.topbar .user-chip .avatar{width:32px;height:32px}.topbar .user-chip .user-name{max-width:44px}}
+  @media(max-width:380px){.topbar .user-chip .user-name{display:none}.topbar .user-chip{padding:3px}}
+  /* CPF/CNPJ/Pix digitáveis: máscara leve, aviso brando, copiar Pix. */
+  .pix-row{display:flex;gap:8px;align-items:stretch}
+  .pix-row input{flex:1;min-width:0}
+  .sheet .pix-row .btn{width:auto;flex:none;margin:6px 0 12px;min-height:48px;padding:10px 14px}
+  .tax-warn{color:#b45309;font-size:13px;font-weight:700;margin:0 0 10px}
+  html[data-theme="dark"] .tax-warn{color:#fbbf24}
+  .tax-warn:empty{display:none}
+  .copy-pix-btn{min-height:44px}
+
+  /* Fechar cuidado: confetes + selo de finalizado (sem biblioteca) */
+  .confetti-layer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:95}
+  .confetti-piece{position:absolute;top:-4vh;display:block;opacity:0;will-change:transform,opacity;
+    animation:confetti-fall var(--dur,3s) cubic-bezier(.2,.6,.4,1) var(--delay,0s) forwards}
+  .confetti-piece.round{border-radius:50%}
+  @keyframes confetti-fall{
+    0%{transform:translate3d(0,-4vh,0) rotate(0deg);opacity:1}
+    85%{opacity:1}
+    100%{transform:translate3d(var(--drift,0px),108vh,0) rotate(var(--spin,540deg));opacity:0}}
+  .care-done-badge{position:absolute;left:50%;top:38%;width:92px;height:92px;border-radius:50%;
+    background:#059669;color:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:52px;font-weight:900;box-shadow:0 16px 36px rgba(5,150,105,.35);
+    transform:translate(-50%,-50%);animation:care-pop 1.6s cubic-bezier(.2,1.6,.4,1) both}
+  html[data-theme="dark"] .care-done-badge{background:#10b981;color:#052e22}
+  @keyframes care-pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}
+    25%{transform:translate(-50%,-50%) scale(1.12);opacity:1}
+    45%{transform:translate(-50%,-50%) scale(1);opacity:1}
+    80%{opacity:1}100%{transform:translate(-50%,-58%) scale(1);opacity:0}}
+  @media (prefers-reduced-motion: reduce){
+    .confetti-layer{display:none!important}
+    .care-done-badge{animation:none!important}
+  }
 </style>
 </head>
 <body>
 <main class="wrap">
   <div class="topbar">
     <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <img class="header-logo" src="../icon-192.svg" alt="" aria-hidden="true">
     <div class="spacer"></div>
+    <span class="sync-seal" id="syncStatus" role="status" data-state="local" title="Neste aparelho" aria-label="Sincronização: Neste aparelho">Neste aparelho</span>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
@@ -117,7 +164,6 @@
   <section class="card summary-card" aria-label="Resumo da casa">
     <div class="big" id="summaryBig">Casa em dia</div>
     <p class="sub" id="summarySub">Carregando…</p>
-    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
   </section>
 
   <section class="view on" id="view-resumo" aria-label="Resumo"></section>
@@ -130,7 +176,7 @@
 <div class="filterbar" id="filterbar" role="search">
   <div class="search-box">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="searchInput" type="search" placeholder="Buscar cuidado, cômodo…" aria-label="Buscar">
+    <input id="searchInput" type="search" placeholder="Buscar cuidado, cômodo, CPF, CNPJ, Pix…" aria-label="Buscar">
   </div>
   <select id="roomFilter" aria-label="Filtrar por cômodo"></select>
   <select id="statusFilter" aria-label="Filtrar por situação">
@@ -228,6 +274,57 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 function normText(v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
 function isoOk(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
 function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
+/* CPF, CNPJ e chave Pix digitáveis (ideia de Fábio, 2027-01-01): campos
+   cpf/cnpj/pix no estado JSON existente, opcionais e editáveis em cada
+   área. Máscara/formatação leves; validação branda — incompleto avisa,
+   mas nunca bloqueia salvar. Só o que a pessoa digitar; sem exemplo real. */
+function cleanCpf(v) { return String(v || '').replace(/\D/g, '').slice(0, 11); }
+function cleanCnpj(v) { return String(v || '').replace(/\D/g, '').slice(0, 14); }
+function cleanPix(v) { return String(v || '').trim().slice(0, 140); }
+function fmtCpf(v) {
+  const d = cleanCpf(v);
+  if (d.length !== 11) return d;
+  return d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-' + d.slice(9);
+}
+function fmtCnpj(v) {
+  const d = cleanCnpj(v);
+  if (d.length !== 14) return d;
+  return d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8, 12) + '-' + d.slice(12);
+}
+function taxIdWarning(cpf, cnpj) {
+  const a = cleanCpf(cpf), b = cleanCnpj(cnpj), w = [];
+  if (a && a.length !== 11) w.push('CPF incompleto (' + a.length + '/11 dígitos)');
+  if (b && b.length !== 14) w.push('CNPJ incompleto (' + b.length + '/14 dígitos)');
+  return w.join(' · ');
+}
+function taxPixSearchText(o) {
+  o = o || {};
+  return [o.cpf ? 'cpf ' + cleanCpf(o.cpf) + ' ' + fmtCpf(o.cpf) : '',
+    o.cnpj ? 'cnpj ' + cleanCnpj(o.cnpj) + ' ' + fmtCnpj(o.cnpj) : '',
+    o.pix ? 'pix ' + cleanPix(o.pix) : ''].join(' ');
+}
+function maskTaxIdInput(el, kind) {
+  const d = String(el.value || '').replace(/\D/g, '').slice(0, kind === 'cnpj' ? 14 : 11);
+  let out = d;
+  if (kind === 'cnpj') {
+    out = d.slice(0, 2) + (d.length > 2 ? '.' + d.slice(2, 5) : '') +
+      (d.length > 5 ? '.' + d.slice(5, 8) : '') + (d.length > 8 ? '/' + d.slice(8, 12) : '') +
+      (d.length > 12 ? '-' + d.slice(12) : '');
+  } else {
+    out = d.slice(0, 3) + (d.length > 3 ? '.' + d.slice(3, 6) : '') +
+      (d.length > 6 ? '.' + d.slice(6, 9) : '') + (d.length > 9 ? '-' + d.slice(9) : '');
+  }
+  el.value = out;
+  const warnId = el.dataset ? el.dataset.warn : '';
+  const warnEl = warnId ? document.getElementById(warnId) : null;
+  if (warnEl) {
+    const cpfEl = document.getElementById(el.dataset.cpf || '');
+    const cnpjEl = document.getElementById(el.dataset.cnpj || '');
+    const w = taxIdWarning(cpfEl ? cpfEl.value : '', cnpjEl ? cnpjEl.value : '');
+    warnEl.textContent = w ? 'Confira: ' + w + '. Dá para salvar assim mesmo e completar depois.' : '';
+  }
+}
+
 function numOrNull(v) { const n = Number(v); return v === '' || v == null || !isFinite(n) || n < 0 ? null : n; }
 function sanitizeRecurrence(r) {
   r = r && typeof r === 'object' ? r : {};
@@ -251,6 +348,7 @@ function sanitizeCare(c) {
     nextDate: isoOk(c.nextDate) ? c.nextDate : '',
     recurrence: sanitizeRecurrence(c.recurrence),
     usualWho: str(c.usualWho, 80), estimatedCost: numOrNull(c.estimatedCost),
+    cpf: cleanCpf(c.cpf), cnpj: cleanCnpj(c.cnpj), pix: cleanPix(c.pix ?? c.chavePix),
     notes: str(c.notes, 1000), archived: !!c.archived, deleted: !!c.deleted,
     createdAt: Number(c.createdAt) || 0, updatedAt: Number(c.updatedAt) || 0
   };
@@ -278,6 +376,7 @@ function sanitizeHistory(h) {
     kind: ['feito','adiado','pulado'].includes(h.kind) ? h.kind : 'feito',
     date: isoOk(h.date) ? h.date : '', who: str(h.who, 80), provider: str(h.provider, 120),
     cost: numOrNull(h.cost), documentLink: str(h.documentLink, 500), notes: str(h.notes, 1000),
+    cpf: cleanCpf(h.cpf), cnpj: cleanCnpj(h.cnpj), pix: cleanPix(h.pix ?? h.chavePix),
     prevNext: isoOk(h.prevNext) ? h.prevNext : '', prevLast: isoOk(h.prevLast) ? h.prevLast : '',
     newNext: isoOk(h.newNext) ? h.newNext : '',
     createdAt: Number(h.createdAt) || 0, updatedAt: Number(h.updatedAt) || 0, deleted: !!h.deleted
@@ -367,6 +466,24 @@ function recurrenceLabel(r) {
   return 'uma vez só';
 }
 /* === SAUDE PURE END === */
+/* Copiar chave Pix com um toque (só onde a chave já está visível). */
+function copyPixKey(key) {
+  const text = cleanPix(key);
+  if (!text) return;
+  const done = () => toast('Chave Pix copiada ✓');
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done)
+      .catch(() => toast('Não consegui copiar — selecione a chave e copie manualmente.'));
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-999999px';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); done(); }
+  catch (e) { toast('Não consegui copiar — selecione a chave e copie manualmente.'); }
+  ta.remove();
+}
+
 
 /* ---------- Estado local ---------- */
 let state = loadState();
@@ -454,7 +571,10 @@ function matchesFilters(c) {
   if (status && careStatus(c) !== status) return false;
   if (q) {
     const eq = equipById(c.equipmentId);
-    const hay = [c.name, c.type, c.room, c.notes, c.usualWho, eq ? eq.name : ''].join(' ').toLowerCase();
+    const histTax = historyItems().filter(h => h.careId === c.id)
+      .map(h => taxPixSearchText(h) + ' ' + (h.provider || '')).join(' ');
+    const hay = [c.name, c.type, c.room, c.notes, c.usualWho, eq ? eq.name : '',
+      taxPixSearchText(c), histTax].join(' ').toLowerCase();
     if (!hay.includes(q)) return false;
   }
   return true;
@@ -472,6 +592,8 @@ function careCard(c) {
     : '<p class="meta">' + (careStatus(c) === 'concluido' ? 'Feito, sem próxima vez marcada.' : 'Sem data marcada ainda.') + ' · ' + esc(recurrenceLabel(c.recurrence)) + '</p>';
   const last = c.lastDone ? '<p class="meta">Última vez: ' + esc(fmtDate(c.lastDone)) + (c.usualWho ? ' · costuma fazer: ' + esc(c.usualWho) : '') + '</p>' : '';
   const cost = c.estimatedCost != null ? '<p class="meta">Custo estimado: ' + esc(fmtMoney(c.estimatedCost)) + '</p>' : '';
+  const pixLine = c.pix ? '<p class="meta">Chave Pix: ' + esc(c.pix) +
+    ' <button type="button" class="btn ghost small copy-pix-btn" onclick="copyPixKey(this.dataset.pix)" data-pix="' + esc(c.pix) + '">Copiar Pix</button></p>' : '';
   const actions = c.archived
     ? '<div class="actions"><button class="btn ghost" data-act="unarchive-care" data-id="' + c.id + '">Desarquivar</button>' +
       '<button class="btn ghost" data-act="care-detail" data-id="' + c.id + '">Detalhes</button></div>'
@@ -479,7 +601,7 @@ function careCard(c) {
       '<button class="btn" data-act="done-today" data-id="' + c.id + '">Fiz hoje ✓</button>' +
       '<button class="btn ghost" data-act="care-detail" data-id="' + c.id + '">Detalhes</button>' +
       '<button class="btn ghost" data-act="postpone" data-id="' + c.id + '">Adiar</button></div>';
-  return '<article class="care"><h3>' + esc(c.name) + '</h3><div class="chips">' + chips + '</div>' + next + last + cost + actions + '</article>';
+  return '<article class="care"><h3>' + esc(c.name) + '</h3><div class="chips">' + chips + '</div>' + next + last + cost + pixLine + actions + '</article>';
 }
 function emptyBox(title, text, btn) {
   return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text) + (btn || '') + '</div>';
@@ -584,6 +706,8 @@ function historyRow(h, showCare) {
   if (h.who) bits.push('quem fez: ' + h.who);
   if (h.provider) bits.push('prestador: ' + h.provider);
   if (h.cost != null) bits.push(fmtMoney(h.cost));
+  if (h.cpf) bits.push('CPF ' + fmtCpf(h.cpf));
+  if (h.cnpj) bits.push('CNPJ ' + fmtCnpj(h.cnpj));
   if (h.newNext) bits.push('próxima: ' + fmtDate(h.newNext));
   const doc = h.documentLink
     ? '<p class="meta">Documento: ' + (/^https?:\/\//i.test(h.documentLink)
@@ -593,7 +717,9 @@ function historyRow(h, showCare) {
     ? '<button class="btn small ghost" data-act="undo-done" data-id="' + h.id + '">Desfazer este “fiz”</button>' : '';
   return '<div class="hist"><b>' + icon + ' ' + (showCare ? esc(h.careName) + ' — ' : '') + verb + '</b>' +
     '<p class="meta">' + esc(fmtDate(h.date)) + (bits.length ? ' · ' + esc(bits.join(' · ')) : '') + '</p>' +
-    (h.notes ? '<p class="meta">' + esc(h.notes) + '</p>' : '') + doc +
+    (h.notes ? '<p class="meta">' + esc(h.notes) + '</p>' : '') +
+    (h.pix ? '<p class="meta">Chave Pix: ' + esc(h.pix) +
+      ' <button type="button" class="btn ghost small copy-pix-btn" onclick="copyPixKey(this.dataset.pix)" data-pix="' + esc(h.pix) + '">Copiar Pix</button></p>' : '') + doc +
     (undo ? '<div class="actions">' + undo + '</div>' : '') +
     (h.kind === 'feito'
       ? '<div data-doc-links-placeholder="saude-historico" data-record-id="' + esc(h.id) + '"></div>' : '') +
@@ -730,6 +856,11 @@ function careForm(prefill, editingId, inboxId) {
     '<div><label for="fWho">Quem costuma fazer</label><input id="fWho" list="whoList" value="' + esc(c.usualWho || '') + '" placeholder="Fábio, Bruna, prestador…"></div>' +
     '<div><label for="fCost">Custo estimado (opcional)</label><input id="fCost" inputmode="decimal" value="' +
       (c.estimatedCost != null ? String(c.estimatedCost).replace('.', ',') : '') + '" placeholder="Ex.: 250,00"></div>' +
+    '<div><label for="fCpf">CPF do prestador (opcional)</label><input id="fCpf" value="' + esc(fmtCpf(c.cpf || '')) + '" placeholder="Só se quiser guardar" inputmode="numeric" autocomplete="off" data-warn="fTaxWarn" data-cpf="fCpf" data-cnpj="fCnpj" oninput="maskTaxIdInput(this,\'cpf\')"></div>' +
+    '<div><label for="fCnpj">CNPJ do prestador (opcional)</label><input id="fCnpj" value="' + esc(fmtCnpj(c.cnpj || '')) + '" placeholder="Só se quiser guardar" inputmode="numeric" autocomplete="off" data-warn="fTaxWarn" data-cpf="fCpf" data-cnpj="fCnpj" oninput="maskTaxIdInput(this,\'cnpj\')"></div>' +
+    '<div class="full"><label for="fPix">Chave Pix do prestador (opcional)</label><div class="pix-row"><input id="fPix" value="' + esc(c.pix || '') + '" placeholder="Para pagar o serviço sem caçar a chave" autocomplete="off">' +
+    (c.pix ? '<button type="button" class="btn ghost copy-pix-btn" onclick="copyPixKey(document.getElementById(\'fPix\').value)">Copiar</button>' : '') + '</div></div>' +
+    '<div class="full"><p class="tax-warn" id="fTaxWarn" role="status">' + esc(taxIdWarning(c.cpf, c.cnpj) ? 'Confira: ' + taxIdWarning(c.cpf, c.cnpj) + '. Dá para salvar assim mesmo e completar depois.' : '') + '</p></div>' +
     '<div class="full"><label for="fNotes">Observações</label><textarea id="fNotes" rows="3" placeholder="Detalhes que ajudam da próxima vez">' + esc(c.notes || '') + '</textarea></div>' +
     '</div>' +
     '<button class="btn" data-act="save-care" data-id="' + esc(editingId || '') + '" data-inbox="' + esc(inboxId || '') + '">Salvar cuidado</button>' +
@@ -757,6 +888,7 @@ function readCareForm() {
     room: $('fRoom').value.trim(), equipmentId: $('fEquipment').value,
     lastDone: $('fLast').value, nextDate: $('fNext').value, recurrence,
     usualWho: $('fWho').value.trim(), estimatedCost: parseMoney($('fCost').value),
+    cpf: cleanCpf($('fCpf').value), cnpj: cleanCnpj($('fCnpj').value), pix: cleanPix($('fPix').value),
     notes: $('fNotes').value.trim()
   };
 }
@@ -789,6 +921,11 @@ function doneForm(care) {
     '<datalist id="providerList">' + suggestProvidersForCare(care, houseProviders())
       .map(x => '<option value="' + esc(x.provider.name) + '">').join('') + '</datalist></div>' +
     '<div><label for="dCost">Custo real (opcional)</label><input id="dCost" inputmode="decimal" placeholder="Ex.: 250,00"></div>' +
+    '<div><label for="dCpf">CPF do prestador (opcional)</label><input id="dCpf" value="' + esc(fmtCpf(care.cpf || '')) + '" placeholder="Só se quiser guardar" inputmode="numeric" autocomplete="off" data-warn="dTaxWarn" data-cpf="dCpf" data-cnpj="dCnpj" oninput="maskTaxIdInput(this,\'cpf\')"></div>' +
+    '<div><label for="dCnpj">CNPJ do prestador (opcional)</label><input id="dCnpj" value="' + esc(fmtCnpj(care.cnpj || '')) + '" placeholder="Só se quiser guardar" inputmode="numeric" autocomplete="off" data-warn="dTaxWarn" data-cpf="dCpf" data-cnpj="dCnpj" oninput="maskTaxIdInput(this,\'cnpj\')"></div>' +
+    '<div class="full"><label for="dPix">Chave Pix do prestador (opcional)</label><div class="pix-row"><input id="dPix" value="' + esc(care.pix || '') + '" placeholder="Sugestão do cadastro do cuidado — pode editar" autocomplete="off">' +
+    '<button type="button" class="btn ghost copy-pix-btn" onclick="copyPixKey(document.getElementById(\'dPix\').value)">Copiar</button></div></div>' +
+    '<div class="full"><p class="tax-warn" id="dTaxWarn" role="status"></p></div>' +
     '<div class="full"><label for="dDoc">Documento / link (nota, garantia…)</label><input id="dDoc" placeholder="Cole um link ou anote onde está guardado"></div>' +
     '<div class="full"><label for="dNotes">Observação</label><textarea id="dNotes" rows="2"></textarea></div></div>' +
     '<button class="btn" data-act="save-done" data-id="' + care.id + '">Registrar feito ✓</button>' +
@@ -847,6 +984,10 @@ function careDetail(care) {
     (care.lastDone ? '<dt>Última vez</dt><dd>' + esc(fmtDate(care.lastDone)) + '</dd>' : '') +
     (care.usualWho ? '<dt>Costuma fazer</dt><dd>' + esc(care.usualWho) + '</dd>' : '') +
     (care.estimatedCost != null ? '<dt>Custo estimado</dt><dd>' + esc(fmtMoney(care.estimatedCost)) + '</dd>' : '') +
+    (care.cpf ? '<dt>CPF do prestador</dt><dd>' + esc(fmtCpf(care.cpf)) + '</dd>' : '') +
+    (care.cnpj ? '<dt>CNPJ do prestador</dt><dd>' + esc(fmtCnpj(care.cnpj)) + '</dd>' : '') +
+    (care.pix ? '<dt>Chave Pix</dt><dd>' + esc(care.pix) +
+      ' <button type="button" class="btn ghost small copy-pix-btn" onclick="copyPixKey(this.dataset.pix)" data-pix="' + esc(care.pix) + '">Copiar Pix</button></dd>' : '') +
     (care.notes ? '<dt>Observações</dt><dd>' + esc(care.notes) + '</dd>' : '') +
     '</dl>' +
     (care.archived ? '' :
@@ -888,6 +1029,40 @@ function equipmentDetail(e) {
 }
 
 /* ---------- Ações de cuidado ---------- */
+/* Confetes ao fechar cuidado: CSS/JS da própria área, sem biblioteca.
+   Camada aria-hidden, sem capturar toque, uma vez por conclusão.
+   Quem prefere menos movimento não recebe confete nem animação. */
+let careConfettiTimer = null;
+function launchCareConfetti() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const old = document.querySelector('.confetti-layer');
+  if (old) old.remove();
+  const layer = document.createElement('div');
+  layer.className = 'confetti-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  const badge = document.createElement('div');
+  badge.className = 'care-done-badge';
+  badge.textContent = '✓';
+  layer.appendChild(badge);
+  const colors = ['#4f46e5', '#0ea5a4', '#f59e0b', '#db2777', '#059669', '#e11d48'];
+  for (let i = 0; i < 90; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti-piece' + (Math.random() < 0.35 ? ' round' : '');
+    const size = 6 + Math.random() * 7;
+    piece.style.left = (Math.random() * 100) + '%';
+    piece.style.width = size + 'px';
+    piece.style.height = (Math.random() < 0.5 ? size : size * 0.45) + 'px';
+    piece.style.background = colors[i % colors.length];
+    piece.style.setProperty('--drift', Math.round((Math.random() - 0.5) * 220) + 'px');
+    piece.style.setProperty('--spin', Math.round(360 + Math.random() * 540) + 'deg');
+    piece.style.setProperty('--dur', (2.4 + Math.random() * 1.5).toFixed(2) + 's');
+    piece.style.setProperty('--delay', (Math.random() * 0.35).toFixed(2) + 's');
+    layer.appendChild(piece);
+  }
+  document.body.appendChild(layer);
+  clearTimeout(careConfettiTimer);
+  careConfettiTimer = setTimeout(() => layer.remove(), 4600);
+}
 function registerDone(care, data) {
   const prevNext = care.nextDate, prevLast = care.lastDone;
   const newNext = nextFromDone(care.recurrence, data.date);
@@ -898,12 +1073,16 @@ function registerDone(care, data) {
     id: uid(), careId: care.id, careName: care.name, kind: 'feito', date: data.date,
     who: data.who || '', provider: data.provider || '', cost: data.cost,
     documentLink: data.documentLink || '', notes: data.notes || '',
+    cpf: cleanCpf(data.cpf), cnpj: cleanCnpj(data.cnpj), pix: cleanPix(data.pix),
     prevNext, prevLast, newNext, createdAt: Date.now()
   }));
   state.history.push(entry);
   saveState();
-  toast('Feito ✓ ' + care.name + (newNext ? ' — próxima vez: ' + fmtDate(newNext) : ''),
-    'Desfazer', () => undoDone(entry.id));
+  launchCareConfetti();
+  { const w = taxIdWarning(entry.cpf, entry.cnpj);
+    toast('Feito ✓ ' + care.name + (newNext ? ' — próxima vez: ' + fmtDate(newNext) : '') +
+      (w ? ' · Confira: ' + w + ' — salvei assim mesmo.' : ''),
+      'Desfazer', () => undoDone(entry.id)); }
 }
 function undoDone(historyId) {
   const h = state.history.find(x => x.id === historyId && !x.deleted);
@@ -976,7 +1155,18 @@ const CFG = {
   publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
 };
 let session = null, houseId = null, syncTimer = null;
-function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function setSyncStatus(text) {
+  const el = $('syncStatus'); if (!el) return;
+  const t = String(text || '');
+  let state = 'local', label = 'Neste aparelho';
+  if (/aguardando sincronizar/i.test(t)) { state = 'pendente'; label = 'Pendente'; }
+  else if (/^Sincronizado/i.test(t)) { state = 'sincronizado'; label = 'Sincronizado ✓'; }
+  else if (/^Sincronizando/i.test(t)) { state = 'sincronizando'; label = 'Sincronizando…'; }
+  else if (/^Offline/i.test(t)) { state = 'offline'; label = 'Offline'; }
+  else if (/convidado/i.test(t)) { state = 'convidado'; label = 'Convidado'; }
+  el.textContent = label; el.dataset.state = state; el.title = t;
+  el.setAttribute('aria-label', 'Sincronização: ' + t);
+}
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
@@ -1126,7 +1316,8 @@ document.addEventListener('click', e => {
         if (item) { item.deleted = true; touch(item); }
       }
       closeSheet(); saveState();
-      toast('Cuidado salvo 🏠');
+      { const w = taxIdWarning(data.cpf, data.cnpj);
+        toast('Cuidado salvo 🏠' + (w ? ' · Confira: ' + w + ' — salvei assim mesmo.' : '')); }
       break;
     }
     case 'care-detail': if (care) careDetail(care); break;
@@ -1138,7 +1329,8 @@ document.addEventListener('click', e => {
       if (care) {
         const date = $('dDate').value || todayIso();
         const data = {date, who: $('dWho').value.trim(), provider: $('dProvider').value.trim(),
-          cost: parseMoney($('dCost').value), documentLink: $('dDoc').value.trim(), notes: $('dNotes').value.trim()};
+          cost: parseMoney($('dCost').value), documentLink: $('dDoc').value.trim(), notes: $('dNotes').value.trim(),
+          cpf: cleanCpf($('dCpf').value), cnpj: cleanCnpj($('dCnpj').value), pix: cleanPix($('dPix').value)};
         closeSheet(); registerDone(care, data);
       }
       break;

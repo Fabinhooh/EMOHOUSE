@@ -191,6 +191,10 @@
         html.dark #loginScreen > div { background: #20222f; }
         /* Cabeçalho padronizado (print 5): Hub à esquerda, ações à direita,
            sem estourar em 360px — o título encolhe/trunca primeiro. */
+        #syncStatus { color:#059669; } html.dark #syncStatus { color:#34d399; }
+        #syncStatus[data-state="sincronizando"] { color:#4f46e5; } html.dark #syncStatus[data-state="sincronizando"] { color:#a5b4fc; }
+        #syncStatus[data-state="offline"], #syncStatus[data-state="local"] { color:#b45309; } html.dark #syncStatus[data-state="offline"], html.dark #syncStatus[data-state="local"] { color:#fbbf24; }
+        #syncStatus[data-state="erro"] { color:#dc2626; } html.dark #syncStatus[data-state="erro"] { color:#f87171; }
         .header-icon-btn { width: 2.75rem; height: 2.75rem; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; }
         @media (max-width: 420px) {
             .header-icon-btn { width: 2.5rem; height: 2.5rem; }
@@ -267,9 +271,11 @@
             body.thumb-ready #mainContent { padding-bottom: calc(215px + env(safe-area-inset-bottom)); }
             body.thumb-ready #toastContainer { bottom: calc(222px + env(safe-area-inset-bottom)); }
 
-            /* Topo só de leitura: título + quem está usando. Hub, olho, tema,
-               engrenagem e perfil descem para a folha Mais. */
-            #btnHubHeader, #mainHeader .header-icon-btn { display: none !important; }
+            /* Topo (print 11): Hub roxo à esquerda, logo, título + sincronizado,
+               tema e engrenagem antes da foto (foto por último). Só o olho
+               (visualização rápida) fica na folha Mais no celular. */
+            #btnQuickViewHeader { display: none !important; }
+            @media (max-width: 479px) { #btnSettingsHeader { display: none !important; } }
             #mainHeader { padding: .65rem .9rem; }
             #mainHeader button[onclick*="profileMenu"] { pointer-events: none; background: transparent; }
             #profileMenu { display: none !important; }
@@ -426,20 +432,20 @@
         <div class="max-w-6xl mx-auto flex justify-between items-center gap-1.5 sm:gap-3">
             <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
                 <a href="../" id="btnHubHeader" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE" class="shrink-0 inline-flex items-center gap-1 h-11 px-2.5 sm:px-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm shadow-indigo-600/25 transition"><span aria-hidden="true">🏠</span><span>Hub</span></a>
-                <span class="hidden min-[480px]:flex w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 items-center justify-center shrink-0"><i class="fa-solid fa-house-chimney text-primary text-lg"></i></span>
+                <span id="headerLogo" aria-hidden="true" class="flex w-8 h-8 min-[480px]:w-10 min-[480px]:h-10 rounded-xl min-[480px]:rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 items-center justify-center shrink-0"><i class="fa-solid fa-house-chimney text-primary text-base min-[480px]:text-lg"></i></span>
                 <span class="min-w-0"><h1 class="text-base sm:text-xl font-bold tracking-tight text-gray-800 dark:text-white leading-tight whitespace-nowrap">Estoque</h1>
-                <span class="hidden sm:block text-[11px] text-gray-500 dark:text-gray-400 leading-tight">a despensa da casa</span></span>
+                <span id="syncStatus" class="block text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap overflow-hidden text-ellipsis" role="status" aria-label="Estado da sincronização"></span></span>
             </div>
             <div class="flex items-center gap-0.5 sm:gap-2 shrink-0">
-                <button type="button" onclick="openQuickView()" aria-label="Visualização rápida do estoque" title="Visualização rápida" class="header-icon-btn text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-gray-800 transition"><i class="fa-solid fa-eye text-lg" aria-hidden="true"></i></button>
-                <button type="button" onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro" class="header-icon-btn text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-gray-800 transition">
+                <button type="button" id="btnQuickViewHeader" onclick="openQuickView()" aria-label="Visualização rápida do estoque" title="Visualização rápida" class="header-icon-btn text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-gray-800 transition"><i class="fa-solid fa-eye text-lg" aria-hidden="true"></i></button>
+                <button type="button" id="btnThemeHeader" onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro" class="header-icon-btn text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-gray-800 transition">
                     <i class="fa-solid fa-moon text-lg" id="themeIcon"></i>
                 </button>
                 <button type="button" id="btnSettingsHeader" onclick="openModal('settingsModal')" aria-label="Configurações" title="Configurações" class="header-icon-btn text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-gray-800 transition"><i class="fa-solid fa-gear text-lg" aria-hidden="true"></i></button>
                 <div class="relative">
                     <button onclick="toggleDropdown('profileMenu')" aria-label="Abrir menu do perfil" aria-haspopup="true" class="flex items-center gap-1 text-sm font-medium hover:text-primary transition bg-gray-100 dark:bg-gray-800 py-1.5 px-2 sm:px-3 rounded-full min-h-[2.75rem]">
+                        <span id="displayUserName" class="block truncate max-w-[52px] min-[480px]:max-w-[80px] sm:max-w-[150px]">Usuário</span>
                         <span id="profileAvatar" class="shrink-0 inline-flex"><i class="fa-regular fa-circle-user text-lg"></i></span>
-                        <span id="displayUserName" class="block truncate max-w-[44px] min-[480px]:max-w-[80px] sm:max-w-[150px]">Usuário</span>
                     </button>
                     <!-- Dropdown Perfil -->
                     <div id="profileMenu" class="absolute right-0 mt-2 w-56 bg-white dark:bg-darkcard border dark:border-gray-700 rounded-xl shadow-lg hidden transition-all z-50">
@@ -465,7 +471,6 @@
         <div class="mb-3 px-4 flex justify-between items-center bg-white/70 dark:bg-white/5 p-3 rounded-2xl border border-indigo-100 dark:border-indigo-900/50">
             <span class="text-xs text-blue-700 dark:text-blue-300 font-medium">
                 <i class="fa-solid fa-database mr-1"></i> Base Atualizada: <span id="lastUpdatedText" class="font-bold">Nunca</span>
-                <span id="syncStatus" class="ml-2 font-bold" role="status" aria-label="Estado da sincronização"></span>
             </span>
             <span class="text-[10px] text-blue-600 dark:text-blue-400 hidden sm:block font-bold">Salva e sincroniza automaticamente</span>
         </div>
@@ -1491,7 +1496,7 @@ Outro item;;1;3,78;Alimentos</pre>
                 this.status = st;
                 const labels = { local: '🏠 Modo local', sincronizado: '☁️ Sincronizado', sincronizando: '🔄 Sincronizando…', offline: '📴 Offline', erro: '⚠️ Erro de sincronização' };
                 const el = document.getElementById('syncStatus');
-                if(el) el.textContent = labels[st] || '';
+                if(el) { el.textContent = labels[st] || ''; el.dataset.state = st; el.title = labels[st] || ''; }
                 const info = document.getElementById('syncSettingsInfo');
                 if(info) {
                     info.textContent = this.session
@@ -6800,7 +6805,7 @@ Outro item;;1;3,78;Alimentos</pre>
             location.reload();
         }
         function toggleTheme() { const isDark = document.documentElement.classList.toggle('dark'); localStorage.setItem('theme', isDark?'dark':'light'); try{localStorage.setItem('emohouse_theme', isDark?'dark':'light');localStorage.setItem('sf_theme', isDark?'dark':'light');document.documentElement.setAttribute('data-theme', isDark?'dark':'light');}catch(e){} updateThemeIcon(); }
-        function updateThemeIcon() { document.getElementById('themeIcon').className = document.documentElement.classList.contains('dark') ? "fa-solid fa-sun text-yellow-400 text-lg" : "fa-solid fa-moon text-lg"; }
+        function updateThemeIcon() { const dark = document.documentElement.classList.contains('dark'); document.getElementById('themeIcon').className = dark ? "fa-solid fa-sun text-yellow-400 text-lg" : "fa-solid fa-moon text-lg"; const b = document.getElementById('btnThemeHeader'); if(b) { const label = dark ? 'Usar tema claro' : 'Usar tema escuro'; b.setAttribute('aria-label', label); b.title = label; b.setAttribute('aria-pressed', String(dark)); } }
         
         function iniciarInterfacePrincipal() {
             { const ls = document.getElementById('loginScreen'); ls.classList.remove('flex'); ls.classList.add('hidden'); }

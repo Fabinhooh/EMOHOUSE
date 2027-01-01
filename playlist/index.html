@@ -19,7 +19,26 @@
   .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
   .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
   .summary-card .sub{opacity:.92;margin:0}
-  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  /* Topo padronizado (Fábio, 2027-01-01): Hub roxo → logo da área →
+     nome + selo de sincronizado (estado real) → tema sol/lua → foto
+     por último, igual Estoque/Finanças. Sem engrenagem nova: estas
+     áreas não tinham configurações no topo; o Mais segue na dock,
+     na zona do polegar. Título/selo truncam primeiro em 360px. */
+  .topbar{gap:8px}
+  .topbar .brand-mark{width:40px;height:40px;border-radius:13px}
+  .topbar .brand-mark svg{width:22px;height:22px}
+  .topbar-title{min-width:0;flex:1 1 auto}
+  .topbar-title h1{margin:0;font-size:20px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .sync{display:block;margin:1px 0 0;font-size:11px;font-weight:700;line-height:1.25;color:#059669;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html[data-theme="dark"] .topbar .sync{color:#34d399}
+  .topbar .sync[data-state="sincronizando"]{color:#4f46e5}
+  html[data-theme="dark"] .topbar .sync[data-state="sincronizando"]{color:#a5b4fc}
+  .topbar .sync[data-state="offline"],.topbar .sync[data-state="local"]{color:#b45309}
+  html[data-theme="dark"] .topbar .sync[data-state="offline"],html[data-theme="dark"] .topbar .sync[data-state="local"]{color:#fbbf24}
+  .topbar .sync[data-state="erro"]{color:#dc2626}
+  html[data-theme="dark"] .topbar .sync[data-state="erro"]{color:#f87171}
+  .topbar .user-chip{max-width:34vw}
+  @media(max-width:420px){.topbar{gap:6px}.topbar .brand-mark{width:34px;height:34px;border-radius:11px}.topbar .brand-mark svg{width:19px;height:19px}.topbar-title h1{font-size:17px}.hub-back-btn{padding:8px 9px}.topbar .user-chip .user-name{max-width:52px}}
   .view{display:none}.view.on{display:block}
   .grid{display:grid;grid-template-columns:1fr;gap:12px}
   @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
@@ -124,17 +143,19 @@
 <main class="wrap">
   <div class="topbar">
     <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
-    <div class="spacer"></div>
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v11.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg></span>
+    <div class="topbar-title">
+      <h1>Playlist</h1>
+      <span class="sync" id="syncStatus" role="status" data-state="local" title="Neste aparelho">Neste aparelho</span>
+    </div>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
-  <h1>Playlist</h1>
   <p class="muted">As playlists da casa: setlist do Pixel Riff, karaokê, favoritas e a fila do que falta baixar ou importar. Sem baixar música nenhuma — é a memória organizada.</p>
 
   <section class="card summary-card" aria-label="Resumo de Playlist">
     <div class="big" id="summaryBig">Playlist</div>
     <p class="sub" id="summarySub">Carregando…</p>
-    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
   </section>
 
   <section class="view on" id="view-playlists" aria-label="Playlists"></section>
@@ -1183,7 +1204,16 @@ const CFG = {
   publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
 };
 let session = null, houseId = null, syncTimer = null;
-function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function setSyncStatus(text) {
+  const el = $('syncStatus');
+  if (!el) return;
+  el.textContent = text;
+  el.title = text;
+  el.dataset.state = /^Sincronizado/.test(text) ? 'sincronizado'
+    : /^Sincronizando/.test(text) ? 'sincronizando'
+    : /^Offline/.test(text) ? 'offline'
+    : /não consegui/.test(text) ? 'erro' : 'local';
+}
 function headers(auth) {
   const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
