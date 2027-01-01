@@ -15,6 +15,14 @@
 .filter-chip{appearance:none;-webkit-appearance:none;min-height:40px;padding:8px 18px;border-radius:999px;border:1px solid var(--line,rgba(99,102,241,.25));background:var(--card,#fff);color:var(--muted,#6b7280);font:inherit;font-weight:800;font-size:14px;cursor:pointer;box-shadow:var(--shadow,0 8px 24px rgba(49,46,129,.08));transition:background-color .15s ease,color .15s ease,transform .12s ease}
 .filter-chip:active{transform:scale(.97)}
 .filter-chip.is-on{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.role-badge{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid var(--line,rgba(99,102,241,.25));background:var(--card,#fff);color:var(--muted,#6b7280);vertical-align:middle}
+.role-badge.supremo{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.role-badge.admin{background:#ede9fe;color:#5b21b6;border-color:#c4b5fd}
+.role-badge.moderador{background:#dbeafe;color:#1e40af;border-color:#93c5fd}
+.member-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.member-actions select{min-height:44px;border-radius:12px;padding:8px;font:inherit}
+.member-actions .btn{min-height:44px;padding:10px 14px}
+.history-row{padding:8px 0;border-bottom:1px solid var(--line,rgba(99,102,241,.15))}
 .area-actions{position:absolute;top:6px;right:6px;display:inline-flex;gap:2px;z-index:2}
 .doc-expiry-badge{position:absolute;left:8px;bottom:8px;z-index:3;display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:4px 8px;white-space:nowrap;font-size:10.5px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgba(146,64,14,.18)}
 .doc-expiry-badge.overdue{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
@@ -473,9 +481,22 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
     <div class="file-field"><label class="file-btn" for="importBackupFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Escolher arquivo</label><span class="file-name" id="importBackupName">Nenhum arquivo escolhido</span><input id="importBackupFile" type="file" accept="application/json,.json"></div>
     <div id="backupPreview" class="hidden" aria-live="polite"></div>
     <h3>Pessoas e acesso</h3>
-    <p class="muted">Convide uma pessoa nova ou aprove quem pediu acesso. A aprovação gera um convite de uso único; ninguém entra sem alguém da casa aprovar.</p>
+    <p class="muted">Hierarquia da casa: <b>supremos</b> (Fábio e Bruna, não removem um ao outro), <b>admin</b> (Dollinho, segundo nível — só um supremo remove), <b>moderadores</b> (gerenciam usuários e convidados), <b>usuários</b> (usam e adicionam/editam) e <b>convidados</b> (uso básico, sem gerenciar pessoas). Ninguém muda o próprio papel.</p>
+    <h4>Membros da casa</h4>
+    <div id="houseMembers" aria-live="polite"><p class="muted">Carregando…</p></div>
+    <div id="roleHistoryWrap" class="hidden">
+      <h4>Histórico de papéis e remoções</h4>
+      <div id="roleHistory" aria-live="polite"></div>
+    </div>
+    <h4>Convidar pessoa nova</h4>
+    <p class="muted">Convide uma pessoa nova ou aprove quem pediu acesso. A aprovação gera um convite de uso único; ninguém entra sem alguém da casa aprovar. Quem entra começa como convidado ou usuário, à sua escolha.</p>
     <label for="inviteName">Nome da pessoa convidada (opcional)</label>
     <input id="inviteName" type="text" autocomplete="off">
+    <label for="inviteRole">Papel inicial de quem entrar</label>
+    <select id="inviteRole">
+      <option value="convidado" selected>Convidado — uso básico</option>
+      <option value="usuario">Usuário — usa e adiciona/edita</option>
+    </select>
     <button class="btn ghost" id="createInviteBtn" type="button">Gerar convite</button>
     <div id="inviteResult" class="hidden" aria-live="polite"></div>
     <h4>Solicitações pendentes</h4>
@@ -594,6 +615,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 let session = null, houseId = null, members = [], myName = '', recoveryToken = '';
+let myRole = null, hierarchyReady = false;
 // Retorno de área aberta direto pelo link (ex.: /cronograma/ sem sessão):
 // só áreas conhecidas, guardado na aba até entrar (login + PIN).
 const VOLTAR_AREAS = {cronograma:'Cronograma do Fábio', cabelo:'Cabelo da Bruna',
@@ -690,6 +712,14 @@ function inviteErrorText(e) {
     return 'Código inválido, expirado ou já usado. Confira os caracteres ou peça um convite novo para alguém da casa.';
   if (/not_a_member/i.test((e && e.message) || ''))
     return 'Sua conta ainda não é da casa, então não pode gerar convite nem decidir solicitações.';
+  if (/not_allowed_for_role/i.test((e && e.message) || ''))
+    return 'Seu papel na casa não permite fazer isso com essa pessoa.';
+  if (/cannot_change_supreme|cannot_remove_supreme/i.test((e && e.message) || ''))
+    return 'Administrador supremo não pode ser removido nem rebaixado.';
+  if (/cannot_change_own_role|cannot_remove_self/i.test((e && e.message) || ''))
+    return 'Você não pode mudar o próprio papel nem se remover da casa por aqui.';
+  if (/invalid_role/i.test((e && e.message) || ''))
+    return 'Papel inválido para esta ação.';
   return (e && e.message) || 'Algo deu errado. Tente de novo.';
 }
 function saveSession(s) {
@@ -1069,7 +1099,7 @@ $('signOutBtn').addEventListener('click', async () => {
   setRememberedPin(null);
   setPinSkipped(null);
   if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.clearAll();
-  session = null; members = []; houseId = null;
+  session = null; members = []; houseId = null; myRole = null; hierarchyReady = false;
   show('loginBox');
   toast('Você saiu. Sessão e PINs limpos neste aparelho.');
 });
@@ -1083,6 +1113,7 @@ $('gearBtn').addEventListener('click', () => {
   syncClimaSettings();
   syncCalcadoSettings();
   openModal('settingsModal');
+  loadMembersAndHistory();
   loadAccessRequests();
 });
 function closeSettings() { closeModal('settingsModal'); }
@@ -1185,13 +1216,137 @@ $('rememberPinSet').addEventListener('change', () => {
 });
 
 
+// ---------- Hierarquia e permissões ----------
+const ROLE_RANK = {supremo: 5, admin: 4, moderador: 3, usuario: 2, convidado: 1};
+const ROLE_LABEL = {supremo: 'Supremo', admin: 'Admin', moderador: 'Moderador', usuario: 'Usuário', convidado: 'Convidado'};
+const ROLE_DESC = {
+  supremo: 'tudo na casa, exceto remover/rebaixar o outro supremo',
+  admin: 'gerencia moderadores e abaixo; só um supremo remove',
+  moderador: 'gerencia usuários e convidados, convida e aprova acesso',
+  usuario: 'usa a casa e adiciona/edita; não gerencia pessoas',
+  convidado: 'uso básico; não gerencia pessoas nem convida/aprova'
+};
+function myRank() { return ROLE_RANK[myRole] || 0; }
+function canManageMember(m) {
+  if (!hierarchyReady || !m || !session || !session.user) return false;
+  if (m.user_id === session.user.id) return false;
+  if (m.role === 'supremo') return false;
+  return myRank() >= 3 && myRank() > (ROLE_RANK[m.role] || 0);
+}
+function allowedNewRoles(m) {
+  if (myRank() < 3) return [];
+  return ['admin','moderador','usuario','convidado'].filter(r =>
+    r !== m.role && myRank() > ROLE_RANK[r]);
+}
+function canInviteOrApprove() { return !hierarchyReady || myRank() >= 3; }
+function renderMembers() {
+  const box = $('houseMembers');
+  if (!box) return;
+  if (!members.length) { box.innerHTML = '<p class="muted">Nenhum membro carregado.</p>'; return; }
+  const sorted = members.slice().sort((a, b) =>
+    ((ROLE_RANK[b.role] || 0) - (ROLE_RANK[a.role] || 0)) ||
+    String(a.display_name || '').localeCompare(String(b.display_name || ''), 'pt-BR'));
+  let html = '';
+  if (!hierarchyReady) {
+    html += '<p class="muted">Hierarquia ainda não ativada no servidor: rode <b>schema-supabase-hierarquia.sql</b> no Supabase para valerem os papéis. Até lá, todo mundo segue como hoje.</p>';
+  } else if (myRole) {
+    html += '<p class="muted">Seu papel: <span class="role-badge ' + esc(myRole) + '">' + esc(ROLE_LABEL[myRole] || myRole) + '</span> — ' + esc(ROLE_DESC[myRole] || '') + '.</p>';
+  }
+  html += sorted.map(m => {
+    const me = session && session.user && m.user_id === session.user.id;
+    const badge = hierarchyReady && m.role
+      ? ' <span class="role-badge ' + esc(m.role) + '">' + esc(ROLE_LABEL[m.role] || m.role) + '</span>' : '';
+    let actions = '';
+    if (canManageMember(m)) {
+      const opts = allowedNewRoles(m).map(r =>
+        '<option value="' + r + '">' + ROLE_LABEL[r] + '</option>').join('');
+      actions = '<div class="member-actions">' +
+        (opts ? '<select data-role-for="' + esc(m.user_id) + '" aria-label="Novo papel de ' + esc(m.display_name || 'membro') + '">' + opts + '</select>' +
+          '<button class="btn ghost" type="button" data-apply-role="' + esc(m.user_id) + '">Mudar papel</button>' : '') +
+        '<button class="btn ghost" type="button" data-remove-member="' + esc(m.user_id) + '">Remover da casa</button></div>';
+    }
+    return '<div class="request-row"><div class="who"><b>' + esc(m.display_name || 'Sem nome') + '</b>' +
+      (me ? ' <span class="muted">(você)</span>' : '') + badge + '</div>' + actions + '</div>';
+  }).join('');
+  box.innerHTML = html;
+  box.querySelectorAll('[data-apply-role]').forEach(b => b.addEventListener('click', () => changeMemberRole(b.getAttribute('data-apply-role'))));
+  box.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', () => removeMember(b.getAttribute('data-remove-member'))));
+}
+async function changeMemberRole(userId) {
+  const m = members.find(x => x.user_id === userId);
+  const sel = document.querySelector('[data-role-for="' + userId + '"]');
+  if (!m || !sel) return;
+  const newRole = sel.value;
+  if (!confirm('Mudar o papel de ' + (m.display_name || 'esta pessoa') + ' de ' +
+      (ROLE_LABEL[m.role] || m.role) + ' para ' + (ROLE_LABEL[newRole] || newRole) + '?')) return;
+  const reason = prompt('Motivo (opcional, fica no histórico):', '') || null;
+  try {
+    await rpc('set_house_member_role', {p_house_id: houseId, p_target_user: userId, p_new_role: newRole, p_reason: reason});
+    m.role = newRole;
+    renderMembers();
+    loadRoleHistory();
+    toast('Papel de ' + (m.display_name || 'membro') + ' agora é ' + (ROLE_LABEL[newRole] || newRole) + '.');
+  } catch(e) { toast('Não consegui mudar o papel: ' + inviteErrorText(e)); }
+}
+async function removeMember(userId) {
+  const m = members.find(x => x.user_id === userId);
+  if (!m) return;
+  if (!confirm('Remover ' + (m.display_name || 'esta pessoa') + ' (' + (ROLE_LABEL[m.role] || m.role) +
+      ') da casa EMOHOUSE? Ela perde o acesso sincronizado; a conta continua existindo.')) return;
+  const reason = prompt('Motivo da remoção (opcional, fica no histórico):', '') || null;
+  try {
+    await rpc('remove_house_member', {p_house_id: houseId, p_target_user: userId, p_reason: reason});
+    members = members.filter(x => x.user_id !== userId);
+    renderMembers();
+    loadRoleHistory();
+    toast((m.display_name || 'Membro') + ' foi removido(a) da casa.');
+  } catch(e) { toast('Não consegui remover: ' + inviteErrorText(e)); }
+}
+async function loadRoleHistory() {
+  const wrap = $('roleHistoryWrap'), box = $('roleHistory');
+  if (!wrap || !box) return;
+  if (!hierarchyReady || myRank() < 4 || !houseId) { wrap.classList.add('hidden'); return; }
+  try {
+    const rows = await api('/rest/v1/house_role_history?select=actor_name,target_name,action,from_role,to_role,reason,created_at&house_id=eq.' +
+      encodeURIComponent(houseId) + '&order=created_at.desc&limit=30');
+    wrap.classList.remove('hidden');
+    if (!rows || !rows.length) { box.innerHTML = '<p class="muted">Nenhuma mudança registrada ainda.</p>'; return; }
+    box.innerHTML = rows.map(r => {
+      const when = new Date(r.created_at).toLocaleString('pt-BR');
+      const what = r.action === 'remove'
+        ? 'removeu <b>' + esc(r.target_name || 'alguém') + '</b> (' + esc(ROLE_LABEL[r.from_role] || r.from_role || '') + ')'
+        : r.action === 'join'
+          ? 'viu <b>' + esc(r.target_name || 'alguém') + '</b> entrar como ' + esc(ROLE_LABEL[r.to_role] || r.to_role || '')
+          : 'mudou <b>' + esc(r.target_name || 'alguém') + '</b> de ' + esc(ROLE_LABEL[r.from_role] || r.from_role || '') +
+            ' para ' + esc(ROLE_LABEL[r.to_role] || r.to_role || '');
+      return '<div class="history-row"><b>' + esc(r.actor_name || 'Alguém da casa') + '</b> ' + what +
+        '<br><span class="muted">' + esc(when) + (r.reason ? ' · ' + esc(r.reason) : '') + '</span></div>';
+    }).join('');
+  } catch(e) { wrap.classList.add('hidden'); }
+}
+async function loadMembersAndHistory() {
+  renderMembers();
+  if (houseId) {
+    try { await loadHouse(); renderMembers(); } catch(e) {}
+  }
+  loadRoleHistory();
+  const inviteBtn = $('createInviteBtn');
+  if (inviteBtn) {
+    const allowed = canInviteOrApprove();
+    inviteBtn.disabled = !allowed;
+    inviteBtn.title = allowed ? '' : 'Só moderador ou acima convida pessoas.';
+  }
+}
+
 // ---------- Pessoas e acesso (convites e solicitações) ----------
 $('createInviteBtn').addEventListener('click', async () => {
   const name = $('inviteName').value.trim();
   const box = $('inviteResult');
   box.classList.remove('hidden'); box.innerHTML = '<p class="muted">Gerando convite…</p>';
   try {
-    const result = await rpc('create_house_invite', {p_display_name: name || null});
+    const args = {p_display_name: name || null};
+    if (hierarchyReady) args.p_role = $('inviteRole').value;
+    const result = await rpc('create_house_invite', args);
     const code = String(Array.isArray(result) ? (result[0] && (result[0].create_house_invite || result[0].code)) || '' : result || '').trim().toUpperCase();
     if (!code) throw new Error('O servidor não devolveu o código.');
     const text = 'Oi' + (name ? ', ' + name : '') + '! Você foi convidado(a) para a casa EMOHOUSE. Abra o hub, toque em “Criar conta” → “Com convite” e use o código ' + code + ' (válido por 7 dias, uso único).';
@@ -1211,6 +1366,11 @@ async function loadAccessRequests() {
   const box = $('accessRequests');
   if (!box) return;
   if (!houseId) { box.innerHTML = '<p class="muted">Entre na casa para ver solicitações.</p>'; return; }
+  if (!canInviteOrApprove()) {
+    box.innerHTML = '<p class="muted">Seu papel (' + esc(ROLE_LABEL[myRole] || myRole || '') +
+      ') não aprova solicitações nem convida pessoas — isso é com moderadores, admin e supremos.</p>';
+    return;
+  }
   try {
     const rows = await api('/rest/v1/house_access_requests?select=id,display_name,email,created_at&status=eq.pending&house_id=eq.' +
       encodeURIComponent(houseId) + '&order=created_at.asc');
@@ -1218,6 +1378,8 @@ async function loadAccessRequests() {
     box.innerHTML = rows.map(r =>
       '<div class="request-row"><div class="who"><b>' + esc(r.display_name) + '</b><br>' +
       '<span class="muted">' + esc(r.email) + ' · ' + new Date(r.created_at).toLocaleDateString('pt-BR') + '</span></div>' +
+      '<select data-role-for-request="' + esc(r.id) + '" aria-label="Papel inicial de ' + esc(r.display_name) + '">' +
+      '<option value="convidado" selected>Convidado</option><option value="usuario">Usuário</option></select>' +
       '<button class="btn" type="button" data-approve="' + esc(r.id) + '">Aprovar</button>' +
       '<button class="btn ghost" type="button" data-reject="' + esc(r.id) + '">Recusar</button></div>').join('');
     box.querySelectorAll('[data-approve]').forEach(b => b.addEventListener('click', () => decideAccessRequest(b.getAttribute('data-approve'), true)));
@@ -1230,7 +1392,12 @@ async function loadAccessRequests() {
 }
 async function decideAccessRequest(id, approve) {
   try {
-    const code = await rpc('decide_house_access_request', {p_request_id: id, p_approve: approve});
+    const args = {p_request_id: id, p_approve: approve};
+    if (hierarchyReady && approve) {
+      const sel = document.querySelector('[data-role-for-request="' + id + '"]');
+      args.p_role = sel ? sel.value : 'convidado';
+    }
+    const code = await rpc('decide_house_access_request', args);
     if (approve) {
       const box = $('inviteResult');
       box.classList.remove('hidden');
@@ -1928,14 +2095,30 @@ if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches
 async function loadHouse() {
   const uid = session && session.user && session.user.id;
   if (!uid) return;
-  const mine = await api('/rest/v1/house_members?select=house_id,display_name&user_id=eq.' + encodeURIComponent(uid));
+  let mine;
+  try {
+    mine = await api('/rest/v1/house_members?select=house_id,display_name,role&user_id=eq.' + encodeURIComponent(uid));
+    hierarchyReady = true;
+  } catch(e) {
+    mine = await api('/rest/v1/house_members?select=house_id,display_name&user_id=eq.' + encodeURIComponent(uid));
+    hierarchyReady = false;
+  }
   if (!mine || !mine.length) throw new Error('Sua conta ainda não está ligada à casa EMOHOUSE.');
   houseId = mine[0].house_id;
   myName = mine[0].display_name || myName;
-  try {
-    members = await api('/rest/v1/house_members?select=display_name,user_id,avatar_data&house_id=eq.' + encodeURIComponent(houseId)) || [];
-  } catch(e) {
-    members = await api('/rest/v1/house_members?select=display_name,user_id&house_id=eq.' + encodeURIComponent(houseId)) || [];
+  myRole = mine[0].role || null;
+  const memberSelects = [
+    'display_name,user_id,avatar_data,role',
+    'display_name,user_id,role',
+    'display_name,user_id,avatar_data',
+    'display_name,user_id'
+  ];
+  members = [];
+  for (const sel of memberSelects) {
+    try {
+      members = await api('/rest/v1/house_members?select=' + sel + '&house_id=eq.' + encodeURIComponent(houseId)) || [];
+      break;
+    } catch(e) { /* tenta a próxima combinação de colunas */ }
   }
 }
 async function afterLogin() {
