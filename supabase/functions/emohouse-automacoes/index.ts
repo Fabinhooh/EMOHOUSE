@@ -1655,28 +1655,66 @@ async function requireUser(req: Request): Promise<UserInfo> {
   return { id: user.id, email: user.email ?? null, token };
 }
 
-/** Confere que o usuário é da casa e devolve o nome para o histórico. */
-async function requireMember(user: UserInfo, houseId: string): Promise<string> {
+/**
+ * Confere que o usuário é da casa e devolve o nome para o histórico.
+ * Hierarquia: convidado só lê — escrita/execução (padrão) exige papel
+ * acima de convidado. Chamadores de leitura passam { writer: false }.
+ * Sem a coluna role (SQL da hierarquia ainda não rodado), cai para o
+ * select antigo e libera como antes (fail-open pré-SQL).
+ */
+async function requireMember(
+  user: UserInfo,
+  houseId: string,
+  opts: { writer?: boolean } = {},
+): Promise<string> {
   // Lê o vínculo com o JWT do próprio usuário (a RLS de house_members já
   // deixa cada um ver os próprios vínculos, como a tela faz). Assim não
   // dependemos de grant da chave de serviço nessa tabela antiga.
   const base = supabaseBase();
-  const res = await fetch(
-    `${base}/rest/v1/house_members?select=display_name` +
-      `&house_id=eq.${encodeURIComponent(houseId)}` +
-      `&user_id=eq.${encodeURIComponent(user.id)}&limit=1`,
-    { headers: { "apikey": publishableKey(), "Authorization": `Bearer ${user.token}` } },
-  );
+  const query = (select: string) =>
+    `${base}/rest/v1/house_members?select=${select}` +
+    `&house_id=eq.${encodeURIComponent(houseId)}` +
+    `&user_id=eq.${encodeURIComponent(user.id)}&limit=1`;
+  const headers = {
+    "apikey": publishableKey(),
+    "Authorization": `Bearer ${user.token}`,
+  };
+  let res = await fetch(query("display_name,role"), { headers });
   if (!res.ok) {
-    let code = "";
-    try { code = String((await res.json())?.code ?? ""); } catch { /* sem JSON */ }
-    console.error("erro ao conferir vínculo", res.status, code);
-    throw new HttpError(502, "Falha ao acessar o banco de dados" +
-      (code ? ` (${code})` : ` (HTTP ${res.status})`) + ".");
+    let code = "", message = "";
+    try {
+      const parsed = await res.json();
+      code = String(parsed?.code ?? "");
+      message = String(parsed?.message ?? "");
+    } catch { /* sem JSON */ }
+    // 42703 = coluna inexistente; PostgREST também usa PGRST204/400 com
+    // a coluna no texto. Só nesses casos tenta sem role.
+    const missingRole = code === "42703" || code === "PGRST204" ||
+      (res.status === 400 && /role/.test(message));
+    if (!missingRole) {
+      console.error("erro ao conferir vínculo", res.status, code);
+      throw new HttpError(502, "Falha ao acessar o banco de dados" +
+        (code ? ` (${code})` : ` (HTTP ${res.status})`) + ".");
+    }
+    res = await fetch(query("display_name"), { headers });
+    if (!res.ok) {
+      let retryCode = "";
+      try { retryCode = String((await res.json())?.code ?? ""); } catch { /* sem JSON */ }
+      console.error("erro ao conferir vínculo", res.status, retryCode);
+      throw new HttpError(502, "Falha ao acessar o banco de dados" +
+        (retryCode ? ` (${retryCode})` : ` (HTTP ${res.status})`) + ".");
+    }
   }
   const rows = await res.json().catch(() => null);
   if (!Array.isArray(rows) || rows.length === 0) {
     throw new HttpError(403, "Você não faz parte desta casa.");
+  }
+  if (opts.writer !== false && rows[0].role === "convidado") {
+    throw new HttpError(
+      403,
+      "Convidados não executam comandos nem alteram automações. " +
+        "Peça a um membro da casa.",
+    );
   }
   return rows[0].display_name || user.email || "Membro da casa";
 }
@@ -2932,7 +2970,7 @@ async function actionWeatherSearch(
 ): Promise<Response> {
   const user = await requireUser(req);
   const houseId = requireUuid(payload.house_id, "Casa");
-  await requireMember(user, houseId);
+  await requireMember(user, houseId, { writer: false }); // leitura
   const query = typeof payload.query === "string"
     ? payload.query.trim().slice(0, 80)
     : "";
@@ -2961,7 +2999,7 @@ async function actionWeatherNow(
 ): Promise<Response> {
   const user = await requireUser(req);
   const houseId = requireUuid(payload.house_id, "Casa");
-  await requireMember(user, houseId);
+  await requireMember(user, houseId, { writer: false }); // leitura
   const row = await getWeatherConfigRow(houseId);
   const override = payload.config !== undefined && payload.config !== null;
   const config = override
@@ -3050,7 +3088,7 @@ async function actionPhase4Status(
 ): Promise<Response> {
   const user = await requireUser(req);
   const houseId = requireUuid(payload.house_id, "Casa");
-  await requireMember(user, houseId);
+  await requireMember(user, houseId, { writer: false }); // leitura
   try {
     const rows = await db(
       `automation_phase4_secrets?select=kind,ref_id` +

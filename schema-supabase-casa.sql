@@ -4,8 +4,11 @@
 -- linha do tempo e registros de backup valem para todos da casa.
 -- Rodar uma vez no painel do Supabase: SQL Editor -> colar tudo -> Run.
 -- Enquanto não rodar, a área funciona neste aparelho e avisa que a
--- sincronização aguarda este SQL. Pressupõe a hierarquia já rodada
--- (house_members.role): convidado lê, mas não escreve nesta gaveta.
+-- sincronização aguarda este SQL. Convidado lê, mas não escreve nesta
+-- gaveta. Pode rodar em qualquer ordem em relação à hierarquia.
+
+alter table public.house_members
+  add column if not exists role text not null default 'usuario';
 
 create table if not exists public.casa_state (
   house_id uuid primary key references public.house_state(id) on delete cascade,

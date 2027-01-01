@@ -11,6 +11,12 @@
 -- <house_id>/arquivos-<ficha>/<anexo>-<nome>: as políticas de lá
 -- já valem, então nenhum bucket novo é criado aqui. Sem o bucket,
 -- o anexo fica neste aparelho e a ficha avisa com honestidade.
+-- Área sensível: convidado não lê nem escreve nesta gaveta.
+-- A coluna role é criada aqui se a hierarquia ainda não
+-- rodou, para valer em qualquer ordem de execução.
+
+alter table public.house_members
+  add column if not exists role text not null default 'usuario';
 
 create table if not exists public.arquivos_state (
   house_id uuid primary key references public.house_state(id) on delete cascade,
@@ -28,6 +34,7 @@ using (
     select 1 from public.house_members m
     where m.house_id = arquivos_state.house_id
       and m.user_id = auth.uid()
+      and coalesce(m.role, 'usuario') <> 'convidado'
   )
 );
 
@@ -39,6 +46,7 @@ using (
     select 1 from public.house_members m
     where m.house_id = arquivos_state.house_id
       and m.user_id = auth.uid()
+      and coalesce(m.role, 'usuario') <> 'convidado'
   )
 )
 with check (
@@ -46,6 +54,7 @@ with check (
     select 1 from public.house_members m
     where m.house_id = arquivos_state.house_id
       and m.user_id = auth.uid()
+      and coalesce(m.role, 'usuario') <> 'convidado'
   )
 );
 
@@ -57,6 +66,7 @@ with check (
     select 1 from public.house_members m
     where m.house_id = arquivos_state.house_id
       and m.user_id = auth.uid()
+      and coalesce(m.role, 'usuario') <> 'convidado'
   )
 );
 

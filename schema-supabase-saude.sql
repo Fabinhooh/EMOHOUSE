@@ -6,6 +6,12 @@
 -- Rodar uma vez no painel do Supabase: SQL Editor -> colar tudo -> Run.
 -- Enquanto não rodar, a área funciona neste aparelho e avisa que a
 -- sincronização aguarda este SQL.
+-- Área sensível: convidado não lê nem escreve nesta gaveta.
+-- A coluna role é criada aqui se a hierarquia ainda não
+-- rodou, para valer em qualquer ordem de execução.
+
+alter table public.house_members
+  add column if not exists role text not null default 'usuario';
 
 create table if not exists public.saude_state (
   house_id uuid primary key references public.house_state(id) on delete cascade,
@@ -23,6 +29,7 @@ using (
     select 1 from public.house_members m
     where m.house_id = saude_state.house_id
       and m.user_id = auth.uid()
+      and coalesce(m.role, 'usuario') <> 'convidado'
   )
 );
 
@@ -34,6 +41,7 @@ using (
     select 1 from public.house_members m
     where m.house_id = saude_state.house_id
       and m.user_id = auth.uid()
+      and coalesce(m.role, 'usuario') <> 'convidado'
   )
 )
 with check (
@@ -41,6 +49,7 @@ with check (
     select 1 from public.house_members m
     where m.house_id = saude_state.house_id
       and m.user_id = auth.uid()
+      and coalesce(m.role, 'usuario') <> 'convidado'
   )
 );
 
@@ -52,6 +61,7 @@ with check (
     select 1 from public.house_members m
     where m.house_id = saude_state.house_id
       and m.user_id = auth.uid()
+      and coalesce(m.role, 'usuario') <> 'convidado'
   )
 );
 
