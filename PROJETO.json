@@ -5,7 +5,7 @@
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
   "atualizadoEm": "2027-01-01T14:45-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.68",
+  "versaoHub": "3.69",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -743,6 +743,11 @@
       "data": "2027-01-01",
       "versao": "3.68",
       "resumo": "30 itens dos prints: modais opacos, páginas deslizantes e busca posicionável na homepage, Saúde (sono/rastreadores, foto, medidas, lembrete, compartilhar), receitas compartilhar/recolher, calendário completo com Cronograma, Estoque Usou/minimizado, captura vira anotação. Sem SQL novo."
+    },
+    {
+      "data": "2027-01-01",
+      "versao": "3.69",
+      "resumo": "Animação direcional ao trocar de página da inicial (deslize e toque na aba, pela ordem das páginas), respeitando prefers-reduced-motion. Sem SQL novo."
     }
   ]
 }
