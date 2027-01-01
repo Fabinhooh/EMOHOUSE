@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
-<link rel="stylesheet" href="shared/hub.css?v=3.69">
+<link rel="stylesheet" href="shared/hub.css?v=3.70">
 <script src="shared/permissions.js" data-area="hub"></script>
 <style>
 /* Controles da inicial: estilo crítico embutido para nunca aparecerem crus,
@@ -197,15 +197,22 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
 .home-page-tab.is-on{background:#4f46e5;color:#fff;border-color:#4f46e5}
 .home-page-edit{margin-left:auto}
 .page-hidden{display:none!important}
-/* Hub 3.69: animação ao trocar de página da inicial */
-#homeBox{overflow-x:clip}
+/* Hub 3.70: virada de página de livro ao trocar de página da inicial */
+#homeBox{overflow-x:clip;position:relative}
 .home-page-tab{transition:background-color .25s ease,color .25s ease,border-color .25s ease,transform .25s ease}
 .home-page-tab.is-on{transform:scale(1.04)}
-@keyframes page-in-next{from{opacity:0;transform:translateX(42px)}to{opacity:1;transform:translateX(0)}}
-@keyframes page-in-prev{from{opacity:0;transform:translateX(-42px)}to{opacity:1;transform:translateX(0)}}
-.page-anim-next{animation:page-in-next .34s cubic-bezier(.22,.9,.32,1) both;will-change:transform,opacity}
-.page-anim-prev{animation:page-in-prev .34s cubic-bezier(.22,.9,.32,1) both;will-change:transform,opacity}
-@media (prefers-reduced-motion:reduce){.page-anim-next,.page-anim-prev{animation:none}.home-page-tab{transition:none}.home-page-tab.is-on{transform:none}}
+.page-flip-overlay{position:absolute;z-index:45;pointer-events:none;perspective:1500px}
+.page-flip-leaf{position:absolute;inset:0;overflow:hidden;background:var(--bg);border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform;box-shadow:0 18px 44px rgba(23,20,56,.28)}
+.page-flip-leaf>*{position:absolute;margin:0!important;pointer-events:none}
+.page-flip-shade{position:absolute;inset:0;pointer-events:none;opacity:0}
+.page-flip-next{transform-origin:left center;animation:page-flip-next .58s cubic-bezier(.3,.65,.35,1) both}
+.page-flip-prev{transform-origin:right center;animation:page-flip-prev .58s cubic-bezier(.3,.65,.35,1) both}
+.page-flip-next .page-flip-shade{background:linear-gradient(to right,rgba(0,0,0,.38),rgba(0,0,0,0) 42%);animation:page-flip-shade .58s ease both}
+.page-flip-prev .page-flip-shade{background:linear-gradient(to left,rgba(0,0,0,.38),rgba(0,0,0,0) 42%);animation:page-flip-shade .58s ease both}
+@keyframes page-flip-next{0%{transform:rotateY(0deg)}55%{transform:rotateY(-96deg)}100%{transform:rotateY(-178deg)}}
+@keyframes page-flip-prev{0%{transform:rotateY(0deg)}55%{transform:rotateY(96deg)}100%{transform:rotateY(178deg)}}
+@keyframes page-flip-shade{0%{opacity:0}45%{opacity:1}100%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.page-flip-overlay{display:none}.home-page-tab{transition:none}.home-page-tab.is-on{transform:none}}
 .info-widget .casa-tile,.info-widget-body{overflow-wrap:normal;word-break:normal;hyphens:none}
 .info-widget strong,.info-widget b{overflow-wrap:normal;word-break:keep-all}
 .info-widget .tile-value{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -5106,25 +5113,54 @@ async function restorePendingBackup() {
     else if(cfg.searchPos==='baixo'&&areas)areas.after(block);
     else if(widgets)widgets.after(block);
   }
-  /* Hub 3.69: transição suave ao trocar de página, na direção da troca */
+  /* Hub 3.70: virada de página de livro — retrato da página atual dobra em 3D
+     sobre a nova, na direção da troca (deslize ou ordem das abas). */
   const reduceMotion=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function animatePage(dir){
-    if(!dir||reduceMotion())return;
-    const cls=dir>0?'page-anim-next':'page-anim-prev';
-    ['widgetsNav','hubSearchBlock','areasNav'].forEach(id=>{
-      const el=$(id); if(!el)return;
-      el.classList.remove('page-anim-next','page-anim-prev');
-      void el.offsetWidth; /* reinicia a animação */
-      el.classList.add(cls);
-      setTimeout(()=>el.classList.remove(cls),420);
-    });
+  function snapshotLeaf(dir){
+    if(!dir||reduceMotion())return null;
+    try{
+      const home=$('homeBox'); if(!home)return null;
+      const blocks=['widgetsNav','hubSearchBlock','areasNav'].map($).filter(el=>el&&!el.classList.contains('hidden')&&el.getBoundingClientRect().height>0);
+      if(!blocks.length)return null;
+      const rects=blocks.map(el=>el.getBoundingClientRect());
+      const top=Math.min(...rects.map(r=>r.top)),bottom=Math.max(...rects.map(r=>r.bottom));
+      const left=Math.min(...rects.map(r=>r.left)),right=Math.max(...rects.map(r=>r.right));
+      const homeRect=home.getBoundingClientRect();
+      const overlay=document.createElement('div');
+      overlay.className='page-flip-overlay';overlay.setAttribute('aria-hidden','true');
+      overlay.style.left=(left-homeRect.left)+'px';
+      overlay.style.top=(top-homeRect.top)+'px';
+      overlay.style.width=(right-left)+'px';
+      overlay.style.height=Math.min(bottom-top,window.innerHeight*1.15)+'px';
+      const leaf=document.createElement('div');
+      leaf.className='page-flip-leaf '+(dir>0?'page-flip-next':'page-flip-prev');
+      blocks.forEach((el,i)=>{
+        const clone=el.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+        clone.querySelectorAll('input,textarea,select,button,a').forEach(n=>{n.setAttribute('tabindex','-1');});
+        clone.style.left=(rects[i].left-left)+'px';
+        clone.style.top=(rects[i].top-top)+'px';
+        clone.style.width=rects[i].width+'px';
+        leaf.appendChild(clone);
+      });
+      const shade=document.createElement('div');shade.className='page-flip-shade';leaf.appendChild(shade);
+      overlay.appendChild(leaf);
+      return {home,overlay};
+    }catch(e){return null;}
   }
   function goTo(id){
     const from=cfg.pages.findIndex(p=>p.id===cfg.currentId);
     const to=cfg.pages.findIndex(p=>p.id===id);
     if(to<0||id===cfg.currentId)return;
+    const dir=to>from?1:-1;
+    const snap=snapshotLeaf(dir);
     cfg.currentId=id;save();apply();
-    animatePage(to>from?1:-1);
+    if(snap){
+      snap.home.querySelectorAll('.page-flip-overlay').forEach(n=>n.remove());
+      snap.home.appendChild(snap.overlay);
+      setTimeout(()=>snap.overlay.remove(),700);
+    }
     const on=document.querySelector('#homePages .home-page-tab.is-on');
     if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduceMotion()?'auto':'smooth'});
   }
