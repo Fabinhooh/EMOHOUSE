@@ -121,6 +121,15 @@
   html[data-theme="dark"] .ok-box{background:rgba(20,184,166,.16);color:#99f6e4;border-color:rgba(20,184,166,.4)}
   .detail-section{margin:18px 0 6px;font-size:17px}
   .toast button{appearance:none;border:0;background:#fff;color:#312e81;font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+  .spec-manager{display:grid;gap:10px;margin:12px 0}
+  .spec-row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:12px 14px;box-shadow:var(--shadow)}
+  .spec-row .spec-info{flex:1;min-width:0}
+  .spec-row b{display:block;font-size:16px;overflow-wrap:anywhere}
+  .spec-row span{color:var(--muted);font-size:13.5px}
+  .spec-row .btn{flex:none}
+  .spec-create{display:flex;gap:8px;align-items:stretch;margin:12px 0}
+  .spec-create input{flex:1;margin:0;min-width:0}
+  .spec-create .btn{flex:none;width:auto;margin:0}
   .warn-box{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:1.25rem;padding:14px 16px;margin:12px 0;font-size:15px}
   html[data-theme="dark"] .warn-box{background:rgba(220,38,38,.16);color:#fca5a5;border-color:rgba(220,38,38,.4)}
 </style>
@@ -146,6 +155,7 @@
   <section class="view" id="view-favoritos" aria-label="Favoritos"></section>
   <section class="view" id="view-adicionar" aria-label="Adicionar prestador"></section>
   <section class="view" id="view-nunca" aria-label="Nunca mais chamar"></section>
+  <section class="view" id="view-especialidades" aria-label="Especialidades"></section>
   <section class="view" id="view-mais" aria-label="Mais"></section>
 </main>
 
@@ -247,14 +257,32 @@ function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : '
 function normText(v) {
   return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
-function cleanSpecialties(list) {
+function specKey(v) { return normText(v).replace(/\s+/g, ' '); }
+function cleanSpecialties(list, cap) {
   const out = [], seen = new Set();
   (Array.isArray(list) ? list : []).forEach(s => {
-    const name = str(s, 60).trim();
-    const key = normText(name);
+    const name = str(s, 60).trim().replace(/\s+/g, ' ');
+    const key = specKey(name);
     if (name && !seen.has(key)) { seen.add(key); out.push(name); }
   });
-  return out.slice(0, 12);
+  return out.slice(0, cap || 12);
+}
+function cleanSpecialtyCatalog(list) { return cleanSpecialties(list, 100); }
+/* Registro de criação/renomeação/exclusão de especialidades do
+   catálogo: sem ele, uma especialidade padrão excluída (ou o nome
+   antigo de uma renomeada) voltaria na sincronização com outro
+   aparelho. Chave = nome normalizado; at = quando mudou. */
+function sanitizeSpecialtiesMeta(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  Object.keys(raw).slice(0, 200).forEach(k => {
+    const m = raw[k];
+    if (!m || typeof m !== 'object') return;
+    const name = str(m.name, 60).trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    out[specKey(name)] = {name, at: Number(m.at) || 0, deleted: !!m.deleted};
+  });
+  return out;
 }
 function sanitizeProvider(p) {
   if (!p || typeof p !== 'object' || !str(p.name, 160).trim()) return null;
@@ -284,10 +312,12 @@ function sanitizeProvider(p) {
   };
 }
 function sanitizePrestadoresState(raw) {
-  const out = {format: PRESTADORES_FORMAT, version: 2, providers: [], specialties: [], badges: [], updatedAt: 0};
+  const out = {format: PRESTADORES_FORMAT, version: 3, providers: [], specialties: [],
+    specialtiesMeta: {}, badges: [], updatedAt: 0};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   out.providers = Array.isArray(raw.providers) ? raw.providers.map(sanitizeProvider).filter(Boolean) : [];
-  out.specialties = cleanSpecialties(raw.specialties);
+  out.specialties = cleanSpecialtyCatalog(raw.specialties);
+  out.specialtiesMeta = sanitizeSpecialtiesMeta(raw.specialtiesMeta);
   out.badges = cleanBadges(raw.badges);
   out.updatedAt = Number(raw.updatedAt) || 0;
   return out;
@@ -302,9 +332,15 @@ function mergeById(a, b) {
 }
 function mergePrestadoresStates(a, b) {
   const A = sanitizePrestadoresState(a), B = sanitizePrestadoresState(b);
+  const specialtiesMeta = {};
+  [A.specialtiesMeta, B.specialtiesMeta].forEach(meta =>
+    Object.keys(meta).forEach(k => {
+      if (!specialtiesMeta[k] || meta[k].at >= specialtiesMeta[k].at) specialtiesMeta[k] = meta[k];
+    }));
   return sanitizePrestadoresState({
     providers: mergeById(A.providers, B.providers),
-    specialties: cleanSpecialties([...A.specialties, ...B.specialties]),
+    specialties: cleanSpecialtyCatalog([...A.specialties, ...B.specialties]),
+    specialtiesMeta,
     badges: cleanBadges([...(A.badges || []), ...(B.badges || [])]),
     updatedAt: Math.max(A.updatedAt, B.updatedAt)
   });
@@ -391,11 +427,118 @@ function filterProviders(list, opts) {
   });
   return sortProviders(out, opts.sortBy);
 }
+/* Catálogo de especialidades: as padrão de fábrica, as criadas
+   sozinhas na área de Especialidades (state.specialties) e as que
+   algum prestador usa — menos as excluídas/renomeadas registradas
+   em specialtiesMeta, salvo se um prestador mexido depois disso
+   ainda usa o nome (aí ele volta, sem perder o dado). */
 function knownSpecialties(state) {
-  const used = [];
-  (state.providers || []).forEach(p => { if (!p.deleted) used.push(...p.specialties); });
-  return cleanSpecialties([...DEFAULT_SPECIALTIES, ...(state.specialties || []), ...used])
-    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const meta = sanitizeSpecialtiesMeta(state.specialtiesMeta);
+  const cand = new Map();
+  const offer = (name, at) => {
+    const clean = str(name, 60).trim().replace(/\s+/g, ' ');
+    if (!clean) return;
+    const key = specKey(clean), cur = cand.get(key);
+    /* A grafia do catálogo (padrão/criada) manda; a do prestador só
+       entra se for especialidade nova, para "eletricista" minúsculo
+       num cadastro antigo não renomear o catálogo inteiro. */
+    if (!cur) cand.set(key, {name: clean, at: at || 0});
+    else cur.at = Math.max(cur.at, at || 0);
+  };
+  DEFAULT_SPECIALTIES.forEach(s => offer(s, 0));
+  cleanSpecialtyCatalog(state.specialties).forEach(s => {
+    const m = meta[specKey(s)];
+    offer(s, m && !m.deleted ? m.at : 0);
+  });
+  (state.providers || []).forEach(p => {
+    if (!p.deleted) p.specialties.forEach(s => offer(s, p.updatedAt || 0));
+  });
+  const out = [];
+  cand.forEach((c, key) => {
+    const m = meta[key];
+    if (m && m.deleted && m.at >= c.at) return;
+    out.push(m && !m.deleted && m.at >= c.at ? m.name : c.name);
+  });
+  return cleanSpecialtyCatalog(out).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+function specialtyCounts(state) {
+  const counts = {};
+  (state.providers || []).forEach(p => {
+    if (p.deleted) return;
+    cleanSpecialties(p.specialties).forEach(s => {
+      const key = specKey(s);
+      counts[key] = (counts[key] || 0) + 1;
+    });
+  });
+  return counts;
+}
+function specialtyCatalogList(state) {
+  const counts = specialtyCounts(state);
+  return knownSpecialties(state).map(name => ({name, count: counts[specKey(name)] || 0}));
+}
+/* Criar/renomear/excluir especialidade sem precisar de prestador.
+   Funções puras: recebem o estado, devolvem {state, error, count}
+   sem mexer no original. Duplicada por caixa/acento/espaço é
+   recusada com aviso gentil; renomear/excluir reflete nos
+   prestadores que usam, sem apagar prestador nenhum. */
+function addSpecialtyToCatalog(state, rawName, now) {
+  const name = str(rawName, 60).trim().replace(/\s+/g, ' ');
+  if (!name) return {state, error: 'Escreva o nome da nova especialidade.'};
+  const existing = knownSpecialties(state).find(s => specKey(s) === specKey(name));
+  if (existing) return {state, error: '“' + existing + '” já existe — pode usar essa mesmo, sem duplicar.'};
+  const out = sanitizePrestadoresState(state);
+  const at = now || Date.now();
+  out.specialties = cleanSpecialtyCatalog([...out.specialties, name]);
+  out.specialtiesMeta[specKey(name)] = {name, at, deleted: false};
+  out.updatedAt = at;
+  return {state: out, error: '', name};
+}
+function renameSpecialtyInCatalog(state, oldName, rawNewName, now) {
+  const newName = str(rawNewName, 60).trim().replace(/\s+/g, ' ');
+  if (!newName) return {state, error: 'Escreva o novo nome da especialidade.'};
+  const current = knownSpecialties(state).find(s => specKey(s) === specKey(oldName));
+  if (!current) return {state, error: 'Essa especialidade não está mais no catálogo.'};
+  const clash = knownSpecialties(state).find(s =>
+    specKey(s) === specKey(newName) && specKey(s) !== specKey(current));
+  if (clash) return {state, error: '“' + clash + '” já existe — escolha outro nome, sem duplicar.'};
+  const out = sanitizePrestadoresState(state);
+  const at = now || Date.now();
+  let count = 0;
+  out.providers.forEach(p => {
+    if (p.deleted) return;
+    if (p.specialties.some(s => specKey(s) === specKey(current))) {
+      p.specialties = cleanSpecialties(p.specialties.map(s =>
+        specKey(s) === specKey(current) ? newName : s));
+      p.updatedAt = at; count++;
+    }
+  });
+  out.specialties = cleanSpecialtyCatalog(
+    [...out.specialties.filter(s => specKey(s) !== specKey(current)), newName]);
+  if (specKey(newName) !== specKey(current))
+    out.specialtiesMeta[specKey(current)] = {name: current, at, deleted: true};
+  out.specialtiesMeta[specKey(newName)] = {name: newName, at, deleted: false};
+  out.updatedAt = at;
+  return {state: out, error: '', name: newName, count};
+}
+function deleteSpecialtyFromCatalog(state, rawName, now) {
+  const current = knownSpecialties(state).find(s => specKey(s) === specKey(rawName));
+  if (!current) return {state, error: 'Essa especialidade não está mais no catálogo.', count: 0};
+  const out = sanitizePrestadoresState(state);
+  const at = now || Date.now();
+  let count = 0;
+  out.providers.forEach(p => {
+    if (p.deleted) return;
+    if (p.specialties.some(s => specKey(s) === specKey(current))) {
+      p.specialties = cleanSpecialties(
+        p.specialties.filter(s => specKey(s) !== specKey(current)));
+      p.updatedAt = at; count++;
+    }
+  });
+  out.specialties = cleanSpecialtyCatalog(
+    out.specialties.filter(s => specKey(s) !== specKey(current)));
+  out.specialtiesMeta[specKey(current)] = {name: current, at, deleted: true};
+  out.updatedAt = at;
+  return {state: out, error: '', name: current, count};
 }
 function activeServices(p) {
   return (p.history || []).filter(h => h && !h.deleted)
@@ -480,7 +623,10 @@ const providers = () => state.providers.filter(p => !p.deleted);
 const providerById = id => state.providers.find(p => p.id === id && !p.deleted);
 function rememberSpecialties(list) {
   cleanSpecialties(list).forEach(s => {
-    if (!knownSpecialties(state).some(k => normText(k) === normText(s))) state.specialties.push(s);
+    if (!knownSpecialties(state).some(k => specKey(k) === specKey(s))) {
+      state.specialties = cleanSpecialtyCatalog([...state.specialties, s]);
+      state.specialtiesMeta[specKey(s)] = {name: s, at: Date.now(), deleted: false};
+    }
   });
 }
 function toast(msg) {
@@ -624,6 +770,7 @@ function renderAdicionar() {
     '<div class="big-add">' +
     '<button type="button" class="primary" data-act="new"><b>+ Novo prestador</b><span>Só nome e especialidade são obrigatórios. O resto vocês completam quando quiserem.</span></button>' +
     '<button type="button" data-act="new-indicado"><b>Guardar uma indicação</b><span>Alguém indicou uma pessoa boa? Guarde agora com o selo “ainda não testado” e quem indicou.</span></button>' +
+    '<button type="button" data-act="goto-especialidades"><b>Especialidades</b><span>Criar, renomear ou excluir especialidade sem precisar cadastrar prestador.</span></button>' +
     '</div>' +
     '<h2 class="section-title">Começar pela especialidade</h2>' +
     '<div class="spec-grid">' + knownSpecialties(state).map(s =>
@@ -652,6 +799,34 @@ function maisHistoryHtml() {
     (all.length > 20 ? '<p class="meta">Mostrando os 20 mais recentes; o resto mora na ficha de cada prestador.</p>' : '') +
     '</div>';
 }
+/* Área própria de Especialidades: criar/renomear/excluir sem
+   precisar cadastrar prestador (pedido de Fábio em 2026-12-31). */
+function renderEspecialidades() {
+  const list = specialtyCatalogList(state);
+  $('view-especialidades').innerHTML =
+    '<h2 class="section-title" style="margin-top:6px">Especialidades</h2>' +
+    '<p class="muted">Crie a especialidade antes do prestador existir — ela já aparece no cadastro e nos filtros, mesmo sem ninguém nela ainda. Renomear e excluir refletem nos prestadores que usam, sem apagar ninguém.</p>' +
+    '<div class="spec-create"><input id="newSpecialtyName" placeholder="Nova especialidade… Ex.: Jardineiro" aria-label="Nova especialidade" autocomplete="off">' +
+    '<button type="button" class="btn" data-act="spec-create">+ Criar</button></div>' +
+    '<div class="spec-manager">' + list.map(item =>
+      '<div class="spec-row"><div class="spec-info"><b>' + esc(item.name) + '</b>' +
+      '<span>' + (item.count
+        ? item.count + ' prestador' + (item.count === 1 ? '' : 'es')
+        : 'nenhum prestador ainda') + '</span></div>' +
+      '<button type="button" class="btn ghost small" data-act="spec-rename" data-spec="' + esc(item.name) + '">Renomear</button>' +
+      '<button type="button" class="btn danger small" data-act="spec-delete" data-spec="' + esc(item.name) + '">Excluir</button></div>'
+    ).join('') + '</div>' +
+    '<button type="button" class="btn ghost" data-act="goto-add">Voltar para Adicionar</button>';
+}
+function renameSpecialtySheet(name) {
+  openSheet(sheetHead('Renomear especialidade',
+      'O novo nome vale também para os prestadores que usam “' + name + '”.') +
+    '<label for="renameSpecName">Novo nome</label>' +
+    '<input id="renameSpecName" value="' + esc(name) + '" autocomplete="off">' +
+    '<button class="btn" data-act="spec-rename-save" data-spec="' + esc(name) + '">Salvar novo nome</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => { const i = $('renameSpecName'); if (i) { i.focus(); i.select(); } }, 60);
+}
 function renderMais() {
   const all = providers();
   $('view-mais').innerHTML =
@@ -665,7 +840,8 @@ function renderMais() {
     '<h2 class="section-title">Especialidades</h2>' +
     '<div class="card" style="margin:0"><p class="muted" style="margin-top:0">' +
     knownSpecialties(state).map(esc).join(' · ') + '</p>' +
-    '<p class="muted" style="margin-bottom:0">Especialidade nova nasce no próprio cadastro do prestador, sem sair do formulário.</p></div>' +
+    '<p class="muted">Crie especialidade nova sem precisar cadastrar prestador — ela já fica pronta no cadastro e nos filtros.</p>' +
+    '<div class="actions"><button class="btn ghost" data-act="goto-especialidades">Gerenciar especialidades</button></div></div>' +
     maisHistoryHtml() +
     '<h2 class="section-title">Atalhos da casa</h2>' +
     '<a class="shortcut" href="../saude-casa/"><b>Saúde da casa</b><span>manutenção e revisões</span></a>' +
@@ -688,7 +864,19 @@ function closeSheet() {
   $('sheetContent').innerHTML = '';
 }
 $('sheetBackdrop').addEventListener('click', e => { if (e.target === $('sheetBackdrop')) closeSheet(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSheet();
+  if (e.key === 'Enter' && e.target && e.target.id === 'newSpecialtyName') {
+    e.preventDefault();
+    const btn = document.querySelector('[data-act="spec-create"]');
+    if (btn) btn.click();
+  }
+  if (e.key === 'Enter' && e.target && e.target.id === 'renameSpecName') {
+    e.preventDefault();
+    const btn = document.querySelector('[data-act="spec-rename-save"]');
+    if (btn) btn.click();
+  }
+});
 function sheetHead(title, hint) {
   return '<h2>' + esc(title) + '</h2>' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '');
 }
@@ -702,7 +890,7 @@ function confirmSheet(title, text, label, fn, danger) {
 /* ---------- Formulário ---------- */
 let formSpecs = [], formStatus = 'testado';
 function specChoicesHtml() {
-  const all = cleanSpecialties([...knownSpecialties(state), ...formSpecs]);
+  const all = cleanSpecialtyCatalog([...knownSpecialties(state), ...formSpecs]);
   return all.map(s => '<button type="button" class="choice spec" data-act="toggle-spec" data-spec="' + esc(s) +
     '" aria-pressed="' + formSpecs.some(x => normText(x) === normText(s)) + '">' + esc(s) + '</button>').join('');
 }
@@ -1161,7 +1349,7 @@ function setView(view) {
   currentView = view;
   document.querySelectorAll('.dock [data-view]').forEach(b =>
     b.setAttribute('aria-selected', String(b.dataset.view === view)));
-  ['prestadores','favoritos','adicionar','nunca','mais'].forEach(v =>
+  ['prestadores','favoritos','adicionar','nunca','especialidades','mais'].forEach(v =>
     $('view-' + v).classList.toggle('on', v === view));
   $('filterbar').classList.toggle('hidden', !['prestadores','favoritos','nunca'].includes(view));
   $('statusFilter').classList.toggle('hidden', view === 'nunca');
@@ -1183,6 +1371,43 @@ document.addEventListener('click', e => {
     case 'close-sheet': closeSheet(); break;
     case 'confirm-yes': { const fn = confirmFn; confirmFn = null; closeSheet(); if (fn) fn(); break; }
     case 'goto-add': setView('adicionar'); break;
+    case 'goto-especialidades': setView('especialidades'); break;
+    case 'spec-create': {
+      const input = $('newSpecialtyName');
+      const result = addSpecialtyToCatalog(state, input ? input.value : '');
+      if (result.error) { toast(result.error); if (input) input.focus(); break; }
+      state = result.state; saveState();
+      toast('Especialidade “' + result.name + '” criada ✓ Já aparece no cadastro e nos filtros.');
+      setView('especialidades');
+      break;
+    }
+    case 'spec-rename': renameSpecialtySheet(el.dataset.spec); break;
+    case 'spec-rename-save': {
+      const result = renameSpecialtyInCatalog(state, el.dataset.spec, $('renameSpecName').value);
+      if (result.error) { toast(result.error); $('renameSpecName').focus(); break; }
+      state = result.state; closeSheet(); saveState();
+      toast('Especialidade renomeada para “' + result.name + '”' +
+        (result.count ? ' — atualizada em ' + result.count + ' prestador' + (result.count === 1 ? '' : 'es') + '.' : '.'));
+      setView('especialidades');
+      break;
+    }
+    case 'spec-delete': {
+      const name = el.dataset.spec;
+      const count = specialtyCounts(state)[specKey(name)] || 0;
+      confirmSheet('Excluir a especialidade “' + name + '”?',
+        count
+          ? count + ' prestador' + (count === 1 ? ' usa' : 'es usam') + ' essa especialidade. ' +
+            'Ela sai ' + (count === 1 ? 'dele' : 'deles') + ' e do catálogo — nenhum prestador é apagado.'
+          : 'Nenhum prestador usa essa especialidade ainda. Ela sai do catálogo e dos filtros.',
+        'Excluir especialidade', () => {
+          const result = deleteSpecialtyFromCatalog(state, name);
+          if (result.error) { toast(result.error); return; }
+          state = result.state; saveState();
+          toast('Especialidade “' + result.name + '” excluída.');
+          setView('especialidades');
+        }, true);
+      break;
+    }
     case 'new': providerForm({status: 'testado'}); break;
     case 'new-indicado': providerForm({status: 'indicado'}); break;
     case 'new-spec': providerForm({status: 'testado', specialties: [el.dataset.spec]}); break;
@@ -1382,10 +1607,11 @@ document.addEventListener('click', e => {
 function renderSpecialtyFilter() {
   const sel = $('specialtyFilter');
   const current = sel.value;
-  const used = cleanSpecialties(providers().flatMap(p => p.specialties))
-    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  /* Filtro traz o catálogo inteiro, inclusive especialidade criada
+     sozinha e ainda sem prestador. */
+  const catalog = knownSpecialties(state);
   sel.innerHTML = '<option value="">Todas as especialidades</option>' +
-    used.map(s => '<option' + (s === current ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+    catalog.map(s => '<option' + (s === current ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
   const badgeSel = $('badgeFilter');
   const currentBadge = badgeSel.value;
   const usedBadges = cleanBadges(providers().flatMap(p => [...(p.badges || []), p.decisionBadge].filter(Boolean)));
@@ -1399,6 +1625,7 @@ function renderAll() {
   renderFavoritos();
   renderAdicionar();
   renderNunca();
+  renderEspecialidades();
   renderMais();
 }
 renderAll();
