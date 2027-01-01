@@ -1010,7 +1010,6 @@ document.addEventListener('click', e => {
 
 renderAll();
 setView('arquivos');
-syncNow();
 (function openFromLink() {
   const id = new URLSearchParams(location.search).get('arquivo');
   if (!id) return;
@@ -1110,6 +1109,7 @@ function scheduleSync() {
 }
 window.addEventListener('online', () => syncNow());
 
+syncNow();
 </script>
 <script src="../shared/search-collapse.js"></script>
 </body>

@@ -118,7 +118,8 @@
     { id: 'documentos', label: 'Documentos', path: '../documentos/', icon: '🗂️' },
     { id: 'prestadores', label: 'Prestadores de Serviço', path: '../prestadores/', icon: '🔧' },
     { id: 'listas', label: 'Listas', path: '../listas/', icon: '📋' },
-    { id: 'saude', label: 'Saúde da casa', path: '../saude-casa/', icon: '🏠' },
+    { id: 'manutencao', label: 'Manutenção da casa', path: '../saude-casa/', icon: '🏠' },
+    { id: 'saude', label: 'Saúde', path: '../saude/', icon: '🩺' },
     { id: 'cronograma', label: 'Cronograma do Fábio', path: '../cronograma/', icon: '🗓️' },
     { id: 'cabelo', label: 'Cabelo da Bruna', path: '../cabelo/', icon: '💇' },
     { id: 'casa', label: 'Casa', path: './', icon: '🌅' }
@@ -138,6 +139,66 @@
     };
   }
   function live(list) { return arr(list).filter(function (x) { return x && !x.deleted; }); }
+
+  /* Fontes com nome parecido, sem confundir: Manutenção da casa é a
+     gaveta home_care_state (cares/equipments/history), aqui em
+     src.manutencao; Saúde (pessoas e pets) é a gaveta saude_state
+     (profiles/records/leve), aqui em src.saude. Quem ainda passar o
+     estado da manutenção em src.saude (formato antigo) continua lido
+     pelo formato, sem misturar com os registros de Saúde. */
+  function homeCare(src) {
+    var m = obj(obj(src).manutencao);
+    if (Array.isArray(m.cares) || Array.isArray(m.equipments) ||
+        Array.isArray(m.history)) return m;
+    var legacy = obj(obj(src).saude);
+    if (Array.isArray(legacy.cares) || Array.isArray(legacy.equipments) ||
+        Array.isArray(legacy.history)) return legacy;
+    return m;
+  }
+  function saudeData(src) {
+    var d = obj(obj(src).saude);
+    return (Array.isArray(d.profiles) || Array.isArray(d.records) ||
+      Array.isArray(d.leve)) ? d : {};
+  }
+  var SAUDE_TYPE_LABEL = { consulta: 'Consulta', exame: 'Exame',
+    vacina: 'Vacina', remedio: 'Remédio', medida: 'Medida',
+    sintoma: 'Sintoma', observacao: 'Observação' };
+  function saudeProfileNames(src) {
+    var names = {};
+    live(saudeData(src).profiles).forEach(function (pr) {
+      names[s(pr.id)] = s(pr.name);
+    });
+    return names;
+  }
+  function saudeRecordRows(src, types) {
+    var names = saudeProfileNames(src);
+    return live(saudeData(src).records)
+      .filter(function (r) { return types.indexOf(r.type) >= 0; })
+      .map(function (r) {
+        var profile = names[s(r.profileId)] || '';
+        var typeLabel = SAUDE_TYPE_LABEL[r.type] || s(r.type);
+        var title = s(r.title).trim() || typeLabel;
+        return rec(r.id, r.date || r.nextDate,
+          profile ? profile + ' — ' + title : title,
+          [typeLabel, dateLabel(isoOf(r.date)),
+            r.nextDate ? 'próxima ' + dateLabel(isoOf(r.nextDate)) : '',
+            s(r.dose), s(r.schedule)].filter(Boolean).join(' · '),
+          { 'Data': isoOf(r.date), 'Perfil': profile, 'Tipo': typeLabel,
+            'Título': title, 'Próxima data': isoOf(r.nextDate),
+            'Dose': s(r.dose), 'Horário / rotina': s(r.schedule),
+            'Peso (kg)': num(r.weightKg), 'Altura (cm)': num(r.heightCm),
+            'Documento': s(r.docTitle), 'Link do documento': s(r.docLink),
+            'Observações': s(r.notes) });
+      });
+  }
+  var SAUDE_RECORD_COLUMNS = ['Data', 'Perfil', 'Tipo', 'Título',
+    'Próxima data', 'Dose', 'Horário / rotina', 'Peso (kg)',
+    'Altura (cm)', 'Documento', 'Link do documento', 'Observações'];
+  function saudeCategory(id, label, types) {
+    return { id: id, area: 'saude', label: label,
+      columns: SAUDE_RECORD_COLUMNS.slice(),
+      rows: function (src) { return saudeRecordRows(src, types); } };
+  }
 
   /* ---------- catálogo: categorias do relatório + busca ----------
      Cada categoria sabe tirar linhas do estado bruto da área. A mesma
@@ -402,11 +463,11 @@
         });
       } },
 
-    /* Saúde da casa (home_care_state.data: cares/equipments/history) */
-    { id: 'saude-cuidados', area: 'saude', label: 'Cuidados',
+    /* Manutenção da casa (home_care_state.data: cares/equipments/history) */
+    { id: 'manutencao-cuidados', area: 'manutencao', label: 'Cuidados',
       columns: ['Cuidado', 'Tipo', 'Cômodo', 'Última vez', 'Próxima data', 'Quem costuma fazer', 'Custo estimado (R$)', 'Observações'],
       rows: function (src) {
-        return live(obj(src.saude).cares).filter(function (c) { return !c.archived; })
+        return live(homeCare(src).cares).filter(function (c) { return !c.archived; })
           .map(function (c) {
             return rec(c.id, c.nextDate || c.lastDone, c.name || 'Cuidado',
               [c.room, c.nextDate ? 'próxima ' + dateLabel(isoOf(c.nextDate)) : 'sem data']
@@ -417,10 +478,10 @@
                 'Custo estimado (R$)': num(c.estimatedCost), 'Observações': s(c.notes) });
           });
       } },
-    { id: 'saude-equipamentos', area: 'saude', label: 'Equipamentos',
+    { id: 'manutencao-equipamentos', area: 'manutencao', label: 'Equipamentos',
       columns: ['Equipamento', 'Cômodo', 'Marca/modelo', 'Compra', 'Garantia até', 'Observações'],
       rows: function (src) {
-        return live(obj(src.saude).equipments).filter(function (e) { return !e.archived; })
+        return live(homeCare(src).equipments).filter(function (e) { return !e.archived; })
           .map(function (e) {
             return rec(e.id, e.warrantyUntil || e.purchaseDate, e.name || 'Equipamento',
               [e.room, e.brandModel].filter(Boolean).join(' · '),
@@ -429,15 +490,50 @@
                 'Garantia até': isoOf(e.warrantyUntil), 'Observações': s(e.notes) });
           });
       } },
-    { id: 'saude-historico', area: 'saude', label: 'Histórico de cuidados',
+    { id: 'manutencao-historico', area: 'manutencao', label: 'Histórico de cuidados',
       columns: ['Data', 'Cuidado', 'Registro', 'Quem', 'Prestador', 'Custo (R$)', 'Observações'],
       rows: function (src) {
-        return live(obj(src.saude).history).map(function (h) {
+        return live(homeCare(src).history).map(function (h) {
           return rec(h.id, h.date, h.careName || 'Cuidado',
             [h.kind, dateLabel(isoOf(h.date))].filter(Boolean).join(' · '),
             { 'Data': isoOf(h.date), 'Cuidado': s(h.careName), 'Registro': s(h.kind),
               'Quem': s(h.who), 'Prestador': s(h.provider),
               'Custo (R$)': num(h.cost), 'Observações': s(h.notes) });
+        });
+      } },
+
+    /* Saúde (saude_state.data: profiles/records/leve) — pessoas e pets */
+    { id: 'saude-perfis', area: 'saude', label: 'Perfis',
+      columns: ['Perfil', 'Tipo', 'Espécie', 'Raça', 'Nascimento', 'Observações'],
+      rows: function (src) {
+        return live(saudeData(src).profiles).map(function (pr) {
+          var kind = pr.kind === 'pet' ? 'Pet' : 'Pessoa';
+          return rec(pr.id, pr.birth, pr.name || 'Perfil',
+            [kind, pr.species, pr.breed].filter(Boolean).join(' · '),
+            { 'Perfil': s(pr.name), 'Tipo': kind,
+              'Espécie': s(pr.species), 'Raça': s(pr.breed),
+              'Nascimento': isoOf(pr.birth), 'Observações': s(pr.notes) });
+        });
+      } },
+    saudeCategory('saude-consultas', 'Consultas', ['consulta']),
+    saudeCategory('saude-exames', 'Exames', ['exame']),
+    saudeCategory('saude-vacinas', 'Vacinas', ['vacina']),
+    saudeCategory('saude-remedios', 'Remédios', ['remedio']),
+    saudeCategory('saude-medidas', 'Medidas', ['medida']),
+    saudeCategory('saude-sintomas-observacoes', 'Sintomas e observações',
+      ['sintoma', 'observacao']),
+    { id: 'saude-leve', area: 'saude', label: 'Saúde leve',
+      columns: ['Data', 'Quem', 'Humor', 'Energia', 'Sono', 'Anotação'],
+      rows: function (src) {
+        var owners = { casa: 'Casa', fabio: 'Fábio', bruna: 'Bruna' };
+        return live(saudeData(src).leve).map(function (w) {
+          var who = owners[w.owner] || s(w.owner) || 'Casa';
+          return rec(w.id, w.date, 'Saúde leve — ' + who,
+            [dateLabel(isoOf(w.date)), s(w.mood), s(w.energy), s(w.sleep)]
+              .filter(Boolean).join(' · '),
+            { 'Data': isoOf(w.date), 'Quem': who, 'Humor': s(w.mood),
+              'Energia': s(w.energy), 'Sono': s(w.sleep),
+              'Anotação': s(w.note) });
         });
       } },
 
@@ -612,11 +708,11 @@
       if (dd <= 7) venc.push(item(i.name, 'validade ' + dateLabel(i.expiry) +
         (dd < 0 ? ' (passou)' : dd === 0 ? ' (hoje)' : ''), 'estoque', i.expiry, dd < 0));
     });
-    live(obj(src.saude).equipments).forEach(function (e) {
+    live(homeCare(src).equipments).forEach(function (e) {
       if (e.archived || !isoOk(e.warrantyUntil)) return;
       var dd = diffDays(today, e.warrantyUntil);
       if (dd <= 30) venc.push(item(e.name, 'garantia até ' + dateLabel(e.warrantyUntil),
-        'saude', e.warrantyUntil, dd < 0));
+        'manutencao', e.warrantyUntil, dd < 0));
     });
     venc.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     section('vencimentos', 'Vencimentos por perto', venc.slice(0, 12));
@@ -645,15 +741,40 @@
 
     /* Cuidados da casa: hoje, atrasados e próximos 7 dias. */
     var cuidados = [];
-    live(obj(src.saude).cares).forEach(function (c) {
+    live(homeCare(src).cares).forEach(function (c) {
       if (c.archived || !isoOk(c.nextDate)) return;
       var dd = diffDays(today, c.nextDate);
       if (dd <= 7) cuidados.push(item(c.name,
         [c.room, dd < 0 ? 'era ' + dateLabel(c.nextDate) : dd === 0 ? 'hoje'
-          : dateLabel(c.nextDate)].filter(Boolean).join(' · '), 'saude', c.nextDate, dd < 0));
+          : dateLabel(c.nextDate)].filter(Boolean).join(' · '), 'manutencao', c.nextDate, dd < 0));
     });
     cuidados.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     section('cuidados', 'Cuidados da casa', cuidados.slice(0, 12));
+
+    /* Saúde: consultas/retornos, vacinas e remédios por perto ou
+       vencidos, sem alarde. Vale a próxima data (retorno/reforço/
+       reposição); sem ela, só entra compromisso ainda por vir —
+       registro passado sem retorno não vira cobrança eterna. */
+    var saudeHoje = [];
+    var profileNames = saudeProfileNames(src);
+    live(saudeData(src).records).forEach(function (r) {
+      if (['consulta', 'vacina', 'remedio'].indexOf(r.type) < 0) return;
+      var when = isoOk(r.nextDate) ? r.nextDate
+        : (isoOk(r.date) && r.date >= today ? r.date : '');
+      if (!when) return;
+      var dd = diffDays(today, when);
+      if (dd > 7) return;
+      var profile = profileNames[s(r.profileId)] || '';
+      var title = s(r.title).trim() || SAUDE_TYPE_LABEL[r.type];
+      saudeHoje.push(item(profile ? profile + ' — ' + title : title,
+        [SAUDE_TYPE_LABEL[r.type] + (isoOk(r.nextDate) ? ' · retorno' : ''),
+          dd < 0 ? 'era ' + dateLabel(when) : dd === 0 ? 'hoje'
+            : dateLabel(when),
+          s(r.dose), s(r.schedule)].filter(Boolean).join(' · '),
+        'saude', when, dd < 0));
+    });
+    saudeHoje.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    section('saude', 'Saúde', saudeHoje.slice(0, 12));
 
     /* Cronograma: tarefas extras de hoje + lembretes + feitos de hoje. */
     var cron = [];
@@ -724,7 +845,10 @@
     'financas-lancamentos': 1, 'financas-cupons': 1, 'financas-vouchers': 1,
     'estoque-cupons': 1, 'estoque-movimentacoes': 1,
     'documentos-fichas': 1, 'documentos-historico': 1,
-    'prestadores-servicos': 1, 'listas-itens': 1, 'saude-historico': 1,
+    'prestadores-servicos': 1, 'listas-itens': 1, 'manutencao-historico': 1,
+    'saude-consultas': 1, 'saude-exames': 1, 'saude-vacinas': 1,
+    'saude-remedios': 1, 'saude-medidas': 1,
+    'saude-sintomas-observacoes': 1,
     'cronograma-historico': 1, 'cabelo-observacoes': 1, 'casa-eventos': 1
   };
   function timelineEvents(src, opts) {
@@ -1462,7 +1586,13 @@
       photoData: /^data:image\/(jpeg|png|webp);base64,/.test(s(c.photoData)) &&
         s(c.photoData).length < 900000 ? s(c.photoData) : '',
       status: status, destino: s(c.destino, 80),
-      destinoArea: s(c.destinoArea, 40), destinoId: s(c.destinoId, 80),
+      /* Captura antiga organizada como cuidado apontava para a área
+         'saude' quando ela era a Manutenção da casa; hoje 'saude' é
+         a Saúde de pessoas e pets, então o destino antigo migra. */
+      destinoArea: (s(c.destinoArea, 40) === 'saude' &&
+        s(c.destino, 80) === 'cuidado') ? 'manutencao'
+        : s(c.destinoArea, 40),
+      destinoId: s(c.destinoId, 80),
       organizedAt: Number(c.organizedAt) || 0,
       deleted: !!c.deleted,
       createdAt: Number(c.createdAt) || 0, updatedAt: Number(c.updatedAt) || 0
@@ -1605,7 +1735,7 @@
       result.recordId = doc.id;
       result.preview = 'Ficha “' + doc.name + '” em Documentos (categoria Outros).';
     } else if (destino === 'cuidado') {
-      var saude = clone(src.saude);
+      var saude = clone(homeCare(src));
       saude.cares = arr(saude.cares);
       var care = { id: uid(), name: title.slice(0, 160), type: 'Limpeza',
         room: s(opts.room, 80), equipmentId: '', lastDone: '', nextDate: '',
@@ -1614,9 +1744,9 @@
         createdAt: now, updatedAt: now };
       saude.cares.push(care);
       saude.updatedAt = now;
-      result.area = 'saude'; result.targetState = saude;
+      result.area = 'manutencao'; result.targetState = saude;
       result.recordId = care.id;
-      result.preview = 'Cuidado “' + care.name + '” na Saúde da casa, ainda sem data.';
+      result.preview = 'Cuidado “' + care.name + '” na Manutenção da casa, ainda sem data.';
     } else if (destino === 'arquivar') {
       result.preview = 'Captura arquivada como nota na Casa.';
     } else {

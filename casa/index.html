@@ -186,7 +186,8 @@ const SOURCES = {
   documentos:  { table: 'documents_state', filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_documentos_state' },
   prestadores: { table: 'providers_state', filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_prestadores_state' },
   listas:      { table: 'lists_state',     filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_listas_state' },
-  saude:       { table: 'home_care_state', filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_saude_casa_state' },
+  manutencao:  { table: 'home_care_state', filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_saude_casa_state' },
+  saude:       { table: 'saude_state',     filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_saude_state' },
   cronograma:  { table: 'schedule_state',  filter: (h, u) => 'house_id=eq.' + encodeURIComponent(h) + '&user_id=eq.' + encodeURIComponent(u) },
   cabelo:      { table: 'hair_state',      filter: h => 'house_id=eq.' + encodeURIComponent(h) },
   casa:        { table: 'casa_state',      filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: STATE_KEY }

@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saúde — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/theme.js"></script>
+<script src="../shared/session-bridge.js"></script>
+<script src="../shared/guest-gate.js" data-area="saude" data-keys="emohouse_saude_"></script>
+<style>
+  body{padding-bottom:280px}
+  @media(max-width:560px){body{padding-bottom:380px}}
+  .wrap{max-width:980px}
+  .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
+  .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
+  .summary-card .sub{opacity:.92;margin:0}
+  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  .view{display:none}.view.on{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+  .item-card{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;box-shadow:var(--shadow)}
+  .item-head{display:flex;align-items:flex-start;gap:12px}
+  .item-head h3{margin:0;font-size:18px;flex:1;min-width:0;overflow-wrap:anywhere}
+  .avatar{width:56px;height:56px;border-radius:50%;flex:none;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;font-size:28px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:800;border:0;font-family:inherit}
+  button.chip{cursor:pointer;min-height:40px;padding:6px 14px}
+  button.chip[aria-pressed="true"]{background:#4f46e5;color:#fff}
+  .chip.amber{background:#fef3c7;color:#92400e}
+  html[data-theme="dark"] .chip.amber{background:rgba(245,158,11,.25);color:#fde68a}
+  .chip.teal{background:#ccfbf1;color:#115e59}
+  html[data-theme="dark"] .chip.teal{background:rgba(20,184,166,.22);color:#99f6e4}
+  .chip.red{background:#fee2e2;color:#991b1b}
+  html[data-theme="dark"] .chip.red{background:rgba(220,38,38,.22);color:#fca5a5}
+  .chip.gray{background:var(--brand-soft);color:var(--muted)}
+  .meta{color:var(--muted);font-size:14px;margin:4px 0;overflow-wrap:anywhere}
+  .meta b{color:var(--ink)}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions .btn{min-height:52px;padding:10px 16px;font-size:15px;flex:1 1 auto}
+  .btn.danger{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .btn.danger{background:rgba(220,38,38,.18);color:#fca5a5}
+  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+  .section-title{margin:22px 0 10px;font-size:19px}
+  .empty{border:1.5px dashed var(--line);border-radius:1.5rem;padding:26px 18px;text-align:center;color:var(--muted);background:var(--card)}
+  .empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+  .empty .btn{margin:14px 4px 0}
+  .big-add{display:grid;gap:10px}
+  @media(min-width:720px){.big-add{grid-template-columns:1fr 1fr}}
+  .big-add button,.big-add a{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:18px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);min-height:96px;text-decoration:none;display:block}
+  .big-add button:active,.big-add a:active{transform:scale(.98)}
+  .big-add b{display:block;font-size:17px;margin-bottom:5px}
+  .big-add span{color:var(--muted);font-size:14px;line-height:1.4;display:block}
+  .big-add .primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .big-add .primary span{color:rgba(255,255,255,.88)}
+  .rowline{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:1.25rem;margin:8px 0;background:var(--card);min-height:56px;box-shadow:var(--shadow)}
+  .rowline .grow{flex:1;min-width:0}
+  .rowline .grow b{display:block;overflow-wrap:anywhere}
+  .rowline .grow span{color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+  .filterbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:55;width:min(760px,calc(100vw - 20px));display:flex;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;box-shadow:0 16px 40px rgba(49,46,129,.22)}
+  .filterbar.hidden{display:none!important}
+  .filterbar .search-box{flex:1.4;margin:0;min-width:0}
+  .filterbar input,.filterbar select{margin:0;min-height:48px;border-radius:999px;font-size:15px}
+  .filterbar select{flex:1;min-width:0;padding:10px 12px}
+  @media(max-width:560px){.filterbar{flex-wrap:wrap}.filterbar .search-box{flex:1 1 100%}.filterbar select{flex:1 1 40%}}
+  .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:56;width:min(760px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.6rem;box-shadow:0 18px 44px rgba(49,46,129,.26)}
+  .dock button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:800;border-radius:1.1rem;padding:8px 2px 6px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .dock button svg{width:23px;height:23px}
+  .dock button[aria-selected="true"]{background:var(--brand-soft);color:var(--brand)}
+  .dock .add-btn{background:#4f46e5;color:#fff}
+  .dock .add-btn[aria-selected="true"]{background:#4338ca;color:#fff}
+  .dock .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#f59e0b;color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-backdrop.hidden{display:none!important}
+  .sheet{background:var(--card);color:var(--ink);width:min(640px,100vw);max-height:92dvh;overflow:auto;border-radius:1.7rem 1.7rem 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.35);animation:sheet-in .22s ease}
+  @keyframes sheet-in{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+  @media(min-width:720px){.sheet-backdrop{align-items:center;padding:20px}.sheet{border-radius:1.7rem}}
+  .grab{width:46px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+  .sheet h2{margin:0 0 4px;font-size:21px;overflow-wrap:anywhere}
+  .sheet .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .form-grid .full{grid-column:1/-1}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+  .sheet .btn{width:100%;margin-top:8px}
+  .sheet .btn-row{display:flex;gap:8px}.sheet .btn-row .btn{flex:1}
+  .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
+  .choice[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .toast{bottom:calc(250px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+  .toast button{appearance:none;border:0;background:#fff;color:#312e81;font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+  .shortcut{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);min-height:60px}
+  .shortcut b{flex:1}.shortcut span{color:var(--muted);font-size:13px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
+  .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;overflow-wrap:anywhere}
+  a.doclink{color:var(--brand);font-weight:800;word-break:break-all}
+  .info-box{background:var(--brand-soft);color:var(--ink);border-radius:1.25rem;padding:12px 14px;margin:12px 0;font-size:15px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar">
+    <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <div class="spacer"></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <span class="user-chip hidden" data-user-chip role="status"></span>
+  </div>
+  <h1>Saúde</h1>
+  <p class="muted">A saúde de quem mora na casa — pessoas e pets: consultas, exames, vacinas, remédios, medidas e o registro leve do dia, sem cobrança e sem aviso fora do app.</p>
+
+  <section class="card summary-card" aria-label="Resumo de Saúde">
+    <div class="big" id="summaryBig">Saúde da família</div>
+    <p class="sub" id="summarySub">Carregando…</p>
+    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
+  </section>
+
+  <section class="view on" id="view-perfis" aria-label="Perfis"></section>
+  <section class="view" id="view-perfil" aria-label="Perfil"></section>
+  <section class="view" id="view-chegando" aria-label="Chegando"></section>
+  <section class="view" id="view-adicionar" aria-label="Adicionar"></section>
+  <section class="view" id="view-leve" aria-label="Saúde leve"></section>
+  <section class="view" id="view-mais" aria-label="Mais"></section>
+</main>
+
+<div class="filterbar" id="filterbar" role="search">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Buscar…" aria-label="Buscar em Saúde">
+  </div>
+  <select id="profileFilter" aria-label="Filtrar por perfil">
+    <option value="">Todos os perfis</option>
+  </select>
+  <select id="typeFilter" aria-label="Filtrar por tipo de registro">
+    <option value="">Todos os tipos</option>
+    <option value="consulta">Consultas</option>
+    <option value="exame">Exames</option>
+    <option value="vacina">Vacinas</option>
+    <option value="remedio">Remédios</option>
+    <option value="medida">Medidas</option>
+    <option value="sintoma">Sintomas</option>
+    <option value="observacao">Observações</option>
+  </select>
+</div>
+
+<nav class="dock" aria-label="Navegação de Saúde">
+  <button type="button" data-view="perfis" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.8 15.3c2 .7 3.3 2.2 3.7 4.7"/></svg>Perfis</button>
+  <button type="button" data-view="chegando" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Chegando<span class="badge hidden" id="chegandoBadge"></span></button>
+  <button type="button" class="add-btn" data-view="adicionar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+  <button type="button" data-view="leve" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-14 14-14 0 9-5 14-12 14"/><path d="M5 19c2-5 6-9 10-11"/></svg>Leve</button>
+  <button type="button" data-view="mais" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>Mais</button>
+</nav>
+
+<div class="sheet-backdrop hidden" id="sheetBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox"><div class="grab" aria-hidden="true"></div><div id="sheetContent"></div></div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+'use strict';
+
+/* Saúde — pessoas e pets da casa (pedido de Fábio em 2026-12-31):
+   perfis com consultas, exames, vacinas, remédios, medidas, sintomas
+   e observações, vencimentos gentis só dentro do app (modo quieto)
+   e a saúde leve (humor/energia/sono, sem meta nem sequência), que
+   nasceu na área Vida e agora mora aqui — os registros antigos da
+   Vida são trazidos uma vez, sem apagar o original.
+   Dados neste aparelho (prefixo emohouse_saude_) e, com login da
+   casa, sincronizados na gaveta saude_state do mesmo Supabase
+   (schema-supabase-saude.sql). Contrato de dados:
+   {profiles, records, leve} — ver sanitizeSaudeState. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STATE_KEY = 'emohouse_saude_state';
+const UNDO_IMPORT_KEY = 'emohouse_saude_undo_import';
+const LEVE_IMPORTED_KEY = 'emohouse_saude_leve_importada_vida';
+const VIDA_STATE_KEY = 'emohouse_vida_state';
+
+/* === SAUDE PURE START === */
+const SAUDE_FORMAT = 'emohouse-saude';
+const OWNERS = {casa:'Casa', fabio:'Fábio', bruna:'Bruna'};
+const RECORD_TYPES = {
+  consulta: {label: 'Consulta', icon: '🩺', nextLabel: 'Retorno (opcional)'},
+  exame: {label: 'Exame', icon: '🧪', nextLabel: 'Próximo exame / retorno (opcional)'},
+  vacina: {label: 'Vacina', icon: '💉', nextLabel: 'Próxima dose / reforço (opcional)'},
+  remedio: {label: 'Remédio', icon: '💊', nextLabel: 'Próxima dose / renovação (opcional)'},
+  medida: {label: 'Medida', icon: '⚖️', nextLabel: 'Medir de novo em (opcional)'},
+  sintoma: {label: 'Sintoma', icon: '🤒', nextLabel: 'Revisar em (opcional)'},
+  observacao: {label: 'Observação', icon: '📝', nextLabel: 'Lembrar de novo em (opcional)'}
+};
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
+function normText(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function isoOk(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
+function parseIso(iso) { const p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function diffDays(fromIso, toIso) {
+  return Math.round((parseIso(toIso) - parseIso(fromIso)) / 86400000);
+}
+function validExternalUrl(raw) {
+  try {
+    const url = new URL(String(raw || '').trim());
+    if (!['http:','https:'].includes(url.protocol) || !url.hostname) return '';
+    return url.href.slice(0, 2000);
+  } catch (e) { return ''; }
+}
+/* Número aceitando vírgula brasileira ("70,5"); fora da faixa vira null. */
+function numOrNull(v, min, max, decimals) {
+  if (v === '' || v == null) return null;
+  const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'));
+  if (!isFinite(n) || n < min || n > max) return null;
+  const f = Math.pow(10, decimals == null ? 2 : decimals);
+  return Math.round(n * f) / f;
+}
+function baseRec(r) {
+  return {id: str(r.id, 64) || uid(), deleted: !!r.deleted,
+    createdAt: Number(r.createdAt) || 0, updatedAt: Number(r.updatedAt) || 0};
+}
+function sanitizeProfile(p) {
+  if (!p || typeof p !== 'object' || !str(p.name, 120).trim()) return null;
+  return Object.assign(baseRec(p), {
+    kind: p.kind === 'pet' ? 'pet' : 'pessoa',
+    name: str(p.name, 120).trim(),
+    species: str(p.species, 60).trim(),
+    breed: str(p.breed, 80).trim(),
+    birth: isoOk(p.birth) ? p.birth : '',
+    notes: str(p.notes, 1000).trim()
+  });
+}
+function sanitizeRecord(r) {
+  if (!r || typeof r !== 'object' || !str(r.profileId, 64)) return null;
+  const type = RECORD_TYPES[r.type] ? r.type : 'observacao';
+  const title = str(r.title, 200).trim() || (type === 'medida' ? 'Medida' : '');
+  if (!title) return null;
+  return Object.assign(baseRec(r), {
+    profileId: str(r.profileId, 64),
+    type, title,
+    date: isoOk(r.date) ? r.date : '',
+    nextDate: isoOk(r.nextDate) ? r.nextDate : '',
+    dose: str(r.dose, 120).trim(),
+    schedule: str(r.schedule, 200).trim(),
+    weightKg: numOrNull(r.weightKg, 0.05, 1000, 2),
+    heightCm: numOrNull(r.heightCm, 1, 300, 1),
+    notes: str(r.notes, 1500).trim(),
+    docTitle: str(r.docTitle, 200).trim(),
+    docLink: validExternalUrl(r.docLink)
+  });
+}
+function sanitizeLeve(w) {
+  if (!w || typeof w !== 'object' || !isoOk(w.date)) return null;
+  return Object.assign(baseRec(w), {
+    owner: OWNERS[w.owner] ? w.owner : 'casa',
+    date: w.date,
+    mood: str(w.mood, 60).trim(),
+    energy: str(w.energy, 60).trim(),
+    sleep: str(w.sleep, 60).trim(),
+    note: str(w.note, 500).trim()
+  });
+}
+function mergeById(a, b) {
+  const map = new Map();
+  [...a, ...b].forEach(item => {
+    const cur = map.get(item.id);
+    if (!cur || (item.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(item.id, item);
+  });
+  return [...map.values()];
+}
+function sanitizeSaudeState(raw) {
+  const out = {format: SAUDE_FORMAT, version: 1,
+    profiles: [], records: [], leve: [], updatedAt: 0};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  out.profiles = mergeById((Array.isArray(raw.profiles) ? raw.profiles : [])
+    .map(sanitizeProfile).filter(Boolean), []);
+  out.records = mergeById((Array.isArray(raw.records) ? raw.records : [])
+    .map(sanitizeRecord).filter(Boolean), []);
+  out.leve = mergeById((Array.isArray(raw.leve) ? raw.leve : [])
+    .map(sanitizeLeve).filter(Boolean), []);
+  out.updatedAt = Number(raw.updatedAt) || 0;
+  return out;
+}
+function mergeSaudeStates(a, b) {
+  const A = sanitizeSaudeState(a), B = sanitizeSaudeState(b);
+  return sanitizeSaudeState({
+    profiles: mergeById(A.profiles, B.profiles),
+    records: mergeById(A.records, B.records),
+    leve: mergeById(A.leve, B.leve),
+    updatedAt: Math.max(A.updatedAt, B.updatedAt)});
+}
+function validateSaudeImport(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+    return 'Arquivo inválido: não é um JSON de Saúde.';
+  if (obj.format !== SAUDE_FORMAT &&
+      !['profiles','records','leve'].some(k => Array.isArray(obj[k])))
+    return 'Arquivo inválido: não reconheci dados de Saúde neste arquivo.';
+  return '';
+}
+function saudeCounts(state) {
+  const alive = list => (list || []).filter(x => !x.deleted).length;
+  return {profiles: alive(state.profiles), records: alive(state.records),
+    leve: alive(state.leve),
+    trashed: (state.profiles || []).filter(x => x.deleted).length +
+      (state.records || []).filter(x => x.deleted).length +
+      (state.leve || []).filter(x => x.deleted).length};
+}
+/* Data que "chega": a próxima data (retorno, dose, renovação); sem ela,
+   uma data futura do próprio registro conta como compromisso marcado
+   (consulta agendada). Data passada sem próxima data já aconteceu —
+   não vira vencimento. */
+function dueDateOf(record, today) {
+  if (!record || record.deleted) return '';
+  if (isoOk(record.nextDate)) return record.nextDate;
+  if (isoOk(record.date) && record.date >= today) return record.date;
+  return '';
+}
+/* Vencidos + próximos N dias, do mais atrasado ao mais distante.
+   Registro de perfil excluído/inexistente fica de fora. */
+function upcomingRecords(state, today, withinDays) {
+  const limit = withinDays == null ? 30 : withinDays;
+  const profiles = new Map((state.profiles || [])
+    .filter(p => !p.deleted).map(p => [p.id, p]));
+  return (state.records || [])
+    .filter(r => !r.deleted && profiles.has(r.profileId))
+    .map(r => {
+      const due = dueDateOf(r, today);
+      return due ? {record: r, profile: profiles.get(r.profileId),
+        due, inDays: diffDays(today, due)} : null;
+    })
+    .filter(x => x && x.inDays <= limit)
+    .sort((a, b) => a.inDays - b.inDays ||
+      a.record.title.localeCompare(b.record.title, 'pt-BR'));
+}
+function recordMatches(r, profile, query) {
+  const q = normText(query);
+  if (!q) return true;
+  const hay = normText([r.title, RECORD_TYPES[r.type].label, r.dose,
+    r.schedule, r.notes, r.docTitle, profile ? profile.name : ''].join(' '));
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+function searchRecords(state, filters) {
+  filters = filters || {};
+  const profiles = new Map((state.profiles || [])
+    .filter(p => !p.deleted).map(p => [p.id, p]));
+  return (state.records || [])
+    .filter(r => !r.deleted && profiles.has(r.profileId))
+    .filter(r => !filters.profileId || r.profileId === filters.profileId)
+    .filter(r => !filters.type || r.type === filters.type)
+    .filter(r => recordMatches(r, profiles.get(r.profileId), filters.query))
+    .map(r => ({record: r, profile: profiles.get(r.profileId)}))
+    .sort((a, b) => (b.record.date || '').localeCompare(a.record.date || '') ||
+      b.record.updatedAt - a.record.updatedAt);
+}
+function profileMatches(p, query) {
+  const q = normText(query);
+  if (!q) return true;
+  const hay = normText([p.name, p.species, p.breed, p.notes,
+    p.kind === 'pet' ? 'pet' : 'pessoa'].join(' '));
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+/* Histórico de peso (qualquer registro com weightKg), do mais antigo
+   ao mais novo, com a variação simples desde a medida anterior. */
+function weightHistory(state, profileId) {
+  const list = (state.records || [])
+    .filter(r => !r.deleted && r.profileId === profileId &&
+      r.weightKg !== null && r.weightKg !== undefined)
+    .sort((a, b) => (a.date || '').localeCompare(b.date || '') ||
+      a.createdAt - b.createdAt);
+  return list.map((r, i) => ({
+    record: r, date: r.date, kg: r.weightKg,
+    delta: i ? Math.round((r.weightKg - list[i - 1].weightKg) * 100) / 100 : null
+  }));
+}
+/* Resumo do perfil: próxima consulta/vacina/remédio (vencida conta,
+   para não sumir) e último peso com a variação desde o anterior. */
+function profileSummary(state, profileId, today) {
+  const next = {};
+  ['consulta','vacina','remedio'].forEach(type => {
+    const cand = (state.records || [])
+      .filter(r => !r.deleted && r.profileId === profileId && r.type === type)
+      .map(r => ({record: r, due: dueDateOf(r, today)}))
+      .filter(x => x.due)
+      .sort((a, b) => a.due.localeCompare(b.due));
+    next[type] = cand.length
+      ? {record: cand[0].record, due: cand[0].due,
+         inDays: diffDays(today, cand[0].due)}
+      : null;
+  });
+  const weights = weightHistory(state, profileId);
+  const last = weights.length ? weights[weights.length - 1] : null;
+  return {next,
+    lastWeight: last ? {kg: last.kg, date: last.date, delta: last.delta} : null,
+    records: (state.records || [])
+      .filter(r => !r.deleted && r.profileId === profileId).length};
+}
+function ageLabel(birth, today) {
+  if (!isoOk(birth) || !isoOk(today) || birth > today) return '';
+  const b = parseIso(birth), t = parseIso(today);
+  let months = (t.getFullYear() - b.getFullYear()) * 12 +
+    (t.getMonth() - b.getMonth());
+  if (t.getDate() < b.getDate()) months--;
+  if (months < 1) {
+    const days = diffDays(birth, today);
+    return days === 0 ? 'nasceu hoje' : days + (days === 1 ? ' dia' : ' dias');
+  }
+  if (months < 24) return months + (months === 1 ? ' mês' : ' meses');
+  const years = Math.floor(months / 12);
+  return years + (years === 1 ? ' ano' : ' anos');
+}
+/* Saúde leve antiga da Vida (emohouse_vida_state.wellness:
+   {id,date,owner:'fabio'|'bruna',sleep,water,walk,mood,note,...}).
+   Humor e sono vêm direto; água e caminhada, que não têm campo novo,
+   entram na anotação para nada se perder. Energia não existia: fica
+   vazia. Ids e datas de criação/edição são preservados, então
+   sincronizar depois casa pelo id sem duplicar. */
+function leveFromVidaWellness(wellness) {
+  return (Array.isArray(wellness) ? wellness : [])
+    .filter(w => w && typeof w === 'object' && !w.deleted && isoOk(w.date))
+    .map(w => sanitizeLeve({
+      id: w.id, owner: OWNERS[w.owner] ? w.owner : 'casa', date: w.date,
+      mood: w.mood, energy: '', sleep: w.sleep,
+      note: [str(w.water, 40).trim() && 'Água: ' + str(w.water, 40).trim(),
+             str(w.walk, 60).trim() && 'Caminhada: ' + str(w.walk, 60).trim(),
+             str(w.note, 500).trim()].filter(Boolean).join(' · '),
+      createdAt: w.createdAt, updatedAt: w.updatedAt
+    }))
+    .filter(Boolean);
+}
+/* === SAUDE PURE END === */
+
+const SANITIZE_STATE = sanitizeSaudeState;
+const MERGE_STATES = mergeSaudeStates;
+const VALIDATE_IMPORT = validateSaudeImport;
+const EXPORT_PREFIX = 'emohouse-saude';
+const IMPORT_COUNT_TEXT = s => {
+  const c = saudeCounts(s);
+  return c.profiles + ' perfil' + (c.profiles === 1 ? '' : 's') + ', ' +
+    c.records + ' registro' + (c.records === 1 ? '' : 's') + ' e ' +
+    c.leve + ' de saúde leve';
+};
+let currentView = 'perfis';
+let selectedProfileId = '';
+let detailTypeFilter = '';
+let leveOwnerFilter = '';
+const aliveProfiles = () => state.profiles.filter(p => !p.deleted)
+  .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+const profileById = id => state.profiles.find(p => p.id === id && !p.deleted);
+const recordById = id => state.records.find(r => r.id === id && !r.deleted);
+const leveById = id => state.leve.find(w => w.id === id && !w.deleted);
+function filters() {
+  return {query: $('searchInput').value, profileId: $('profileFilter').value,
+    type: $('typeFilter').value};
+}
+
+/* ---------- Estado local ---------- */
+let state = loadState();
+function loadState() {
+  try { return SANITIZE_STATE(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
+  catch (e) { return SANITIZE_STATE(null); }
+}
+function saveState(sync) {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+  renderAll();
+  if (sync !== false) scheduleSync();
+}
+function touch(item) { item.updatedAt = Date.now(); return item; }
+const fmtDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+function todayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+function fmtNum(n) {
+  return n === null || n === undefined ? '' : String(n).replace('.', ',');
+}
+function dueLabel(inDays) {
+  if (inDays < 0) return 'vencido há ' + (-inDays) + (inDays === -1 ? ' dia' : ' dias');
+  if (inDays === 0) return 'hoje';
+  if (inDays === 1) return 'amanhã';
+  return 'em ' + inDays + ' dias';
+}
+function dueChip(due, today) {
+  const inDays = diffDays(today, due);
+  const cls = inDays < 0 ? 'red' : inDays <= 7 ? 'amber' : 'teal';
+  return '<span class="chip ' + cls + '">📅 ' + fmtDate(due) + ' · ' +
+    dueLabel(inDays) + '</span>';
+}
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add('hidden'), 4200);
+}
+function toastAction(msg, label, fn) {
+  const t = $('toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span><button type="button" id="toastActionBtn">' + esc(label) + '</button>';
+  t.classList.remove('hidden');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add('hidden'), 9000);
+  $('toastActionBtn').addEventListener('click', () => { t.classList.add('hidden'); fn(); });
+}
+function ownerOptions(selected) {
+  return Object.keys(OWNERS).map(k =>
+    '<option value="' + k + '"' + (k === selected ? ' selected' : '') + '>' + OWNERS[k] + '</option>').join('');
+}
+function profileAvatar(p) {
+  if (p.kind !== 'pet') return '🧑';
+  const s = normText(p.species);
+  if (/cachorro|cao|cadela/.test(s)) return '🐶';
+  if (/gato|gata/.test(s)) return '🐱';
+  if (/passaro|calopsita|papagaio|periquito/.test(s)) return '🐦';
+  if (/peixe|betta/.test(s)) return '🐠';
+  if (/coelho/.test(s)) return '🐰';
+  if (/tartaruga|jabuti/.test(s)) return '🐢';
+  return '🐾';
+}
+function missingHousePeople() {
+  const names = aliveProfiles().filter(p => p.kind === 'pessoa')
+    .map(p => normText(p.name));
+  return ['Fábio', 'Bruna'].filter(n => !names.some(x => x.startsWith(normText(n))));
+}
+
+/* Saúde leve antiga da Vida: traz uma vez, só se aqui ainda não há
+   nenhum registro leve (nem lápide) e sem apagar o original. No modo
+   convidado não lê a Vida: aqueles dados são de quem já entrou neste
+   aparelho, não do convidado. */
+function maybeImportLeveFromVida() {
+  if (window.EMOHOUSE_GUEST) return 0;
+  if (state.leve.length) return 0;
+  try {
+    if (localStorage.getItem(LEVE_IMPORTED_KEY)) return 0;
+    const vida = JSON.parse(localStorage.getItem(VIDA_STATE_KEY) || 'null');
+    const entries = leveFromVidaWellness(vida && vida.wellness);
+    if (!entries.length) return 0;
+    state.leve = entries;
+    state.updatedAt = Date.now();
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    localStorage.setItem(LEVE_IMPORTED_KEY, '1');
+    return entries.length;
+  } catch (e) { return 0; }
+}
+
+/* ---------- Folha inferior ---------- */
+let confirmFn = null;
+function openSheet(html) {
+  $('sheetContent').innerHTML = html;
+  $('sheetBackdrop').classList.remove('hidden');
+}
+function closeSheet() {
+  $('sheetBackdrop').classList.add('hidden');
+  $('sheetContent').innerHTML = '';
+}
+$('sheetBackdrop').addEventListener('click', e => { if (e.target === $('sheetBackdrop')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+function sheetHead(title, hint) {
+  return '<h2>' + esc(title) + '</h2>' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '');
+}
+function confirmSheet(title, text, label, fn, danger) {
+  confirmFn = fn;
+  openSheet(sheetHead(title, text) +
+    '<button class="btn' + (danger ? ' danger' : '') + '" data-act="confirm-yes">' + esc(label) + '</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+
+/* ---------- Backup JSON (prévia + desfazer, padrão das áreas) ---------- */
+function downloadBlob(content, type, filename) {
+  const blob = content instanceof Blob ? content : new Blob([content], {type});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportJson() {
+  downloadBlob(JSON.stringify(state, null, 2), 'application/json',
+    EXPORT_PREFIX + '-' + todayIso() + '.json');
+  toast('Backup exportado.');
+}
+let pendingImport = null;
+function onImportFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const nameEl = $('importFileName');
+  if (nameEl) nameEl.textContent = file.name;
+  file.text().then(text => {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
+    const err = VALIDATE_IMPORT(obj);
+    if (err) { toast(err); return; }
+    pendingImport = SANITIZE_STATE(obj);
+    openSheet(sheetHead('Importar backup',
+        'Prévia do arquivo: ' + IMPORT_COUNT_TEXT(pendingImport) +
+        '. Importar substitui o que está aqui — e dá para desfazer depois.') +
+      '<button class="btn" data-act="confirm-import">Importar e substituir</button>' +
+      '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  }).catch(() => toast('Não consegui ler o arquivo.'));
+}
+function confirmImport() {
+  if (!pendingImport) return;
+  try { localStorage.setItem(UNDO_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
+  state = pendingImport;
+  pendingImport = null;
+  selectedProfileId = '';
+  closeSheet();
+  saveState();
+  toastAction('Backup importado ✓', 'Desfazer', () => {
+    try {
+      const prev = JSON.parse(localStorage.getItem(UNDO_IMPORT_KEY) || 'null');
+      if (prev) {
+        state = SANITIZE_STATE(prev);
+        localStorage.removeItem(UNDO_IMPORT_KEY);
+        saveState();
+        toast('Importação desfeita. Voltou como estava.');
+      }
+    } catch (e) { toast('Não consegui desfazer a importação.'); }
+  });
+}
+function maisBackupHtml(extra) {
+  return '<h2 class="section-title">Backup</h2>' +
+    '<div class="actions">' +
+    '<button class="btn ghost" data-act="export">Exportar JSON</button>' +
+    '<label class="file-btn" for="importFile">Importar JSON</label>' +
+    '<input id="importFile" type="file" accept=".json,application/json" class="hidden">' +
+    '</div><p class="meta" id="importFileName"></p>' +
+    (extra || '');
+}
+function bindImport() {
+  const file = $('importFile');
+  if (file) file.addEventListener('change', onImportFile);
+}
+
+/* ---------- Render ---------- */
+let profileFilterSig = '';
+function refreshProfileFilter() {
+  const profiles = aliveProfiles();
+  const sig = profiles.map(p => p.id + ':' + p.name).join('|');
+  if (sig === profileFilterSig) return;
+  profileFilterSig = sig;
+  const current = $('profileFilter').value;
+  $('profileFilter').innerHTML = '<option value="">Todos os perfis</option>' +
+    profiles.map(p => '<option value="' + p.id + '">' +
+      profileAvatar(p) + ' ' + esc(p.name) + '</option>').join('');
+  $('profileFilter').value = profiles.some(p => p.id === current) ? current : '';
+}
+function renderSummary() {
+  const today = todayIso();
+  const c = saudeCounts(state);
+  const upcoming = upcomingRecords(state, today, 30);
+  const badge = $('chegandoBadge');
+  badge.textContent = upcoming.length > 9 ? '9+' : String(upcoming.length);
+  badge.classList.toggle('hidden', !upcoming.length);
+  $('summaryBig').textContent = c.profiles
+    ? c.profiles + ' perfil' + (c.profiles === 1 ? '' : 's') + ' na casa'
+    : 'Saúde da família';
+  if (!c.profiles && !c.leve) {
+    $('summarySub').textContent =
+      'Crie os perfis de pessoas e pets para guardar consultas, vacinas, remédios e medidas num lugar só.';
+  } else if (upcoming.length) {
+    const first = upcoming[0];
+    $('summarySub').textContent = upcoming.length + ' chegando (vencidos e próximos 30 dias) · ' +
+      'o mais perto: ' + first.profile.name + ' — ' + first.record.title +
+      ' (' + dueLabel(first.inDays) + ').';
+  } else {
+    $('summarySub').textContent = 'Nada vencendo nos próximos 30 dias. ' +
+      c.records + ' registro' + (c.records === 1 ? '' : 's') + ' e ' +
+      c.leve + ' de saúde leve guardados.';
+  }
+}
+function profileSummaryLines(p, today) {
+  const s = profileSummary(state, p.id, today);
+  const lines = [];
+  [['consulta','🩺 Próxima consulta'], ['vacina','💉 Próxima vacina'],
+   ['remedio','💊 Remédio']].forEach(([type, label]) => {
+    const n = s.next[type];
+    if (n) lines.push(label + ': <b>' + esc(n.record.title) + '</b> · ' +
+      fmtDate(n.due) + ' (' + dueLabel(n.inDays) + ')');
+  });
+  if (s.lastWeight) lines.push('⚖️ Último peso: <b>' + fmtNum(s.lastWeight.kg) +
+    ' kg</b>' + (s.lastWeight.date ? ' em ' + fmtDate(s.lastWeight.date) : '') +
+    (s.lastWeight.delta !== null && s.lastWeight.delta !== 0
+      ? ' (' + (s.lastWeight.delta > 0 ? '+' : '') + fmtNum(s.lastWeight.delta) +
+        ' kg desde o anterior)' : ''));
+  return lines;
+}
+function profileCard(p, today) {
+  const age = ageLabel(p.birth, today);
+  const lines = profileSummaryLines(p, today);
+  return '<article class="item-card"><div class="item-head">' +
+    '<span class="avatar" aria-hidden="true">' + profileAvatar(p) + '</span>' +
+    '<h3>' + esc(p.name) + '</h3></div>' +
+    '<div class="chips"><span class="chip">' +
+    (p.kind === 'pet' ? '🐾 Pet' : '🧑 Pessoa') + '</span>' +
+    (p.species ? '<span class="chip gray">' + esc(p.species) + '</span>' : '') +
+    (p.breed ? '<span class="chip gray">' + esc(p.breed) + '</span>' : '') +
+    (age ? '<span class="chip gray">' + esc(age) + '</span>' : '') + '</div>' +
+    (lines.length
+      ? lines.map(l => '<p class="meta">' + l + '</p>').join('')
+      : '<p class="meta">Nenhum registro ainda. Toque em Abrir para começar.</p>') +
+    '<div class="actions">' +
+    '<button class="btn" data-act="open-profile" data-id="' + p.id + '">Abrir</button>' +
+    '<button class="btn ghost" data-act="new-record" data-id="' + p.id + '">+ Registro</button>' +
+    '</div></article>';
+}
+function recordCard(entry, today, showProfile) {
+  const r = entry.record, p = entry.profile;
+  const due = dueDateOf(r, today);
+  const bits = [];
+  if (r.dose) bits.push('Dose: ' + r.dose);
+  if (r.schedule) bits.push(r.schedule);
+  if (r.weightKg !== null) bits.push(fmtNum(r.weightKg) + ' kg');
+  if (r.heightCm !== null) bits.push(fmtNum(r.heightCm) + ' cm');
+  return '<article class="item-card"><div class="item-head"><h3>' +
+    RECORD_TYPES[r.type].icon + ' ' + esc(r.title) + '</h3></div>' +
+    '<div class="chips"><span class="chip">' + RECORD_TYPES[r.type].label + '</span>' +
+    (showProfile && p ? '<span class="chip gray">' + profileAvatar(p) + ' ' +
+      esc(p.name) + '</span>' : '') +
+    (due ? dueChip(due, today) : '') + '</div>' +
+    (r.date ? '<p class="meta">' + fmtDate(r.date) +
+      (r.nextDate ? ' · próxima data ' + fmtDate(r.nextDate) : '') + '</p>' : '') +
+    (bits.length ? '<p class="meta">' + esc(bits.join(' · ')) + '</p>' : '') +
+    (r.notes ? '<p class="meta">' + esc(r.notes) + '</p>' : '') +
+    (r.docLink || r.docTitle
+      ? '<p class="meta">📄 ' + (r.docLink
+          ? '<a class="doclink" href="' + esc(r.docLink) +
+            '" target="_blank" rel="noopener">' + esc(r.docTitle || r.docLink) + '</a>'
+          : esc(r.docTitle)) +
+        ' · <a class="doclink" href="../documentos/">Documentos</a></p>' : '') +
+    '<div class="actions">' +
+    '<button class="btn ghost" data-act="edit-record" data-id="' + r.id + '">Editar</button>' +
+    (r.nextDate
+      ? '<button class="btn ghost" data-act="complete-next" data-id="' + r.id + '">Concluir retorno</button>'
+      : '') +
+    '</div></article>';
+}
+function renderPerfis() {
+  const today = todayIso();
+  const f = filters();
+  const profiles = aliveProfiles();
+  if (!profiles.length) {
+    const missing = missingHousePeople();
+    $('view-perfis').innerHTML = '<div class="empty"><b>Nenhum perfil ainda</b>' +
+      'Crie um perfil para cada pessoa e pet da casa. Nada é criado sozinho — ' +
+      'nem pet inventado.' +
+      (missing.length
+        ? '<br><button class="btn" data-act="create-house-people">Criar perfis de ' +
+          esc(missing.join(' e ')) + '</button>' : '') +
+      '<br><button class="btn ghost" data-act="new-profile" data-kind="pessoa">Nova pessoa</button>' +
+      '<button class="btn ghost" data-act="new-profile" data-kind="pet">Novo pet</button></div>';
+    return;
+  }
+  const found = (f.query || f.type) ? searchRecords(state, f) : [];
+  const foundProfileIds = new Set(found.map(x => x.profile.id));
+  const shown = profiles.filter(p =>
+    (!f.profileId || p.id === f.profileId) &&
+    (!f.query && !f.type || profileMatches(p, f.query) || foundProfileIds.has(p.id)) &&
+    (!f.type || foundProfileIds.has(p.id)));
+  let html = '<h2 class="section-title">Perfis</h2>' +
+    (shown.length
+      ? '<div class="grid">' + shown.map(p => profileCard(p, today)).join('') + '</div>'
+      : '<div class="empty"><b>Nada com esse filtro</b>Tente outra palavra ou limpe os filtros na busca aqui embaixo.</div>');
+  if (f.query || f.type) {
+    html += '<h2 class="section-title">Registros encontrados</h2>' +
+      (found.length
+        ? '<div class="grid">' + found.slice(0, 30)
+            .map(x => recordCard(x, today, true)).join('') + '</div>' +
+          (found.length > 30
+            ? '<p class="muted">Mostrando 30 de ' + found.length + ' registros.</p>' : '')
+        : '<p class="muted">Nenhum registro com esse filtro.</p>');
+  }
+  $('view-perfis').innerHTML = html;
+}
+function renderPerfil() {
+  const p = profileById(selectedProfileId);
+  if (!p) { $('view-perfil').innerHTML = ''; return; }
+  const today = todayIso();
+  const age = ageLabel(p.birth, today);
+  const lines = profileSummaryLines(p, today);
+  const weights = weightHistory(state, p.id);
+  const records = searchRecords(state,
+    {profileId: p.id, type: detailTypeFilter, query: ''});
+  let html = '<div class="actions"><button class="btn ghost" data-act="back-profiles">← Todos os perfis</button></div>' +
+    '<article class="item-card" style="margin-top:12px"><div class="item-head">' +
+    '<span class="avatar" aria-hidden="true">' + profileAvatar(p) + '</span>' +
+    '<h3>' + esc(p.name) + '</h3></div>' +
+    '<div class="chips"><span class="chip">' +
+    (p.kind === 'pet' ? '🐾 Pet' : '🧑 Pessoa') + '</span>' +
+    (p.species ? '<span class="chip gray">' + esc(p.species) + '</span>' : '') +
+    (p.breed ? '<span class="chip gray">' + esc(p.breed) + '</span>' : '') +
+    (p.birth ? '<span class="chip gray">🎂 ' + fmtDate(p.birth) +
+      (age ? ' · ' + esc(age) : '') + '</span>' : '') + '</div>' +
+    (p.notes ? '<p class="meta">' + esc(p.notes) + '</p>' : '') +
+    lines.map(l => '<p class="meta">' + l + '</p>').join('') +
+    '<div class="actions">' +
+    '<button class="btn" data-act="new-record" data-id="' + p.id + '">+ Registro</button>' +
+    '<button class="btn ghost" data-act="edit-profile" data-id="' + p.id + '">Editar perfil</button>' +
+    '</div></article>';
+  if (weights.length) {
+    const first = weights[0], last = weights[weights.length - 1];
+    const totalDelta = Math.round((last.kg - first.kg) * 100) / 100;
+    html += '<h2 class="section-title">⚖️ Peso ao longo do tempo</h2>' +
+      (weights.length > 1
+        ? '<p class="muted">De ' + fmtNum(first.kg) + ' kg' +
+          (first.date ? ' (' + fmtDate(first.date) + ')' : '') + ' para ' +
+          fmtNum(last.kg) + ' kg' + (last.date ? ' (' + fmtDate(last.date) + ')' : '') +
+          ': ' + (totalDelta === 0 ? 'sem variação'
+            : (totalDelta > 0 ? '+' : '') + fmtNum(totalDelta) + ' kg') + '.</p>'
+        : '') +
+      [...weights].reverse().slice(0, 12).map(w =>
+        '<div class="rowline"><div class="grow"><b>' + fmtNum(w.kg) + ' kg</b>' +
+        '<span>' + (w.date ? fmtDate(w.date) : 'sem data') +
+        (w.delta !== null
+          ? ' · ' + (w.delta === 0 ? 'igual à anterior'
+              : (w.delta > 0 ? '+' : '') + fmtNum(w.delta) + ' kg desde a anterior')
+          : ' · primeira medida') + '</span></div></div>').join('');
+  }
+  html += '<h2 class="section-title">Registros</h2>' +
+    '<div class="chips" role="group" aria-label="Filtrar registros por tipo">' +
+    '<button type="button" class="chip" data-act="detail-type" data-type="" aria-pressed="' +
+    (!detailTypeFilter) + '">Todos</button>' +
+    Object.keys(RECORD_TYPES).map(t =>
+      '<button type="button" class="chip" data-act="detail-type" data-type="' + t +
+      '" aria-pressed="' + (detailTypeFilter === t) + '">' +
+      RECORD_TYPES[t].icon + ' ' + RECORD_TYPES[t].label + '</button>').join('') +
+    '</div>' +
+    (records.length
+      ? '<div class="grid">' + records.map(x => recordCard(x, today, false)).join('') + '</div>'
+      : '<div class="empty"><b>Nenhum registro' +
+        (detailTypeFilter ? ' deste tipo' : '') + ' ainda</b>' +
+        'Toque em + Registro para guardar a primeira consulta, vacina, remédio ou medida.</div>');
+  $('view-perfil').innerHTML = html;
+}
+function renderChegando() {
+  const today = todayIso();
+  const f = filters();
+  const all = upcomingRecords(state, today, 30)
+    .filter(x => (!f.profileId || x.profile.id === f.profileId) &&
+      (!f.type || x.record.type === f.type) &&
+      recordMatches(x.record, x.profile, f.query));
+  const groups = [
+    ['Vencidos', all.filter(x => x.inDays < 0)],
+    ['Hoje', all.filter(x => x.inDays === 0)],
+    ['Próximos 30 dias', all.filter(x => x.inDays > 0)]
+  ];
+  let html = '<h2 class="section-title">Chegando</h2>' +
+    '<p class="muted">Retornos, próximas doses e renovações — vencidos e próximos 30 dias. ' +
+    'Aviso gentil só aqui dentro do app, sem notificação fora dele.</p>';
+  if (!all.length) {
+    html += '<div class="empty"><b>Nada chegando por aqui</b>' +
+      'Quando um registro tiver próxima data (retorno, dose, renovação), ele aparece nesta lista.</div>';
+  } else {
+    groups.forEach(([title, list]) => {
+      if (!list.length) return;
+      html += '<h2 class="section-title">' + title + '</h2><div class="grid">' +
+        list.map(x => recordCard(x, today, true)).join('') + '</div>';
+    });
+  }
+  $('view-chegando').innerHTML = html;
+}
+function renderAdicionar() {
+  const profiles = aliveProfiles();
+  const missing = missingHousePeople();
+  $('view-adicionar').innerHTML = '<h2 class="section-title">Adicionar</h2>' +
+    '<div class="big-add">' +
+    '<button type="button" class="primary" data-act="new-profile" data-kind="pessoa"><b>🧑 Nova pessoa</b><span>Perfil com nascimento e notas opcionais.</span></button>' +
+    '<button type="button" data-act="new-profile" data-kind="pet"><b>🐾 Novo pet</b><span>Espécie, raça e nascimento opcionais.</span></button>' +
+    Object.keys(RECORD_TYPES).map(t =>
+      '<button type="button" data-act="new-record-type" data-type="' + t + '"><b>' +
+      RECORD_TYPES[t].icon + ' ' + RECORD_TYPES[t].label + '</b><span>' + ({
+        consulta: 'Data, retorno e documento ligado.',
+        exame: 'Resultado nas notas, próximo exame e documento.',
+        vacina: 'Dose, próxima dose ou reforço.',
+        remedio: 'Dose, horários e renovação.',
+        medida: 'Peso e/ou altura, com histórico.',
+        sintoma: 'O que apareceu e quando revisar.',
+        observacao: 'Qualquer anotação de saúde.'
+      })[t] + '</span></button>').join('') +
+    '<button type="button" data-act="new-leve"><b>🌿 Saúde leve</b><span>Humor, energia e sono do dia — sem cobrança.</span></button>' +
+    '</div>' +
+    (!profiles.length && missing.length
+      ? '<div class="info-box">Quer começar rápido? <button class="btn small" data-act="create-house-people">Criar perfis de ' +
+        esc(missing.join(' e ')) + '</button></div>'
+      : profiles.length && missing.length
+        ? '<p class="muted">Sugestão: ainda não há perfil de ' + esc(missing.join(' nem de ')) +
+          '. <button class="btn small ghost" data-act="create-house-people">Criar</button></p>'
+        : '');
+}
+function leveBits(w) {
+  return [w.mood && '🙂 ' + w.mood, w.energy && '🔋 ' + w.energy,
+    w.sleep && '😴 ' + w.sleep].filter(Boolean);
+}
+function renderLeve() {
+  const entries = state.leve.filter(w => !w.deleted &&
+      (!leveOwnerFilter || w.owner === leveOwnerFilter))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  let html = '<h2 class="section-title">Saúde leve, sem cobrança</h2>' +
+    '<p class="muted">Um registro gentil do dia — humor, energia, sono. Sem meta, ' +
+    'sem sequência, sem cobrança: faltou um dia, tudo bem.</p>' +
+    '<div class="choice-row" role="group" aria-label="Filtrar por dono">' +
+    '<button type="button" class="choice" data-act="leve-owner" data-id="" aria-pressed="' +
+    (!leveOwnerFilter) + '">Todos</button>' +
+    Object.keys(OWNERS).map(k =>
+      '<button type="button" class="choice" data-act="leve-owner" data-id="' + k +
+      '" aria-pressed="' + (leveOwnerFilter === k) + '">' + OWNERS[k] + '</button>').join('') +
+    '</div>' +
+    '<div class="actions"><button class="btn" data-act="new-leve">Registrar hoje</button></div>';
+  if (!entries.length) {
+    html += '<div class="empty"><b>Nenhum registro ainda</b>Quando quiser, registre como foi o dia. Só isso — sem placar.</div>';
+  } else {
+    html += entries.slice(0, 60).map(w =>
+      '<div class="rowline"><div class="grow"><b>' + fmtDate(w.date) + ' · ' +
+      OWNERS[w.owner] + '</b><span>' +
+      esc(leveBits(w).join(' · ') || 'registro do dia') +
+      (w.note ? ' · ' + esc(w.note) : '') + '</span></div>' +
+      '<button class="btn small ghost" data-act="edit-leve" data-id="' + w.id + '">Editar</button></div>').join('');
+    if (entries.length > 60)
+      html += '<p class="muted">Mostrando os 60 registros mais recentes de ' + entries.length + '.</p>';
+  }
+  $('view-leve').innerHTML = html;
+}
+function trashRow(title, sub, kind, id) {
+  return '<div class="item-card" style="margin:8px 0"><b>' + esc(title) + '</b>' +
+    '<p class="meta">' + esc(sub) + '</p><div class="actions">' +
+    '<button class="btn ghost small" data-act="restore" data-kind="' + kind + '" data-id="' + id + '">Restaurar</button>' +
+    '<button class="btn danger small" data-act="purge" data-kind="' + kind + '" data-id="' + id + '">Apagar de vez</button>' +
+    '</div></div>';
+}
+function renderMais() {
+  const c = saudeCounts(state);
+  const trashedProfiles = state.profiles.filter(p => p.deleted);
+  const trashedRecords = state.records.filter(r => r.deleted);
+  const trashedLeve = state.leve.filter(w => w.deleted);
+  $('view-mais').innerHTML = '<h2 class="section-title">Mais</h2>' +
+    '<div class="info-box">' + c.profiles + ' perfil' + (c.profiles === 1 ? '' : 's') +
+    ' · ' + c.records + ' registro' + (c.records === 1 ? '' : 's') +
+    ' · ' + c.leve + ' de saúde leve.<br>' +
+    'Sincronização: com login da casa, tudo vale para todos os usuários ' +
+    '(gaveta <b>saude_state</b> do Supabase). Sem login ou sem o SQL rodado, ' +
+    'funciona neste aparelho e avisa no resumo aqui em cima. Vencimentos ' +
+    'aparecem só dentro do app — nada de aviso fora dele.</div>' +
+    '<a class="shortcut" href="../documentos/"><b>📄 Documentos</b><span>exames, receitas e carteirinhas guardados</span></a>' +
+    '<a class="shortcut" href="../saude-casa/"><b>🏠 Manutenção da casa</b><span>a saúde da casa, não das pessoas</span></a>' +
+    '<a class="shortcut" href="../vida/"><b>🌿 Vida</b><span>o dia a dia da casa</span></a>' +
+    maisBackupHtml('<p class="meta">O JSON leva perfis, registros e saúde leve.</p>') +
+    '<h2 class="section-title">Lixeira</h2>' +
+    (c.trashed
+      ? trashedProfiles.map(p => trashRow(profileAvatar(p) + ' ' + p.name,
+            (p.kind === 'pet' ? 'Pet' : 'Pessoa') + ' · registros dele somem junto até restaurar',
+            'profiles', p.id)).join('') +
+        trashedRecords.map(r => {
+          const p = state.profiles.find(x => x.id === r.profileId);
+          return trashRow(RECORD_TYPES[r.type].icon + ' ' + r.title,
+            RECORD_TYPES[r.type].label + (p ? ' · ' + p.name : '') +
+            (r.date ? ' · ' + fmtDate(r.date) : ''), 'records', r.id);
+        }).join('') +
+        trashedLeve.map(w => trashRow('🌿 Saúde leve · ' + OWNERS[w.owner],
+            fmtDate(w.date), 'leve', w.id)).join('')
+      : '<p class="muted">Lixeira vazia. O que for excluído passa por aqui antes de sumir de vez.</p>');
+  bindImport();
+}
+function renderAll() {
+  refreshProfileFilter();
+  renderSummary();
+  renderPerfis();
+  renderPerfil();
+  renderChegando();
+  renderAdicionar();
+  renderLeve();
+  renderMais();
+}
+
+/* ---------- Formulários ---------- */
+function profileForm(p, editingId, kind) {
+  p = p || {};
+  const v = k => esc(p[k] || '');
+  const kindValue = p.kind || kind || 'pessoa';
+  openSheet(sheetHead(editingId ? 'Editar perfil' : 'Novo perfil',
+      'Só o nome é obrigatório. O resto é opcional e ajuda no resumo.') +
+    '<div class="form-grid">' +
+    '<div><label for="fName">Nome *</label><input id="fName" value="' + v('name') + '" autocomplete="off"></div>' +
+    '<div><label for="fKind">Tipo</label><select id="fKind">' +
+    '<option value="pessoa"' + (kindValue === 'pessoa' ? ' selected' : '') + '>🧑 Pessoa</option>' +
+    '<option value="pet"' + (kindValue === 'pet' ? ' selected' : '') + '>🐾 Pet</option></select></div>' +
+    '</div>' +
+    '<div id="petFields" class="form-grid' + (kindValue === 'pet' ? '' : ' hidden') + '">' +
+    '<div><label for="fSpecies">Espécie (opcional)</label><input id="fSpecies" value="' + v('species') +
+      '" placeholder="Ex.: cachorro, gato…" autocomplete="off"></div>' +
+    '<div><label for="fBreed">Raça (opcional)</label><input id="fBreed" value="' + v('breed') +
+      '" placeholder="Ex.: vira-lata, siamês…" autocomplete="off"></div>' +
+    '</div>' +
+    '<label for="fBirth">Nascimento (opcional)</label><input id="fBirth" type="date" value="' + v('birth') + '">' +
+    '<label for="fNotes">Notas (opcional)</label><textarea id="fNotes" rows="3" ' +
+      'placeholder="Ex.: alergias, veterinário/médico de confiança, plano de saúde…">' + v('notes') + '</textarea>' +
+    '<button class="btn" data-act="save-profile" data-id="' + esc(editingId || '') + '">Salvar perfil</button>' +
+    (editingId
+      ? '<button class="btn danger" data-act="delete-profile" data-id="' + esc(editingId) + '">Excluir perfil (vai para a lixeira)</button>'
+      : '') +
+    '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  $('fKind').addEventListener('change', () =>
+    $('petFields').classList.toggle('hidden', $('fKind').value !== 'pet'));
+  setTimeout(() => { const n = $('fName'); if (n && !n.value) n.focus(); }, 60);
+}
+function saveProfile(editingId) {
+  const name = $('fName').value.trim();
+  if (!name) { toast('Qual é o nome?'); $('fName').focus(); return; }
+  const now = Date.now();
+  const existing = editingId ? profileById(editingId) : null;
+  const kind = $('fKind').value;
+  const profile = sanitizeProfile({
+    id: existing ? existing.id : uid(), kind, name,
+    species: kind === 'pet' ? $('fSpecies').value : '',
+    breed: kind === 'pet' ? $('fBreed').value : '',
+    birth: $('fBirth').value, notes: $('fNotes').value,
+    createdAt: existing ? existing.createdAt : now, updatedAt: now
+  });
+  if (existing) state.profiles = state.profiles.map(x => x.id === profile.id ? profile : x);
+  else state.profiles.push(profile);
+  closeSheet();
+  saveState();
+  toast(existing ? 'Perfil atualizado ✓' : 'Perfil de ' + name + ' criado ✓');
+  if (!existing) openProfile(profile.id);
+}
+function recordForm(r, editingId, presetProfileId, presetType) {
+  r = r || {};
+  const profiles = aliveProfiles();
+  if (!profiles.length) {
+    toast('Crie um perfil primeiro — o registro mora dentro dele.');
+    profileForm(null, '', 'pessoa');
+    return;
+  }
+  const v = k => esc(r[k] || '');
+  const typeValue = r.type || presetType || 'consulta';
+  const profileValue = r.profileId || presetProfileId || profiles[0].id;
+  openSheet(sheetHead(editingId ? 'Editar registro' : 'Novo registro',
+      'Só o título é obrigatório (medida nem isso). Próxima data faz o registro aparecer em Chegando.') +
+    '<div class="form-grid">' +
+    '<div><label for="fProfile">Perfil</label><select id="fProfile">' +
+      profiles.map(p => '<option value="' + p.id + '"' +
+        (p.id === profileValue ? ' selected' : '') + '>' +
+        profileAvatar(p) + ' ' + esc(p.name) + '</option>').join('') + '</select></div>' +
+    '<div><label for="fType">Tipo</label><select id="fType">' +
+      Object.keys(RECORD_TYPES).map(t => '<option value="' + t + '"' +
+        (t === typeValue ? ' selected' : '') + '>' +
+        RECORD_TYPES[t].icon + ' ' + RECORD_TYPES[t].label + '</option>').join('') + '</select></div>' +
+    '</div>' +
+    '<label for="fTitle">Título *</label><input id="fTitle" value="' + v('title') +
+      '" placeholder="Ex.: dentista, vacina da gripe, vitamina D…" autocomplete="off">' +
+    '<div class="form-grid">' +
+    '<div><label for="fDate">Data</label><input id="fDate" type="date" value="' +
+      esc(r.date || todayIso()) + '"></div>' +
+    '<div><label for="fNextDate" id="fNextLabel">' + RECORD_TYPES[typeValue].nextLabel +
+      '</label><input id="fNextDate" type="date" value="' + v('nextDate') + '"></div>' +
+    '</div>' +
+    '<div id="doseFields" class="form-grid">' +
+    '<div><label for="fDose">Dose (opcional)</label><input id="fDose" value="' + v('dose') +
+      '" placeholder="Ex.: 1 comprimido 500 mg" autocomplete="off"></div>' +
+    '<div id="scheduleField"><label for="fSchedule">Horários (opcional)</label><input id="fSchedule" value="' + v('schedule') +
+      '" placeholder="Ex.: 8h e 20h, junto da comida" autocomplete="off"></div>' +
+    '</div>' +
+    '<div id="measureFields" class="form-grid">' +
+    '<div><label for="fWeight">Peso (kg)</label><input id="fWeight" inputmode="decimal" value="' +
+      esc(r.weightKg === null || r.weightKg === undefined ? '' : fmtNum(r.weightKg)) +
+      '" placeholder="Ex.: 70,5" autocomplete="off"></div>' +
+    '<div><label for="fHeight">Altura (cm)</label><input id="fHeight" inputmode="decimal" value="' +
+      esc(r.heightCm === null || r.heightCm === undefined ? '' : fmtNum(r.heightCm)) +
+      '" placeholder="Ex.: 172" autocomplete="off"></div>' +
+    '</div>' +
+    '<label for="fNotes">Notas (opcional)</label><textarea id="fNotes" rows="3">' + v('notes') + '</textarea>' +
+    '<div class="form-grid">' +
+    '<div><label for="fDocTitle">Documento ligado (opcional)</label><input id="fDocTitle" value="' + v('docTitle') +
+      '" placeholder="Ex.: exame de sangue 2026" autocomplete="off"></div>' +
+    '<div><label for="fDocLink">Link do documento</label><input id="fDocLink" type="url" inputmode="url" value="' +
+      v('docLink') + '" placeholder="https://…"></div>' +
+    '</div>' +
+    '<p class="hint">O arquivo em si mora na área <a class="doclink" href="../documentos/">Documentos</a>; aqui fica o nome e o link, se tiver.</p>' +
+    '<button class="btn" data-act="save-record" data-id="' + esc(editingId || '') + '">Salvar registro</button>' +
+    (editingId
+      ? '<button class="btn danger" data-act="delete-record" data-id="' + esc(editingId) + '">Excluir registro (vai para a lixeira)</button>'
+      : '') +
+    '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  const applyType = () => {
+    const t = $('fType').value;
+    $('fNextLabel').textContent = RECORD_TYPES[t].nextLabel;
+    $('doseFields').classList.toggle('hidden', !['remedio','vacina'].includes(t));
+    $('scheduleField').classList.toggle('hidden', t !== 'remedio');
+    $('measureFields').classList.toggle('hidden', t !== 'medida');
+  };
+  $('fType').addEventListener('change', applyType);
+  applyType();
+  setTimeout(() => { const n = $('fTitle'); if (n && !n.value) n.focus(); }, 60);
+}
+function saveRecord(editingId) {
+  const type = $('fType').value;
+  const title = $('fTitle').value.trim() || (type === 'medida' ? 'Medida' : '');
+  if (!title) { toast('Qual é o título do registro?'); $('fTitle').focus(); return; }
+  const docRaw = $('fDocLink').value.trim();
+  const docLink = docRaw ? validExternalUrl(docRaw) : '';
+  if (docRaw && !docLink) {
+    toast('O link do documento não parece válido (começando com https://).');
+    $('fDocLink').focus(); return;
+  }
+  const existing = editingId ? recordById(editingId) : null;
+  const weightRaw = $('fWeight').value.trim(), heightRaw = $('fHeight').value.trim();
+  /* Campo escondido pelo tipo não apaga o que já estava guardado. */
+  const weightKg = type === 'medida' ? numOrNull(weightRaw, 0.05, 1000, 2)
+    : (existing ? existing.weightKg : null);
+  const heightCm = type === 'medida' ? numOrNull(heightRaw, 1, 300, 1)
+    : (existing ? existing.heightCm : null);
+  if (type === 'medida' && ((weightRaw && weightKg === null) ||
+      (heightRaw && heightCm === null))) {
+    toast('Peso/altura fora do esperado — confira o número (ex.: 70,5).');
+    return;
+  }
+  if (type === 'medida' && weightKg === null && heightCm === null) {
+    toast('Anote o peso, a altura, ou os dois.');
+    $('fWeight').focus(); return;
+  }
+  const now = Date.now();
+  const record = sanitizeRecord({
+    id: existing ? existing.id : uid(),
+    profileId: $('fProfile').value, type, title,
+    date: $('fDate').value, nextDate: $('fNextDate').value,
+    dose: ['remedio','vacina'].includes(type) ? $('fDose').value
+      : (existing ? existing.dose : ''),
+    schedule: type === 'remedio' ? $('fSchedule').value
+      : (existing ? existing.schedule : ''),
+    weightKg, heightCm, notes: $('fNotes').value,
+    docTitle: $('fDocTitle').value, docLink,
+    createdAt: existing ? existing.createdAt : now, updatedAt: now
+  });
+  if (existing) state.records = state.records.map(x => x.id === record.id ? record : x);
+  else state.records.push(record);
+  closeSheet();
+  saveState();
+  toast(existing ? 'Registro atualizado ✓' : 'Registro guardado ✓');
+}
+function leveForm(entry, editingId) {
+  const owner = entry ? entry.owner
+    : (leveOwnerFilter && leveOwnerFilter !== 'casa' ? leveOwnerFilter : 'casa');
+  const w = entry || state.leve.find(x => !x.deleted && x.owner === owner &&
+    x.date === todayIso()) ||
+    {date: todayIso(), owner, mood: '', energy: '', sleep: '', note: ''};
+  const v = k => esc(w[k] || '');
+  openSheet(sheetHead('Registro gentil — ' + OWNERS[w.owner],
+      'Só o que quiser anotar. Sem meta, sem sequência, sem cobrança.') +
+    '<div class="form-grid">' +
+    '<div><label for="fOwner">De quem é</label><select id="fOwner">' +
+      ownerOptions(w.owner) + '</select></div>' +
+    '<div><label for="fDate">Data</label><input id="fDate" type="date" value="' + esc(w.date) + '"></div>' +
+    '<div><label for="fMood">Humor</label><input id="fMood" value="' + v('mood') +
+      '" placeholder="Ex.: tranquilo, animado…" autocomplete="off"></div>' +
+    '<div><label for="fEnergy">Energia</label><input id="fEnergy" value="' + v('energy') +
+      '" placeholder="Ex.: boa, pouquinha…" autocomplete="off"></div>' +
+    '<div><label for="fSleep">Sono</label><input id="fSleep" value="' + v('sleep') +
+      '" placeholder="Ex.: dormi bem, umas 7h" autocomplete="off"></div>' +
+    '<div><label for="fNote">Anotação (opcional)</label><input id="fNote" value="' + v('note') + '" autocomplete="off"></div>' +
+    '</div>' +
+    '<button class="btn" data-act="save-leve" data-id="' + esc(editingId || w.id || '') + '">Guardar registro</button>' +
+    ((editingId || w.id)
+      ? '<button class="btn danger" data-act="delete-leve" data-id="' + esc(editingId || w.id) + '">Apagar registro</button>'
+      : '') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function saveLeve(editingId) {
+  const rec = {owner: $('fOwner').value, date: $('fDate').value || todayIso(),
+    mood: $('fMood').value.trim(), energy: $('fEnergy').value.trim(),
+    sleep: $('fSleep').value.trim(), note: $('fNote').value.trim()};
+  const existing = editingId ? leveById(editingId)
+    : state.leve.find(x => !x.deleted && x.owner === rec.owner && x.date === rec.date);
+  if (existing) { Object.assign(existing, rec); touch(existing); }
+  else state.leve.push(sanitizeLeve(Object.assign(rec,
+    {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+  closeSheet();
+  saveState();
+  toast('Registro guardado. Sem cobrança, do seu jeito. 🌿');
+}
+function deleteWithUndo(list, item, label) {
+  item.deleted = true; touch(item); saveState();
+  toastAction(label + ' excluído.', 'Desfazer', () => {
+    item.deleted = false; touch(item); saveState();
+    toast(label + ' de volta ✓');
+  });
+}
+
+/* ---------- Navegação e cliques ---------- */
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.dock [data-view]').forEach(b =>
+    b.setAttribute('aria-selected', String(
+      b.dataset.view === view || (view === 'perfil' && b.dataset.view === 'perfis'))));
+  ['perfis','perfil','chegando','adicionar','leve','mais'].forEach(v =>
+    $('view-' + v).classList.toggle('on', v === view));
+  $('filterbar').classList.toggle('hidden', !['perfis','chegando'].includes(view));
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+function openProfile(id) {
+  selectedProfileId = id;
+  detailTypeFilter = '';
+  renderPerfil();
+  setView('perfil');
+}
+document.querySelectorAll('.dock [data-view]').forEach(b =>
+  b.addEventListener('click', () => setView(b.dataset.view)));
+['searchInput','profileFilter','typeFilter'].forEach(id =>
+  $(id).addEventListener('input', () => { renderPerfis(); renderChegando(); }));
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  switch (act) {
+    case 'close-sheet': closeSheet(); break;
+    case 'confirm-yes': { const fn = confirmFn; confirmFn = null; closeSheet(); if (fn) fn(); break; }
+    case 'create-house-people': {
+      const now = Date.now();
+      missingHousePeople().forEach(name => state.profiles.push(sanitizeProfile({
+        id: uid(), kind: 'pessoa', name, createdAt: now, updatedAt: now})));
+      saveState();
+      setView('perfis');
+      toast('Perfis criados ✓ Toque em Abrir para completar, se quiser.');
+      break;
+    }
+    case 'new-profile': profileForm(null, '', el.dataset.kind || 'pessoa'); break;
+    case 'edit-profile': { const p = profileById(id); if (p) profileForm(p, p.id); break; }
+    case 'save-profile': saveProfile(id || ''); break;
+    case 'delete-profile': {
+      const p = profileById(id);
+      if (p) confirmSheet('Excluir o perfil de ' + p.name + '?',
+        'Ele e os registros dele somem das listas e vão para a lixeira (em Mais), onde dá para restaurar.',
+        'Excluir', () => {
+          if (selectedProfileId === p.id) { selectedProfileId = ''; setView('perfis'); }
+          deleteWithUndo('profiles', p, 'Perfil');
+        }, true);
+      break;
+    }
+    case 'open-profile': openProfile(id); break;
+    case 'back-profiles': selectedProfileId = ''; setView('perfis'); break;
+    case 'detail-type': detailTypeFilter = el.dataset.type || ''; renderPerfil(); break;
+    case 'new-record': recordForm(null, '', id || selectedProfileId, ''); break;
+    case 'new-record-type': recordForm(null, '', selectedProfileId, el.dataset.type); break;
+    case 'edit-record': { const r = recordById(id); if (r) recordForm(r, r.id); break; }
+    case 'save-record': saveRecord(id || ''); break;
+    case 'delete-record': {
+      const r = recordById(id);
+      if (r) confirmSheet('Excluir “' + r.title + '”?',
+        'Ele vai para a lixeira (em Mais) e dá para restaurar.',
+        'Excluir', () => deleteWithUndo('records', r, 'Registro'), true);
+      break;
+    }
+    case 'complete-next': {
+      const r = recordById(id);
+      if (r && r.nextDate) {
+        const prev = r.nextDate;
+        r.nextDate = ''; touch(r); saveState();
+        toastAction('Retorno de “' + r.title + '” concluído ✓', 'Desfazer', () => {
+          r.nextDate = prev; touch(r); saveState();
+        });
+      }
+      break;
+    }
+    case 'leve-owner': leveOwnerFilter = id || ''; renderLeve(); break;
+    case 'new-leve': leveForm(null, ''); break;
+    case 'edit-leve': { const w = leveById(id); if (w) leveForm(w, w.id); break; }
+    case 'save-leve': saveLeve(id || ''); break;
+    case 'delete-leve': {
+      const w = leveById(id);
+      if (w) confirmSheet('Apagar este registro leve?',
+        'Ele vai para a lixeira (em Mais) e dá para restaurar.',
+        'Apagar', () => deleteWithUndo('leve', w, 'Registro'), true);
+      break;
+    }
+    case 'restore': {
+      const item = (state[el.dataset.kind] || []).find(x => x.id === id);
+      if (item) { item.deleted = false; touch(item); saveState(); toast('Restaurado ✓'); }
+      break;
+    }
+    case 'purge': {
+      const kind = el.dataset.kind;
+      const item = (state[kind] || []).find(x => x.id === id);
+      if (item) confirmSheet('Apagar de vez?',
+        kind === 'profiles'
+          ? 'O perfil e todos os registros dele somem de vez. Não dá para desfazer.'
+          : 'Não dá para desfazer.',
+        'Apagar de vez', () => {
+          state[kind] = state[kind].filter(x => x.id !== item.id);
+          if (kind === 'profiles')
+            state.records = state.records.filter(r => r.profileId !== item.id);
+          saveState(); toast('Apagado de vez.');
+        }, true);
+      break;
+    }
+    case 'export': exportJson(); break;
+    case 'confirm-import': confirmImport(); break;
+  }
+});
+
+const importedLeve = maybeImportLeveFromVida();
+renderAll();
+setView('perfis');
+if (importedLeve) toast('Trouxe ' + importedLeve + ' registro' +
+  (importedLeve === 1 ? '' : 's') + ' da saúde leve da Vida 🌿 O original continua lá.');
+(function openFromLink() {
+  const q = new URLSearchParams(location.search);
+  const view = q.get('view');
+  if (['chegando','leve','mais','adicionar'].includes(view)) setView(view);
+  const perfil = q.get('perfil');
+  if (!perfil) return;
+  let tries = 0;
+  const attempt = () => {
+    if (profileById(perfil)) { openProfile(perfil); return; }
+    if (++tries < 8) setTimeout(attempt, 700);
+    else toast('Perfil não encontrado neste aparelho ainda. Aguarde sincronizar e tente de novo.');
+  };
+  setTimeout(attempt, 400);
+})();
+function afterSync() {
+  if (selectedProfileId && !profileById(selectedProfileId)) {
+    selectedProfileId = '';
+    if (currentView === 'perfil') setView('perfis');
+  }
+}
+
+/* ---------- Sincronização (saude_state) ---------- */
+const CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+};
+let session = null, houseId = null, syncTimer = null;
+function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function headers(auth) {
+  const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  return h;
+}
+async function api(path, opts) {
+  const r = await fetch(CFG.url + path, Object.assign({headers: headers(true)}, opts || {}));
+  if (!r.ok) { const err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+async function ensureSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { session = null; }
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if (!r.ok) return false;
+    session = await r.json();
+    session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(session);
+    return true;
+  } catch (e) { return !!session.access_token; }
+}
+async function syncNow() {
+  if (window.EMOHOUSE_GUEST) { setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar'); return; }
+  if (!navigator.onLine) { setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+  if (!(await ensureSession())) { setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa'); return; }
+  try {
+    if (!houseId) {
+      const uidUser = session.user && session.user.id;
+      if (!uidUser) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+      const mine = await api('/rest/v1/house_members?select=house_id&user_id=eq.' + encodeURIComponent(uidUser));
+      houseId = mine && mine[0] ? mine[0].house_id : null;
+      if (!houseId) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+    }
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
+    setSyncStatus('Sincronizando com a casa…');
+    const rows = await api('/rest/v1/saude_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
+    const uidUser = session.user && session.user.id;
+    const payload = data => JSON.stringify({house_id: houseId, data,
+      updated_at: new Date().toISOString(), updated_by: uidUser || null});
+    if (!rows || !rows.length) {
+      await api('/rest/v1/saude_state', {method: 'POST',
+        headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(state)});
+    } else {
+      const remote = SANITIZE_STATE(rows[0].data);
+      const merged = MERGE_STATES(remote, state);
+      state = merged;
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        await api('/rest/v1/saude_state?house_id=eq.' + encodeURIComponent(houseId), {method: 'PATCH',
+          headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(merged)});
+      }
+      renderAll();
+    }
+    setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
+    if (typeof afterSync === 'function') afterSync();
+  } catch (e) {
+    if (e.status === 404 || e.status === 400) {
+      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL de Saúde ser rodado uma vez no Supabase');
+    } else if (!navigator.onLine) {
+      setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
+    } else {
+      setSyncStatus('Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+    }
+  }
+}
+function scheduleSync() {
+  if (window.EMOHOUSE_GUEST) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1200);
+}
+window.addEventListener('online', () => syncNow());
+/* Só depois das declarações acima: chamar antes quebra no
+   'let session' ainda não inicializado e a sync inicial morre. */
+syncNow();
+
+</script>
+<script src="../shared/search-collapse.js"></script>
+</body>
+</html>

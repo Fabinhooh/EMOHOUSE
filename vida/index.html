@@ -118,6 +118,7 @@
   .cal-dot.financas{background:#059669}.cal-dot.saude-casa{background:#0ea5a4}
   .cal-dot.cronograma{background:#7c3aed}.cal-dot.listas{background:#2563eb}
   .cal-dot.datas{background:#e11d48}.cal-dot.estoque{background:#65a30d}
+  .cal-dot.saude{background:#dc2626}
   .cal-week .cal-day{min-height:92px}
   .cal-day .mini{font-size:10.5px;line-height:1.25;color:var(--muted);text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
   /* Fotos */
@@ -586,16 +587,30 @@ function wellnessByOwner(entries, owner) {
   return (entries || []).filter(w => w && !w.deleted && w.owner === owner)
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
 }
+/* Saúde leve mora na área Saúde (saude_state.leve); a Vida só espelha.
+   Os registros antigos de vida_state.wellness ficam guardados como
+   estavam (a área Saúde importa) — aqui nada é apagado nem regravado. */
+function saudeLeveRecent(saudeState, owner, limit) {
+  const leve = saudeState && Array.isArray(saudeState.leve)
+    ? saudeState.leve : [];
+  return leve.filter(w => w && !w.deleted && isoOk(w.date) &&
+      (!owner || w.owner === owner))
+    .sort((a, b) => b.date.localeCompare(a.date) ||
+      (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, limit || 30);
+}
 
 /* 10. Calendário unificado: agrega as fontes que existirem no período.
-   sources: {cronograma, cabelo, documentos, financas, saudeCasa, listas,
-   estoque, dates} — cada um no formato da sua área (ou ausente). */
+   sources: {cronograma, cabelo, documentos, financas, saudeCasa, saude,
+   listas, estoque, dates} — cada um no formato da sua área (ou ausente).
+   saudeCasa é a Manutenção da casa; saude é a Saúde (pessoas e pets). */
 const AREA_INFO = {
   cronograma: {label: 'Cronograma', href: '../cronograma/'},
   cabelo: {label: 'Cabelo da Bruna', href: '../cabelo/'},
   documentos: {label: 'Documentos', href: '../documentos/'},
   financas: {label: 'Finanças', href: '../financas/'},
-  'saude-casa': {label: 'Saúde da casa', href: '../saude-casa/'},
+  'saude-casa': {label: 'Manutenção da casa', href: '../saude-casa/'},
+  saude: {label: 'Saúde', href: '../saude/'},
   listas: {label: 'Listas', href: '../listas/'},
   estoque: {label: 'Estoque', href: '../estoque/'},
   datas: {label: 'Datas queridas', href: '#datas'}
@@ -685,7 +700,7 @@ function aggregateCalendar(sources, fromIso, toIsoStr) {
       cursor = addMonthsIso(cursor, 1);
     }
   });
-  /* Saúde da casa: próximos cuidados + garantia de equipamentos */
+  /* Manutenção da casa: próximos cuidados + garantia de equipamentos */
   const saude = src.saudeCasa || {};
   (Array.isArray(saude.cares) ? saude.cares : []).forEach(c => {
     if (c && !c.deleted && !c.archived && isoOk(c.nextDate))
@@ -694,6 +709,26 @@ function aggregateCalendar(sources, fromIso, toIsoStr) {
   (Array.isArray(saude.equipments) ? saude.equipments : []).forEach(e => {
     if (e && !e.deleted && isoOk(e.warrantyUntil))
       push(e.warrantyUntil, 'saude-casa', e.name, 'fim da garantia do equipamento');
+  });
+  /* Saúde (pessoas e pets): consulta, vacina e remédio na data e no
+     retorno/próxima data, quando houver. */
+  const saudeNova = src.saude || {};
+  const saudeProfiles = {};
+  (Array.isArray(saudeNova.profiles) ? saudeNova.profiles : []).forEach(pr => {
+    if (pr && !pr.deleted) saudeProfiles[pr.id] = pr.name;
+  });
+  const SAUDE_CAL = {consulta: 'consulta', vacina: 'vacina',
+    remedio: 'remédio'};
+  (Array.isArray(saudeNova.records) ? saudeNova.records : []).forEach(r => {
+    if (!r || r.deleted || !SAUDE_CAL[r.type]) return;
+    const profile = saudeProfiles[r.profileId] || '';
+    const title = String(r.title || '').trim() || SAUDE_CAL[r.type];
+    const base = SAUDE_CAL[r.type] + (profile ? ' · ' + profile : '') +
+      (r.dose ? ' · ' + r.dose : '') +
+      (r.schedule ? ' · ' + r.schedule : '');
+    if (isoOk(r.date)) push(r.date, 'saude', title, base);
+    if (isoOk(r.nextDate) && r.nextDate !== r.date)
+      push(r.nextDate, 'saude', title, base + ' · retorno/próxima data');
   });
   /* Listas: itens com data (lembretes, refeições…) ainda abertos */
   const listas = src.listas || {};
@@ -742,7 +777,7 @@ let state = loadState();
 let currentView = 'hoje';
 let toastAction = null;
 let external = {estoque: null, listas: null, documentos: null, financas: null,
-  saudeCasa: null, cabelo: null, cronograma: null, loaded: false, fromRemote: false};
+  saudeCasa: null, saude: null, cabelo: null, cronograma: null, loaded: false, fromRemote: false};
 let calMode = 'mes';
 let calCursor = todayIso().slice(0, 8) + '01';
 let calSelected = todayIso();
@@ -823,6 +858,7 @@ function loadExternalLocal() {
   external.documentos = readLocalJson('emohouse_documentos_state');
   external.financas = readLocalJson('sf_1000');
   external.saudeCasa = readLocalJson('emohouse_saude_casa_state');
+  external.saude = readLocalJson('emohouse_saude_state');
   const cfg = readLocalJson('emohouse_cabelo_config');
   const notas = readLocalJson('emohouse_cabelo_notas');
   if (cfg || notas) external.cabelo = {config: cfg || {}, notas: notas || {}};
@@ -837,7 +873,8 @@ function loadExternalLocal() {
 function calendarSources() {
   return {cronograma: external.cronograma, cabelo: external.cabelo,
     documentos: external.documentos, financas: external.financas,
-    saudeCasa: external.saudeCasa, listas: external.listas,
+    saudeCasa: external.saudeCasa, saude: external.saude,
+    listas: external.listas,
     estoque: external.estoque, dates: alive('dates')};
 }
 function suggestionsNow() {
@@ -883,7 +920,7 @@ function renderHoje() {
   let html = '<h2 class="section-title">Hoje na casa</h2>';
   html += todayEvents.length
     ? todayEvents.map(e => eventRow(e)).join('')
-    : emptyBox('Nada marcado para hoje', 'O calendário junta cronograma, cabelo, vencimentos, cuidados e datas. Toque em Calendário para ver a semana e o mês.');
+    : emptyBox('Nada marcado para hoje', 'O calendário junta cronograma, cabelo, vencimentos, manutenção, saúde e datas. Toque em Calendário para ver a semana e o mês.');
   if (upcoming.length) {
     html += '<h2 class="section-title">Datas queridas chegando</h2>' +
       upcoming.map(u => dateRow(u)).join('');
@@ -1097,29 +1134,48 @@ function renderFotos() {
   $('view-fotos').innerHTML = html;
 }
 
-/* ---------- 13. Saúde leve ---------- */
+/* ---------- 13. Saúde leve (espelho da área Saúde) ---------- */
 function renderSaude() {
-  const entries = wellnessByOwner(alive('wellness'), wellnessOwner);
-  const todayEntry = entries.find(w => w.date === todayIso());
+  const entries = saudeLeveRecent(external.saude, wellnessOwner, 30);
+  const antigos = wellnessByOwner(alive('wellness'), wellnessOwner);
   let html = '<h2 class="section-title">Saúde leve, sem cobrança</h2>' +
-    '<p class="muted">Um registro gentil do dia — sono, água, caminhada, como se sente. Sem meta, sem sequência, sem cobrança: faltou um dia, tudo bem.</p>' +
+    '<p class="muted">A saúde leve agora mora na área <b>Saúde</b> ' +
+    '(pessoas e pets da casa) — aqui na Vida ela só aparece como espelho, ' +
+    'para não gravar em dois lugares. Registrar e editar é lá.</p>' +
+    '<div class="actions"><a class="btn" href="../saude/">Abrir a área Saúde</a></div>' +
     '<div class="choice-row" role="group" aria-label="De quem é o registro">' +
-    '<button type="button" class="choice" data-act="wellness-owner" data-id="fabio" aria-pressed="' + (wellnessOwner === 'fabio') + '">Fábio</button>' +
-    '<button type="button" class="choice" data-act="wellness-owner" data-id="bruna" aria-pressed="' + (wellnessOwner === 'bruna') + '">Bruna</button></div>';
-  html += '<div class="actions"><button class="btn" data-act="new-wellness">' +
-    (todayEntry ? 'Editar o registro de hoje' : 'Registrar hoje') + '</button></div>';
+    ['casa', 'fabio', 'bruna'].map(o =>
+      '<button type="button" class="choice" data-act="wellness-owner" data-id="' + o +
+      '" aria-pressed="' + (wellnessOwner === o) + '">' + OWNERS[o] + '</button>').join('') +
+    '</div>';
   if (!entries.length) {
-    html += emptyBox('Nenhum registro ainda', 'Quando quiser, registre como foi o dia. Só isso — sem placar.');
+    html += emptyBox('Nenhum registro recente na Saúde',
+      'Quando registrar o dia na área Saúde, ele aparece aqui também. Só isso — sem placar.');
   } else {
-    html += entries.slice(0, 30).map(w => {
-      const bits = [w.sleep && '😴 ' + w.sleep, w.water && '💧 ' + w.water,
-        w.walk && '🚶 ' + w.walk, w.mood && '🙂 ' + w.mood].filter(Boolean);
+    html += entries.map(w => {
+      const bits = [w.sleep && '😴 ' + w.sleep, w.energy && '⚡ ' + w.energy,
+        w.mood && '🙂 ' + w.mood].filter(Boolean);
       return '<div class="rowline"><div class="grow"><b>' + esc(whenLabel(w.date)) + '</b>' +
         '<span>' + esc(bits.join(' · ') || 'registro do dia') +
         (w.note ? ' · ' + esc(w.note) : '') + '</span></div>' +
-        '<button class="btn small ghost" data-act="edit-wellness" data-id="' + w.id + '">Editar</button></div>';
+        '<a class="btn small ghost" href="../saude/">Abrir</a></div>';
     }).join('');
-    if (entries.length > 30) html += '<p class="muted">Mostrando os 30 registros mais recentes de ' + entries.length + '.</p>';
+  }
+  if (antigos.length) {
+    html += '<h2 class="section-title">Registros antigos da Vida</h2>' +
+      '<p class="muted">Estes registros são do tempo em que a saúde leve ' +
+      'morava aqui. Nada foi apagado: a área Saúde importa esse histórico, ' +
+      'e ele continua guardado na Vida do jeitinho que estava.</p>' +
+      antigos.slice(0, 30).map(w => {
+        const bits = [w.sleep && '😴 ' + w.sleep, w.water && '💧 ' + w.water,
+          w.walk && '🚶 ' + w.walk, w.mood && '🙂 ' + w.mood].filter(Boolean);
+        return '<div class="rowline"><div class="grow"><b>' + esc(whenLabel(w.date)) + '</b>' +
+          '<span>' + esc(bits.join(' · ') || 'registro do dia') +
+          (w.note ? ' · ' + esc(w.note) : '') + '</span></div></div>';
+      }).join('');
+    if (antigos.length > 30)
+      html += '<p class="muted">Mostrando os 30 registros antigos mais recentes de ' +
+        antigos.length + '.</p>';
   }
   $('view-saude').innerHTML = html;
 }
@@ -1267,7 +1323,7 @@ function renderMais() {
     '<h2 class="section-title">Mais da Vida</h2>' +
     shortcutBtn('compras', '🛒', 'Compras pelo ritmo', 'o que está para acabar') +
     shortcutBtn('fotos', '📷', 'Fotos da casa', counts.photos + (counts.photos === 1 ? ' foto datada' : ' fotos datadas')) +
-    shortcutBtn('saude', '🌿', 'Saúde leve', 'registro gentil, sem cobrança') +
+    shortcutBtn('saude', '🌿', 'Saúde leve', 'espelho da área Saúde, sem cobrança') +
     shortcutBtn('emergencia', '🆘', 'Emergência', counts.contacts + (counts.contacts === 1 ? ' contato essencial' : ' contatos essenciais')) +
     shortcutBtn('datas', '🎂', 'Datas queridas', counts.dates + (counts.dates === 1 ? ' data guardada' : ' datas guardadas')) +
     shortcutBtn('sair', '🧳', 'Não esquecer ao sair', counts.outings + (counts.outings === 1 ? ' lista por destino' : ' listas por destino')) +
@@ -1283,7 +1339,8 @@ function renderMais() {
     '<a class="shortcut" href="../estoque/"><b>Estoque</b><span>despensa e ritmo de consumo</span></a>' +
     '<a class="shortcut" href="../listas/"><b>Listas</b><span>compras e mantimentos</span></a>' +
     '<a class="shortcut" href="../documentos/"><b>Documentos</b><span>vencimentos e garantias</span></a>' +
-    '<a class="shortcut" href="../saude-casa/"><b>Saúde da casa</b><span>manutenção e cuidados</span></a>' +
+    '<a class="shortcut" href="../saude/"><b>Saúde</b><span>pessoas e pets da casa</span></a>' +
+    '<a class="shortcut" href="../saude-casa/"><b>Manutenção da casa</b><span>manutenção e cuidados</span></a>' +
     '<p class="muted">Calendário e compras só leem as outras áreas. Lançar nas Listas só acontece com prévia e a sua confirmação — nada é lançado sozinho.</p>' +
     '<h2 class="section-title">Avisos</h2>' +
     '<p class="muted">Os lembretes da Vida moram só aqui dentro, no Hoje e em cada seção — sem notificação empurrada. O modo quieto do EMOHOUSE segue respeitado.</p>';
@@ -1301,7 +1358,7 @@ const SEARCH_VIEWS = {
   datas: {placeholder: 'Buscar pessoa, data…', options: null}
 };
 const FAB_LABELS = {onde: '+ Onde está', receitas: '+ Receita', fotos: '+ Foto',
-  datas: '+ Data querida', sair: '+ Lista de saída', saude: '+ Registrar'};
+  datas: '+ Data querida', sair: '+ Lista de saída'};
 function setView(view) {
   if (!VIEWS.includes(view)) view = 'hoje';
   currentView = view;
@@ -1347,7 +1404,7 @@ document.querySelectorAll('.dock [data-view]').forEach(b =>
 $('fabBtn').addEventListener('click', () => {
   const acts = {onde: () => placeForm(null), receitas: () => recipeForm(null),
     fotos: () => photoForm(null), datas: () => dateForm(null),
-    sair: () => outingForm(null), saude: () => wellnessForm(null)};
+    sair: () => outingForm(null)};
   if (acts[currentView]) acts[currentView]();
 });
 
@@ -1559,36 +1616,6 @@ function recipeDetail(recipe) {
     '<button class="btn ghost" data-act="recipe-shopping" data-id="' + recipe.id + '">Gerar lista de compras dos ingredientes</button>' +
     '<button class="btn ghost" data-act="edit-recipe" data-id="' + recipe.id + '">Editar receita</button>' +
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
-}
-function wellnessForm(entry) {
-  const owner = entry ? entry.owner : wellnessOwner;
-  const w = entry || alive('wellness').find(x => x.owner === owner && x.date === todayIso()) ||
-    {date: todayIso(), owner, sleep: '', water: '', walk: '', mood: '', note: ''};
-  openSheet('<h2>Registro gentil — ' + OWNERS[w.owner] + '</h2>' +
-    '<p class="hint">Só o que quiser anotar. Sem meta, sem sequência, sem cobrança.</p>' +
-    '<label for="fDate">Data</label><input id="fDate" type="date" value="' + esc(w.date) + '">' +
-    '<div class="form-grid">' +
-    '<div><label for="fSleep">Sono</label><input id="fSleep" value="' + esc(w.sleep) + '" placeholder="Ex.: dormi bem, umas 7h"></div>' +
-    '<div><label for="fWater">Água</label><input id="fWater" value="' + esc(w.water) + '" placeholder="Ex.: uns 2 litros"></div>' +
-    '<div><label for="fWalk">Caminhada / movimento</label><input id="fWalk" value="' + esc(w.walk) + '" placeholder="Ex.: caminhei 40 min"></div>' +
-    '<div><label for="fMood">Como se sente</label><input id="fMood" value="' + esc(w.mood) + '" placeholder="Ex.: tranquilo, com energia"></div></div>' +
-    '<label for="fNote">Anotação (opcional)</label><input id="fNote" value="' + esc(w.note) + '">' +
-    '<button class="btn" id="fSave">Guardar registro</button>' +
-    (w.id ? '<button class="btn danger" data-act="delete-wellness" data-id="' + w.id + '">Apagar registro</button>' : '') +
-    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
-  $('fSave').addEventListener('click', () => {
-    const rec = {date: $('fDate').value || todayIso(), owner: w.owner,
-      sleep: $('fSleep').value.trim(), water: $('fWater').value.trim(),
-      walk: $('fWalk').value.trim(), mood: $('fMood').value.trim(),
-      note: $('fNote').value.trim()};
-    const existing = w.id ? byId('wellness', w.id)
-      : alive('wellness').find(x => x.owner === rec.owner && x.date === rec.date);
-    if (existing) { Object.assign(existing, rec); touch(existing); }
-    else state.wellness.push(sanitizeWellness(Object.assign(rec,
-      {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
-    closeSheet(); saveState();
-    toast('Registro guardado. Sem cobrança, do seu jeito. 🌿');
-  });
 }
 function emergencyForm() {
   const em = state.emergency;
@@ -2045,6 +2072,7 @@ async function loadExternalRemote() {
     ['documentos', '/rest/v1/documents_state?select=data&house_id=eq.' + encodeURIComponent(houseId)],
     ['financas', '/rest/v1/finance_state?select=data&house_id=eq.' + encodeURIComponent(houseId)],
     ['saudeCasa', '/rest/v1/home_care_state?select=data&house_id=eq.' + encodeURIComponent(houseId)],
+    ['saude', '/rest/v1/saude_state?select=data&house_id=eq.' + encodeURIComponent(houseId)],
     ['cabelo', '/rest/v1/hair_state?select=data&house_id=eq.' + encodeURIComponent(houseId)],
     ['cronograma', '/rest/v1/schedule_state?select=data&house_id=eq.' +
       encodeURIComponent(houseId) + '&user_id=eq.' + encodeURIComponent(uidUser || '')]
@@ -2121,9 +2149,6 @@ document.addEventListener('click', e => {
       break;
     }
     case 'wellness-owner': wellnessOwner = id; renderSaude(); break;
-    case 'new-wellness': wellnessForm(null); break;
-    case 'edit-wellness': wellnessForm(byId('wellness', id)); break;
-    case 'delete-wellness': deleteWithUndo('wellness', id, 'Registro'); break;
     case 'edit-emergency': emergencyForm(); break;
     case 'copy-address': copyText(state.emergency.address, 'Endereço copiado.'); break;
     case 'new-contact': contactForm(null); break;

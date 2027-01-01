@@ -119,7 +119,7 @@
   }
 
   /* Microfone de ditado pt-BR para áreas cuja busca ainda não tinha
-     (Prestadores, Saúde da casa). O app não grava nem envia áudio: quem
+     (Prestadores, Manutenção da casa). O app não grava nem envia áudio: quem
      ouve é o reconhecimento do próprio navegador. */
   function addVoice(container) {
     if (!container.classList.contains('filterbar')) return;

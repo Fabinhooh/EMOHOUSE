@@ -10,16 +10,16 @@
 
   var AREA_LABELS = {
     financas: 'Finanças', estoque: 'Estoque',
-    'saude-equipamento': 'Saúde da casa · equipamento',
-    'saude-cuidado': 'Saúde da casa · cuidado',
-    'saude-historico': 'Saúde da casa · manutenção feita',
+    'saude-equipamento': 'Manutenção da casa · equipamento',
+    'saude-cuidado': 'Manutenção da casa · cuidado',
+    'saude-historico': 'Manutenção da casa · manutenção feita',
     prestadores: 'Prestadores de Serviço',
     'prestadores-servico': 'Prestadores · serviço feito', listas: 'Listas'
   };
   var AREA_SHORT = {
     financas: 'Finanças', estoque: 'Estoque',
-    'saude-equipamento': 'Saúde da casa', 'saude-cuidado': 'Saúde da casa',
-    'saude-historico': 'Saúde da casa', prestadores: 'Prestadores',
+    'saude-equipamento': 'Manutenção da casa', 'saude-cuidado': 'Manutenção da casa',
+    'saude-historico': 'Manutenção da casa', prestadores: 'Prestadores',
     'prestadores-servico': 'Prestadores', listas: 'Listas'
   };
   var DOC_KEY = 'emohouse_documentos_state';

@@ -179,7 +179,7 @@
       <option value="">Com ou sem ligação</option>
       <option value="financas">Ligada às Finanças</option>
       <option value="estoque">Ligada ao Estoque</option>
-      <option value="saude">Ligada à Saúde da casa</option>
+      <option value="saude">Ligada à Manutenção da casa</option>
       <option value="prestadores">Ligada a Prestadores</option>
       <option value="sem">Sem ligação</option>
     </select>
@@ -254,8 +254,8 @@ function sanitizeTags(tags) {
 }
 const RELATION_AREAS = ['financas','estoque','saude-equipamento','saude-cuidado','saude-historico','prestadores','listas'];
 const RELATION_LABELS = {financas:'Finanças', estoque:'Estoque',
-  'saude-equipamento':'Saúde da casa · equipamento', 'saude-cuidado':'Saúde da casa · cuidado',
-  'saude-historico':'Saúde da casa · manutenção feita', prestadores:'Prestadores de Serviço',
+  'saude-equipamento':'Manutenção da casa · equipamento', 'saude-cuidado':'Manutenção da casa · cuidado',
+  'saude-historico':'Manutenção da casa · manutenção feita', prestadores:'Prestadores de Serviço',
   listas:'Listas'};
 function sanitizeRelation(r) {
   if (!r || typeof r !== 'object' || !RELATION_AREAS.includes(r.area)) return null;
@@ -670,7 +670,7 @@ function matchesFilters(doc) {
   if (content === 'aguardando' && !pendingAttachments(doc).length) return false;
   if (linkArea === 'sem' && activeRelations(doc).length) return false;
   if (linkArea && linkArea !== 'sem' && !activeRelations(doc).some(r =>
-    linkArea === 'saude' ? r.area.startsWith('saude') : r.area === linkArea)) return false;
+    linkArea === 'saude' ? ['saude-equipamento','saude-cuidado','saude-historico'].includes(r.area) : r.area === linkArea)) return false;
   if (q) {
     const hay = normText([
       doc.name, doc.relatedItem, doc.supplier, doc.brandModel, doc.serialNumber,
@@ -709,7 +709,7 @@ function docCard(doc) {
     activeAttachments(doc).length ? '<span class="chip teal">📎 ' + activeAttachments(doc).length + '</span>' : '',
     activeLinks(doc).length ? '<span class="chip">🔗 ' + activeLinks(doc).length + ' externo</span>' : '',
     pendingAttachments(doc).length ? '<span class="chip amber">⏳ ' + (window.EMOHOUSE_GUEST ? 'neste aparelho' : 'aguardando sincronizar') + '</span>' : '',
-    ...[...new Set(activeRelations(doc).map(r => r.area.startsWith('saude') ? 'Saúde da casa' : RELATION_LABELS[r.area]))]
+    ...[...new Set(activeRelations(doc).map(r => ['saude-equipamento','saude-cuidado','saude-historico'].includes(r.area) ? 'Manutenção da casa' : RELATION_LABELS[r.area]))]
       .map(label => '<span class="chip teal">🔗 ' + esc(label) + '</span>')
   ].join('');
   const bits = [];
@@ -886,7 +886,7 @@ function renderMais() {
     '<h2 class="section-title">Outras áreas</h2>' +
     '<a class="shortcut" href="../financas/"><b>Finanças</b><span>cupons e valores</span></a>' +
     '<a class="shortcut" href="../estoque/"><b>Estoque</b><span>despensa e cupons</span></a>' +
-    '<a class="shortcut" href="../saude-casa/"><b>Saúde da casa</b><span>manutenção e revisões</span></a>' +
+    '<a class="shortcut" href="../saude-casa/"><b>Manutenção da casa</b><span>manutenção e revisões</span></a>' +
     '<a class="shortcut" href="../prestadores/"><b>Prestadores de Serviço</b><span>contatos de confiança da casa</span></a>';
   const file = $('importFile');
   if (file) file.addEventListener('change', onImportFile);
@@ -1155,13 +1155,13 @@ function addRelationSheet(doc) {
   const missing = [];
   if (!window.EMOHOUSE_GUEST && !avail.financas) missing.push('Finanças');
   if (!window.EMOHOUSE_GUEST && !avail.estoque) missing.push('Estoque');
-  if (!avail['saude-equipamento']) missing.push('Saúde da casa');
+  if (!avail['saude-equipamento']) missing.push('Manutenção da casa');
   if (!avail.prestadores) missing.push('Prestadores');
   if (!avail.listas) missing.push('Listas');
   openSheet(sheetHead('Ligar ficha a outro registro',
       'Busca neste aparelho por nome, loja ou chave do cupom. Nada é salvo até você tocar em Ligar.') +
     (window.EMOHOUSE_GUEST
-      ? '<div class="notice">Modo convidado: só dá para ligar registros do convidado (Saúde da casa e Prestadores). Dados da casa não são lidos.</div>' : '') +
+      ? '<div class="notice">Modo convidado: só dá para ligar registros do convidado (Manutenção da casa e Prestadores). Dados da casa não são lidos.</div>' : '') +
     (missing.length
       ? '<div class="notice">Ainda não sincronizou neste aparelho: ' + esc(missing.join(', ')) +
         '. Abra a área uma vez para ela guardar os registros aqui, depois volte.</div>' : '') +

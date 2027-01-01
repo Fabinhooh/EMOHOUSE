@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Saúde da casa — EMOHOUSE</title>
+<title>Manutenção da casa — EMOHOUSE</title>
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon-192.svg">
@@ -110,7 +110,7 @@
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
     <span class="user-chip hidden" data-user-chip role="status"></span>
   </div>
-  <h1>Saúde da casa</h1>
+  <h1>Manutenção da casa</h1>
   <p class="muted">A manutenção preventiva da casa, sem precisar guardar tudo na cabeça: o que foi feito, o que vem depois e o que vocês forem lembrando pelo caminho.</p>
 
   <section class="card summary-card" aria-label="Resumo da casa">
@@ -141,7 +141,7 @@
   </select>
 </div>
 
-<nav class="dock" aria-label="Navegação da Saúde da casa">
+<nav class="dock" aria-label="Navegação da Manutenção da casa">
   <button type="button" data-view="resumo" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M8.5 15h2l1.2-2.4 1.6 4 1.2-1.6h1"/></svg>Resumo</button>
   <button type="button" data-view="agenda" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Agenda</button>
   <button type="button" class="add-btn" data-view="adicionar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
@@ -158,7 +158,7 @@
 
 <script>
 'use strict';
-/* Saúde da casa — manutenção preventiva da casa de Fábio e Bruna.
+/* Manutenção da casa — manutenção preventiva da casa de Fábio e Bruna.
    Cuidados recorrentes + equipamentos + captura rápida "lembrei de
    algo". Dados neste aparelho (prefixo emohouse_saude_casa_) e, com
    login da casa, sincronizados na gaveta home_care_state do mesmo
@@ -314,7 +314,7 @@ function mergeSaudeStates(a, b) {
   });
 }
 function validateSaudeImport(obj) {
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Arquivo inválido: não é um JSON da Saúde da casa.';
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Arquivo inválido: não é um JSON da Manutenção da casa.';
   const known = obj.format === SAUDE_FORMAT || Array.isArray(obj.cares) || Array.isArray(obj.equipments) || Array.isArray(obj.inbox);
   if (!known) return 'Arquivo inválido: não reconheci cuidados, equipamentos nem lembretes.';
   return '';
@@ -1039,7 +1039,7 @@ async function syncNow() {
     setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
   } catch (e) {
     if (e.status === 404 || e.status === 400) {
-      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL da Saúde da casa ser rodado uma vez no Supabase');
+      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL da Manutenção da casa ser rodado uma vez no Supabase');
     } else if (!navigator.onLine) {
       setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
     } else {

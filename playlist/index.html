@@ -1163,7 +1163,6 @@ document.addEventListener('click', e => {
 
 renderAll();
 setView('playlists');
-syncNow();
 (function openFromLink() {
   const id = new URLSearchParams(location.search).get('playlist');
   if (!id) return;
@@ -1263,6 +1262,7 @@ function scheduleSync() {
 }
 window.addEventListener('online', () => syncNow());
 
+syncNow();
 </script>
 <script src="../shared/search-collapse.js"></script>
 </body>
