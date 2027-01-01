@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Playlist — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/theme.js"></script>
+<script src="../shared/session-bridge.js"></script>
+<script src="../shared/guest-gate.js" data-area="playlist" data-keys="emohouse_playlist_"></script>
+<style>
+  body{padding-bottom:280px}
+  @media(max-width:560px){body{padding-bottom:380px}}
+  .wrap{max-width:980px}
+  .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
+  .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
+  .summary-card .sub{opacity:.92;margin:0}
+  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  .view{display:none}.view.on{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+  .item-card{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;box-shadow:var(--shadow)}
+  .item-head{display:flex;align-items:flex-start;gap:10px}
+  .item-head h3{margin:0;font-size:18px;flex:1;min-width:0;overflow-wrap:anywhere}
+  .fav-toggle{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);width:44px;height:44px;border-radius:50%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;margin:-8px -8px 0 0}
+  .fav-toggle svg{width:23px;height:23px}
+  .fav-toggle[aria-pressed="true"]{color:#d97706}
+  .fav-toggle[aria-pressed="true"] svg path{fill:currentColor}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:800;border:0;font-family:inherit}
+  button.chip{cursor:pointer;min-height:36px;padding:6px 12px}
+  .chip.amber{background:#fef3c7;color:#92400e}
+  html[data-theme="dark"] .chip.amber{background:rgba(245,158,11,.25);color:#fde68a}
+  .chip.teal{background:#ccfbf1;color:#115e59}
+  html[data-theme="dark"] .chip.teal{background:rgba(20,184,166,.22);color:#99f6e4}
+  .chip.red{background:#fee2e2;color:#991b1b}
+  html[data-theme="dark"] .chip.red{background:rgba(220,38,38,.22);color:#fca5a5}
+  .chip.gray{background:var(--brand-soft);color:var(--muted)}
+  .meta{color:var(--muted);font-size:14px;margin:4px 0;overflow-wrap:anywhere}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions .btn{min-height:52px;padding:10px 16px;font-size:15px;flex:1 1 auto}
+  .btn.danger{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .btn.danger{background:rgba(220,38,38,.18);color:#fca5a5}
+  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+  .section-title{margin:22px 0 10px;font-size:19px}
+  .empty{border:1.5px dashed var(--line);border-radius:1.5rem;padding:26px 18px;text-align:center;color:var(--muted);background:var(--card)}
+  .empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+  .empty .btn{margin-top:14px}
+  .big-add{display:grid;gap:10px}
+  @media(min-width:720px){.big-add{grid-template-columns:1fr 1fr}}
+  .big-add button,.big-add a{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:18px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);min-height:96px;text-decoration:none;display:block}
+  .big-add button:active,.big-add a:active{transform:scale(.98)}
+  .big-add b{display:block;font-size:17px;margin-bottom:5px}
+  .big-add span{color:var(--muted);font-size:14px;line-height:1.4;display:block}
+  .big-add .primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .big-add .primary span{color:rgba(255,255,255,.88)}
+  .filterbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:55;width:min(760px,calc(100vw - 20px));display:flex;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;box-shadow:0 16px 40px rgba(49,46,129,.22)}
+  .filterbar.hidden{display:none!important}
+  .filterbar .search-box{flex:1.4;margin:0;min-width:0}
+  .filterbar input,.filterbar select{margin:0;min-height:48px;border-radius:999px;font-size:15px}
+  .filterbar select{flex:1;min-width:0;padding:10px 12px}
+  @media(max-width:560px){.filterbar{flex-wrap:wrap}.filterbar .search-box{flex:1 1 100%}.filterbar select{flex:1 1 40%}}
+  .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:56;width:min(760px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.6rem;box-shadow:0 18px 44px rgba(49,46,129,.26)}
+  .dock button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:800;border-radius:1.1rem;padding:8px 2px 6px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .dock button svg{width:23px;height:23px}
+  .dock button[aria-selected="true"]{background:var(--brand-soft);color:var(--brand)}
+  .dock .add-btn{background:#4f46e5;color:#fff}
+  .dock .add-btn[aria-selected="true"]{background:#4338ca;color:#fff}
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-backdrop.hidden{display:none!important}
+  .sheet{background:var(--card);color:var(--ink);width:min(640px,100vw);max-height:92dvh;overflow:auto;border-radius:1.7rem 1.7rem 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.35);animation:sheet-in .22s ease}
+  @keyframes sheet-in{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+  @media(min-width:720px){.sheet-backdrop{align-items:center;padding:20px}.sheet{border-radius:1.7rem}}
+  .grab{width:46px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+  .sheet h2{margin:0 0 4px;font-size:21px;overflow-wrap:anywhere}
+  .sheet .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .form-grid .full{grid-column:1/-1}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+  .sheet .btn{width:100%;margin-top:8px}
+  .sheet .btn-row{display:flex;gap:8px}.sheet .btn-row .btn{flex:1}
+  .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
+  .choice[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .toast{bottom:calc(250px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+  .toast button{appearance:none;border:0;background:#fff;color:#312e81;font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+  .shortcut{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);min-height:60px}
+  .shortcut b{flex:1}.shortcut span{color:var(--muted);font-size:13px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
+  .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;overflow-wrap:anywhere}
+  a.doclink{color:var(--brand);font-weight:800;word-break:break-all}
+  .stars{display:inline-flex;gap:2px;align-items:center;color:#d97706;font-size:17px;letter-spacing:1px}
+  .stars .off{color:var(--line)}
+  .stars button{appearance:none;border:0;background:transparent;color:var(--line);font-size:32px;line-height:1;padding:6px 3px;min-width:44px;min-height:48px;cursor:pointer}
+  .stars button[aria-pressed="true"]{color:#d97706}
+  .info-box{background:var(--brand-soft);color:var(--ink);border-radius:1.25rem;padding:12px 14px;margin:12px 0;font-size:15px}
+  .thumb{width:100%;max-height:220px;object-fit:cover;border-radius:1.1rem;margin:0 0 10px;display:block;background:var(--brand-soft)}
+  .thumb-small{width:64px;height:64px;object-fit:cover;border-radius:1rem;flex:none;background:var(--brand-soft)}
+  .cover-ph{width:64px;height:64px;border-radius:1rem;flex:none;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:28px}
+  .preview-box{margin:10px 0}
+  .preview-box img{width:100%;max-height:52dvh;object-fit:contain;border-radius:1.1rem;background:var(--brand-soft)}
+  .preview-box iframe{width:100%;height:52dvh;border:1px solid var(--line);border-radius:1.1rem;background:#fff}
+  .progress{height:10px;border-radius:999px;background:var(--brand-soft);overflow:hidden;margin:8px 0 4px}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,#4f46e5,#0ea5a4);border-radius:999px}
+  .track{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:12px 14px;box-shadow:var(--shadow)}
+  .track .grow{flex:1;min-width:0}
+  .track b{display:block;overflow-wrap:anywhere}
+  .track .artist{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+  .track input[type="checkbox"]{width:26px;height:26px;min-height:auto;margin:8px 0 0;accent-color:#4f46e5;flex:none}
+  .batch-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(176px + env(safe-area-inset-bottom));z-index:57;width:min(760px,calc(100vw - 20px));background:#312e81;color:#fff;border-radius:1.4rem;padding:10px 12px;box-shadow:0 18px 44px rgba(49,46,129,.4)}
+  .batch-bar.hidden{display:none!important}
+  .batch-bar .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .batch-bar b{flex:1 1 100%;font-size:14px}
+  .batch-bar button{appearance:none;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-weight:800;font-size:13.5px;border-radius:999px;padding:9px 13px;min-height:44px;cursor:pointer}
+  .batch-bar button:active{transform:scale(.97)}
+  @media(max-width:560px){.batch-bar{bottom:calc(252px + env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar">
+    <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <div class="spacer"></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <span class="user-chip hidden" data-user-chip role="status"></span>
+  </div>
+  <h1>Playlist</h1>
+  <p class="muted">As playlists da casa: setlist do Pixel Riff, karaokê, favoritas e a fila do que falta baixar ou importar. Sem baixar música nenhuma — é a memória organizada.</p>
+
+  <section class="card summary-card" aria-label="Resumo de Playlist">
+    <div class="big" id="summaryBig">Playlist</div>
+    <p class="sub" id="summarySub">Carregando…</p>
+    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
+  </section>
+
+  <section class="view on" id="view-playlists" aria-label="Playlists"></section>
+  <section class="view" id="view-detalhe" aria-label="Playlist aberta"></section>
+  <section class="view" id="view-adicionar" aria-label="Adicionar"></section>
+  <section class="view" id="view-pendentes" aria-label="Pendentes"></section>
+  <section class="view" id="view-mais" aria-label="Mais"></section>
+</main>
+<div class="batch-bar hidden" id="batchBar" role="region" aria-label="Ações em lote"></div>
+<div class="filterbar" id="filterbar" role="search">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Buscar…" aria-label="Buscar em Playlist">
+  </div>
+  <select id="kindFilter" aria-label="Filtrar por tipo de playlist">
+    <option value="">Todos os tipos</option>
+    <option value="pixel-riff">Setlist Pixel Riff</option>
+    <option value="baixar">Músicas para baixar</option>
+    <option value="favoritas">Favoritas</option>
+    <option value="karaoke">Karaokê / Tune Perfect</option>
+    <option value="outra">Outra playlist</option>
+  </select>
+  <select id="statusFilter" aria-label="Filtrar por estado da música">
+    <option value="">Todos os estados</option>
+    <option value="baixar">baixar</option>
+    <option value="baixado">baixado</option>
+    <option value="importar">importar</option>
+    <option value="tenho">já tenho</option>
+  </select>
+  <select id="sortFilter" aria-label="Ordenar músicas">
+    <option value="">Ordenar: ordem da playlist</option>
+    <option value="artista">Ordenar: artista</option>
+    <option value="estado">Ordenar: estado</option>
+  </select>
+</div>
+
+<nav class="dock" aria-label="Navegação de Playlist">
+  <button type="button" data-view="playlists" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>Playlists</button>
+  <button type="button" data-view="pendentes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>Pendentes</button>
+  <button type="button" class="add-btn" data-view="adicionar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+  <button type="button" data-view="detalhe" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg>Aberta</button>
+  <button type="button" data-view="mais" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>Mais</button>
+</nav>
+
+<div class="sheet-backdrop hidden" id="sheetBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox"><div class="grab" aria-hidden="true"></div><div id="sheetContent"></div></div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+'use strict';
+
+/* Playlist — playlists da casa reaproveitando o motor/conceito de
+   Listas (pedido de Fábio em 2026-12-31, LEVA 3): setlist do Pixel
+   Riff, músicas para baixar, favoritas, karaokê/Tune Perfect.
+   Cada música tem artista, título, estado (tenho, baixar, baixado,
+   importar) e link opcional; marcar em lote, colar lista de texto,
+   copiar/exportar em texto ou JSON para colar onde quiser.
+   Aqui não se baixa música nenhuma nem se embute áudio: é a memória
+   organizada do que vocês têm e do que falta.
+   Dados neste aparelho (prefixo emohouse_playlist_) e, com login da
+   casa, sincronizados na gaveta playlist_state do mesmo Supabase
+   (schema-supabase-playlist.sql). Modo quieto: nenhum aviso. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STATE_KEY = 'emohouse_playlist_state';
+const UNDO_IMPORT_KEY = 'emohouse_playlist_undo_import';
+const OWNERS = {casa:'Casa', fabio:'Fábio', bruna:'Bruna'};
+
+/* === PLAYLIST PURE START === */
+const PLAYLIST_FORMAT = 'emohouse-playlist';
+const PLAYLIST_KINDS = {
+  'pixel-riff': 'Setlist Pixel Riff',
+  'baixar': 'Músicas para baixar',
+  'favoritas': 'Favoritas',
+  'karaoke': 'Karaokê / Tune Perfect',
+  'outra': 'Outra playlist'
+};
+const TRACK_STATUSES = ['baixar','baixado','importar','tenho'];
+const TRACK_STATUS_LABEL = {tenho:'já tenho', baixar:'baixar',
+  baixado:'baixado', importar:'importar'};
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
+function normText(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function cleanTags(list) {
+  const out = [], seen = new Set();
+  (Array.isArray(list) ? list : String(list || '').split(',')).forEach(t => {
+    const tag = str(t, 40).trim().replace(/^#/, '');
+    const key = normText(tag);
+    if (tag && !seen.has(key)) { seen.add(key); out.push(tag); }
+  });
+  return out.slice(0, 12);
+}
+function validExternalUrl(raw) {
+  try {
+    const url = new URL(String(raw || '').trim());
+    if (!['http:','https:'].includes(url.protocol) || !url.hostname) return '';
+    return url.href.slice(0, 2000);
+  } catch (e) { return ''; }
+}
+function sanitizePlaylist(p) {
+  if (!p || typeof p !== 'object' || !str(p.name, 120).trim()) return null;
+  return {
+    id: str(p.id, 64) || uid(), name: str(p.name, 120).trim(),
+    kind: PLAYLIST_KINDS[p.kind] ? p.kind : 'outra',
+    owner: OWNERS[p.owner] ? p.owner : 'casa',
+    note: str(p.note, 1000).trim(),
+    favorite: !!p.favorite, archived: !!p.archived, deleted: !!p.deleted,
+    order: Number(p.order) || 0,
+    createdAt: Number(p.createdAt) || 0, updatedAt: Number(p.updatedAt) || 0
+  };
+}
+function sanitizeTrack(t) {
+  if (!t || typeof t !== 'object' || !str(t.title, 300).trim()) return null;
+  return {
+    id: str(t.id, 64) || uid(), playlistId: str(t.playlistId, 64),
+    artist: str(t.artist, 200).trim(), title: str(t.title, 300).trim(),
+    album: str(t.album, 200).trim(),
+    status: TRACK_STATUSES.includes(t.status) ? t.status : 'baixar',
+    link: validExternalUrl(t.link),
+    note: str(t.note, 1000).trim(), tags: cleanTags(t.tags),
+    order: Number(t.order) || 0, deleted: !!t.deleted,
+    createdAt: Number(t.createdAt) || 0, updatedAt: Number(t.updatedAt) || 0
+  };
+}
+function sanitizePlaylistState(raw) {
+  const out = {format: PLAYLIST_FORMAT, version: 1, playlists: [], tracks: [], updatedAt: 0};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  out.playlists = Array.isArray(raw.playlists)
+    ? raw.playlists.map(sanitizePlaylist).filter(Boolean) : [];
+  out.tracks = Array.isArray(raw.tracks)
+    ? raw.tracks.map(sanitizeTrack).filter(Boolean) : [];
+  out.updatedAt = Number(raw.updatedAt) || 0;
+  return out;
+}
+function mergeById(a, b) {
+  const map = new Map();
+  [...a, ...b].forEach(item => {
+    const cur = map.get(item.id);
+    if (!cur || (item.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(item.id, item);
+  });
+  return [...map.values()];
+}
+function mergePlaylistStates(a, b) {
+  const A = sanitizePlaylistState(a), B = sanitizePlaylistState(b);
+  return sanitizePlaylistState({
+    playlists: mergeById(A.playlists, B.playlists),
+    tracks: mergeById(A.tracks, B.tracks),
+    updatedAt: Math.max(A.updatedAt, B.updatedAt)});
+}
+function validatePlaylistImport(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+    return 'Arquivo inválido: não é um JSON de Playlist.';
+  if (obj.format !== PLAYLIST_FORMAT && !Array.isArray(obj.playlists))
+    return 'Arquivo inválido: não reconheci as playlists.';
+  return '';
+}
+function tracksOf(state, playlistId) {
+  return (state.tracks || []).filter(t => t.playlistId === playlistId && !t.deleted)
+    .sort((a, b) => (a.order - b.order) || (a.createdAt - b.createdAt));
+}
+function statusCounts(tracks) {
+  const counts = {total: 0, tenho: 0, baixar: 0, baixado: 0, importar: 0};
+  (tracks || []).filter(t => !t.deleted).forEach(t => {
+    counts.total++;
+    if (counts[t.status] !== undefined) counts[t.status]++;
+  });
+  counts.pending = counts.baixar + counts.importar;
+  return counts;
+}
+function nextTrackStatus(status) {
+  const i = TRACK_STATUSES.indexOf(status);
+  return TRACK_STATUSES[(i + 1) % TRACK_STATUSES.length];
+}
+function trackMatches(t, query) {
+  const q = normText(query);
+  if (!q) return true;
+  const hay = normText([t.artist, t.title, t.album, t.note,
+    t.tags.join(' '), TRACK_STATUS_LABEL[t.status]].join(' '));
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+function filterTracks(state, playlistId, filters) {
+  filters = filters || {};
+  let out = playlistId ? tracksOf(state, playlistId)
+    : (state.tracks || []).filter(t => !t.deleted);
+  if (filters.status) out = out.filter(t => t.status === filters.status);
+  out = out.filter(t => trackMatches(t, filters.query));
+  if (filters.sort === 'artista')
+    out.sort((a, b) => (a.artist + a.title).localeCompare(b.artist + b.title, 'pt-BR'));
+  else if (filters.sort === 'estado')
+    out.sort((a, b) => TRACK_STATUSES.indexOf(a.status) - TRACK_STATUSES.indexOf(b.status) ||
+      (a.order - b.order));
+  return out;
+}
+function filterPlaylists(state, filters) {
+  filters = filters || {};
+  let out = (state.playlists || []).filter(p => !p.deleted && !p.archived);
+  if (filters.kind) out = out.filter(p => p.kind === filters.kind);
+  if (filters.owner) out = out.filter(p => p.owner === filters.owner);
+  const q = normText(filters.query);
+  if (q) out = out.filter(p => {
+    const hay = normText([p.name, PLAYLIST_KINDS[p.kind], p.note].join(' '));
+    return q.split(/\s+/).every(w => hay.includes(w)) ||
+      tracksOf(state, p.id).some(t => trackMatches(t, filters.query));
+  });
+  out.sort((a, b) => (b.favorite - a.favorite) || (a.order - b.order) ||
+    a.name.localeCompare(b.name, 'pt-BR'));
+  return out;
+}
+/* Cola de lista: uma música por linha, "Artista - Música" (também
+   aceita –, —, | ou tabulação, e numeração no começo). Linha sem
+   separador vira só o título. Link no fim da linha é guardado. */
+function parseTrackLines(text) {
+  const out = [];
+  String(text || '').split(/\r?\n/).forEach(rawLine => {
+    let line = rawLine.trim().replace(/^\d+[.)]\s*/, '').replace(/^[-•*]\s*/, '');
+    if (!line) return;
+    let link = '';
+    const linkMatch = line.match(/https?:\/\/\S+/);
+    if (linkMatch) {
+      link = validExternalUrl(linkMatch[0]);
+      line = line.replace(linkMatch[0], '').replace(/[\s\-–—|]+$/, '').trim();
+    }
+    if (!line) return;
+    const parts = line.split(/\s+(?:[-–—|])\s+|\t+/).map(s => s.trim()).filter(Boolean);
+    if (parts.length >= 2)
+      out.push({artist: parts[0], title: parts.slice(1).join(' - '), link});
+    else
+      out.push({artist: '', title: line, link});
+  });
+  return out;
+}
+function trackKey(t) { return normText(t.artist) + '|' + normText(t.title); }
+/* Adiciona músicas sem duplicar (mesmo artista+título na playlist).
+   Devolve {state, added, skipped} sem mexer no estado recebido. */
+function addTracksToPlaylist(state, playlistId, parsed, status, now) {
+  const next = sanitizePlaylistState(JSON.parse(JSON.stringify(state)));
+  const existing = new Set(tracksOf(next, playlistId).map(trackKey));
+  let order = tracksOf(next, playlistId).reduce((m, t) => Math.max(m, t.order), 0);
+  let added = 0, skipped = 0;
+  (parsed || []).forEach(p => {
+    const clean = sanitizeTrack({playlistId, artist: p.artist, title: p.title,
+      album: p.album, link: p.link, note: p.note, tags: p.tags,
+      status: TRACK_STATUSES.includes(status) ? status : 'baixar',
+      order: ++order, createdAt: now, updatedAt: now});
+    if (!clean) { skipped++; return; }
+    if (existing.has(trackKey(clean))) { skipped++; return; }
+    existing.add(trackKey(clean));
+    next.tracks.push(clean);
+    added++;
+  });
+  return {state: next, added, skipped};
+}
+/* Lote: muda o estado das músicas marcadas. Devolve quantas mudaram. */
+function bulkSetTrackStatus(state, ids, status, now) {
+  if (!TRACK_STATUSES.includes(status)) return 0;
+  const wanted = new Set(ids || []);
+  let changed = 0;
+  (state.tracks || []).forEach(t => {
+    if (wanted.has(t.id) && !t.deleted && t.status !== status) {
+      t.status = status;
+      t.updatedAt = now;
+      changed++;
+    }
+  });
+  return changed;
+}
+function bulkDeleteTracks(state, ids, now) {
+  const wanted = new Set(ids || []);
+  let changed = 0;
+  (state.tracks || []).forEach(t => {
+    if (wanted.has(t.id) && !t.deleted) {
+      t.deleted = true;
+      t.updatedAt = now;
+      changed++;
+    }
+  });
+  return changed;
+}
+/* Texto limpo da playlist para copiar/colar onde quiser. */
+function playlistText(playlist, tracks, includeStatus) {
+  const alive = (tracks || []).filter(t => !t.deleted);
+  const lines = alive.map((t, i) => {
+    let line = (i + 1) + '. ' + (t.artist ? t.artist + ' - ' : '') + t.title;
+    if (includeStatus !== false) line += ' [' + TRACK_STATUS_LABEL[t.status] + ']';
+    if (t.link) line += '\n   ' + t.link;
+    return line;
+  });
+  return '🎵 ' + playlist.name + ' (' + alive.length +
+    (alive.length === 1 ? ' música' : ' músicas') + ')\n' +
+    (lines.length ? lines.join('\n') : '(nenhuma música ainda)');
+}
+function playlistCounts(state) {
+  const alive = (state.playlists || []).filter(p => !p.deleted);
+  const tracks = (state.tracks || []).filter(t => !t.deleted &&
+    alive.some(p => p.id === t.playlistId));
+  const counts = statusCounts(tracks);
+  return {playlists: alive.filter(p => !p.archived).length,
+    archived: alive.filter(p => p.archived).length,
+    tracks: counts.total, pending: counts.pending, counts,
+    trashed: (state.playlists || []).filter(p => p.deleted).length +
+      (state.tracks || []).filter(t => t.deleted).length};
+}
+/* === PLAYLIST PURE END === */
+
+const SANITIZE_STATE = sanitizePlaylistState;
+const MERGE_STATES = mergePlaylistStates;
+const VALIDATE_IMPORT = validatePlaylistImport;
+const EXPORT_PREFIX = 'emohouse-playlist';
+const IMPORT_COUNT_TEXT = s => {
+  const p = s.playlists.filter(x => !x.deleted).length;
+  const t = s.tracks.filter(x => !x.deleted).length;
+  return p + ' playlist' + (p === 1 ? '' : 's') + ' e ' + t + ' música' + (t === 1 ? '' : 's');
+};
+let currentView = 'playlists';
+let openPlaylistId = '';
+const selectedTracks = new Set();
+const alivePlaylists = () => state.playlists.filter(p => !p.deleted);
+const playlistById = id => state.playlists.find(p => p.id === id && !p.deleted);
+const trackById = id => state.tracks.find(t => t.id === id && !t.deleted);
+function filters() {
+  return {query: $('searchInput').value, kind: $('kindFilter').value,
+    status: $('statusFilter').value, sort: $('sortFilter').value};
+}
+
+/* ---------- Estado local ---------- */
+let state = loadState();
+function loadState() {
+  try { return SANITIZE_STATE(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
+  catch (e) { return SANITIZE_STATE(null); }
+}
+function saveState(sync) {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+  renderAll();
+  if (sync !== false) scheduleSync();
+}
+function touch(item) { item.updatedAt = Date.now(); return item; }
+const fmtDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+function todayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add('hidden'), 4200);
+}
+function toastAction(msg, label, fn) {
+  const t = $('toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span><button type="button" id="toastActionBtn">' + esc(label) + '</button>';
+  t.classList.remove('hidden');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add('hidden'), 9000);
+  $('toastActionBtn').addEventListener('click', () => { t.classList.add('hidden'); fn(); });
+}
+const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>';
+function starsHtml(stars) {
+  if (!stars) return '';
+  let out = '<span class="stars" aria-label="' + stars + ' de 5 estrelas">';
+  for (let i = 1; i <= 5; i++) out += '<span class="' + (i <= stars ? '' : 'off') + '">★</span>';
+  return out + '</span>';
+}
+function ownerOptions(selected) {
+  return Object.keys(OWNERS).map(k =>
+    '<option value="' + k + '"' + (k === selected ? ' selected' : '') + '>' + OWNERS[k] + '</option>').join('');
+}
+function ownerChip(owner) {
+  return owner && owner !== 'casa' ? '<span class="chip gray">' + esc(OWNERS[owner] || owner) + '</span>' : '';
+}
+
+/* ---------- Folha inferior ---------- */
+let confirmFn = null;
+function openSheet(html) {
+  $('sheetContent').innerHTML = html;
+  $('sheetBackdrop').classList.remove('hidden');
+}
+function closeSheet() {
+  $('sheetBackdrop').classList.add('hidden');
+  $('sheetContent').innerHTML = '';
+}
+$('sheetBackdrop').addEventListener('click', e => { if (e.target === $('sheetBackdrop')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+function sheetHead(title, hint) {
+  return '<h2>' + esc(title) + '</h2>' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '');
+}
+function confirmSheet(title, text, label, fn, danger) {
+  confirmFn = fn;
+  openSheet(sheetHead(title, text) +
+    '<button class="btn' + (danger ? ' danger' : '') + '" data-act="confirm-yes">' + esc(label) + '</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+
+/* ---------- Backup JSON ---------- */
+function downloadBlob(content, type, filename) {
+  const blob = content instanceof Blob ? content : new Blob([content], {type});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportJson() {
+  downloadBlob(JSON.stringify(state, null, 2), 'application/json',
+    EXPORT_PREFIX + '-' + todayIso() + '.json');
+  toast('Backup exportado.');
+}
+let pendingImport = null;
+function onImportFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const nameEl = $('importFileName');
+  if (nameEl) nameEl.textContent = file.name;
+  file.text().then(text => {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
+    const err = VALIDATE_IMPORT(obj);
+    if (err) { toast(err); return; }
+    pendingImport = SANITIZE_STATE(obj);
+    openSheet(sheetHead('Importar backup',
+        'Prévia do arquivo: ' + IMPORT_COUNT_TEXT(pendingImport) +
+        '. Importar substitui o que está aqui — e dá para desfazer depois.') +
+      '<button class="btn" data-act="confirm-import">Importar e substituir</button>' +
+      '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  }).catch(() => toast('Não consegui ler o arquivo.'));
+}
+function confirmImport() {
+  if (!pendingImport) return;
+  try { localStorage.setItem(UNDO_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
+  state = pendingImport;
+  pendingImport = null;
+  closeSheet();
+  saveState();
+  toastAction('Backup importado ✓', 'Desfazer', () => {
+    try {
+      const prev = JSON.parse(localStorage.getItem(UNDO_IMPORT_KEY) || 'null');
+      if (prev) {
+        state = SANITIZE_STATE(prev);
+        localStorage.removeItem(UNDO_IMPORT_KEY);
+        saveState();
+        toast('Importação desfeita. Voltou como estava.');
+      }
+    } catch (e) { toast('Não consegui desfazer a importação.'); }
+  });
+}
+async function copyText(text, okMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(okMsg || 'Copiado ✓ É só colar onde quiser.');
+    return true;
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) {}
+    ta.remove();
+    toast(ok ? (okMsg || 'Copiado ✓ É só colar onde quiser.')
+      : 'Não consegui copiar automaticamente neste navegador.');
+    return ok;
+  }
+}
+/* Foto reduzida (capa/miniatura): fica leve para guardar e sincronizar.
+   O arquivo original, quando existe, segue como anexo de verdade. */
+function reduceImageFile(file, maxDim) {
+  return new Promise(resolve => {
+    if (!file || !/^image\//.test(file.type || '')) { resolve(''); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, (maxDim || 480) / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        let out = canvas.toDataURL('image/jpeg', 0.72);
+        if (out.length > 180000) out = canvas.toDataURL('image/jpeg', 0.5);
+        resolve(out.length <= 240000 ? out : '');
+      } catch (e) { resolve(''); }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
+    img.src = url;
+  });
+}
+function maisBackupHtml(extra) {
+  return '<h2 class="section-title">Backup</h2>' +
+    '<div class="actions">' +
+    '<button class="btn ghost" data-act="export">Exportar JSON</button>' +
+    '<label class="file-btn" for="importFile">Importar JSON</label>' +
+    '<input id="importFile" type="file" accept=".json,application/json" class="hidden">' +
+    '</div><p class="meta" id="importFileName"></p>' +
+    (extra || '');
+}
+function bindImport() {
+  const file = $('importFile');
+  if (file) file.addEventListener('change', onImportFile);
+}
+
+/* ---------- Render ---------- */
+function statusChip(t) {
+  const cls = t.status === 'tenho' ? 'teal'
+    : t.status === 'baixar' ? 'amber'
+    : t.status === 'importar' ? 'red' : '';
+  return '<button type="button" class="chip ' + cls + '" data-act="cycle-status" data-id="' + t.id +
+    '" title="Toque para mudar o estado" aria-label="Estado: ' + TRACK_STATUS_LABEL[t.status] +
+    '. Toque para mudar">' + TRACK_STATUS_LABEL[t.status] + ' ⇄</button>';
+}
+function countsLine(c) {
+  const bits = [];
+  if (c.tenho) bits.push(c.tenho + ' já tenho');
+  if (c.baixar) bits.push(c.baixar + ' para baixar');
+  if (c.baixado) bits.push(c.baixado + ' baixado' + (c.baixado === 1 ? '' : 's'));
+  if (c.importar) bits.push(c.importar + ' para importar');
+  return bits.join(' · ');
+}
+function playlistCard(p) {
+  const c = statusCounts(tracksOf(state, p.id));
+  return '<article class="item-card">' +
+    '<div class="item-head"><h3>' + esc(p.name) + '</h3>' +
+    '<button class="fav-toggle" type="button" data-act="fav-playlist" data-id="' + p.id +
+    '" aria-pressed="' + !!p.favorite + '" aria-label="' +
+    (p.favorite ? 'Desfavoritar ' : 'Favoritar ') + esc(p.name) + '">' + STAR_SVG + '</button></div>' +
+    '<div class="chips"><span class="chip">' + esc(PLAYLIST_KINDS[p.kind]) + '</span>' +
+    ownerChip(p.owner) +
+    (c.pending ? '<span class="chip amber">' + c.pending + ' pendente' + (c.pending === 1 ? '' : 's') + '</span>' : '') +
+    '</div>' +
+    '<p class="meta">' + c.total + ' música' + (c.total === 1 ? '' : 's') +
+    (countsLine(c) ? ' · ' + countsLine(c) : '') + '</p>' +
+    (p.note ? '<p class="meta">' + esc(p.note) + '</p>' : '') +
+    '<div class="actions">' +
+    '<button class="btn" data-act="open-playlist" data-id="' + p.id + '">Abrir playlist</button>' +
+    '<button class="btn ghost" data-act="copy-playlist" data-id="' + p.id + '">Copiar texto</button>' +
+    '</div></article>';
+}
+function trackRow(t, showPlaylist) {
+  const p = showPlaylist ? playlistById(t.playlistId) : null;
+  return '<div class="track">' +
+    '<input type="checkbox" data-track-check="' + t.id + '"' +
+      (selectedTracks.has(t.id) ? ' checked' : '') +
+      ' aria-label="Marcar ' + esc(t.title) + ' para ação em lote">' +
+    '<div class="grow"><b>' + esc(t.title) + '</b>' +
+    (t.artist ? '<span class="artist">' + esc(t.artist) + (t.album ? ' · ' + esc(t.album) : '') + '</span>' : '') +
+    (p ? '<span class="artist">em ' + esc(p.name) + '</span>' : '') +
+    '<div class="chips">' + statusChip(t) +
+    t.tags.map(tag => '<span class="chip gray">#' + esc(tag) + '</span>').join('') + '</div>' +
+    (t.note ? '<p class="meta">' + esc(t.note) + '</p>' : '') +
+    '<div class="actions">' +
+    '<button class="btn ghost small" data-act="edit-track" data-id="' + t.id + '">Editar</button>' +
+    (t.link ? '<a class="btn ghost small" href="' + esc(t.link) + '" target="_blank" rel="noopener">Abrir link</a>' : '') +
+    '<button class="btn danger small" data-act="delete-track" data-id="' + t.id + '">Excluir</button>' +
+    '</div></div></div>';
+}
+function renderSummary() {
+  const c = playlistCounts(state);
+  $('summaryBig').textContent = c.playlists
+    ? c.playlists + ' playlist' + (c.playlists === 1 ? '' : 's') + ' · ' + c.tracks + ' música' + (c.tracks === 1 ? '' : 's')
+    : 'Playlists da casa';
+  $('summarySub').textContent = c.tracks
+    ? (countsLine(c.counts) || 'Tudo em dia por aqui.')
+    : 'Setlist do Pixel Riff, karaokê da Bruna, favoritas… a memória do que vocês têm e do que falta.';
+}
+function renderPlaylists() {
+  const list = filterPlaylists(state, filters());
+  $('view-playlists').innerHTML = list.length
+    ? '<div class="grid">' + list.map(playlistCard).join('') + '</div>'
+    : '<div class="empty"><b>' + (alivePlaylists().length ? 'Nada com esse filtro' : 'Nenhuma playlist ainda') + '</b>' +
+      (alivePlaylists().length
+        ? 'Tente outra palavra ou limpe os filtros na busca aqui embaixo.'
+        : 'Crie a primeira tocando em Adicionar: setlist do Pixel Riff, karaokê, favoritas…') +
+      '<br><button class="btn" data-act="goto-add">Criar playlist</button></div>';
+}
+function renderDetalhe() {
+  const p = playlistById(openPlaylistId);
+  if (!p) {
+    $('view-detalhe').innerHTML = '<div class="empty"><b>Escolha uma playlist</b>' +
+      'Toque numa playlist para ver as músicas dela aqui.' +
+      '<br><button class="btn" data-act="goto-playlists">Ver playlists</button></div>';
+    return;
+  }
+  const all = tracksOf(state, p.id);
+  const list = filterTracks(state, p.id, filters());
+  const c = statusCounts(all);
+  $('view-detalhe').innerHTML =
+    '<button class="btn ghost small" data-act="goto-playlists">← Playlists</button>' +
+    '<h2 class="section-title" style="margin-top:10px">' + esc(p.name) + '</h2>' +
+    '<div class="chips"><span class="chip">' + esc(PLAYLIST_KINDS[p.kind]) + '</span>' + ownerChip(p.owner) + '</div>' +
+    '<p class="meta">' + c.total + ' música' + (c.total === 1 ? '' : 's') +
+    (countsLine(c) ? ' · ' + countsLine(c) : '') + '</p>' +
+    (p.note ? '<p class="meta">' + esc(p.note) + '</p>' : '') +
+    '<div class="actions">' +
+    '<button class="btn" data-act="new-track" data-id="' + p.id + '">+ Música</button>' +
+    '<button class="btn ghost" data-act="paste-tracks" data-id="' + p.id + '">Colar lista</button>' +
+    '<button class="btn ghost" data-act="copy-playlist" data-id="' + p.id + '">Copiar texto</button>' +
+    '<button class="btn ghost" data-act="download-txt" data-id="' + p.id + '">Baixar .txt</button>' +
+    '<button class="btn ghost" data-act="edit-playlist" data-id="' + p.id + '">Editar playlist</button>' +
+    '</div>' +
+    (all.length
+      ? '<label class="checkline"><input type="checkbox" id="selectAllTracks"' +
+        (list.length && list.every(t => selectedTracks.has(t.id)) ? ' checked' : '') +
+        '> Marcar as ' + list.length + ' músicas visíveis para ação em lote</label>'
+      : '') +
+    (list.length
+      ? '<div style="display:grid;gap:10px;margin-top:8px">' + list.map(t => trackRow(t, false)).join('') + '</div>'
+      : '<div class="empty"><b>' + (all.length ? 'Nada com esse filtro' : 'Playlist vazia por enquanto') + '</b>' +
+        (all.length ? 'Limpe a busca ou o filtro de estado aqui embaixo.'
+          : 'Adicione uma música ou cole uma lista pronta, uma por linha: Artista - Música.') + '</div>');
+  const selAll = $('selectAllTracks');
+  if (selAll) selAll.addEventListener('change', () => {
+    list.forEach(t => selAll.checked ? selectedTracks.add(t.id) : selectedTracks.delete(t.id));
+    renderDetalhe(); renderBatchBar();
+  });
+  bindTrackChecks();
+}
+function renderPendentes() {
+  const f = filters();
+  const pending = state.tracks.filter(t => !t.deleted &&
+    (t.status === 'baixar' || t.status === 'importar') && playlistById(t.playlistId) &&
+    (!f.status || t.status === f.status) && trackMatches(t, f.query))
+    .sort((a, b) => TRACK_STATUSES.indexOf(a.status) - TRACK_STATUSES.indexOf(b.status) ||
+      (a.order - b.order));
+  $('view-pendentes').innerHTML = '<h2 class="section-title">Pendentes</h2>' +
+    '<p class="muted">O que falta baixar ou importar, juntando todas as playlists. ' +
+    'Marque várias e mude o estado em lote na barrinha que aparece.</p>' +
+    (pending.length
+      ? '<div style="display:grid;gap:10px">' + pending.map(t => trackRow(t, true)).join('') + '</div>'
+      : '<div class="empty"><b>Nada pendente 🎉</b>Tudo baixado e importado por aqui.</div>');
+  bindTrackChecks();
+}
+function bindTrackChecks() {
+  document.querySelectorAll('[data-track-check]').forEach(box => {
+    box.addEventListener('change', () => {
+      if (box.checked) selectedTracks.add(box.dataset.trackCheck);
+      else selectedTracks.delete(box.dataset.trackCheck);
+      renderBatchBar();
+    });
+  });
+}
+function renderBatchBar() {
+  const bar = $('batchBar');
+  const n = selectedTracks.size;
+  bar.classList.toggle('hidden', !n);
+  if (!n) { bar.innerHTML = ''; return; }
+  bar.innerHTML = '<div class="row"><b>' + n + ' música' + (n === 1 ? '' : 's') +
+    ' marcada' + (n === 1 ? '' : 's') + ' — mudar estado para:</b>' +
+    TRACK_STATUSES.map(s =>
+      '<button type="button" data-act="bulk-status" data-status="' + s + '">' +
+      TRACK_STATUS_LABEL[s] + '</button>').join('') +
+    '<button type="button" data-act="bulk-copy">Copiar marcadas</button>' +
+    '<button type="button" data-act="bulk-delete">Excluir</button>' +
+    '<button type="button" data-act="bulk-clear">Desmarcar</button></div>';
+}
+function renderAdicionar() {
+  const presets = Object.keys(PLAYLIST_KINDS).map(kind =>
+    '<button type="button" data-act="new-playlist" data-kind="' + kind + '"><b>' +
+    esc(PLAYLIST_KINDS[kind]) + '</b><span>' + ({
+      'pixel-riff': 'O que já tem no jogo e o que falta importar.',
+      'baixar': 'A fila do que vocês querem baixar um dia.',
+      'favoritas': 'As que moram no coração da casa.',
+      'karaoke': 'Para cantar junto no Tune Perfect.',
+      'outra': 'Do jeito de vocês, com nome próprio.'
+    })[kind] + '</span></button>').join('');
+  $('view-adicionar').innerHTML = '<h2 class="section-title">Nova playlist</h2>' +
+    '<div class="big-add">' + presets + '</div>' +
+    '<h2 class="section-title">Música solta</h2>' +
+    '<div class="big-add">' +
+    '<button type="button" class="primary" data-act="new-track-any"><b>Adicionar música</b>' +
+    '<span>Escolha a playlist na ficha. Artista, título e estado.</span></button>' +
+    '<button type="button" data-act="paste-any"><b>Colar lista pronta</b>' +
+    '<span>Uma música por linha, “Artista - Música”. Sem duplicar o que já está lá.</span></button>' +
+    '</div>';
+}
+function renderMais() {
+  const archived = state.playlists.filter(p => !p.deleted && p.archived);
+  const trashedP = state.playlists.filter(p => p.deleted);
+  const trashedT = state.tracks.filter(t => t.deleted);
+  $('view-mais').innerHTML = '<h2 class="section-title">Mais</h2>' +
+    '<div class="info-box">Playlist é a <b>memória organizada</b> das músicas: aqui não se baixa ' +
+    'música nenhuma nem toca áudio. O estado (baixar, baixado, importar, já tenho) é o mapa ' +
+    'do que falta fazer no Pixel Riff, no Tune Perfect ou onde for.</div>' +
+    '<a class="shortcut" href="../listas/"><b>Listas</b><span>o motor de listas da casa</span></a>' +
+    '<a class="shortcut" href="../acervo/"><b>Acervo</b><span>livros, jogos, cursos e aulas</span></a>' +
+    maisBackupHtml('<p class="meta">O JSON leva playlists e músicas. Para colar em outro lugar, ' +
+      'use “Copiar texto” dentro de cada playlist.</p>') +
+    (archived.length ? '<h2 class="section-title">Arquivadas</h2>' + archived.map(p =>
+      '<div class="item-card" style="margin:8px 0"><b>' + esc(p.name) + '</b>' +
+      '<p class="meta">' + esc(PLAYLIST_KINDS[p.kind]) + '</p><div class="actions">' +
+      '<button class="btn ghost small" data-act="unarchive-playlist" data-id="' + p.id + '">Desarquivar</button>' +
+      '</div></div>').join('') : '') +
+    '<h2 class="section-title">Lixeira</h2>' +
+    ((trashedP.length || trashedT.length)
+      ? trashedP.map(p =>
+          '<div class="item-card" style="margin:8px 0"><b>' + esc(p.name) + '</b>' +
+          '<p class="meta">playlist · ' + tracksOf(state, p.id).length + ' música(s) junto</p>' +
+          '<div class="actions">' +
+          '<button class="btn ghost small" data-act="restore-playlist" data-id="' + p.id + '">Restaurar</button>' +
+          '<button class="btn danger small" data-act="purge-playlist" data-id="' + p.id + '">Apagar de vez</button>' +
+          '</div></div>').join('') +
+        trashedT.map(t =>
+          '<div class="item-card" style="margin:8px 0"><b>' + esc(t.title) + '</b>' +
+          '<p class="meta">música' + (t.artist ? ' · ' + esc(t.artist) : '') + '</p>' +
+          '<div class="actions">' +
+          '<button class="btn ghost small" data-act="restore-track" data-id="' + t.id + '">Restaurar</button>' +
+          '<button class="btn danger small" data-act="purge-track" data-id="' + t.id + '">Apagar de vez</button>' +
+          '</div></div>').join('')
+      : '<p class="muted">Lixeira vazia. Playlist e música excluídas passam por aqui antes de sumir de vez.</p>');
+  bindImport();
+}
+function renderAll() {
+  /* Marcadas que sumiram (excluídas/sincronizadas) saem da seleção. */
+  [...selectedTracks].forEach(id => { if (!trackById(id)) selectedTracks.delete(id); });
+  renderSummary();
+  renderPlaylists();
+  renderDetalhe();
+  renderPendentes();
+  renderAdicionar();
+  renderMais();
+  renderBatchBar();
+}
+
+/* ---------- Formulários ---------- */
+function playlistForm(p, editingId) {
+  p = p || {};
+  openSheet(sheetHead(editingId ? 'Editar playlist' : 'Nova playlist',
+      'Só o nome é obrigatório.') +
+    '<label for="fName">Nome *</label><input id="fName" value="' + esc(p.name || '') +
+    '" placeholder="Ex.: Setlist emo, Karaokê da Bruna…" autocomplete="off">' +
+    '<div class="form-grid">' +
+    '<div><label for="fKind">Tipo</label><select id="fKind">' +
+      Object.keys(PLAYLIST_KINDS).map(k => '<option value="' + k + '"' +
+        (k === (p.kind || 'outra') ? ' selected' : '') + '>' + PLAYLIST_KINDS[k] + '</option>').join('') +
+      '</select></div>' +
+    '<div><label for="fOwner">De quem é</label><select id="fOwner">' + ownerOptions(p.owner || 'casa') + '</select></div>' +
+    '</div>' +
+    '<label for="fNote">Nota (opcional)</label><textarea id="fNote" rows="2">' + esc(p.note || '') + '</textarea>' +
+    '<label class="checkline"><input id="fFavorite" type="checkbox"' + (p.favorite ? ' checked' : '') + '> Favorita</label>' +
+    '<button class="btn" data-act="save-playlist" data-id="' + esc(editingId || '') + '">Salvar playlist</button>' +
+    (editingId
+      ? '<div class="btn-row"><button class="btn ghost" data-act="archive-playlist" data-id="' + editingId + '">' +
+        (p.archived ? 'Desarquivar' : 'Arquivar') + '</button>' +
+        '<button class="btn danger" data-act="delete-playlist" data-id="' + editingId + '">Excluir</button></div>'
+      : '') +
+    '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  setTimeout(() => { const n = $('fName'); if (n && !n.value) n.focus(); }, 60);
+}
+function savePlaylist(editingId) {
+  const name = $('fName').value.trim();
+  if (!name) { toast('Dê um nome à playlist.'); $('fName').focus(); return; }
+  const now = Date.now();
+  const existing = editingId ? playlistById(editingId) : null;
+  const p = sanitizePlaylist({
+    id: existing ? existing.id : uid(), name,
+    kind: $('fKind').value, owner: $('fOwner').value,
+    note: $('fNote').value, favorite: $('fFavorite').checked,
+    archived: existing ? existing.archived : false,
+    order: existing ? existing.order : now,
+    createdAt: existing ? existing.createdAt : now, updatedAt: now
+  });
+  if (existing) state.playlists = state.playlists.map(x => x.id === p.id ? p : x);
+  else state.playlists.push(p);
+  closeSheet();
+  openPlaylistId = p.id;
+  saveState();
+  setView('detalhe');
+  toast(existing ? 'Playlist atualizada ✓' : 'Playlist criada ✓ Agora é só adicionar músicas.');
+}
+function trackForm(t, editingId, presetPlaylistId) {
+  t = t || {};
+  const playlists = alivePlaylists().filter(p => !p.archived);
+  if (!playlists.length) {
+    toast('Crie uma playlist primeiro, em Adicionar.');
+    setView('adicionar');
+    return;
+  }
+  const chosen = t.playlistId || presetPlaylistId || openPlaylistId || playlists[0].id;
+  openSheet(sheetHead(editingId ? 'Editar música' : 'Nova música',
+      'Só o título é obrigatório. O estado diz onde ela está no caminho.') +
+    '<div class="form-grid">' +
+    '<div><label for="fTitle">Música *</label><input id="fTitle" value="' + esc(t.title || '') + '" autocomplete="off"></div>' +
+    '<div><label for="fArtist">Artista</label><input id="fArtist" value="' + esc(t.artist || '') + '" autocomplete="off"></div>' +
+    '<div><label for="fPlaylist">Playlist</label><select id="fPlaylist">' +
+      playlists.map(p => '<option value="' + p.id + '"' + (p.id === chosen ? ' selected' : '') + '>' +
+        esc(p.name) + '</option>').join('') + '</select></div>' +
+    '<div><label for="fStatus">Estado</label><select id="fStatus">' +
+      TRACK_STATUSES.map(s => '<option value="' + s + '"' +
+        (s === (t.status || 'baixar') ? ' selected' : '') + '>' + TRACK_STATUS_LABEL[s] + '</option>').join('') +
+      '</select></div>' +
+    '<div><label for="fAlbum">Álbum (opcional)</label><input id="fAlbum" value="' + esc(t.album || '') + '" autocomplete="off"></div>' +
+    '<div><label for="fTags">Etiquetas</label><input id="fTags" value="' + esc((t.tags || []).join(', ')) +
+      '" placeholder="Ex.: emo, favorita…" autocomplete="off"></div>' +
+    '</div>' +
+    '<label for="fLink">Link (opcional)</label><input id="fLink" type="url" inputmode="url" value="' +
+      esc(t.link || '') + '" placeholder="https://…">' +
+    '<label for="fNote">Nota (opcional)</label><textarea id="fNote" rows="2">' + esc(t.note || '') + '</textarea>' +
+    '<button class="btn" data-act="save-track" data-id="' + esc(editingId || '') + '">Salvar música</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  setTimeout(() => { const n = $('fTitle'); if (n && !n.value) n.focus(); }, 60);
+}
+function saveTrack(editingId) {
+  const title = $('fTitle').value.trim();
+  if (!title) { toast('Qual é o nome da música?'); $('fTitle').focus(); return; }
+  const linkRaw = $('fLink').value.trim();
+  const link = linkRaw ? validExternalUrl(linkRaw) : '';
+  if (linkRaw && !link) { toast('Esse link não parece um endereço válido (começando com https://).'); $('fLink').focus(); return; }
+  const now = Date.now();
+  const existing = editingId ? trackById(editingId) : null;
+  const playlistId = $('fPlaylist').value;
+  const order = existing && existing.playlistId === playlistId
+    ? existing.order
+    : tracksOf(state, playlistId).reduce((m, t) => Math.max(m, t.order), 0) + 1;
+  const t = sanitizeTrack({
+    id: existing ? existing.id : uid(), playlistId,
+    title, artist: $('fArtist').value, album: $('fAlbum').value,
+    status: $('fStatus').value, link, note: $('fNote').value, tags: $('fTags').value,
+    order, createdAt: existing ? existing.createdAt : now, updatedAt: now
+  });
+  if (existing) state.tracks = state.tracks.map(x => x.id === t.id ? t : x);
+  else state.tracks.push(t);
+  closeSheet();
+  openPlaylistId = playlistId;
+  saveState();
+  setView('detalhe');
+  toast(existing ? 'Música atualizada ✓' : 'Música adicionada ✓');
+}
+function pasteForm(presetPlaylistId) {
+  const playlists = alivePlaylists().filter(p => !p.archived);
+  if (!playlists.length) {
+    toast('Crie uma playlist primeiro, em Adicionar.');
+    setView('adicionar');
+    return;
+  }
+  const chosen = presetPlaylistId || openPlaylistId || playlists[0].id;
+  openSheet(sheetHead('Colar lista de músicas',
+      'Uma por linha, no formato Artista - Música. Numeração e link no fim da linha são entendidos. O que já estiver na playlist não duplica.') +
+    '<div class="form-grid">' +
+    '<div><label for="fPlaylist">Playlist</label><select id="fPlaylist">' +
+      playlists.map(p => '<option value="' + p.id + '"' + (p.id === chosen ? ' selected' : '') + '>' +
+        esc(p.name) + '</option>').join('') + '</select></div>' +
+    '<div><label for="fStatus">Estado inicial</label><select id="fStatus">' +
+      TRACK_STATUSES.map(s => '<option value="' + s + '">' + TRACK_STATUS_LABEL[s] + '</option>').join('') +
+      '</select></div></div>' +
+    '<label for="fPaste">Lista</label><textarea id="fPaste" rows="8" placeholder="Bring Me The Horizon - Can You Feel My Heart&#10;My Chemical Romance - Helena"></textarea>' +
+    '<button class="btn" data-act="save-paste">Adicionar à playlist</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  setTimeout(() => { const n = $('fPaste'); if (n) n.focus(); }, 60);
+}
+function savePaste() {
+  const parsed = parseTrackLines($('fPaste').value);
+  if (!parsed.length) { toast('Cole pelo menos uma linha com uma música.'); $('fPaste').focus(); return; }
+  const playlistId = $('fPlaylist').value;
+  const result = addTracksToPlaylist(state, playlistId, parsed, $('fStatus').value, Date.now());
+  state = result.state;
+  closeSheet();
+  openPlaylistId = playlistId;
+  saveState();
+  setView('detalhe');
+  toast(result.added + ' música' + (result.added === 1 ? '' : 's') + ' adicionada' +
+    (result.added === 1 ? '' : 's') + ' ✓' +
+    (result.skipped ? ' ' + result.skipped + ' já estava' + (result.skipped === 1 ? '' : 'm') + ' lá e não duplicou.' : ''));
+}
+
+/* ---------- Navegação e cliques ---------- */
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.dock [data-view]').forEach(b =>
+    b.setAttribute('aria-selected', String(b.dataset.view === view ||
+      (view === 'detalhe' && b.dataset.view === 'playlists'))));
+  ['playlists','detalhe','adicionar','pendentes','mais'].forEach(v =>
+    $('view-' + v).classList.toggle('on', v === view));
+  $('filterbar').classList.toggle('hidden',
+    !['playlists','detalhe','pendentes'].includes(view));
+  $('kindFilter').classList.toggle('hidden', view !== 'playlists');
+  $('statusFilter').classList.toggle('hidden', view === 'playlists');
+  $('sortFilter').classList.toggle('hidden', view === 'pendentes');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.querySelectorAll('.dock [data-view]').forEach(b =>
+  b.addEventListener('click', () => setView(b.dataset.view)));
+['searchInput','kindFilter','statusFilter','sortFilter'].forEach(id =>
+  $(id).addEventListener('input', () => { renderPlaylists(); renderDetalhe(); renderPendentes(); }));
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  const p = id ? playlistById(id) : null;
+  const t = id ? trackById(id) : null;
+  switch (act) {
+    case 'close-sheet': closeSheet(); break;
+    case 'confirm-yes': { const fn = confirmFn; confirmFn = null; closeSheet(); if (fn) fn(); break; }
+    case 'goto-add': setView('adicionar'); break;
+    case 'goto-playlists': setView('playlists'); break;
+    case 'new-playlist': playlistForm({kind: el.dataset.kind,
+      name: el.dataset.kind === 'outra' ? '' : PLAYLIST_KINDS[el.dataset.kind]}, ''); break;
+    case 'edit-playlist': if (p) playlistForm(p, p.id); break;
+    case 'save-playlist': savePlaylist(id || ''); break;
+    case 'open-playlist':
+      if (p) { openPlaylistId = p.id; selectedTracks.clear(); renderDetalhe(); renderBatchBar(); setView('detalhe'); }
+      break;
+    case 'fav-playlist':
+      if (p) { p.favorite = !p.favorite; touch(p); saveState(); }
+      break;
+    case 'archive-playlist':
+    case 'unarchive-playlist':
+      if (p) {
+        p.archived = !p.archived; touch(p); closeSheet(); saveState();
+        toast(p.archived ? 'Playlist arquivada. Ela volta em Mais.' : 'Playlist desarquivada ✓');
+        if (p.archived) setView('playlists');
+      }
+      break;
+    case 'delete-playlist':
+      if (p) confirmSheet('Excluir “' + p.name + '”?',
+        'A playlist e as músicas dela vão para a lixeira (em Mais) e dá para restaurar.',
+        'Excluir', () => {
+          p.deleted = true; touch(p); saveState(); setView('playlists');
+          toastAction('Playlist excluída.', 'Desfazer', () => {
+            p.deleted = false; touch(p); saveState(); toast('Playlist de volta ✓');
+          });
+        }, true);
+      break;
+    case 'new-track': trackForm({}, '', id || ''); break;
+    case 'new-track-any': trackForm({}, '', ''); break;
+    case 'edit-track': if (t) trackForm(t, t.id, ''); break;
+    case 'save-track': saveTrack(id || ''); break;
+    case 'paste-tracks': pasteForm(id || ''); break;
+    case 'paste-any': pasteForm(''); break;
+    case 'save-paste': savePaste(); break;
+    case 'cycle-status':
+      if (t) {
+        t.status = nextTrackStatus(t.status); touch(t); saveState();
+        toast('“' + t.title + '” agora está: ' + TRACK_STATUS_LABEL[t.status] + '.');
+      }
+      break;
+    case 'delete-track':
+      if (t) {
+        t.deleted = true; touch(t); selectedTracks.delete(t.id); saveState();
+        toastAction('Música excluída.', 'Desfazer', () => {
+          t.deleted = false; touch(t); saveState(); toast('Música de volta ✓');
+        });
+      }
+      break;
+    case 'copy-playlist':
+      if (p) copyText(playlistText(p, tracksOf(state, p.id), true));
+      break;
+    case 'download-txt':
+      if (p) {
+        downloadBlob(playlistText(p, tracksOf(state, p.id), true), 'text/plain;charset=utf-8',
+          'playlist-' + p.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() + '.txt');
+        toast('Texto da playlist baixado.');
+      }
+      break;
+    case 'bulk-status': {
+      const changed = bulkSetTrackStatus(state, [...selectedTracks], el.dataset.status, Date.now());
+      saveState();
+      toast(changed + ' música' + (changed === 1 ? '' : 's') + ' agora: ' +
+        TRACK_STATUS_LABEL[el.dataset.status] + ' ✓');
+      break;
+    }
+    case 'bulk-copy': {
+      const chosen = state.tracks.filter(x => selectedTracks.has(x.id) && !x.deleted)
+        .sort((a, b) => a.order - b.order);
+      copyText(chosen.map((x, i) => (i + 1) + '. ' + (x.artist ? x.artist + ' - ' : '') +
+        x.title + ' [' + TRACK_STATUS_LABEL[x.status] + ']' +
+        (x.link ? '\n   ' + x.link : '')).join('\n'));
+      break;
+    }
+    case 'bulk-delete': {
+      const n = selectedTracks.size;
+      confirmSheet('Excluir ' + n + ' música' + (n === 1 ? '' : 's') + '?',
+        'Elas vão para a lixeira (em Mais) e dá para restaurar.',
+        'Excluir marcadas', () => {
+          bulkDeleteTracks(state, [...selectedTracks], Date.now());
+          selectedTracks.clear();
+          saveState();
+          toast('Músicas excluídas.');
+        }, true);
+      break;
+    }
+    case 'bulk-clear':
+      selectedTracks.clear(); renderAll();
+      break;
+    case 'restore-playlist': {
+      const x = state.playlists.find(y => y.id === id);
+      if (x) { x.deleted = false; touch(x); saveState(); toast('Playlist restaurada ✓'); }
+      break;
+    }
+    case 'purge-playlist': {
+      const x = state.playlists.find(y => y.id === id);
+      if (x) confirmSheet('Apagar “' + x.name + '” de vez?',
+        'A playlist e as músicas dela somem. Não dá para desfazer.',
+        'Apagar de vez', () => {
+          state.playlists = state.playlists.filter(y => y.id !== x.id);
+          state.tracks = state.tracks.filter(y => y.playlistId !== x.id);
+          saveState(); toast('Apagada de vez.');
+        }, true);
+      break;
+    }
+    case 'restore-track': {
+      const x = state.tracks.find(y => y.id === id);
+      if (x) { x.deleted = false; touch(x); saveState(); toast('Música restaurada ✓'); }
+      break;
+    }
+    case 'purge-track': {
+      const x = state.tracks.find(y => y.id === id);
+      if (x) confirmSheet('Apagar “' + x.title + '” de vez?',
+        'Não dá para desfazer.', 'Apagar de vez', () => {
+          state.tracks = state.tracks.filter(y => y.id !== x.id);
+          saveState(); toast('Apagada de vez.');
+        }, true);
+      break;
+    }
+    case 'export': exportJson(); break;
+    case 'confirm-import': confirmImport(); break;
+  }
+});
+
+renderAll();
+setView('playlists');
+syncNow();
+(function openFromLink() {
+  const id = new URLSearchParams(location.search).get('playlist');
+  if (!id) return;
+  let tries = 0;
+  const attempt = () => {
+    const p = playlistById(id);
+    if (p) { openPlaylistId = p.id; renderDetalhe(); setView('detalhe'); return; }
+    if (++tries < 8) setTimeout(attempt, 700);
+    else toast('Playlist não encontrada neste aparelho ainda. Aguarde sincronizar e tente de novo.');
+  };
+  setTimeout(attempt, 400);
+})();
+
+/* ---------- Sincronização (playlist_state) ---------- */
+const CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+};
+let session = null, houseId = null, syncTimer = null;
+function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function headers(auth) {
+  const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  return h;
+}
+async function api(path, opts) {
+  const r = await fetch(CFG.url + path, Object.assign({headers: headers(true)}, opts || {}));
+  if (!r.ok) { const err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+async function ensureSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { session = null; }
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if (!r.ok) return false;
+    session = await r.json();
+    session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(session);
+    return true;
+  } catch (e) { return !!session.access_token; }
+}
+async function syncNow() {
+  if (window.EMOHOUSE_GUEST) { setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar'); return; }
+  if (!navigator.onLine) { setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+  if (!(await ensureSession())) { setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa'); return; }
+  try {
+    if (!houseId) {
+      const uidUser = session.user && session.user.id;
+      if (!uidUser) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+      const mine = await api('/rest/v1/house_members?select=house_id&user_id=eq.' + encodeURIComponent(uidUser));
+      houseId = mine && mine[0] ? mine[0].house_id : null;
+      if (!houseId) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+    }
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
+    setSyncStatus('Sincronizando com a casa…');
+    const rows = await api('/rest/v1/playlist_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
+    const uidUser = session.user && session.user.id;
+    const payload = data => JSON.stringify({house_id: houseId, data,
+      updated_at: new Date().toISOString(), updated_by: uidUser || null});
+    if (!rows || !rows.length) {
+      await api('/rest/v1/playlist_state', {method: 'POST',
+        headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(state)});
+    } else {
+      const remote = SANITIZE_STATE(rows[0].data);
+      const merged = MERGE_STATES(remote, state);
+      state = merged;
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        await api('/rest/v1/playlist_state?house_id=eq.' + encodeURIComponent(houseId), {method: 'PATCH',
+          headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(merged)});
+      }
+      renderAll();
+    }
+    setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
+    if (typeof afterSync === 'function') afterSync();
+  } catch (e) {
+    if (e.status === 404 || e.status === 400) {
+      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL de Playlist ser rodado uma vez no Supabase');
+    } else if (!navigator.onLine) {
+      setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
+    } else {
+      setSyncStatus('Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+    }
+  }
+}
+function scheduleSync() {
+  if (window.EMOHOUSE_GUEST) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1200);
+}
+window.addEventListener('online', () => syncNow());
+
+</script>
+<script src="../shared/search-collapse.js"></script>
+</body>
+</html>

@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/theme.js"></script>
+<script src="../shared/session-bridge.js"></script>
+<script src="../shared/guest-gate.js" data-area="casa" data-keys="emohouse_casa_"></script>
+<style>
+  body{padding-bottom:230px}
+  @media(max-width:560px){body{padding-bottom:300px}}
+  .wrap{max-width:980px}
+  .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
+  .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
+  .summary-card .sub{opacity:.92;margin:0}
+  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  .backup-seal{display:flex;gap:10px;align-items:center;background:var(--brand-soft);color:var(--brand);border:1px solid var(--line);border-radius:1.25rem;padding:12px 16px;margin:14px 0 0;font-weight:800;font-size:14.5px}
+  .backup-seal svg{width:22px;height:22px;flex:none}
+  .view{display:none}.view.on{display:block}
+  .section-title{margin:22px 0 10px;font-size:19px}
+  .empty{border:1.5px dashed var(--line);border-radius:1.5rem;padding:26px 18px;text-align:center;color:var(--muted);background:var(--card)}
+  .empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+  .row-card{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);color:var(--ink);text-decoration:none;width:100%;text-align:left;font:inherit}
+  button.row-card{cursor:pointer}
+  .row-card:active{transform:scale(.99)}
+  .row-ico{width:44px;height:44px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:22px;flex:none;background:var(--brand-soft)}
+  .row-body{flex:1;min-width:0}
+  .row-body b{display:block;font-size:16px;overflow-wrap:anywhere}
+  .row-body span{color:var(--muted);font-size:13.5px;display:block;margin-top:2px;overflow-wrap:anywhere}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:800}
+  .chip.amber{background:#fef3c7;color:#92400e}
+  html[data-theme="dark"] .chip.amber{background:rgba(245,158,11,.25);color:#fde68a}
+  .chip.red{background:#fee2e2;color:#991b1b}
+  html[data-theme="dark"] .chip.red{background:rgba(220,38,38,.22);color:#fca5a5}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions .btn{min-height:52px;padding:10px 16px;font-size:15px;flex:1 1 auto}
+  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+  .btn.danger{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .btn.danger{background:rgba(220,38,38,.18);color:#fca5a5}
+  .btn[disabled]{opacity:.45;pointer-events:none}
+  .shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  @media(min-width:720px){.shortcut-grid{grid-template-columns:repeat(4,1fr)}}
+  .shortcut{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);min-height:104px}
+  .shortcut:active{transform:scale(.98)}
+  .shortcut .row-ico{margin-bottom:4px}
+  .shortcut b{font-size:16px}.shortcut span{color:var(--muted);font-size:13px;line-height:1.35}
+  .capture-photo{max-width:100%;border-radius:1rem;margin-top:10px;display:block}
+  .check-line{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700;cursor:pointer}
+  .check-line input{width:24px;height:24px;accent-color:#4f46e5;flex:none;margin:0}
+  .check-line .count{margin-left:auto;color:var(--muted);font-size:13px;font-weight:800;flex:none}
+  .area-block{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:8px 16px 12px;margin:10px 0;box-shadow:var(--shadow)}
+  .area-block .cats{margin-left:34px}
+  @media(max-width:560px){.area-block .cats{margin-left:12px}}
+  .format-group{margin:16px 0 4px;font-size:15px;color:var(--brand);font-weight:900;letter-spacing:.02em}
+  .format-line{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:12px 14px;margin:8px 0;cursor:pointer;box-shadow:var(--shadow)}
+  .format-line input{width:24px;height:24px;accent-color:#4f46e5;flex:none;margin:2px 0 0}
+  .format-line b{display:block;font-size:16px}
+  .format-line span{color:var(--muted);font-size:13.5px;display:block;margin-top:1px}
+  .format-line.off{opacity:.45}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .form-grid .full{grid-column:1/-1}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+  .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
+  .choice[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .preview-box{background:var(--brand-soft);color:var(--brand);border-radius:1.25rem;padding:14px 16px;font-weight:700;margin:12px 0;overflow-wrap:anywhere}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
+  .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;overflow-wrap:anywhere}
+  .timeline-date{margin:20px 0 4px;font-size:15px;color:var(--brand);font-weight:900;text-transform:capitalize}
+  /* Busca acima da dock (recolhível pelo shared/search-collapse.js) */
+  .filterbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:55;width:min(980px,calc(100vw - 20px));display:flex;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;box-shadow:0 16px 40px rgba(49,46,129,.22)}
+  .filterbar.hidden{display:none!important}
+  .filterbar .search-box{flex:1.6;margin:0;min-width:0}
+  .filterbar input,.filterbar select{margin:0;min-height:48px;border-radius:999px;font-size:15px}
+  .filterbar select{flex:1;min-width:0;padding:10px 12px}
+  @media(max-width:560px){.filterbar{flex-wrap:wrap}.filterbar .search-box{flex:1 1 100%}.filterbar select{flex:1 1 40%}}
+  /* Dock inferior: 6 destinos, tudo na zona do polegar */
+  .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:56;width:min(820px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.6rem;box-shadow:0 18px 44px rgba(49,46,129,.26)}
+  .dock button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:800;border-radius:1.1rem;padding:8px 2px 6px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .dock button svg{width:22px;height:22px}
+  .dock button[aria-selected="true"]{background:var(--brand-soft);color:var(--brand)}
+  .dock .add-btn{background:#4f46e5;color:#fff}
+  .dock .add-btn[aria-selected="true"]{background:#4338ca;color:#fff}
+  .dock .badge{position:absolute;top:2px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:900;line-height:20px}
+  /* Folha inferior */
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-backdrop.hidden{display:none!important}
+  .sheet{background:var(--card);color:var(--ink);width:min(640px,100vw);max-height:92dvh;overflow:auto;border-radius:1.7rem 1.7rem 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.35);animation:sheet-in .22s ease}
+  @keyframes sheet-in{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+  @media(min-width:720px){.sheet-backdrop{align-items:center;padding:20px}.sheet{border-radius:1.7rem}}
+  .grab{width:46px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+  .sheet h2{margin:0 0 4px;font-size:21px;overflow-wrap:anywhere}
+  .sheet .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .sheet .btn{width:100%;margin-top:8px}
+  .sheet .btn-row{display:flex;gap:8px}.sheet .btn-row .btn{flex:1}
+  .toast{bottom:calc(210px + env(safe-area-inset-bottom));z-index:80}
+  .voice-row{display:flex;gap:8px}.voice-row .btn{flex:1}
+  .sticky-actions{position:sticky;bottom:calc(96px + env(safe-area-inset-bottom));z-index:40;margin-top:18px}
+  .sticky-actions .btn{width:100%;min-height:60px;font-size:17px;box-shadow:0 16px 36px rgba(49,46,129,.30)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar">
+    <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <div class="spacer"></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <span class="user-chip hidden" data-user-chip role="status"></span>
+  </div>
+  <h1>Casa</h1>
+  <p class="muted">Hoje na casa, busca em tudo, caixa de entrada única, linha do tempo e o relatório da casa — lendo as áreas que já existem, sem cobrar nada de ninguém.</p>
+
+  <div class="backup-seal" id="backupSeal" role="status">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+    <span id="backupSealText">Backup/pulso: conferindo…</span>
+  </div>
+
+  <section class="card summary-card" aria-label="Resumo da casa">
+    <div class="big" id="summaryBig">Hoje na casa</div>
+    <p class="sub" id="summarySub">Carregando as áreas da casa…</p>
+    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
+  </section>
+
+  <section class="view on" id="view-hoje" aria-label="Hoje na casa"></section>
+  <section class="view" id="view-busca" aria-label="Busca global da casa"></section>
+  <section class="view" id="view-capturar" aria-label="Caixa de entrada"></section>
+  <section class="view" id="view-tempo" aria-label="Linha do tempo da casa"></section>
+  <section class="view" id="view-relatorio" aria-label="Relatório da casa"></section>
+  <section class="view" id="view-mais" aria-label="Mais: papéis, backup e fontes"></section>
+</main>
+
+<div class="filterbar hidden" id="filterbar" role="search">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Buscar em toda a casa…" aria-label="Buscar em toda a casa">
+  </div>
+  <select id="searchArea" aria-label="Filtrar busca por área">
+    <option value="">Área: todas</option>
+  </select>
+</div>
+
+<nav class="dock" aria-label="Navegação da Casa">
+  <button type="button" data-view="hoje" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</button>
+  <button type="button" data-view="busca" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
+  <button type="button" class="add-btn" data-view="capturar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Capturar<span class="badge hidden" id="captureBadge"></span></button>
+  <button type="button" data-view="tempo" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Tempo</button>
+  <button type="button" data-view="relatorio" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Relatório</button>
+  <button type="button" data-view="mais" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>Mais</button>
+</nav>
+
+<div class="sheet-backdrop hidden" id="sheetBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox"><div class="grab" aria-hidden="true"></div><div id="sheetContent"></div></div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+<input type="file" id="importFile" accept="application/json,.json" class="hidden" aria-label="Importar backup JSON da Casa">
+
+<script src="casa-core.js"></script>
+<script>
+'use strict';
+/* Casa — LEVA 1 das melhorias do hub (pedido de Fábio em 2026-12-31):
+   busca global, caixa de entrada única, resumo gentil do dia, linha do
+   tempo, modo convidado/papéis, selo de backup e relatório da casa em
+   10 opções agrupadas (PDF, HTML, DOCX, XLSX, CSV, JSON, XML, TXT, MD
+   e pacote completo), com seleção múltipla de formatos.
+   Local-first: lê caches locais e as gavetas *_state das áreas (mesmo
+   Supabase/casa); dados próprios na gaveta casa_state quando o SQL
+   schema-supabase-casa.sql tiver sido rodado. Modo quieto: nada aqui
+   avisa fora do app. Sem segredos em relatório/exportação. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const Core = window.CasaCore;
+const STATE_KEY = 'emohouse_casa_state';
+const CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+};
+/* Como cada área guarda: gaveta, filtro e cache local deste aparelho. */
+const SOURCES = {
+  estoque:     { table: 'house_state',     filter: h => 'id=eq.' + encodeURIComponent(h), localKey: 'inv_data' },
+  financas:    { table: 'finance_state',   filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'sf_1000' },
+  documentos:  { table: 'documents_state', filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_documentos_state' },
+  prestadores: { table: 'providers_state', filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_prestadores_state' },
+  listas:      { table: 'lists_state',     filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_listas_state' },
+  saude:       { table: 'home_care_state', filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: 'emohouse_saude_casa_state' },
+  cronograma:  { table: 'schedule_state',  filter: (h, u) => 'house_id=eq.' + encodeURIComponent(h) + '&user_id=eq.' + encodeURIComponent(u) },
+  cabelo:      { table: 'hair_state',      filter: h => 'house_id=eq.' + encodeURIComponent(h) },
+  casa:        { table: 'casa_state',      filter: h => 'house_id=eq.' + encodeURIComponent(h), localKey: STATE_KEY }
+};
+let state = loadCasaState();
+let sources = {};
+let fontesMeta = {};    // area -> updated_at da gaveta (pulso conhecido)
+let fontesStatus = {};  // area -> texto honesto de onde veio
+let session = null, houseId = null, myRole = '', syncTimer = null;
+let currentView = 'hoje';
+let emergencyExists = false;
+let pendingImport = null;
+let organizeCtx = null;
+
+function loadCasaState() {
+  try { return Core.sanitizeCasaState(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
+  catch (e) { return Core.sanitizeCasaState(null); }
+}
+function saveCasaState() {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+  sources.casa = state;
+  scheduleSync();
+}
+function readLocal(key) {
+  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+}
+function localSources() {
+  const out = {};
+  if (window.EMOHOUSE_GUEST) {
+    /* Convidado sem login não lê o cache de quem já entrou neste
+       aparelho: só os dados isolados dele (prefixo convidado_). */
+    out.casa = state;
+    return out;
+  }
+  Object.keys(SOURCES).forEach(area => {
+    const key = SOURCES[area].localKey;
+    if (key) out[area] = readLocal(key);
+  });
+  out.cronograma = {
+    completedTasks: readLocal('fabio_completed_tasks') || {},
+    customTasks: readLocal('fabio_custom_tasks') || [],
+    generalReminders: readLocal('fabio_general_reminders') || []
+  };
+  out.cabelo = {
+    config: readLocal('emohouse_cabelo_config') || {},
+    notas: readLocal('emohouse_cabelo_notas') || {},
+    selecao: readLocal('emohouse_cabelo_selecao') || []
+  };
+  out.casa = state;
+  return out;
+}
+function role() { return Core.roleInfo(myRole, !!window.EMOHOUSE_GUEST); }
+function setSyncStatus(text) { $('syncStatus').textContent = text; }
+let toastTimer = null;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+}
+
+/* ---------- folhas inferiores ---------- */
+function openSheet(html) {
+  $('sheetContent').innerHTML = html;
+  $('sheetBackdrop').classList.remove('hidden');
+}
+function closeSheet() { $('sheetBackdrop').classList.add('hidden'); }
+function sheetHead(title, hint) {
+  return '<h2>' + esc(title) + '</h2>' +
+    (hint ? '<p class="hint">' + esc(hint) + '</p>' : '');
+}
+$('sheetBackdrop').addEventListener('click', e => {
+  if (e.target === $('sheetBackdrop')) closeSheet();
+});
+
+/* ---------- resumo / selo ---------- */
+function renderSummary() {
+  const today = Core.toIso(new Date());
+  const summary = Core.todaySummary(sources, today);
+  const hour = new Date().getHours();
+  const greet = hour < 6 ? 'Boa madrugada' : hour < 12 ? 'Bom dia'
+    : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  const name = window.EMOHOUSE_BRIDGE ? EMOHOUSE_BRIDGE.currentUserName() : '';
+  $('summaryBig').textContent = greet + (name ? ', ' + name : '') + ' 🌅';
+  $('summarySub').textContent = summary.total
+    ? 'Hoje na casa: ' + summary.total + ' coisinha(s) no radar, sem cobrança.'
+    : 'Hoje na casa está tranquilo por aqui. Nada no radar.';
+  $('backupSealText').textContent = Core.backupSeal(state, fontesMeta).text;
+  const pendentes = state.capturas.filter(c => !c.deleted && c.status === 'pendente').length;
+  const badge = $('captureBadge');
+  badge.textContent = pendentes > 9 ? '9+' : String(pendentes);
+  badge.classList.toggle('hidden', !pendentes);
+  return summary;
+}
+function guestNote() {
+  if (!window.EMOHOUSE_GUEST) return '';
+  return '<div class="empty"><b>Modo convidado neste aparelho</b>' +
+    'Sem login, a Casa não lê os dados sincronizados de quem já entrou ' +
+    'aqui. Entre pelo hub para ver o resumo e buscar na casa de verdade.' +
+    '<div class="actions"><a class="btn" href="../?voltar=casa">Entrar pelo hub</a></div></div>';
+}
+function readOnlyNote() {
+  const r = role();
+  if (!r.readOnly || window.EMOHOUSE_GUEST) return '';
+  return '<div class="preview-box">Você está como ' + esc(r.label.toLowerCase()) +
+    ': pode ver o resumo e buscar (somente leitura), sem gerenciar pessoas nem apagar.</div>';
+}
+
+/* ---------- Hoje ---------- */
+function renderHoje() {
+  const summary = renderSummary();
+  let html = guestNote() + readOnlyNote();
+  html += '<div class="shortcut-grid">' +
+    '<button type="button" class="shortcut" data-act="go" data-view="busca"><span class="row-ico">🔎</span><b>Buscar na casa</b><span>Documento, item, prestador, lista, cupom…</span></button>' +
+    '<button type="button" class="shortcut" data-act="go" data-view="capturar"><span class="row-ico">📥</span><b>Caixa de entrada</b><span>Guardar rápido e organizar depois</span></button>' +
+    '<button type="button" class="shortcut" data-act="go" data-view="relatorio"><span class="row-ico">🧾</span><b>Relatório da casa</b><span>10 formatos, do PDF ao pacote completo</span></button>' +
+    '<button type="button" class="shortcut" data-act="go" data-view="tempo"><span class="row-ico">🕰️</span><b>Linha do tempo</b><span>O que já aconteceu na casa</span></button>' +
+    '</div>';
+  if (emergencyExists) {
+    html += '<a class="row-card" href="../emergencia/"><span class="row-ico">🚨</span>' +
+      '<span class="row-body"><b>Emergência</b><span>Acesso rápido ao essencial</span></span></a>';
+  }
+  if (!summary.sections.length && !window.EMOHOUSE_GUEST) {
+    html += '<div class="empty"><b>Nada no radar hoje</b>' +
+      'Vencimentos, cuidados, compromissos, cronograma e cabelo aparecem ' +
+      'aqui quando estiverem por perto — só dentro do app, sem aviso fora dele.</div>';
+  }
+  summary.sections.forEach(sec => {
+    html += '<h2 class="section-title">' + esc(sec.title) + '</h2>';
+    sec.items.forEach(it => {
+      const area = Core.AREA_BY_ID[it.area];
+      const href = it.area === 'casa' ? '#' : area.path;
+      html += '<a class="row-card" href="' + esc(href) + '"' +
+        (it.area === 'casa' ? ' data-act="go" data-view="capturar"' : '') + '>' +
+        '<span class="row-ico">' + area.icon + '</span>' +
+        '<span class="row-body"><b>' + esc(it.title) + '</b><span>' +
+        esc(it.subtitle) + ' · ' + esc(area.label) + '</span></span>' +
+        (it.urgent ? '<span class="chip red">passou</span>' : '') + '</a>';
+    });
+  });
+  $('view-hoje').innerHTML = html;
+}
+
+/* ---------- Busca global ---------- */
+function renderBusca() {
+  const q = $('searchInput').value;
+  const area = $('searchArea').value;
+  let html = guestNote() + readOnlyNote();
+  if (!q.trim()) {
+    html += '<div class="empty"><b>Buscar em toda a casa</b>' +
+      'Digite ou fale (microfone na barra de busca): documento, item do ' +
+      'estoque, prestador, lista, cupom, cuidado, tarefa, observação do ' +
+      'cabelo… O resultado abre a área correspondente.</div>';
+    $('view-busca').innerHTML = html;
+    return;
+  }
+  const results = Core.searchHouse(sources, q, { area: area || undefined });
+  if (!results.length) {
+    html += '<div class="empty"><b>Nada encontrado para “' + esc(q) + '”</b>' +
+      'Pode ser que a área ainda não tenha sincronizado neste aparelho, ' +
+      'ou que o registro ainda não exista.</div>';
+    $('view-busca').innerHTML = html;
+    return;
+  }
+  let lastArea = '';
+  results.forEach(r => {
+    if (r.area !== lastArea) {
+      html += '<h2 class="section-title">' + Core.AREA_BY_ID[r.area].icon + ' ' +
+        esc(r.areaLabel) + '</h2>';
+      lastArea = r.area;
+    }
+    html += '<a class="row-card" href="' + esc(r.path) + '">' +
+      '<span class="row-ico">' + Core.AREA_BY_ID[r.area].icon + '</span>' +
+      '<span class="row-body"><b>' + esc(r.title) + '</b><span>' +
+      esc([r.categoryLabel, r.subtitle].filter(Boolean).join(' · ')) +
+      '</span></span></a>';
+  });
+  $('view-busca').innerHTML = html;
+}
+
+/* ---------- Caixa de entrada ---------- */
+function captureCard(c) {
+  const r = role();
+  let html = '<div class="row-card"><span class="row-ico">📥</span>' +
+    '<span class="row-body"><b>' + esc(c.text) + '</b><span>' +
+    esc([c.note, c.link, c.photoName ? 'foto: ' + c.photoName : '',
+      new Date(c.createdAt).toLocaleString('pt-BR')].filter(Boolean).join(' · ')) +
+    '</span>' +
+    (c.photoData ? '<img class="capture-photo" alt="Foto da captura" src="' + c.photoData + '">' : '') +
+    '</span></div>';
+  if (c.status === 'pendente' && !r.readOnly) {
+    html += '<div class="actions">' +
+      '<button type="button" class="btn small" data-act="organize" data-id="' + esc(c.id) + '">Organizar…</button>' +
+      '<button type="button" class="btn small ghost" data-act="archive-capture" data-id="' + esc(c.id) + '">Arquivar como nota</button>' +
+      '<button type="button" class="btn small danger" data-act="delete-capture" data-id="' + esc(c.id) + '">Apagar</button></div>';
+  }
+  return html;
+}
+function renderCapturar() {
+  const r = role();
+  let html = guestNote() + readOnlyNote();
+  html += '<h2 class="section-title">Caixa de entrada única</h2>' +
+    '<p class="muted">Guarde rápido texto, voz, foto ou link. Depois, com calma, organize para a área certa com prévia e confirmação.</p>';
+  if (!r.readOnly) {
+    html += '<div class="actions"><button type="button" class="btn" data-act="new-capture">＋ Guardar captura</button></div>';
+  }
+  const pendentes = state.capturas.filter(c => !c.deleted && c.status === 'pendente')
+    .sort((a, b) => b.createdAt - a.createdAt);
+  const resolvidas = state.capturas.filter(c => !c.deleted && c.status !== 'pendente')
+    .sort((a, b) => (b.organizedAt || b.createdAt) - (a.organizedAt || a.createdAt));
+  html += '<h2 class="section-title">Esperando organização (' + pendentes.length + ')</h2>';
+  html += pendentes.length ? pendentes.map(captureCard).join('')
+    : '<div class="empty"><b>Caixa vazia</b>Nada esperando organização. Que delícia.</div>';
+  if (resolvidas.length) {
+    html += '<h2 class="section-title">Já organizadas / arquivadas</h2>';
+    resolvidas.slice(0, 30).forEach(c => {
+      const area = Core.AREA_BY_ID[c.destinoArea] || Core.AREA_BY_ID.casa;
+      html += '<a class="row-card" href="' + esc(area.path) + '">' +
+        '<span class="row-ico">' + area.icon + '</span><span class="row-body"><b>' +
+        esc(c.text) + '</b><span>' + esc(c.status === 'arquivada'
+          ? 'arquivada como nota na Casa'
+          : 'virou ' + c.destino + ' em ' + area.label) + '</span></span></a>';
+    });
+  }
+  $('view-capturar').innerHTML = html;
+}
+let capturePhoto = { name: '', data: '' };
+function captureForm() {
+  capturePhoto = { name: '', data: '' };
+  openSheet(sheetHead('Guardar captura', 'Texto, voz, foto ou link — organizar vem depois, sem pressa.') +
+    '<label for="capText">O que você quer guardar?</label>' +
+    '<textarea id="capText" rows="3" placeholder="Ex.: trocar o filtro do ar, garantia da geladeira, ideia de receita…"></textarea>' +
+    '<div class="voice-row"><button type="button" class="btn ghost" data-act="capture-voice">🎙️ Ditar em português</button></div>' +
+    '<label for="capLink">Link (opcional)</label>' +
+    '<input id="capLink" type="url" inputmode="url" placeholder="https://…">' +
+    '<label>Foto (opcional, fica neste aparelho)</label>' +
+    '<div class="file-field"><label class="file-btn" for="capPhoto">📷 Escolher foto</label>' +
+    '<span class="file-name" id="capPhotoName">nenhuma foto</span>' +
+    '<input id="capPhoto" type="file" accept="image/*"></div>' +
+    '<div id="capPhotoPreview"></div>' +
+    '<button type="button" class="btn" data-act="save-capture">Guardar na caixa de entrada</button>' +
+    '<button type="button" class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  $('capPhoto').addEventListener('change', onCapturePhoto);
+  $('capText').focus();
+}
+function onCapturePhoto(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.onload = () => {
+    const max = 1200;
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    capturePhoto = { name: file.name, data: canvas.toDataURL('image/jpeg', 0.82) };
+    $('capPhotoName').textContent = file.name;
+    $('capPhotoPreview').innerHTML =
+      '<img class="capture-photo" alt="Prévia da foto" src="' + capturePhoto.data + '">';
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => { toast('Não consegui ler essa foto. A captura em texto continua valendo.'); };
+  img.src = url;
+}
+function dictateInto(inputId) {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) { toast('Este navegador não oferece ditado aqui. Digitar continua valendo.'); return; }
+  const rec = new Recognition();
+  rec.lang = 'pt-BR';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  rec.onresult = ev => {
+    const text = ev.results && ev.results[0] && ev.results[0][0]
+      ? ev.results[0][0].transcript : '';
+    const input = $(inputId);
+    if (text && input) input.value = (input.value ? input.value + ' ' : '') + text;
+  };
+  rec.onerror = () => toast('Não consegui ouvir agora. Digitar continua valendo.');
+  try { rec.start(); toast('Ouvindo… pode falar.'); } catch (e) {}
+}
+function saveCapture() {
+  const text = $('capText').value.trim();
+  if (!text) { toast('Escreva ou dite alguma coisa primeiro.'); return; }
+  const now = Date.now();
+  state.capturas.push(Core.sanitizeCapture({
+    id: Core.uid(), text: text, link: $('capLink').value.trim(),
+    photoName: capturePhoto.name, photoData: capturePhoto.data,
+    status: 'pendente', createdAt: now, updatedAt: now
+  }));
+  saveCasaState();
+  closeSheet();
+  renderAll();
+  toast('Guardado na caixa de entrada. Organize quando der vontade.');
+}
+function organizeForm(id) {
+  const cap = state.capturas.find(c => c.id === id && !c.deleted);
+  if (!cap) return;
+  const lists = (sources.listas && sources.listas.lists || [])
+    .filter(l => l && !l.deleted && !l.archived);
+  organizeCtx = { id: id, destino: 'lista' };
+  openSheet(sheetHead('Organizar captura', cap.text) +
+    '<label>Virar o quê?</label>' +
+    '<div class="choice-row" id="destinoRow">' +
+    [['lista', '📋 Item de lista'], ['documento', '🗂️ Ficha de documento'],
+     ['cuidado', '🏠 Cuidado da casa'], ['arquivar', '🗄️ Só arquivar como nota']]
+      .map(([v, label]) => '<button type="button" class="choice" data-destino="' + v +
+        '" aria-pressed="' + (v === 'lista') + '">' + label + '</button>').join('') +
+    '</div>' +
+    '<div id="organizeExtra"></div>' +
+    '<div class="preview-box" id="organizePreview"></div>' +
+    '<button type="button" class="btn" data-act="confirm-organize">Confirmar</button>' +
+    '<button type="button" class="btn ghost" data-act="close-sheet">Agora não</button>');
+  const extra = () => {
+    if (organizeCtx.destino === 'lista') {
+      $('organizeExtra').innerHTML = '<label for="organizeList">Em qual lista?</label>' +
+        '<select id="organizeList"><option value="">Capturas da casa (cria se não existir)</option>' +
+        lists.map(l => '<option value="' + esc(l.id) + '">' + esc(l.name) + '</option>').join('') +
+        '</select>';
+      $('organizeList').addEventListener('change', preview);
+    } else if (organizeCtx.destino === 'cuidado') {
+      $('organizeExtra').innerHTML = '<label for="organizeRoom">Cômodo (opcional)</label>' +
+        '<input id="organizeRoom" type="text" placeholder="Ex.: Cozinha">';
+    } else $('organizeExtra').innerHTML = '';
+  };
+  const preview = () => {
+    const result = Core.organizeCapture(cap, organizeCtx.destino, sources, {
+      listId: $('organizeList') ? $('organizeList').value : '',
+      room: $('organizeRoom') ? $('organizeRoom').value : ''
+    });
+    $('organizePreview').textContent = result.error
+      ? result.error : 'Prévia: ' + result.preview;
+  };
+  $('destinoRow').addEventListener('click', e => {
+    const btn = e.target.closest('[data-destino]');
+    if (!btn) return;
+    organizeCtx.destino = btn.dataset.destino;
+    document.querySelectorAll('#destinoRow .choice').forEach(b =>
+      b.setAttribute('aria-pressed', String(b === btn)));
+    extra(); preview();
+  });
+  extra(); preview();
+}
+async function confirmOrganize() {
+  if (!organizeCtx) return;
+  const cap = state.capturas.find(c => c.id === organizeCtx.id && !c.deleted);
+  if (!cap) { closeSheet(); return; }
+  const result = Core.organizeCapture(cap, organizeCtx.destino, sources, {
+    listId: $('organizeList') ? $('organizeList').value : '',
+    room: $('organizeRoom') ? $('organizeRoom').value : ''
+  });
+  if (result.error) { toast(result.error); return; }
+  state.capturas = state.capturas.map(c => c.id === cap.id ? result.capture : c);
+  saveCasaState();
+  closeSheet();
+  if (result.targetState && result.area !== 'casa') {
+    sources[result.area] = result.targetState;
+    const localKey = SOURCES[result.area].localKey;
+    if (localKey) {
+      try { localStorage.setItem(localKey, JSON.stringify(result.targetState)); } catch (e) {}
+    }
+    const pushed = await pushAreaState(result.area, result.targetState);
+    toast(result.preview + (pushed
+      ? ' Sincronizado com a casa.'
+      : ' Guardado neste aparelho; sincroniza quando der.'));
+  } else {
+    toast(result.preview);
+  }
+  organizeCtx = null;
+  renderAll();
+}
+
+/* ---------- Linha do tempo ---------- */
+let tempoUi = { area: '', from: '', to: '' };
+function renderTempo() {
+  if ($('tempoArea')) tempoUi = { area: $('tempoArea').value,
+    from: $('tempoFrom').value, to: $('tempoTo').value };
+  const r = role();
+  let html = guestNote() + readOnlyNote();
+  html += '<h2 class="section-title">Linha do tempo da casa</h2>' +
+    '<p class="muted">Serviços, cupons, documentos, cuidados feitos, capturas organizadas e eventos que vocês registrarem.</p>' +
+    '<div class="form-grid">' +
+    '<div><label for="tempoArea">Área</label><select id="tempoArea">' +
+    '<option value="">Todas</option>' +
+    Core.AREAS.map(a => '<option value="' + a.id + '"' +
+      (tempoUi.area === a.id ? ' selected' : '') + '>' + a.icon + ' ' + esc(a.label) + '</option>').join('') +
+    '</select></div>' +
+    '<div><label for="tempoFrom">De</label><input id="tempoFrom" type="date" value="' + esc(tempoUi.from) + '"></div>' +
+    '<div><label for="tempoTo">Até</label><input id="tempoTo" type="date" value="' + esc(tempoUi.to) + '"></div>' +
+    '</div>' +
+    (r.readOnly ? '' :
+      '<div class="actions"><button type="button" class="btn" data-act="new-event">＋ Registrar evento</button></div>') +
+    '<div id="tempoList"></div>';
+  $('view-tempo').innerHTML = html;
+  ['tempoArea', 'tempoFrom', 'tempoTo'].forEach(id =>
+    $(id).addEventListener('input', renderTempoList));
+  renderTempoList();
+}
+function renderTempoList() {
+  const events = Core.timelineEvents(sources, {
+    area: $('tempoArea').value || undefined,
+    from: $('tempoFrom').value || undefined,
+    to: $('tempoTo').value || undefined
+  });
+  if (!events.length) {
+    $('tempoList').innerHTML = '<div class="empty"><b>Nada por aqui ainda</b>' +
+      'Conforme as áreas forem usadas, a história da casa aparece nesta linha.</div>';
+    return;
+  }
+  let html = '', lastDate = '';
+  events.forEach(ev => {
+    if (ev.date !== lastDate) {
+      const d = new Date(ev.date + 'T12:00:00');
+      html += '<div class="timeline-date">' +
+        esc(d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) +
+        '</div>';
+      lastDate = ev.date;
+    }
+    html += '<a class="row-card" href="' + esc(ev.path) + '">' +
+      '<span class="row-ico">' + Core.AREA_BY_ID[ev.area].icon + '</span>' +
+      '<span class="row-body"><b>' + esc(ev.title) + '</b><span>' +
+      esc([ev.areaLabel, ev.kind, ev.subtitle].filter(Boolean).join(' · ')) +
+      '</span></span></a>';
+  });
+  $('tempoList').innerHTML = html;
+}
+function eventForm() {
+  openSheet(sheetHead('Registrar evento', 'Um acontecimento da casa para a linha do tempo.') +
+    '<label for="evTitle">O que aconteceu?</label>' +
+    '<input id="evTitle" type="text" placeholder="Ex.: trocamos o chuveiro, visita da família…">' +
+    '<div class="form-grid"><div><label for="evDate">Data</label>' +
+    '<input id="evDate" type="date" value="' + Core.toIso(new Date()) + '"></div>' +
+    '<div><label for="evArea">Área</label><select id="evArea">' +
+    Core.AREAS.map(a => '<option value="' + a.id + '"' +
+      (a.id === 'casa' ? ' selected' : '') + '>' + esc(a.label) + '</option>').join('') +
+    '</select></div></div>' +
+    '<label for="evNote">Nota (opcional)</label>' +
+    '<textarea id="evNote" rows="2"></textarea>' +
+    '<button type="button" class="btn" data-act="save-event">Guardar evento</button>' +
+    '<button type="button" class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  $('evTitle').focus();
+}
+function saveEvent() {
+  const title = $('evTitle').value.trim();
+  if (!title) { toast('Conte o que aconteceu primeiro.'); return; }
+  const now = Date.now();
+  state.eventos.push({
+    id: Core.uid(), date: $('evDate').value || Core.toIso(new Date()),
+    title: title, note: $('evNote').value.trim(), area: $('evArea').value,
+    deleted: false, createdAt: now, updatedAt: now
+  });
+  state = Core.sanitizeCasaState(state);
+  saveCasaState();
+  closeSheet();
+  renderAll();
+  toast('Evento guardado na linha do tempo.');
+}
+
+/* ---------- Relatório da casa (10 opções, seleção múltipla) ---------- */
+function reportOpts() {
+  return {
+    from: $('repFrom') ? $('repFrom').value : '',
+    to: $('repTo') ? $('repTo').value : '',
+    includeUndated: $('repUndated') ? $('repUndated').checked : true
+  };
+}
+let reportUi = null;
+function renderRelatorio() {
+  if ($('repFrom')) {
+    reportUi = { from: $('repFrom').value, to: $('repTo').value,
+      undated: $('repUndated').checked,
+      cats: selectedCategories(), formats: selectedFormats() };
+  }
+  const r = role();
+  let html = guestNote() + readOnlyNote();
+  html += '<h2 class="section-title">Relatório da casa</h2>' +
+    '<p class="muted">Escolha áreas, categorias, período e formatos. ' +
+    'Tudo é gerado aqui no navegador, sem segredos: tokens, senhas e ' +
+    'webhooks nunca entram. Um formato baixa direto; vários baixam ' +
+    'num zip só com os escolhidos.</p>' +
+    '<div class="form-grid">' +
+    '<div><label for="repFrom">Período: de</label><input id="repFrom" type="date" value="' +
+    esc(reportUi ? reportUi.from : '') + '"></div>' +
+    '<div><label for="repTo">até</label><input id="repTo" type="date" value="' +
+    esc(reportUi ? reportUi.to : '') + '"></div>' +
+    '</div>' +
+    '<label class="check-line"><input type="checkbox" id="repUndated"' +
+    (!reportUi || reportUi.undated ? ' checked' : '') + '> ' +
+    'Incluir registros sem data (ex.: itens do estoque, despesas fixas)</label>';
+  Core.AREAS.forEach(area => {
+    const cats = Core.CATEGORIES.filter(c => c.area === area.id);
+    if (!cats.length) return;
+    html += '<div class="area-block">' +
+      '<label class="check-line"><input type="checkbox" data-area-master="' + area.id + '"' +
+      (!reportUi || cats.some(c => reportUi.cats.includes(c.id)) ? ' checked' : '') + '> ' +
+      area.icon + ' ' + esc(area.label) + '</label><div class="cats">' +
+      cats.map(c => '<label class="check-line">' +
+        '<input type="checkbox" data-cat="' + c.id + '"' +
+        (!reportUi || reportUi.cats.includes(c.id) ? ' checked' : '') + '> ' + esc(c.label) +
+        '<span class="count" data-count="' + c.id + '"></span></label>').join('') +
+      '</div></div>';
+  });
+  html += '<h2 class="section-title">Formatos</h2>';
+  let lastGroup = '';
+  Core.REPORT_FORMATS.forEach(f => {
+    if (f.group !== lastGroup) {
+      html += '<div class="format-group">' + esc(f.group) + '</div>';
+      lastGroup = f.group;
+    }
+    html += '<label class="format-line" data-format-line="' + f.id + '">' +
+      '<input type="checkbox" data-format="' + f.id + '"' +
+      ((reportUi ? reportUi.formats.includes(f.id) : f.id === 'pdf') ? ' checked' : '') + '>' +
+      '<span><b>' + esc(f.label) + '</b><span>' + esc(f.desc) + '</span></span></label>';
+  });
+  html += '<p class="muted" id="repPreview" role="status"></p>' +
+    '<div class="sticky-actions"><button type="button" class="btn" id="repDownload" ' +
+    'data-act="download-report"' + (r.readOnly ? ' disabled' : '') +
+    '>Baixar</button></div>';
+  $('view-relatorio').innerHTML = html;
+  ['repFrom', 'repTo', 'repUndated'].forEach(id =>
+    $(id).addEventListener('input', updateReportPreview));
+  document.querySelectorAll('[data-cat]').forEach(cb =>
+    cb.addEventListener('change', updateReportPreview));
+  document.querySelectorAll('[data-area-master]').forEach(master =>
+    master.addEventListener('change', () => {
+      document.querySelectorAll('[data-cat]').forEach(cb => {
+        if (Core.CATEGORY_BY_ID[cb.dataset.cat].area === master.dataset.areaMaster)
+          cb.checked = master.checked;
+      });
+      updateReportPreview();
+    }));
+  document.querySelectorAll('[data-format]').forEach(cb =>
+    cb.addEventListener('change', () => {
+      /* Pacote completo é todos: marcar ele desmarca os outros, e
+         marcar qualquer outro desmarca o pacote. */
+      if (cb.checked && cb.dataset.format === 'pacote') {
+        document.querySelectorAll('[data-format]').forEach(other => {
+          if (other !== cb) other.checked = false;
+        });
+      } else if (cb.checked) {
+        const pacote = document.querySelector('[data-format="pacote"]');
+        if (pacote) pacote.checked = false;
+      }
+      updateReportPreview();
+    }));
+  updateReportPreview();
+}
+function selectedCategories() {
+  return Array.from(document.querySelectorAll('[data-cat]:checked'))
+    .map(cb => cb.dataset.cat);
+}
+function selectedFormats() {
+  return Array.from(document.querySelectorAll('[data-format]:checked'))
+    .map(cb => cb.dataset.format);
+}
+function updateReportPreview() {
+  const counts = Core.previewCounts(sources, reportOpts());
+  document.querySelectorAll('[data-count]').forEach(el => {
+    el.textContent = counts[el.dataset.count] + ' registro(s)';
+  });
+  const cats = selectedCategories();
+  const total = cats.reduce((a, id) => a + (counts[id] || 0), 0);
+  const formats = selectedFormats();
+  $('repPreview').textContent = cats.length + ' categoria(s) · ' + total +
+    ' registro(s) no período · ' + (formats.length
+      ? formats.length + ' formato(s) selecionado(s)' : 'nenhum formato selecionado');
+  const btn = $('repDownload');
+  if (!formats.length) btn.textContent = 'Escolha pelo menos um formato';
+  else if (formats.includes('pacote')) btn.textContent = 'Baixar pacote completo (ZIP)';
+  else if (formats.length === 1) {
+    const f = Core.FORMAT_BY_ID[formats[0]];
+    btn.textContent = formats[0] === 'pdf'
+      ? 'Imprimir / salvar PDF' : 'Baixar ' + f.label;
+  } else btn.textContent = 'Baixar ' + formats.length + ' formatos num zip';
+  btn.disabled = role().readOnly || !formats.length || !cats.length;
+}
+function downloadBlob(data, filename, mime) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function printReport(report) {
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  frame.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(frame);
+  frame.onload = () => {
+    try {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    } catch (e) {
+      toast('O navegador bloqueou a impressão. O formato HTML é o mesmo relatório, para compartilhar.');
+    }
+    setTimeout(() => frame.remove(), 60000);
+  };
+  frame.srcdoc = Core.reportHtml(report, { print: true });
+}
+function downloadReport() {
+  const cats = selectedCategories();
+  const formats = selectedFormats();
+  if (!cats.length || !formats.length) return;
+  const report = Core.buildReport(sources, Object.assign(reportOpts(), {
+    categoryIds: cats
+  }));
+  const resolved = Core.resolveDownload(report, formats);
+  if (!resolved) return;
+  if (resolved.kind === 'print') {
+    printReport(report);
+    toast('Folha do relatório pronta: escolha “Salvar como PDF” na impressão.');
+    return;
+  }
+  downloadBlob(resolved.data, resolved.filename, resolved.mime);
+  if (formats.includes('pacote')) {
+    const now = Date.now();
+    state.backups.push({ id: Core.uid(), at: now, kind: 'exportacao',
+      note: 'Pacote completo do relatório da casa', deleted: false,
+      createdAt: now, updatedAt: now });
+    saveCasaState();
+    renderSummary();
+  }
+  toast('Relatório gerado: ' + resolved.filename + ' (' + report.total + ' registro(s)).');
+}
+
+/* ---------- Mais: papéis, backup, fontes ---------- */
+function renderMais() {
+  const r = role();
+  let html = guestNote();
+  html += '<h2 class="section-title">Seu papel na casa</h2>' +
+    '<div class="card"><p style="margin:0"><b>' + esc(r.label) + '</b> — ' +
+    esc(r.desc) + '.</p>' +
+    '<dl class="kv"><dt>Pode</dt><dd>' + r.pode.map(esc).join('<br>') + '</dd>' +
+    (r.naoPode.length
+      ? '<dt>Não pode</dt><dd>' + r.naoPode.map(esc).join('<br>') + '</dd>' : '') +
+    '</dl>' +
+    '<p class="muted">Hierarquia da casa: ' +
+    Object.keys(Core.ROLE_LABEL).map(k =>
+      esc(Core.ROLE_LABEL[k]) + ' (' + esc(Core.ROLE_DESC[k]) + ')').join(' · ') +
+    '. Gerenciar pessoas continua no hub.</p></div>';
+  if (emergencyExists) {
+    html += '<a class="row-card" href="../emergencia/"><span class="row-ico">🚨</span>' +
+      '<span class="row-body"><b>Emergência</b><span>Acesso rápido ao essencial</span></span></a>';
+  }
+  html += '<h2 class="section-title">Backup</h2><div class="card">' +
+    '<p style="margin-top:0"><b>' + esc(Core.backupSeal(state, fontesMeta).text) + '</b></p>' +
+    '<p class="muted">O selo fica visível no topo da Casa. Registrar aqui ' +
+    'não faz backup sozinho: é o carimbo de quando ele foi feito. ' +
+    'Exportar gera o JSON da Casa (capturas, eventos e registros de ' +
+    'backup) para guardar onde vocês quiserem.</p>' +
+    (r.readOnly ? '' :
+      '<div class="actions">' +
+      '<button type="button" class="btn small" data-act="register-backup">Registrar backup feito agora</button>' +
+      '<button type="button" class="btn small ghost" data-act="export-casa">Exportar backup JSON da Casa</button>' +
+      '<button type="button" class="btn small ghost" data-act="import-casa">Importar JSON da Casa</button>' +
+      '</div>') +
+    '</div>';
+  html += '<h2 class="section-title">De onde vieram os dados</h2><div class="card">' +
+    Core.AREAS.map(a => '<p style="margin:6px 0">' + a.icon + ' <b>' + esc(a.label) +
+      '</b> — <span class="muted">' + esc(fontesStatus[a.id] || 'ainda não conferido') +
+      '</span></p>').join('') +
+    '<div class="actions"><button type="button" class="btn small ghost" data-act="refresh">Atualizar agora</button></div>' +
+    '<p class="muted">Modo quieto respeitado: a Casa só mostra dentro do ' +
+    'app, sem aviso fora dele.</p></div>';
+  $('view-mais').innerHTML = html;
+}
+function registerBackup() {
+  const now = Date.now();
+  state.backups.push({ id: Core.uid(), at: now, kind: 'manual', note: '',
+    deleted: false, createdAt: now, updatedAt: now });
+  saveCasaState();
+  renderAll();
+  toast('Backup registrado agora. O selo no topo já mostra.');
+}
+function exportCasa() {
+  const clean = Core.scrubSecrets(Core.sanitizeCasaState(state));
+  /* A foto da captura é dado da casa e volta para o backup; segredo não. */
+  const photos = {};
+  state.capturas.forEach(c => { if (c.photoData) photos[c.id] = c.photoData; });
+  clean.capturas.forEach(c => { if (photos[c.id]) c.photoData = photos[c.id]; });
+  const now = Date.now();
+  state.backups.push({ id: Core.uid(), at: now, kind: 'exportacao',
+    note: 'Backup JSON da Casa', deleted: false, createdAt: now, updatedAt: now });
+  saveCasaState();
+  downloadBlob(JSON.stringify(clean, null, 2) + '\n',
+    'emohouse-casa-backup-' + Core.toIso(new Date()) + '.json',
+    'application/json;charset=utf-8');
+  renderAll();
+  toast('Backup JSON da Casa exportado, sem segredos.');
+}
+function importCasaFile(file) {
+  file.text().then(text => {
+    let obj = null;
+    try { obj = JSON.parse(text); } catch (e) {}
+    const err = Core.validateCasaImport(obj);
+    if (err) { toast(err); return; }
+    pendingImport = Core.sanitizeCasaState(obj);
+    const nc = pendingImport.capturas.filter(c => !c.deleted).length;
+    const ne = pendingImport.eventos.filter(e => !e.deleted).length;
+    openSheet(sheetHead('Importar backup da Casa',
+      'Prévia do arquivo: ' + nc + ' captura(s) e ' + ne + ' evento(s). ' +
+      'Importar mescla com o que já está aqui, registro a registro — nada some.') +
+      '<button type="button" class="btn" data-act="confirm-import">Mesclar com a Casa</button>' +
+      '<button type="button" class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  }).catch(() => toast('Não consegui ler o arquivo.'));
+}
+
+/* ---------- sincronização (mesmo Supabase/casa das áreas) ---------- */
+function headers(auth) {
+  const h = { apikey: CFG.publishableKey, 'Content-Type': 'application/json' };
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  return h;
+}
+async function api(path, opts) {
+  const r = await fetch(CFG.url + path,
+    Object.assign({ headers: headers(true) }, opts || {}));
+  if (!r.ok) { const err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+async function ensureSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { session = null; }
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({ refresh_token: session.refresh_token })
+    });
+    if (!r.ok) return false;
+    session = await r.json();
+    session.expires_at = session.expires_at ||
+      Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(session);
+    return true;
+  } catch (e) { return !!session.access_token; }
+}
+async function loadMembership() {
+  if (houseId) return true;
+  const uidUser = session && session.user && session.user.id;
+  if (!uidUser) return false;
+  try {
+    const mine = await api('/rest/v1/house_members?select=house_id,role,display_name&user_id=eq.' +
+      encodeURIComponent(uidUser));
+    if (mine && mine[0]) {
+      houseId = mine[0].house_id;
+      myRole = mine[0].role || '';
+      return true;
+    }
+  } catch (e) {
+    /* Coluna role ainda sem SQL: busca só a casa, papel fica desconhecido. */
+    const mine = await api('/rest/v1/house_members?select=house_id&user_id=eq.' +
+      encodeURIComponent(uidUser));
+    if (mine && mine[0]) { houseId = mine[0].house_id; return true; }
+  }
+  return false;
+}
+async function fetchArea(area) {
+  const cfg = SOURCES[area];
+  const uidUser = session.user && session.user.id;
+  const rows = await api('/rest/v1/' + cfg.table + '?select=data,updated_at&' +
+    cfg.filter(houseId, uidUser));
+  if (!rows || !rows.length) {
+    fontesStatus[area] = 'gaveta vazia no servidor; vale o cache deste aparelho';
+    return;
+  }
+  fontesMeta[area] = rows[0].updated_at || '';
+  if (area === 'casa') {
+    const remote = Core.sanitizeCasaState(rows[0].data);
+    state = Core.mergeCasaStates(remote, state);
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+    sources.casa = state;
+    if (JSON.stringify(Core.casaSyncPayload(state)) !== JSON.stringify(rows[0].data || {})) {
+      await api('/rest/v1/casa_state?house_id=eq.' + encodeURIComponent(houseId), {
+        method: 'PATCH',
+        headers: Object.assign(headers(true), { Prefer: 'return=minimal' }),
+        body: JSON.stringify({ house_id: houseId, data: Core.casaSyncPayload(state),
+          updated_at: new Date().toISOString(), updated_by: uidUser || null })
+      });
+    }
+    fontesStatus[area] = 'sincronizado com a casa';
+    return;
+  }
+  sources[area] = rows[0].data;
+  fontesStatus[area] = 'sincronizado com a casa';
+}
+async function syncCasaOnly() {
+  if (window.EMOHOUSE_GUEST || !navigator.onLine) return;
+  if (!(await ensureSession()) || !(await loadMembership())) return;
+  const uidUser = session.user && session.user.id;
+  const payload = JSON.stringify({ house_id: houseId,
+    data: Core.casaSyncPayload(state),
+    updated_at: new Date().toISOString(), updated_by: uidUser || null });
+  try {
+    const rows = await api('/rest/v1/casa_state?select=house_id&house_id=eq.' +
+      encodeURIComponent(houseId));
+    if (!rows || !rows.length) {
+      await api('/rest/v1/casa_state', { method: 'POST',
+        headers: Object.assign(headers(true), { Prefer: 'return=minimal' }),
+        body: payload });
+    } else {
+      await api('/rest/v1/casa_state?house_id=eq.' + encodeURIComponent(houseId), {
+        method: 'PATCH',
+        headers: Object.assign(headers(true), { Prefer: 'return=minimal' }),
+        body: payload });
+    }
+    fontesStatus.casa = 'sincronizado com a casa';
+    fontesMeta.casa = new Date().toISOString();
+  } catch (e) {
+    fontesStatus.casa = (e.status === 404 || e.status === 400)
+      ? 'neste aparelho — sincronização aguarda o SQL da Casa (schema-supabase-casa.sql)'
+      : 'neste aparelho — não consegui sincronizar agora';
+  }
+}
+function scheduleSync() {
+  if (window.EMOHOUSE_GUEST) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncCasaOnly, 1200);
+}
+/* Organizar captura grava na gaveta da área de destino mesclando por id
+   com o que estiver no servidor — nunca sobrescreve edição alheia. */
+async function pushAreaState(area, targetState) {
+  if (window.EMOHOUSE_GUEST || !navigator.onLine) return false;
+  try {
+    if (!(await ensureSession()) || !(await loadMembership())) return false;
+    const cfg = SOURCES[area];
+    const uidUser = session.user && session.user.id;
+    const rows = await api('/rest/v1/' + cfg.table + '?select=data,updated_at&' +
+      cfg.filter(houseId, uidUser));
+    let data = targetState;
+    if (rows && rows.length && rows[0].data) {
+      data = JSON.parse(JSON.stringify(rows[0].data));
+      Object.keys(targetState).forEach(key => {
+        if (!Array.isArray(targetState[key])) return;
+        const byId = {};
+        (Array.isArray(data[key]) ? data[key] : []).forEach(item => {
+          if (item && item.id != null) byId[item.id] = item;
+        });
+        targetState[key].forEach(item => {
+          if (!item || item.id == null) return;
+          const cur = byId[item.id];
+          if (!cur || (item.updatedAt || 0) >= (cur.updatedAt || 0)) byId[item.id] = item;
+        });
+        data[key] = Object.values(byId);
+      });
+      data.updatedAt = Date.now();
+    }
+    const body = JSON.stringify({ house_id: houseId, data: data,
+      updated_at: new Date().toISOString(), updated_by: uidUser || null });
+    if (!rows || !rows.length) {
+      await api('/rest/v1/' + cfg.table, { method: 'POST',
+        headers: Object.assign(headers(true), { Prefer: 'return=minimal' }),
+        body: body });
+    } else {
+      await api('/rest/v1/' + cfg.table + '?' + cfg.filter(houseId, uidUser), {
+        method: 'PATCH',
+        headers: Object.assign(headers(true), { Prefer: 'return=minimal' }),
+        body: body });
+    }
+    sources[area] = data;
+    fontesMeta[area] = new Date().toISOString();
+    fontesStatus[area] = 'sincronizado com a casa';
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+async function refreshSources() {
+  sources = localSources();
+  Core.AREAS.forEach(a => {
+    if (!fontesStatus[a.id]) fontesStatus[a.id] = sources[a.id]
+      ? 'cache deste aparelho' : 'sem dados neste aparelho ainda';
+  });
+  renderAll();
+  if (window.EMOHOUSE_GUEST) {
+    setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar');
+    return;
+  }
+  if (!navigator.onLine) {
+    setSyncStatus('Offline — vale o cache deste aparelho');
+    return;
+  }
+  if (!(await ensureSession())) {
+    setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa');
+    renderAll();
+    return;
+  }
+  try {
+    if (!(await loadMembership())) {
+      setSyncStatus('Neste aparelho — conta ainda não ligada à casa');
+      renderAll();
+      return;
+    }
+  } catch (e) {
+    setSyncStatus('Neste aparelho — não consegui falar com a casa agora');
+    renderAll();
+    return;
+  }
+  if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
+  setSyncStatus('Lendo as áreas da casa…');
+  const results = await Promise.allSettled(
+    Object.keys(SOURCES).map(area => fetchArea(area).catch(err => {
+      fontesStatus[area] = (err.status === 404 || err.status === 400)
+        ? 'gaveta ainda não ativada (SQL pendente); vale o cache deste aparelho'
+        : 'cache deste aparelho (não consegui ler a gaveta agora)';
+      if (area === 'casa' && (err.status === 404 || err.status === 400)) {
+        fontesStatus[area] = 'neste aparelho — sincronização aguarda o SQL da Casa (schema-supabase-casa.sql)';
+      }
+      throw err;
+    })));
+  const okCount = results.filter(r => r.status === 'fulfilled').length;
+  setSyncStatus(okCount
+    ? 'Sincronizado com a casa — ' + okCount + ' de ' +
+      Object.keys(SOURCES).length + ' gavetas lidas'
+    : 'Neste aparelho — nenhuma gaveta respondeu agora');
+  renderAll();
+}
+function checkEmergency() {
+  fetch('../emergencia/', { method: 'HEAD' })
+    .then(r => { if (r.ok) { emergencyExists = true; renderAll(); } })
+    .catch(() => {});
+}
+
+/* ---------- navegação e cliques ---------- */
+function renderAll() {
+  renderHoje();
+  renderBusca();
+  renderCapturar();
+  renderTempo();
+  renderRelatorio();
+  renderMais();
+  renderSummary();
+}
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.dock [data-view]').forEach(b =>
+    b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  ['hoje', 'busca', 'capturar', 'tempo', 'relatorio', 'mais'].forEach(v =>
+    $('view-' + v).classList.toggle('on', v === view));
+  $('filterbar').classList.toggle('hidden', view !== 'busca');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (view === 'busca') setTimeout(() => $('searchInput').focus(), 60);
+}
+document.querySelectorAll('.dock [data-view]').forEach(b =>
+  b.addEventListener('click', () => setView(b.dataset.view)));
+const areaSelect = $('searchArea');
+Core.AREAS.forEach(a => {
+  const opt = document.createElement('option');
+  opt.value = a.id;
+  opt.textContent = a.icon + ' ' + a.label;
+  areaSelect.appendChild(opt);
+});
+['searchInput', 'searchArea'].forEach(id =>
+  $(id).addEventListener('input', renderBusca));
+$('importFile').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  if (file) importCasaFile(file);
+  e.target.value = '';
+});
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-act="go"]');
+  if (go) { e.preventDefault(); setView(go.dataset.view); return; }
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  switch (act) {
+    case 'close-sheet': closeSheet(); break;
+    case 'new-capture': captureForm(); break;
+    case 'capture-voice': dictateInto('capText'); break;
+    case 'save-capture': saveCapture(); break;
+    case 'organize': organizeForm(id); break;
+    case 'confirm-organize': confirmOrganize(); break;
+    case 'archive-capture': {
+      const cap = state.capturas.find(c => c.id === id);
+      if (cap) {
+        const result = Core.organizeCapture(cap, 'arquivar', sources, {});
+        state.capturas = state.capturas.map(c => c.id === id ? result.capture : c);
+        saveCasaState(); renderAll(); toast('Captura arquivada como nota.');
+      }
+      break;
+    }
+    case 'delete-capture':
+      state.capturas = state.capturas.map(c => c.id === id
+        ? Object.assign({}, c, { deleted: true, updatedAt: Date.now() }) : c);
+      saveCasaState(); renderAll(); toast('Captura apagada.');
+      break;
+    case 'new-event': eventForm(); break;
+    case 'save-event': saveEvent(); break;
+    case 'download-report': downloadReport(); break;
+    case 'register-backup': registerBackup(); break;
+    case 'export-casa': exportCasa(); break;
+    case 'import-casa': $('importFile').click(); break;
+    case 'confirm-import':
+      if (pendingImport) {
+        state = Core.mergeCasaStates(state, pendingImport);
+        pendingImport = null;
+        saveCasaState(); closeSheet(); renderAll();
+        toast('Backup mesclado com a Casa.');
+      }
+      break;
+    case 'refresh': refreshSources(); toast('Atualizando as áreas da casa…'); break;
+  }
+});
+window.addEventListener('online', () => refreshSources());
+sources = localSources();
+renderAll();
+const initialView = new URLSearchParams(location.search).get('view');
+if (['hoje', 'busca', 'capturar', 'tempo', 'relatorio', 'mais'].includes(initialView))
+  setView(initialView);
+refreshSources();
+checkEmergency();
+</script>
+<script src="../shared/search-collapse.js"></script>
+</body>
+</html>

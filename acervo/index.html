@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Acervo — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/theme.js"></script>
+<script src="../shared/session-bridge.js"></script>
+<script src="../shared/guest-gate.js" data-area="acervo" data-keys="emohouse_acervo_"></script>
+<style>
+  body{padding-bottom:280px}
+  @media(max-width:560px){body{padding-bottom:380px}}
+  .wrap{max-width:980px}
+  .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
+  .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
+  .summary-card .sub{opacity:.92;margin:0}
+  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  .view{display:none}.view.on{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+  .item-card{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;box-shadow:var(--shadow)}
+  .item-head{display:flex;align-items:flex-start;gap:10px}
+  .item-head h3{margin:0;font-size:18px;flex:1;min-width:0;overflow-wrap:anywhere}
+  .fav-toggle{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);width:44px;height:44px;border-radius:50%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;margin:-8px -8px 0 0}
+  .fav-toggle svg{width:23px;height:23px}
+  .fav-toggle[aria-pressed="true"]{color:#d97706}
+  .fav-toggle[aria-pressed="true"] svg path{fill:currentColor}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:800;border:0;font-family:inherit}
+  button.chip{cursor:pointer;min-height:36px;padding:6px 12px}
+  .chip.amber{background:#fef3c7;color:#92400e}
+  html[data-theme="dark"] .chip.amber{background:rgba(245,158,11,.25);color:#fde68a}
+  .chip.teal{background:#ccfbf1;color:#115e59}
+  html[data-theme="dark"] .chip.teal{background:rgba(20,184,166,.22);color:#99f6e4}
+  .chip.red{background:#fee2e2;color:#991b1b}
+  html[data-theme="dark"] .chip.red{background:rgba(220,38,38,.22);color:#fca5a5}
+  .chip.gray{background:var(--brand-soft);color:var(--muted)}
+  .meta{color:var(--muted);font-size:14px;margin:4px 0;overflow-wrap:anywhere}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions .btn{min-height:52px;padding:10px 16px;font-size:15px;flex:1 1 auto}
+  .btn.danger{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .btn.danger{background:rgba(220,38,38,.18);color:#fca5a5}
+  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+  .section-title{margin:22px 0 10px;font-size:19px}
+  .empty{border:1.5px dashed var(--line);border-radius:1.5rem;padding:26px 18px;text-align:center;color:var(--muted);background:var(--card)}
+  .empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+  .empty .btn{margin-top:14px}
+  .big-add{display:grid;gap:10px}
+  @media(min-width:720px){.big-add{grid-template-columns:1fr 1fr}}
+  .big-add button,.big-add a{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:18px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);min-height:96px;text-decoration:none;display:block}
+  .big-add button:active,.big-add a:active{transform:scale(.98)}
+  .big-add b{display:block;font-size:17px;margin-bottom:5px}
+  .big-add span{color:var(--muted);font-size:14px;line-height:1.4;display:block}
+  .big-add .primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .big-add .primary span{color:rgba(255,255,255,.88)}
+  .filterbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:55;width:min(760px,calc(100vw - 20px));display:flex;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;box-shadow:0 16px 40px rgba(49,46,129,.22)}
+  .filterbar.hidden{display:none!important}
+  .filterbar .search-box{flex:1.4;margin:0;min-width:0}
+  .filterbar input,.filterbar select{margin:0;min-height:48px;border-radius:999px;font-size:15px}
+  .filterbar select{flex:1;min-width:0;padding:10px 12px}
+  @media(max-width:560px){.filterbar{flex-wrap:wrap}.filterbar .search-box{flex:1 1 100%}.filterbar select{flex:1 1 40%}}
+  .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:56;width:min(760px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.6rem;box-shadow:0 18px 44px rgba(49,46,129,.26)}
+  .dock button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:800;border-radius:1.1rem;padding:8px 2px 6px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .dock button svg{width:23px;height:23px}
+  .dock button[aria-selected="true"]{background:var(--brand-soft);color:var(--brand)}
+  .dock .add-btn{background:#4f46e5;color:#fff}
+  .dock .add-btn[aria-selected="true"]{background:#4338ca;color:#fff}
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-backdrop.hidden{display:none!important}
+  .sheet{background:var(--card);color:var(--ink);width:min(640px,100vw);max-height:92dvh;overflow:auto;border-radius:1.7rem 1.7rem 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.35);animation:sheet-in .22s ease}
+  @keyframes sheet-in{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+  @media(min-width:720px){.sheet-backdrop{align-items:center;padding:20px}.sheet{border-radius:1.7rem}}
+  .grab{width:46px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+  .sheet h2{margin:0 0 4px;font-size:21px;overflow-wrap:anywhere}
+  .sheet .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .form-grid .full{grid-column:1/-1}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+  .sheet .btn{width:100%;margin-top:8px}
+  .sheet .btn-row{display:flex;gap:8px}.sheet .btn-row .btn{flex:1}
+  .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
+  .choice[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .toast{bottom:calc(250px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+  .toast button{appearance:none;border:0;background:#fff;color:#312e81;font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+  .shortcut{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);min-height:60px}
+  .shortcut b{flex:1}.shortcut span{color:var(--muted);font-size:13px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
+  .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;overflow-wrap:anywhere}
+  a.doclink{color:var(--brand);font-weight:800;word-break:break-all}
+  .stars{display:inline-flex;gap:2px;align-items:center;color:#d97706;font-size:17px;letter-spacing:1px}
+  .stars .off{color:var(--line)}
+  .stars button{appearance:none;border:0;background:transparent;color:var(--line);font-size:32px;line-height:1;padding:6px 3px;min-width:44px;min-height:48px;cursor:pointer}
+  .stars button[aria-pressed="true"]{color:#d97706}
+  .info-box{background:var(--brand-soft);color:var(--ink);border-radius:1.25rem;padding:12px 14px;margin:12px 0;font-size:15px}
+  .thumb{width:100%;max-height:220px;object-fit:cover;border-radius:1.1rem;margin:0 0 10px;display:block;background:var(--brand-soft)}
+  .thumb-small{width:64px;height:64px;object-fit:cover;border-radius:1rem;flex:none;background:var(--brand-soft)}
+  .cover-ph{width:64px;height:64px;border-radius:1rem;flex:none;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:28px}
+  .preview-box{margin:10px 0}
+  .preview-box img{width:100%;max-height:52dvh;object-fit:contain;border-radius:1.1rem;background:var(--brand-soft)}
+  .preview-box iframe{width:100%;height:52dvh;border:1px solid var(--line);border-radius:1.1rem;background:#fff}
+  .progress{height:10px;border-radius:999px;background:var(--brand-soft);overflow:hidden;margin:8px 0 4px}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,#4f46e5,#0ea5a4);border-radius:999px}
+  .track{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:12px 14px;box-shadow:var(--shadow)}
+  .track .grow{flex:1;min-width:0}
+  .track b{display:block;overflow-wrap:anywhere}
+  .track .artist{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+  .track input[type="checkbox"]{width:26px;height:26px;min-height:auto;margin:8px 0 0;accent-color:#4f46e5;flex:none}
+  .batch-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(176px + env(safe-area-inset-bottom));z-index:57;width:min(760px,calc(100vw - 20px));background:#312e81;color:#fff;border-radius:1.4rem;padding:10px 12px;box-shadow:0 18px 44px rgba(49,46,129,.4)}
+  .batch-bar.hidden{display:none!important}
+  .batch-bar .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .batch-bar b{flex:1 1 100%;font-size:14px}
+  .batch-bar button{appearance:none;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-weight:800;font-size:13.5px;border-radius:999px;padding:9px 13px;min-height:44px;cursor:pointer}
+  .batch-bar button:active{transform:scale(.97)}
+  @media(max-width:560px){.batch-bar{bottom:calc(252px + env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar">
+    <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <div class="spacer"></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <span class="user-chip hidden" data-user-chip role="status"></span>
+  </div>
+  <h1>Acervo</h1>
+  <p class="muted">Livros, jogos, cursos, estudos, instrumentos e aulas: o que vocês têm, estão fazendo e querem fazer — com capa, progresso e onde cada coisa está.</p>
+
+  <section class="card summary-card" aria-label="Resumo de Acervo">
+    <div class="big" id="summaryBig">Acervo</div>
+    <p class="sub" id="summarySub">Carregando…</p>
+    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
+  </section>
+
+  <section class="view on" id="view-acervo" aria-label="Acervo"></section>
+  <section class="view" id="view-fazendo" aria-label="Fazendo"></section>
+  <section class="view" id="view-adicionar" aria-label="Adicionar"></section>
+  <section class="view" id="view-quero" aria-label="Quero"></section>
+  <section class="view" id="view-mais" aria-label="Mais"></section>
+</main>
+
+<div class="filterbar" id="filterbar" role="search">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Buscar…" aria-label="Buscar em Acervo">
+  </div>
+  <select id="typeFilter" aria-label="Filtrar por tipo">
+    <option value="">Todos os tipos</option>
+    <option value="livro">Livros</option>
+    <option value="jogo">Jogos</option>
+    <option value="curso">Cursos</option>
+    <option value="estudo">Estudos</option>
+    <option value="instrumento">Instrumentos</option>
+    <option value="aula">Aulas</option>
+    <option value="outro">Outros</option>
+  </select>
+  <select id="statusFilter" aria-label="Filtrar por situação">
+    <option value="">Quero, fazendo, feito e pausado</option>
+    <option value="quero">quero</option>
+    <option value="fazendo">fazendo</option>
+    <option value="feito">feito</option>
+    <option value="pausado">pausado</option>
+  </select>
+  <select id="ownerFilter" aria-label="Filtrar por dono">
+    <option value="">Casa, Fábio e Bruna</option>
+    <option value="casa">Casa</option>
+    <option value="fabio">Fábio</option>
+    <option value="bruna">Bruna</option>
+  </select>
+  <select id="sortFilter" aria-label="Ordenar acervo">
+    <option value="">Ordenar: recentes</option>
+    <option value="titulo">Ordenar: título</option>
+    <option value="avaliacao">Ordenar: avaliação</option>
+    <option value="progresso">Ordenar: progresso</option>
+  </select>
+</div>
+
+<nav class="dock" aria-label="Navegação de Acervo">
+  <button type="button" data-view="acervo" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4a2 2 0 0 1 2-2h12v18H7a2 2 0 0 0-2 2z"/><path d="M5 18a2 2 0 0 1 2-2h12"/></svg>Acervo</button>
+  <button type="button" data-view="fazendo" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg>Fazendo</button>
+  <button type="button" class="add-btn" data-view="adicionar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+  <button type="button" data-view="quero" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8 3.8c0 5.7-8 10.7-8 10.7z"/></svg>Quero</button>
+  <button type="button" data-view="mais" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>Mais</button>
+</nav>
+
+<div class="sheet-backdrop hidden" id="sheetBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox"><div class="grab" aria-hidden="true"></div><div id="sheetContent"></div></div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+'use strict';
+
+/* Acervo — livros, jogos, cursos, estudos, instrumentos e aulas da
+   casa (pedido de Fábio em 2026-12-31, LEVA 3): o que têm, o que
+   estão fazendo e o que querem fazer, com capa, progresso, avaliação
+   simples, onde está (campo ligável ao "Onde está?" da área Vida) e
+   arquivo ligado (área Arquivos). Começou como ideia nas Listas e
+   ganhou ficha própria, sem duplicar a lista de desejos de lá.
+   Dados neste aparelho (prefixo emohouse_acervo_) e, com login da
+   casa, sincronizados na gaveta acervo_state do mesmo Supabase
+   (schema-supabase-acervo.sql). Modo quieto: nenhum aviso. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STATE_KEY = 'emohouse_acervo_state';
+const UNDO_IMPORT_KEY = 'emohouse_acervo_undo_import';
+const OWNERS = {casa:'Casa', fabio:'Fábio', bruna:'Bruna'};
+
+/* === ACERVO PURE START === */
+const ACERVO_FORMAT = 'emohouse-acervo';
+const ACERVO_TYPES = {
+  livro: {label: 'Livro', icon: '📚'},
+  jogo: {label: 'Jogo', icon: '🎮'},
+  curso: {label: 'Curso', icon: '🎓'},
+  estudo: {label: 'Estudo', icon: '✏️'},
+  instrumento: {label: 'Instrumento', icon: '🎸'},
+  aula: {label: 'Aula', icon: '🎤'},
+  outro: {label: 'Outro', icon: '⭐'}
+};
+const ACERVO_STATUSES = ['quero','fazendo','feito','pausado'];
+const ACERVO_STATUS_LABEL = {quero:'quero', fazendo:'fazendo',
+  feito:'feito', pausado:'pausado'};
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
+function normText(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function cleanTags(list) {
+  const out = [], seen = new Set();
+  (Array.isArray(list) ? list : String(list || '').split(',')).forEach(t => {
+    const tag = str(t, 40).trim().replace(/^#/, '');
+    const key = normText(tag);
+    if (tag && !seen.has(key)) { seen.add(key); out.push(tag); }
+  });
+  return out.slice(0, 12);
+}
+function validExternalUrl(raw) {
+  try {
+    const url = new URL(String(raw || '').trim());
+    if (!['http:','https:'].includes(url.protocol) || !url.hostname) return '';
+    return url.href.slice(0, 2000);
+  } catch (e) { return ''; }
+}
+function cleanThumb(v) {
+  return typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v)
+    && v.length <= 240000 ? v : '';
+}
+function clampPct(v) {
+  if (v === '' || v == null) return null;
+  const n = Number(v);
+  if (!isFinite(n)) return null;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+function sanitizeAcervoItem(i) {
+  if (!i || typeof i !== 'object' || !str(i.title, 300).trim()) return null;
+  const rating = Number(i.rating);
+  return {
+    id: str(i.id, 64) || uid(),
+    type: ACERVO_TYPES[i.type] ? i.type : 'outro',
+    title: str(i.title, 300).trim(),
+    creator: str(i.creator, 200).trim(),
+    owner: OWNERS[i.owner] ? i.owner : 'casa',
+    status: ACERVO_STATUSES.includes(i.status) ? i.status : 'quero',
+    progressText: str(i.progressText, 200).trim(),
+    progressPct: clampPct(i.progressPct),
+    rating: rating >= 1 && rating <= 5 ? Math.round(rating) : 0,
+    coverUrl: validExternalUrl(i.coverUrl),
+    coverThumb: cleanThumb(i.coverThumb),
+    whereIs: str(i.whereIs, 200).trim(),
+    arquivoId: str(i.arquivoId, 64),
+    fileLink: validExternalUrl(i.fileLink),
+    note: str(i.note, 1500).trim(),
+    tags: cleanTags(i.tags),
+    favorite: !!i.favorite, deleted: !!i.deleted,
+    createdAt: Number(i.createdAt) || 0, updatedAt: Number(i.updatedAt) || 0
+  };
+}
+function sanitizeAcervoState(raw) {
+  const out = {format: ACERVO_FORMAT, version: 1, items: [], updatedAt: 0};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  out.items = Array.isArray(raw.items)
+    ? raw.items.map(sanitizeAcervoItem).filter(Boolean) : [];
+  out.updatedAt = Number(raw.updatedAt) || 0;
+  return out;
+}
+function mergeById(a, b) {
+  const map = new Map();
+  [...a, ...b].forEach(item => {
+    const cur = map.get(item.id);
+    if (!cur || (item.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(item.id, item);
+  });
+  return [...map.values()];
+}
+function mergeAcervoStates(a, b) {
+  const A = sanitizeAcervoState(a), B = sanitizeAcervoState(b);
+  return sanitizeAcervoState({items: mergeById(A.items, B.items),
+    updatedAt: Math.max(A.updatedAt, B.updatedAt)});
+}
+function validateAcervoImport(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+    return 'Arquivo inválido: não é um JSON de Acervo.';
+  if (obj.format !== ACERVO_FORMAT && !Array.isArray(obj.items))
+    return 'Arquivo inválido: não reconheci o acervo.';
+  return '';
+}
+function acervoMatches(i, query) {
+  const q = normText(query);
+  if (!q) return true;
+  const hay = normText([i.title, i.creator, ACERVO_TYPES[i.type].label,
+    ACERVO_STATUS_LABEL[i.status], i.progressText, i.whereIs, i.note,
+    i.tags.join(' ')].join(' '));
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+function filterAcervo(state, filters) {
+  filters = filters || {};
+  let out = (state.items || []).filter(i => !i.deleted);
+  if (filters.type) out = out.filter(i => i.type === filters.type);
+  if (filters.status) out = out.filter(i => i.status === filters.status);
+  if (filters.owner) out = out.filter(i => i.owner === filters.owner);
+  if (filters.favoritesOnly) out = out.filter(i => i.favorite);
+  out = out.filter(i => acervoMatches(i, filters.query));
+  const sort = filters.sort || 'recente';
+  out.sort((a, b) => sort === 'titulo'
+    ? a.title.localeCompare(b.title, 'pt-BR')
+    : sort === 'avaliacao'
+      ? (b.rating - a.rating) || (b.updatedAt - a.updatedAt)
+      : sort === 'progresso'
+        ? ((b.progressPct || 0) - (a.progressPct || 0)) || (b.updatedAt - a.updatedAt)
+        : (b.favorite - a.favorite) || (b.updatedAt - a.updatedAt));
+  return out;
+}
+function acervoCounts(state) {
+  const alive = (state.items || []).filter(i => !i.deleted);
+  const byStatus = {quero: 0, fazendo: 0, feito: 0, pausado: 0};
+  const byType = {};
+  alive.forEach(i => {
+    byStatus[i.status]++;
+    byType[i.type] = (byType[i.type] || 0) + 1;
+  });
+  return {total: alive.length, byStatus, byType,
+    favorites: alive.filter(i => i.favorite).length,
+    trashed: (state.items || []).filter(i => i.deleted).length};
+}
+/* Muda status/progresso com as regras da casa: feito fecha em 100%
+   quando já havia porcentagem; voltar para quero não apaga o texto
+   de onde parou. Devolve o item alterado. */
+function setAcervoStatus(item, status, now) {
+  if (!ACERVO_STATUSES.includes(status)) return item;
+  item.status = status;
+  if (status === 'feito' && item.progressPct !== null) item.progressPct = 100;
+  item.updatedAt = now;
+  return item;
+}
+function setAcervoProgress(item, pct, text, now) {
+  item.progressPct = clampPct(pct);
+  if (text !== undefined) item.progressText = str(text, 200).trim();
+  if (item.progressPct === 100 && item.status === 'fazendo') item.status = 'feito';
+  item.updatedAt = now;
+  return item;
+}
+function progressLabel(item) {
+  const bits = [];
+  if (item.progressPct !== null && item.progressPct !== undefined)
+    bits.push(item.progressPct + '%');
+  if (item.progressText) bits.push(item.progressText);
+  return bits.join(' · ');
+}
+/* === ACERVO PURE END === */
+
+const SANITIZE_STATE = sanitizeAcervoState;
+const MERGE_STATES = mergeAcervoStates;
+const VALIDATE_IMPORT = validateAcervoImport;
+const EXPORT_PREFIX = 'emohouse-acervo';
+const IMPORT_COUNT_TEXT = s => {
+  const n = s.items.filter(i => !i.deleted).length;
+  return n + ' item' + (n === 1 ? '' : 's') + ' do acervo';
+};
+let currentView = 'acervo';
+const aliveItems = () => state.items.filter(i => !i.deleted);
+const itemById = id => state.items.find(i => i.id === id && !i.deleted);
+function filters() {
+  return {query: $('searchInput').value, type: $('typeFilter').value,
+    status: $('statusFilter').value, owner: $('ownerFilter').value,
+    sort: $('sortFilter').value};
+}
+
+/* ---------- Estado local ---------- */
+let state = loadState();
+function loadState() {
+  try { return SANITIZE_STATE(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
+  catch (e) { return SANITIZE_STATE(null); }
+}
+function saveState(sync) {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+  renderAll();
+  if (sync !== false) scheduleSync();
+}
+function touch(item) { item.updatedAt = Date.now(); return item; }
+const fmtDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+function todayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add('hidden'), 4200);
+}
+function toastAction(msg, label, fn) {
+  const t = $('toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span><button type="button" id="toastActionBtn">' + esc(label) + '</button>';
+  t.classList.remove('hidden');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add('hidden'), 9000);
+  $('toastActionBtn').addEventListener('click', () => { t.classList.add('hidden'); fn(); });
+}
+const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>';
+function starsHtml(stars) {
+  if (!stars) return '';
+  let out = '<span class="stars" aria-label="' + stars + ' de 5 estrelas">';
+  for (let i = 1; i <= 5; i++) out += '<span class="' + (i <= stars ? '' : 'off') + '">★</span>';
+  return out + '</span>';
+}
+function ownerOptions(selected) {
+  return Object.keys(OWNERS).map(k =>
+    '<option value="' + k + '"' + (k === selected ? ' selected' : '') + '>' + OWNERS[k] + '</option>').join('');
+}
+function ownerChip(owner) {
+  return owner && owner !== 'casa' ? '<span class="chip gray">' + esc(OWNERS[owner] || owner) + '</span>' : '';
+}
+
+/* ---------- Folha inferior ---------- */
+let confirmFn = null;
+function openSheet(html) {
+  $('sheetContent').innerHTML = html;
+  $('sheetBackdrop').classList.remove('hidden');
+}
+function closeSheet() {
+  $('sheetBackdrop').classList.add('hidden');
+  $('sheetContent').innerHTML = '';
+}
+$('sheetBackdrop').addEventListener('click', e => { if (e.target === $('sheetBackdrop')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+function sheetHead(title, hint) {
+  return '<h2>' + esc(title) + '</h2>' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '');
+}
+function confirmSheet(title, text, label, fn, danger) {
+  confirmFn = fn;
+  openSheet(sheetHead(title, text) +
+    '<button class="btn' + (danger ? ' danger' : '') + '" data-act="confirm-yes">' + esc(label) + '</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+
+/* ---------- Backup JSON ---------- */
+function downloadBlob(content, type, filename) {
+  const blob = content instanceof Blob ? content : new Blob([content], {type});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportJson() {
+  downloadBlob(JSON.stringify(state, null, 2), 'application/json',
+    EXPORT_PREFIX + '-' + todayIso() + '.json');
+  toast('Backup exportado.');
+}
+let pendingImport = null;
+function onImportFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const nameEl = $('importFileName');
+  if (nameEl) nameEl.textContent = file.name;
+  file.text().then(text => {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
+    const err = VALIDATE_IMPORT(obj);
+    if (err) { toast(err); return; }
+    pendingImport = SANITIZE_STATE(obj);
+    openSheet(sheetHead('Importar backup',
+        'Prévia do arquivo: ' + IMPORT_COUNT_TEXT(pendingImport) +
+        '. Importar substitui o que está aqui — e dá para desfazer depois.') +
+      '<button class="btn" data-act="confirm-import">Importar e substituir</button>' +
+      '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  }).catch(() => toast('Não consegui ler o arquivo.'));
+}
+function confirmImport() {
+  if (!pendingImport) return;
+  try { localStorage.setItem(UNDO_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
+  state = pendingImport;
+  pendingImport = null;
+  closeSheet();
+  saveState();
+  toastAction('Backup importado ✓', 'Desfazer', () => {
+    try {
+      const prev = JSON.parse(localStorage.getItem(UNDO_IMPORT_KEY) || 'null');
+      if (prev) {
+        state = SANITIZE_STATE(prev);
+        localStorage.removeItem(UNDO_IMPORT_KEY);
+        saveState();
+        toast('Importação desfeita. Voltou como estava.');
+      }
+    } catch (e) { toast('Não consegui desfazer a importação.'); }
+  });
+}
+async function copyText(text, okMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(okMsg || 'Copiado ✓ É só colar onde quiser.');
+    return true;
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) {}
+    ta.remove();
+    toast(ok ? (okMsg || 'Copiado ✓ É só colar onde quiser.')
+      : 'Não consegui copiar automaticamente neste navegador.');
+    return ok;
+  }
+}
+/* Foto reduzida (capa/miniatura): fica leve para guardar e sincronizar.
+   O arquivo original, quando existe, segue como anexo de verdade. */
+function reduceImageFile(file, maxDim) {
+  return new Promise(resolve => {
+    if (!file || !/^image\//.test(file.type || '')) { resolve(''); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, (maxDim || 480) / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        let out = canvas.toDataURL('image/jpeg', 0.72);
+        if (out.length > 180000) out = canvas.toDataURL('image/jpeg', 0.5);
+        resolve(out.length <= 240000 ? out : '');
+      } catch (e) { resolve(''); }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
+    img.src = url;
+  });
+}
+function maisBackupHtml(extra) {
+  return '<h2 class="section-title">Backup</h2>' +
+    '<div class="actions">' +
+    '<button class="btn ghost" data-act="export">Exportar JSON</button>' +
+    '<label class="file-btn" for="importFile">Importar JSON</label>' +
+    '<input id="importFile" type="file" accept=".json,application/json" class="hidden">' +
+    '</div><p class="meta" id="importFileName"></p>' +
+    (extra || '');
+}
+function bindImport() {
+  const file = $('importFile');
+  if (file) file.addEventListener('change', onImportFile);
+}
+
+/* ---------- Render ---------- */
+function statusChip(i) {
+  const cls = i.status === 'fazendo' ? 'teal'
+    : i.status === 'feito' ? '' : i.status === 'pausado' ? 'gray' : 'amber';
+  return '<span class="chip ' + cls + '">' + ACERVO_STATUS_LABEL[i.status] + '</span>';
+}
+function coverHtml(i) {
+  const src = i.coverThumb || i.coverUrl;
+  if (src) return '<img class="thumb-small" alt="" loading="lazy" src="' + esc(src) + '">';
+  return '<span class="cover-ph" aria-hidden="true">' + ACERVO_TYPES[i.type].icon + '</span>';
+}
+function itemCard(i) {
+  const prog = progressLabel(i);
+  return '<article class="item-card"><div class="item-head">' + coverHtml(i) +
+    '<h3>' + esc(i.title) + '</h3>' +
+    '<button class="fav-toggle" type="button" data-act="fav" data-id="' + i.id +
+    '" aria-pressed="' + !!i.favorite + '" aria-label="' +
+    (i.favorite ? 'Desfavoritar ' : 'Favoritar ') + esc(i.title) + '">' + STAR_SVG + '</button></div>' +
+    (i.creator ? '<p class="meta">' + esc(i.creator) + '</p>' : '') +
+    '<div class="chips"><span class="chip">' + ACERVO_TYPES[i.type].icon + ' ' +
+    ACERVO_TYPES[i.type].label + '</span>' + statusChip(i) + ownerChip(i.owner) +
+    i.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') + '</div>' +
+    (i.progressPct !== null
+      ? '<div class="progress" role="progressbar" aria-valuenow="' + i.progressPct +
+        '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + i.progressPct + '%"></i></div>'
+      : '') +
+    (prog ? '<p class="meta">' + esc(prog) + '</p>' : '') +
+    (i.rating ? '<p class="meta">' + starsHtml(i.rating) + '</p>' : '') +
+    (i.whereIs ? '<p class="meta">📍 ' + esc(i.whereIs) + '</p>' : '') +
+    '<div class="actions"><button class="btn" data-act="detail" data-id="' + i.id + '">Abrir ficha</button>' +
+    (i.status !== 'fazendo' && i.status !== 'feito'
+      ? '<button class="btn ghost" data-act="quick-status" data-id="' + i.id + '" data-status="fazendo">Começar</button>'
+      : i.status === 'fazendo'
+        ? '<button class="btn ghost" data-act="quick-status" data-id="' + i.id + '" data-status="feito">Marcar feito</button>'
+        : '') +
+    '</div></article>';
+}
+function renderSummary() {
+  const c = acervoCounts(state);
+  $('summaryBig').textContent = c.total
+    ? c.total + ' item' + (c.total === 1 ? '' : 's') + ' no acervo'
+    : 'Acervo da casa';
+  $('summarySub').textContent = c.total
+    ? c.byStatus.fazendo + ' fazendo · ' + c.byStatus.quero + ' quero · ' +
+      c.byStatus.feito + ' feito' + (c.byStatus.feito === 1 ? '' : 's') +
+      (c.byStatus.pausado ? ' · ' + c.byStatus.pausado + ' pausado' + (c.byStatus.pausado === 1 ? '' : 's') : '')
+    : 'Livros, jogos, cursos, estudos, instrumentos e aulas — o que têm, estão fazendo e querem fazer.';
+}
+function renderList(elId, list, emptyTitle, emptyText) {
+  $(elId).innerHTML = list.length
+    ? '<div class="grid">' + list.map(itemCard).join('') + '</div>'
+    : '<div class="empty"><b>' + esc(emptyTitle) + '</b>' + esc(emptyText) +
+      '<br><button class="btn" data-act="goto-add">Adicionar o primeiro</button></div>';
+}
+function renderAcervo() {
+  renderList('view-acervo', filterAcervo(state, filters()),
+    aliveItems().length ? 'Nada com esse filtro' : 'Acervo vazio por enquanto',
+    aliveItems().length
+      ? 'Tente outra palavra ou limpe os filtros na busca aqui embaixo.'
+      : 'Guarde o primeiro livro, jogo ou curso tocando em Adicionar, aqui embaixo.');
+}
+function renderFazendo() {
+  renderList('view-fazendo',
+    filterAcervo(state, Object.assign(filters(), {status: 'fazendo'})),
+    'Nada em andamento agora',
+    'Quando começarem um livro, jogo ou curso, ele mora aqui com o progresso.');
+}
+function renderQuero() {
+  renderList('view-quero',
+    filterAcervo(state, Object.assign(filters(), {status: 'quero'})),
+    'Nada na fila do “quero”',
+    'O que vocês querem ler, jogar ou estudar um dia fica guardado aqui, sem cobrança.');
+}
+function renderAdicionar() {
+  $('view-adicionar').innerHTML = '<h2 class="section-title">Adicionar ao acervo</h2>' +
+    '<div class="big-add">' +
+    Object.keys(ACERVO_TYPES).map(type =>
+      '<button type="button" data-act="new-item" data-type="' + type + '"><b>' +
+      ACERVO_TYPES[type].icon + ' ' + ACERVO_TYPES[type].label + '</b><span>' + ({
+        livro: 'Autor, capa, página onde parou e onde ele está.',
+        jogo: 'Plataforma na nota, progresso e avaliação.',
+        curso: 'Módulo atual, porcentagem e arquivo ligado.',
+        estudo: 'Tema, material e onde parou.',
+        instrumento: 'O que têm em casa e onde fica guardado.',
+        aula: 'Aula de música, idioma… com quem e progresso.',
+        outro: 'Qualquer tesouro que não cabe nas outras gavetas.'
+      })[type] + '</span></button>').join('') +
+    '</div>';
+}
+function renderMais() {
+  const c = acervoCounts(state);
+  const trashed = state.items.filter(i => i.deleted);
+  $('view-mais').innerHTML = '<h2 class="section-title">Mais</h2>' +
+    (c.total ? '<div class="info-box">' +
+      Object.keys(ACERVO_TYPES).filter(t => c.byType[t])
+        .map(t => ACERVO_TYPES[t].icon + ' ' + c.byType[t] + ' ' +
+          ACERVO_TYPES[t].label.toLowerCase() + (c.byType[t] === 1 ? '' : 's')).join(' · ') +
+      '</div>' : '') +
+    '<a class="shortcut" href="../arquivos/"><b>Arquivos</b><span>o arquivo ligado a cada ficha</span></a>' +
+    '<a class="shortcut" href="../playlist/"><b>Playlist</b><span>setlist, karaokê e favoritas</span></a>' +
+    '<a class="shortcut" href="../listas/"><b>Listas</b><span>desejos e listas do dia a dia</span></a>' +
+    '<a class="shortcut" href="../vida/"><b>Onde está? (Vida)</b><span>onde cada coisa mora na casa</span></a>' +
+    maisBackupHtml('<p class="meta">O JSON leva as fichas e as capas reduzidas.</p>') +
+    '<h2 class="section-title">Lixeira</h2>' +
+    (trashed.length ? trashed.map(i =>
+      '<div class="item-card" style="margin:8px 0"><b>' + esc(i.title) + '</b>' +
+      '<p class="meta">' + ACERVO_TYPES[i.type].label + ' · ' + ACERVO_STATUS_LABEL[i.status] + '</p>' +
+      '<div class="actions">' +
+      '<button class="btn ghost small" data-act="restore" data-id="' + i.id + '">Restaurar</button>' +
+      '<button class="btn danger small" data-act="purge" data-id="' + i.id + '">Apagar de vez</button>' +
+      '</div></div>').join('')
+      : '<p class="muted">Lixeira vazia. Item excluído passa por aqui antes de sumir de vez.</p>');
+  bindImport();
+}
+function renderAll() {
+  renderSummary();
+  renderAcervo();
+  renderFazendo();
+  renderQuero();
+  renderAdicionar();
+  renderMais();
+}
+
+/* ---------- Ficha / formulário ---------- */
+let formRating = 0;
+let pendingCoverThumb = '';
+function ratingInputHtml() {
+  let out = '<span class="stars" id="ratingInput" role="group" aria-label="Avaliação">';
+  for (let n = 1; n <= 5; n++)
+    out += '<button type="button" data-act="set-rating" data-value="' + n +
+      '" aria-pressed="' + (formRating >= n) + '" aria-label="' + n + ' estrela' + (n === 1 ? '' : 's') + '">★</button>';
+  return out + '</span>';
+}
+function itemForm(i, editingId) {
+  i = i || {};
+  formRating = i.rating || 0;
+  pendingCoverThumb = '';
+  const v = k => esc(i[k] || '');
+  openSheet(sheetHead(editingId ? 'Editar item do acervo' : 'Novo item do acervo',
+      'Só o título é obrigatório. O resto ajuda a achar e continuar depois.') +
+    '<div class="form-grid">' +
+    '<div><label for="fTitle">Título *</label><input id="fTitle" value="' + v('title') + '" autocomplete="off"></div>' +
+    '<div><label for="fCreator">Autor / criador</label><input id="fCreator" value="' + v('creator') +
+      '" placeholder="Ex.: autora, banda, escola…" autocomplete="off"></div>' +
+    '<div><label for="fType">Tipo</label><select id="fType">' +
+      Object.keys(ACERVO_TYPES).map(t => '<option value="' + t + '"' +
+        (t === (i.type || 'livro') ? ' selected' : '') + '>' +
+        ACERVO_TYPES[t].icon + ' ' + ACERVO_TYPES[t].label + '</option>').join('') + '</select></div>' +
+    '<div><label for="fStatus">Situação</label><select id="fStatus">' +
+      ACERVO_STATUSES.map(s => '<option value="' + s + '"' +
+        (s === (i.status || 'quero') ? ' selected' : '') + '>' + ACERVO_STATUS_LABEL[s] + '</option>').join('') +
+      '</select></div>' +
+    '<div><label for="fOwner">De quem é</label><select id="fOwner">' + ownerOptions(i.owner || 'casa') + '</select></div>' +
+    '<div><label for="fTags">Etiquetas</label><input id="fTags" value="' + esc((i.tags || []).join(', ')) +
+      '" placeholder="Ex.: emo, presente…" autocomplete="off"></div>' +
+    '<div><label for="fProgressText">Onde parou</label><input id="fProgressText" value="' + v('progressText') +
+      '" placeholder="Ex.: página 120, módulo 3, fase 5…" autocomplete="off"></div>' +
+    '<div><label for="fProgressPct">Progresso (%)</label><input id="fProgressPct" type="number" min="0" max="100" inputmode="numeric" value="' +
+      (i.progressPct === null || i.progressPct === undefined ? '' : i.progressPct) + '" placeholder="0 a 100"></div>' +
+    '</div>' +
+    '<label>Avaliação (opcional)</label><div>' + ratingInputHtml() + '</div>' +
+    '<label for="fCoverUrl">Capa por link (opcional)</label><input id="fCoverUrl" type="url" inputmode="url" value="' +
+      v('coverUrl') + '" placeholder="https://…">' +
+    '<label>…ou foto da capa (reduzida automaticamente)</label>' +
+    '<div class="file-field"><label class="file-btn" for="fCoverFile">Escolher foto</label>' +
+    '<input id="fCoverFile" type="file" accept="image/*">' +
+    '<span class="file-name" id="fCoverName">' + (i.coverThumb ? 'Capa atual guardada' : 'Nenhuma foto') + '</span></div>' +
+    '<label for="fWhereIs">Onde está? (opcional)</label><input id="fWhereIs" value="' + v('whereIs') +
+      '" placeholder="Ex.: estante da sala, gaveta do quarto…" autocomplete="off">' +
+    '<div class="form-grid">' +
+    '<div><label for="fArquivoId">Arquivo ligado (id em Arquivos)</label><input id="fArquivoId" value="' +
+      v('arquivoId') + '" placeholder="Cole o id, se tiver" autocomplete="off"></div>' +
+    '<div><label for="fFileLink">…ou link do arquivo</label><input id="fFileLink" type="url" inputmode="url" value="' +
+      v('fileLink') + '" placeholder="https://…"></div>' +
+    '</div>' +
+    '<label for="fNote">Nota (opcional)</label><textarea id="fNote" rows="3">' + v('note') + '</textarea>' +
+    '<label class="checkline"><input id="fFavorite" type="checkbox"' + (i.favorite ? ' checked' : '') + '> Favorito</label>' +
+    '<button class="btn" data-act="save-item" data-id="' + esc(editingId || '') + '">Salvar no acervo</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
+  const input = $('fCoverFile');
+  if (input) input.addEventListener('change', async ev => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    pendingCoverThumb = await reduceImageFile(file, 480);
+    $('fCoverName').textContent = pendingCoverThumb
+      ? file.name + ' (reduzida ✓)' : 'Não consegui reduzir essa foto; tente outra.';
+  });
+  setTimeout(() => { const n = $('fTitle'); if (n && !n.value) n.focus(); }, 60);
+}
+function saveItem(editingId) {
+  const title = $('fTitle').value.trim();
+  if (!title) { toast('Qual é o título?'); $('fTitle').focus(); return; }
+  const coverRaw = $('fCoverUrl').value.trim();
+  const coverUrl = coverRaw ? validExternalUrl(coverRaw) : '';
+  if (coverRaw && !coverUrl) { toast('O link da capa não parece válido (começando com https://).'); $('fCoverUrl').focus(); return; }
+  const fileRaw = $('fFileLink').value.trim();
+  const fileLink = fileRaw ? validExternalUrl(fileRaw) : '';
+  if (fileRaw && !fileLink) { toast('O link do arquivo não parece válido (começando com https://).'); $('fFileLink').focus(); return; }
+  const now = Date.now();
+  const existing = editingId ? itemById(editingId) : null;
+  const item = sanitizeAcervoItem({
+    id: existing ? existing.id : uid(), title,
+    creator: $('fCreator').value, type: $('fType').value,
+    status: $('fStatus').value, owner: $('fOwner').value, tags: $('fTags').value,
+    progressText: $('fProgressText').value, progressPct: $('fProgressPct').value,
+    rating: formRating, coverUrl,
+    coverThumb: pendingCoverThumb || (existing ? existing.coverThumb : ''),
+    whereIs: $('fWhereIs').value, arquivoId: $('fArquivoId').value.trim(), fileLink,
+    note: $('fNote').value, favorite: $('fFavorite').checked,
+    createdAt: existing ? existing.createdAt : now, updatedAt: now
+  });
+  if (item.status === 'feito' && item.progressPct !== null) item.progressPct = 100;
+  if (existing) state.items = state.items.map(x => x.id === item.id ? item : x);
+  else state.items.push(item);
+  pendingCoverThumb = '';
+  closeSheet();
+  saveState();
+  toast(existing ? 'Item atualizado ✓' : 'Guardado no acervo ✓');
+}
+function detailSheet(i) {
+  const src = i.coverThumb || i.coverUrl;
+  const prog = progressLabel(i);
+  openSheet(sheetHead(i.title, i.creator || '') +
+    (src ? '<div class="preview-box"><img alt="Capa de ' + esc(i.title) + '" src="' + esc(src) + '"></div>' : '') +
+    '<div class="chips"><span class="chip">' + ACERVO_TYPES[i.type].icon + ' ' +
+    ACERVO_TYPES[i.type].label + '</span>' + statusChip(i) + ownerChip(i.owner) +
+    i.tags.map(t => '<span class="chip gray">#' + esc(t) + '</span>').join('') + '</div>' +
+    (i.progressPct !== null
+      ? '<div class="progress" role="progressbar" aria-valuenow="' + i.progressPct +
+        '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + i.progressPct + '%"></i></div>'
+      : '') +
+    '<dl class="kv">' +
+    (prog ? '<dt>Progresso</dt><dd>' + esc(prog) + '</dd>' : '') +
+    (i.rating ? '<dt>Avaliação</dt><dd>' + starsHtml(i.rating) + '</dd>' : '') +
+    (i.whereIs ? '<dt>Onde está</dt><dd>' + esc(i.whereIs) +
+      ' · <a class="doclink" href="../vida/">ver no Onde está?</a></dd>' : '') +
+    (i.arquivoId ? '<dt>Arquivo</dt><dd><a class="doclink" href="../arquivos/?arquivo=' +
+      encodeURIComponent(i.arquivoId) + '">abrir em Arquivos</a></dd>' : '') +
+    (i.fileLink ? '<dt>Arquivo</dt><dd><a class="doclink" href="' + esc(i.fileLink) +
+      '" target="_blank" rel="noopener">' + esc(i.fileLink) + '</a></dd>' : '') +
+    (i.note ? '<dt>Nota</dt><dd>' + esc(i.note) + '</dd>' : '') +
+    '</dl>' +
+    '<label>Situação</label><div class="choice-row">' +
+    ACERVO_STATUSES.map(s => '<button type="button" class="choice" data-act="quick-status" data-id="' + i.id +
+      '" data-status="' + s + '" aria-pressed="' + (i.status === s) + '">' +
+      ACERVO_STATUS_LABEL[s] + '</button>').join('') + '</div>' +
+    '<div class="btn-row"><button class="btn ghost" data-act="edit" data-id="' + i.id + '">Editar</button>' +
+    '<button class="btn ghost" data-act="fav" data-id="' + i.id + '">' +
+    (i.favorite ? 'Desfavoritar' : 'Favoritar') + '</button></div>' +
+    '<button class="btn danger" data-act="delete" data-id="' + i.id + '">Excluir (vai para a lixeira)</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Fechar</button>');
+}
+
+/* ---------- Navegação e cliques ---------- */
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.dock [data-view]').forEach(b =>
+    b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  ['acervo','fazendo','adicionar','quero','mais'].forEach(v =>
+    $('view-' + v).classList.toggle('on', v === view));
+  $('filterbar').classList.toggle('hidden',
+    !['acervo','fazendo','quero'].includes(view));
+  $('statusFilter').classList.toggle('hidden', view !== 'acervo');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.querySelectorAll('.dock [data-view]').forEach(b =>
+  b.addEventListener('click', () => setView(b.dataset.view)));
+['searchInput','typeFilter','statusFilter','ownerFilter','sortFilter'].forEach(id =>
+  $(id).addEventListener('input', () => { renderAcervo(); renderFazendo(); renderQuero(); }));
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  const i = id ? itemById(id) : null;
+  switch (act) {
+    case 'close-sheet': pendingCoverThumb = ''; closeSheet(); break;
+    case 'confirm-yes': { const fn = confirmFn; confirmFn = null; closeSheet(); if (fn) fn(); break; }
+    case 'goto-add': setView('adicionar'); break;
+    case 'new-item': itemForm({type: el.dataset.type, status: 'quero'}, ''); break;
+    case 'edit': if (i) itemForm(i, i.id); break;
+    case 'save-item': saveItem(id || ''); break;
+    case 'set-rating': {
+      const value = Number(el.dataset.value);
+      formRating = formRating === value ? 0 : value;
+      const box = $('ratingInput');
+      if (box) box.outerHTML = ratingInputHtml();
+      break;
+    }
+    case 'detail': if (i) detailSheet(i); break;
+    case 'fav':
+      if (i) {
+        i.favorite = !i.favorite; touch(i); saveState();
+        if (!$('sheetBackdrop').classList.contains('hidden')) detailSheet(i);
+      }
+      break;
+    case 'quick-status':
+      if (i) {
+        setAcervoStatus(i, el.dataset.status, Date.now());
+        saveState();
+        toast('“' + i.title + '” agora está: ' + ACERVO_STATUS_LABEL[i.status] + '.');
+        if (!$('sheetBackdrop').classList.contains('hidden')) detailSheet(i);
+      }
+      break;
+    case 'delete':
+      if (i) confirmSheet('Excluir “' + i.title + '”?',
+        'Ele vai para a lixeira (em Mais) e dá para restaurar.',
+        'Excluir', () => {
+          i.deleted = true; touch(i); saveState();
+          toastAction('Item excluído.', 'Desfazer', () => {
+            i.deleted = false; touch(i); saveState(); toast('Item de volta ✓');
+          });
+        }, true);
+      break;
+    case 'restore': {
+      const t = state.items.find(x => x.id === id);
+      if (t) { t.deleted = false; touch(t); saveState(); toast('Item restaurado ✓'); }
+      break;
+    }
+    case 'purge': {
+      const t = state.items.find(x => x.id === id);
+      if (t) confirmSheet('Apagar “' + t.title + '” de vez?',
+        'Não dá para desfazer.', 'Apagar de vez', () => {
+          state.items = state.items.filter(x => x.id !== t.id);
+          saveState(); toast('Apagado de vez.');
+        }, true);
+      break;
+    }
+    case 'export': exportJson(); break;
+    case 'confirm-import': confirmImport(); break;
+  }
+});
+
+renderAll();
+setView('acervo');
+syncNow();
+(function openFromLink() {
+  const id = new URLSearchParams(location.search).get('item');
+  if (!id) return;
+  let tries = 0;
+  const attempt = () => {
+    const i = itemById(id);
+    if (i) { detailSheet(i); return; }
+    if (++tries < 8) setTimeout(attempt, 700);
+    else toast('Item não encontrado neste aparelho ainda. Aguarde sincronizar e tente de novo.');
+  };
+  setTimeout(attempt, 400);
+})();
+
+/* ---------- Sincronização (acervo_state) ---------- */
+const CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+};
+let session = null, houseId = null, syncTimer = null;
+function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function headers(auth) {
+  const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  return h;
+}
+async function api(path, opts) {
+  const r = await fetch(CFG.url + path, Object.assign({headers: headers(true)}, opts || {}));
+  if (!r.ok) { const err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+async function ensureSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { session = null; }
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if (!r.ok) return false;
+    session = await r.json();
+    session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(session);
+    return true;
+  } catch (e) { return !!session.access_token; }
+}
+async function syncNow() {
+  if (window.EMOHOUSE_GUEST) { setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar'); return; }
+  if (!navigator.onLine) { setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+  if (!(await ensureSession())) { setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa'); return; }
+  try {
+    if (!houseId) {
+      const uidUser = session.user && session.user.id;
+      if (!uidUser) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+      const mine = await api('/rest/v1/house_members?select=house_id&user_id=eq.' + encodeURIComponent(uidUser));
+      houseId = mine && mine[0] ? mine[0].house_id : null;
+      if (!houseId) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+    }
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
+    setSyncStatus('Sincronizando com a casa…');
+    const rows = await api('/rest/v1/acervo_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
+    const uidUser = session.user && session.user.id;
+    const payload = data => JSON.stringify({house_id: houseId, data,
+      updated_at: new Date().toISOString(), updated_by: uidUser || null});
+    if (!rows || !rows.length) {
+      await api('/rest/v1/acervo_state', {method: 'POST',
+        headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(state)});
+    } else {
+      const remote = SANITIZE_STATE(rows[0].data);
+      const merged = MERGE_STATES(remote, state);
+      state = merged;
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        await api('/rest/v1/acervo_state?house_id=eq.' + encodeURIComponent(houseId), {method: 'PATCH',
+          headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(merged)});
+      }
+      renderAll();
+    }
+    setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
+    if (typeof afterSync === 'function') afterSync();
+  } catch (e) {
+    if (e.status === 404 || e.status === 400) {
+      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL de Acervo ser rodado uma vez no Supabase');
+    } else if (!navigator.onLine) {
+      setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
+    } else {
+      setSyncStatus('Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+    }
+  }
+}
+function scheduleSync() {
+  if (window.EMOHOUSE_GUEST) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1200);
+}
+window.addEventListener('online', () => syncNow());
+
+</script>
+<script src="../shared/search-collapse.js"></script>
+</body>
+</html>

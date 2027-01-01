@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vida — EMOHOUSE</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.svg">
+<link rel="stylesheet" href="../shared/hub.css">
+<script src="../shared/theme.js"></script>
+<script src="../shared/session-bridge.js"></script>
+<script src="../shared/guest-gate.js" data-area="vida" data-keys="emohouse_vida_"></script>
+<style>
+  body{padding-bottom:230px}
+  @media(max-width:560px){body{padding-bottom:290px}}
+  .wrap{max-width:980px}
+  .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
+  .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
+  .summary-card .sub{opacity:.92;margin:0}
+  .summary-card .sync{opacity:.85;font-size:13px;margin:10px 0 0}
+  .view{display:none}.view.on{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+  .item-card{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;box-shadow:var(--shadow)}
+  .item-card h3{margin:0 0 6px;font-size:18px}
+  .item-card img.thumb{width:100%;max-height:260px;object-fit:cover;border-radius:1rem;margin:0 0 10px;display:block}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:800}
+  .chip.amber{background:#fef3c7;color:#92400e}
+  html[data-theme="dark"] .chip.amber{background:rgba(245,158,11,.25);color:#fde68a}
+  .chip.teal{background:#ccfbf1;color:#115e59}
+  html[data-theme="dark"] .chip.teal{background:rgba(20,184,166,.22);color:#99f6e4}
+  .chip.red{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .chip.red{background:rgba(220,38,38,.22);color:#fca5a5}
+  .chip.gray{background:var(--brand-soft);color:var(--muted)}
+  .meta{color:var(--muted);font-size:14px;margin:4px 0}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions .btn{min-height:48px;padding:10px 16px;font-size:15px;flex:1 1 auto}
+  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+  .btn.danger{background:#fef2f2;color:#b91c1c}
+  html[data-theme="dark"] .btn.danger{background:rgba(220,38,38,.18);color:#fca5a5}
+  .btn.whats{background:#128c4a;color:#fff}
+  .section-title{margin:22px 0 10px;font-size:19px}
+  .empty{border:1.5px dashed var(--line);border-radius:1.5rem;padding:22px 18px;text-align:center;color:var(--muted);background:var(--card)}
+  .empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+  .big-add{display:grid;gap:10px}
+  @media(min-width:720px){.big-add{grid-template-columns:repeat(3,1fr)}}
+  .big-add button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:18px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);min-height:96px}
+  .big-add button:active{transform:scale(.98)}
+  .big-add b{display:block;font-size:17px;margin-bottom:5px}
+  .big-add span{color:var(--muted);font-size:14px;line-height:1.4;display:block}
+  .big-add .primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .big-add .primary span{color:rgba(255,255,255,.88)}
+  .big-add .sos{background:#b91c1c;color:#fff;border-color:#b91c1c}
+  .big-add .sos span{color:rgba(255,255,255,.9)}
+  .rowline{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:1.25rem;margin:8px 0;background:var(--card);min-height:56px;box-shadow:var(--shadow)}
+  .rowline .grow{flex:1;min-width:0}
+  .rowline .grow b{display:block}
+  .rowline .grow span{color:var(--muted);font-size:13.5px}
+  .rowline.done .grow b{text-decoration:line-through;color:var(--muted)}
+  .check-big{width:34px;height:34px;min-height:auto;accent-color:#4f46e5;flex:none;margin:0}
+  /* Filtro + busca: logo acima da dock, na zona do polegar */
+  .filterbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:55;width:min(760px,calc(100vw - 20px));display:flex;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;box-shadow:0 16px 40px rgba(49,46,129,.22)}
+  .filterbar.hidden{display:none!important}
+  .filterbar .search-box{flex:1.4;margin:0;min-width:0}
+  .filterbar input,.filterbar select{margin:0;min-height:48px;border-radius:999px;font-size:15px}
+  .filterbar select{flex:1;min-width:0;padding:10px 12px}
+  @media(max-width:560px){.filterbar{flex-wrap:wrap}.filterbar .search-box{flex:1 1 100%}.filterbar select{flex:1 1 40%}}
+  /* Dock inferior fixa */
+  .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:56;width:min(760px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:1.6rem;box-shadow:0 18px 44px rgba(49,46,129,.26)}
+  .dock button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:800;border-radius:1.1rem;padding:8px 2px 6px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .dock button svg{width:23px;height:23px}
+  .dock button[aria-selected="true"]{background:var(--brand-soft);color:var(--brand)}
+  .dock .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#f59e0b;color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}
+  /* Botão flutuante de adicionar, na zona do polegar */
+  .fab{position:fixed;right:max(16px,calc(50vw - 364px));bottom:calc(168px + env(safe-area-inset-bottom));z-index:57;min-height:56px;padding:14px 20px;border:0;border-radius:999px;background:#4f46e5;color:#fff;font:inherit;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 16px 36px rgba(49,46,129,.38);display:inline-flex;align-items:center;gap:8px}
+  .fab:active{transform:scale(.97)}
+  .fab.hidden{display:none!important}
+  /* Folha inferior */
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-backdrop.hidden{display:none!important}
+  .sheet{background:var(--card);color:var(--ink);width:min(640px,100vw);max-height:92dvh;overflow:auto;border-radius:1.7rem 1.7rem 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.35);animation:sheet-in .22s ease}
+  @keyframes sheet-in{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+  @media(min-width:720px){.sheet-backdrop{align-items:center;padding:20px}.sheet{border-radius:1.7rem}}
+  .grab{width:46px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+  .sheet h2{margin:0 0 4px;font-size:21px}
+  .sheet .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .form-grid .full{grid-column:1/-1}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+  .sheet .btn{width:100%;margin-top:8px}
+  .sheet .btn-row{display:flex;gap:8px}.sheet .btn-row .btn{flex:1}
+  .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .choice{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer}
+  .choice[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .toast{bottom:calc(168px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+  .toast button{appearance:none;border:0;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
+  .shortcut{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);min-height:60px;width:100%;font:inherit;text-align:left;cursor:pointer}
+  .shortcut b{flex:1}.shortcut span{color:var(--muted);font-size:13px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
+  .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0}
+  a.doclink{color:var(--brand);font-weight:800;word-break:break-all}
+  /* Calendário */
+  .cal-head{display:flex;align-items:center;gap:8px;margin:14px 0 10px}
+  .cal-head h2{flex:1;margin:0;font-size:20px;text-transform:capitalize}
+  .cal-nav{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--brand);font-size:20px;font-weight:900;cursor:pointer;flex:none}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal-dow{text-align:center;color:var(--muted);font-size:12px;font-weight:800;padding:4px 0}
+  .cal-day{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;border-radius:1rem;min-height:64px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .cal-day .num{font-weight:900;font-size:16px}
+  .cal-day.out{opacity:.38}
+  .cal-day.today{border:2px solid var(--brand)}
+  .cal-day.selected{background:var(--brand-soft)}
+  .cal-dots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+  .cal-dot{width:8px;height:8px;border-radius:50%;background:#4f46e5}
+  .cal-dot.cabelo{background:#db2777}.cal-dot.documentos{background:#d97706}
+  .cal-dot.financas{background:#059669}.cal-dot.saude-casa{background:#0ea5a4}
+  .cal-dot.cronograma{background:#7c3aed}.cal-dot.listas{background:#2563eb}
+  .cal-dot.datas{background:#e11d48}.cal-dot.estoque{background:#65a30d}
+  .cal-week .cal-day{min-height:92px}
+  .cal-day .mini{font-size:10.5px;line-height:1.25;color:var(--muted);text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+  /* Fotos */
+  .photo-grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:560px){.photo-grid{grid-template-columns:1fr 1fr}}
+  @media(min-width:860px){.photo-grid{grid-template-columns:repeat(3,1fr)}}
+  /* Modo cozinha */
+  .cook{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+  .cook.hidden{display:none!important}
+  .cook h2{font-size:26px;margin:0 0 4px}
+  .cook .step-count{color:var(--muted);font-weight:800;margin:0 0 14px}
+  .cook .step-text{flex:1;overflow:auto;font-size:32px;line-height:1.4;font-weight:700}
+  .cook .step-text.small{font-size:21px;font-weight:500;white-space:pre-line}
+  .cook-nav{display:flex;gap:10px;margin-top:14px}
+  .cook-nav .btn{flex:1;min-height:64px;font-size:18px}
+  .progress{height:10px;border-radius:999px;background:var(--brand-soft);overflow:hidden;margin:10px 0}
+  .progress i{display:block;height:100%;background:#4f46e5;border-radius:999px;transition:width .2s ease}
+  .sos-card{border:2px solid #b91c1c}
+  .big-phone{font-size:22px;font-weight:900;letter-spacing:.01em}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar">
+    <a class="hub-back-btn" href="../" aria-label="Voltar ao hub EMOHOUSE" title="Voltar ao hub EMOHOUSE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Hub</a>
+    <div class="spacer"></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Usar tema escuro"></button>
+    <span class="user-chip hidden" data-user-chip role="status"></span>
+  </div>
+  <h1>Vida</h1>
+  <p class="muted">O dia a dia da casa num lugar só: onde cada coisa mora, o calendário de tudo, receitas, fotos, datas queridas e o que não esquecer ao sair — sem cobrança e sem aviso fora do app.</p>
+
+  <section class="card summary-card" aria-label="Resumo da Vida">
+    <div class="big" id="summaryBig">Vida da casa</div>
+    <p class="sub" id="summarySub">Carregando…</p>
+    <p class="sync" id="syncStatus" role="status">Neste aparelho</p>
+  </section>
+
+  <section class="view on" id="view-hoje" aria-label="Hoje"></section>
+  <section class="view" id="view-onde" aria-label="Onde está"></section>
+  <section class="view" id="view-calendario" aria-label="Calendário da casa"></section>
+  <section class="view" id="view-receitas" aria-label="Receitas"></section>
+  <section class="view" id="view-compras" aria-label="Compras sugeridas"></section>
+  <section class="view" id="view-fotos" aria-label="Fotos da casa"></section>
+  <section class="view" id="view-saude" aria-label="Saúde leve"></section>
+  <section class="view" id="view-emergencia" aria-label="Emergência"></section>
+  <section class="view" id="view-datas" aria-label="Datas queridas"></section>
+  <section class="view" id="view-sair" aria-label="Não esquecer ao sair"></section>
+  <section class="view" id="view-mais" aria-label="Mais"></section>
+</main>
+
+<div class="filterbar hidden" id="filterbar" role="search">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Buscar…" aria-label="Buscar">
+  </div>
+  <select id="filterSelect" aria-label="Filtrar"></select>
+</div>
+
+<button type="button" class="fab hidden" id="fabBtn">+ Adicionar</button>
+
+<nav class="dock" aria-label="Navegação da Vida">
+  <button type="button" data-view="hoje" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M12 20.5v-5"/></svg>Hoje</button>
+  <button type="button" data-view="onde" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.8"/></svg>Onde está</button>
+  <button type="button" data-view="calendario" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendário</button>
+  <button type="button" data-view="receitas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M8 3v18M17 3c-1.5 1.5-2 4-2 6 0 2 .8 3 2 3v9"/></svg>Receitas</button>
+  <button type="button" data-view="mais" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>Mais</button>
+</nav>
+
+<div class="sheet-backdrop hidden" id="sheetBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox"><div class="grab" aria-hidden="true"></div><div id="sheetContent"></div></div>
+</div>
+<div class="cook hidden" id="cookOverlay" role="dialog" aria-modal="true" aria-label="Modo cozinha"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+<datalist id="roomList"></datalist>
+
+<script>
+'use strict';
+/* Vida — o dia a dia da casa de Fábio e Bruna (leva 2, itens 8–16):
+   onde está, compras pelo ritmo, calendário unificado, fotos, receitas
+   com modo cozinha, saúde leve, emergência, datas queridas e "não
+   esquecer ao sair". Dados próprios neste aparelho (prefixo
+   emohouse_vida_) e, com login da casa, sincronizados na gaveta
+   vida_state do mesmo Supabase (schema-supabase-vida.sql). Enquanto a
+   tabela não existir, funciona neste aparelho e avisa com honestidade.
+   Calendário e compras só LEEM as outras áreas (cache local + gavetas);
+   lançar em Listas só com prévia e confirmação. Avisos só dentro do
+   app: modo quieto respeitado, nada de notificação empurrada. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STATE_KEY = 'emohouse_vida_state';
+const UNDO_IMPORT_KEY = 'emohouse_vida_undo_import';
+const OWNERS = {casa:'Casa', fabio:'Fábio', bruna:'Bruna'};
+const DEFAULT_ROOMS = ['Cozinha','Sala','Quarto','Banheiro','Lavanderia','Área de serviço','Quintal','Garagem','Escritório','Casa toda'];
+const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const DATE_TYPES = ['Aniversário','Aniversário de namoro/casamento','Data querida','Lembrar de ligar','Outro'];
+
+/* === VIDA PURE START === */
+const VIDA_FORMAT = 'emohouse-vida';
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function normText(v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+function isoOk(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
+function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
+function ownerOf(v) { return OWNERS[v] ? v : 'casa'; }
+function cleanLink(v) {
+  const s = str(v, 600).trim();
+  return /^https?:\/\/\S+$/i.test(s) ? s : '';
+}
+function cleanImage(v) {
+  const s = typeof v === 'string' ? v : '';
+  return /^data:image\/(jpeg|png|webp);base64,/.test(s) && s.length <= 700000 ? s : '';
+}
+function baseRec(r) {
+  return {id: str(r.id, 64) || uid(), deleted: !!r.deleted,
+    createdAt: Number(r.createdAt) || 0, updatedAt: Number(r.updatedAt) || 0};
+}
+function sanitizePlace(p) {
+  if (!p || typeof p !== 'object' || !str(p.name, 160).trim()) return null;
+  return Object.assign(baseRec(p), {
+    name: str(p.name, 160).trim(), room: str(p.room, 80).trim(),
+    detail: str(p.detail, 500).trim(), owner: ownerOf(p.owner),
+    link: cleanLink(p.link), photo: cleanImage(p.photo)
+  });
+}
+function sanitizePhoto(p) {
+  if (!p || typeof p !== 'object') return null;
+  const image = cleanImage(p.image), link = cleanLink(p.link);
+  if (!image && !link && !str(p.caption, 300).trim()) return null;
+  return Object.assign(baseRec(p), {
+    date: isoOk(p.date) ? p.date : '', caption: str(p.caption, 300).trim(),
+    room: str(p.room, 80).trim(), image, link
+  });
+}
+function sanitizeRecipe(r) {
+  if (!r || typeof r !== 'object' || !str(r.title, 160).trim()) return null;
+  return Object.assign(baseRec(r), {
+    title: str(r.title, 160).trim(), ingredients: str(r.ingredients, 4000),
+    steps: str(r.steps, 6000), time: str(r.time, 60).trim(),
+    servings: str(r.servings, 60).trim(), source: str(r.source, 160).trim(),
+    notes: str(r.notes, 1000).trim(), favorite: !!r.favorite
+  });
+}
+function sanitizeWellness(w) {
+  if (!w || typeof w !== 'object' || !isoOk(w.date)) return null;
+  return Object.assign(baseRec(w), {
+    date: w.date, owner: w.owner === 'bruna' ? 'bruna' : 'fabio',
+    sleep: str(w.sleep, 40).trim(), water: str(w.water, 40).trim(),
+    walk: str(w.walk, 60).trim(), mood: str(w.mood, 60).trim(),
+    note: str(w.note, 500).trim()
+  });
+}
+function sanitizeContact(c) {
+  if (!c || typeof c !== 'object' || !str(c.name, 120).trim()) return null;
+  return Object.assign(baseRec(c), {
+    name: str(c.name, 120).trim(), role: str(c.role, 80).trim(),
+    phone: str(c.phone, 30).trim(), note: str(c.note, 300).trim()
+  });
+}
+function sanitizeInfo(i) {
+  if (!i || typeof i !== 'object' || !str(i.label, 120).trim()) return null;
+  return Object.assign(baseRec(i), {
+    label: str(i.label, 120).trim(), value: str(i.value, 500).trim()
+  });
+}
+function sanitizeDateRec(d) {
+  if (!d || typeof d !== 'object' || !str(d.person, 120).trim()) return null;
+  const month = parseInt(d.month, 10), day = parseInt(d.day, 10);
+  if (!(month >= 1 && month <= 12) || !(day >= 1 && day <= 31)) return null;
+  const year = parseInt(d.year, 10);
+  return Object.assign(baseRec(d), {
+    person: str(d.person, 120).trim(),
+    type: DATE_TYPES.includes(d.type) ? d.type : 'Data querida',
+    month, day, year: year >= 1900 && year <= 2100 ? year : null,
+    note: str(d.note, 500).trim(),
+    remindDays: [0, 1, 3, 7, 14, 30].includes(parseInt(d.remindDays, 10)) ? parseInt(d.remindDays, 10) : 7
+  });
+}
+function sanitizeOuting(o) {
+  if (!o || typeof o !== 'object' || !str(o.name, 80).trim()) return null;
+  const items = Array.isArray(o.items) ? o.items
+    .filter(i => i && typeof i === 'object' && str(i.text, 160).trim())
+    .map(i => ({id: str(i.id, 64) || uid(), text: str(i.text, 160).trim()})).slice(0, 100) : [];
+  const checks = {};
+  if (o.checks && typeof o.checks === 'object' && !Array.isArray(o.checks)) {
+    items.forEach(i => { if (o.checks[i.id]) checks[i.id] = true; });
+  }
+  return Object.assign(baseRec(o), {
+    name: str(o.name, 80).trim(), icon: str(o.icon, 8) || '🧳',
+    items, checks, lastUsedAt: Number(o.lastUsedAt) || 0
+  });
+}
+const VIDA_LISTS = [
+  ['places', sanitizePlace], ['photos', sanitizePhoto], ['recipes', sanitizeRecipe],
+  ['wellness', sanitizeWellness], ['contacts', sanitizeContact], ['infos', sanitizeInfo],
+  ['dates', sanitizeDateRec], ['outings', sanitizeOuting]
+];
+function sanitizeVidaState(raw) {
+  const out = {format: VIDA_FORMAT, version: 1, places: [], photos: [], recipes: [],
+    wellness: [], contacts: [], infos: [], dates: [], outings: [],
+    emergency: {address: '', notes: '', updatedAt: 0}, rooms: [], updatedAt: 0};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  VIDA_LISTS.forEach(([key, fn]) => {
+    out[key] = Array.isArray(raw[key]) ? raw[key].map(fn).filter(Boolean) : [];
+  });
+  const em = raw.emergency && typeof raw.emergency === 'object' ? raw.emergency : {};
+  out.emergency = {address: str(em.address, 300).trim(), notes: str(em.notes, 1000).trim(),
+    updatedAt: Number(em.updatedAt) || 0};
+  if (Array.isArray(raw.rooms))
+    out.rooms = [...new Set(raw.rooms.map(r => str(r, 80).trim()).filter(Boolean))].slice(0, 60);
+  out.updatedAt = Number(raw.updatedAt) || 0;
+  return out;
+}
+function mergeById(a, b) {
+  const map = new Map();
+  [...a, ...b].forEach(item => {
+    const cur = map.get(item.id);
+    if (!cur || (item.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(item.id, item);
+  });
+  return [...map.values()];
+}
+function mergeVidaStates(a, b) {
+  const A = sanitizeVidaState(a), B = sanitizeVidaState(b);
+  const merged = {rooms: [...new Set([...A.rooms, ...B.rooms])],
+    emergency: (B.emergency.updatedAt || 0) >= (A.emergency.updatedAt || 0) ? B.emergency : A.emergency,
+    updatedAt: Math.max(A.updatedAt, B.updatedAt)};
+  VIDA_LISTS.forEach(([key]) => { merged[key] = mergeById(A[key], B[key]); });
+  return sanitizeVidaState(merged);
+}
+function validateVidaImport(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+    return 'Arquivo inválido: não é um JSON da Vida.';
+  const known = obj.format === VIDA_FORMAT ||
+    VIDA_LISTS.some(([key]) => Array.isArray(obj[key]));
+  if (!known) return 'Arquivo inválido: não reconheci dados da Vida neste arquivo.';
+  return '';
+}
+function vidaCounts(st) {
+  const s = sanitizeVidaState(st);
+  const alive = key => s[key].filter(x => !x.deleted).length;
+  return {places: alive('places'), photos: alive('photos'), recipes: alive('recipes'),
+    wellness: alive('wellness'), contacts: alive('contacts'), infos: alive('infos'),
+    dates: alive('dates'), outings: alive('outings')};
+}
+
+/* Datas locais (sem fuso escorregando o dia) */
+function todayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+function parseIso(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
+function toIso(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+function addDaysIso(iso, days) { const d = parseIso(iso); d.setDate(d.getDate() + days); return toIso(d); }
+function addMonthsIso(iso, months) {
+  const d = parseIso(iso); const day = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + months);
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last)); return toIso(d);
+}
+function diffDays(fromIso, toIsoStr) {
+  return Math.round((parseIso(toIsoStr) - parseIso(fromIso)) / 86400000);
+}
+function annualOccurrence(month, day, year) {
+  const last = new Date(year, month, 0).getDate();
+  return toIso(new Date(year, month - 1, Math.min(day, last)));
+}
+/* Próxima vez que a data querida acontece (hoje conta). */
+function nextOccurrence(rec, today) {
+  const y = parseIso(today).getFullYear();
+  let occ = annualOccurrence(rec.month, rec.day, y);
+  if (occ < today) occ = annualOccurrence(rec.month, rec.day, y + 1);
+  return occ;
+}
+function upcomingDates(dates, today, withinDays) {
+  return (dates || []).filter(d => d && !d.deleted)
+    .map(d => {
+      const occ = nextOccurrence(d, today);
+      const inDays = diffDays(today, occ);
+      const occYear = parseIso(occ).getFullYear();
+      return {rec: d, date: occ, inDays,
+        turning: d.year ? occYear - d.year : null,
+        remind: inDays <= (d.remindDays == null ? 7 : d.remindDays)};
+    })
+    .filter(x => withinDays == null || x.inDays <= withinDays)
+    .sort((a, b) => a.inDays - b.inDays || a.rec.person.localeCompare(b.rec.person, 'pt-BR'));
+}
+
+/* 8. Onde está: busca por palavras, sem acento, em nome/lugar/detalhe/dono */
+function searchPlaces(places, query, owner) {
+  const tokens = normText(query).split(/\s+/).filter(Boolean);
+  return (places || []).filter(p => p && !p.deleted)
+    .filter(p => !owner || owner === 'todos' || p.owner === owner)
+    .filter(p => {
+      if (!tokens.length) return true;
+      const hay = normText([p.name, p.room, p.detail, OWNERS[p.owner] || ''].join(' '));
+      return tokens.every(t => hay.includes(t));
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+/* 9. Compras pelo ritmo: lê o Estoque (items/movements) e as Listas.
+   Só sugere; nada é lançado sozinho. */
+function parseQty(v) {
+  const n = parseFloat(String(v == null ? '' : v).replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+function medianNumber(values) {
+  const list = (values || []).filter(v => !isNaN(v) && v > 0).sort((a, b) => a - b);
+  if (!list.length) return null;
+  const mid = Math.floor(list.length / 2);
+  return list.length % 2 ? list[mid] : (list[mid - 1] + list[mid]) / 2;
+}
+/* Ritmo igual ao do Estoque: intervalos entre acabou/saída (ou aberturas
+   de reserva) divididos pela quantidade do evento final. */
+function consumptionForecastDays(item, movements) {
+  const id = item && item.id ? String(item.id) : '';
+  const nameKey = normText(item && item.name);
+  const belongs = mv => mv && ((id && String(mv.itemId || '') === id) ||
+    (!mv.itemId && nameKey && normText(mv.itemName) === nameKey));
+  const eventsOf = types => (movements || [])
+    .filter(mv => belongs(mv) && types.includes(mv.type) && mv.date && !isNaN(new Date(mv.date)))
+    .map(mv => ({date: new Date(mv.date), qty: Math.abs(parseFloat(mv.qty)) || 1}))
+    .sort((a, b) => a.date - b.date);
+  let events = eventsOf(['acabou', 'saida']);
+  if (events.length < 2) {
+    const openings = eventsOf(['abriu_reserva']);
+    if (openings.length >= 2) events = openings;
+  }
+  const intervals = [];
+  for (let i = 1; i < events.length; i++) {
+    const days = (events[i].date - events[i - 1].date) / 86400000;
+    if (days > 0) intervals.push(days / Math.max(1, events[i].qty));
+  }
+  const total = parseQty(item && item.qty);
+  if (!intervals.length || total === null) return null;
+  const perUnit = medianNumber(intervals);
+  return perUnit === null ? null : Math.round(perUnit * total * 10) / 10;
+}
+function openShoppingNames(listasState) {
+  const st = listasState && typeof listasState === 'object' ? listasState : {};
+  const lists = Array.isArray(st.lists) ? st.lists : [];
+  const shoppingIds = new Set(lists
+    .filter(l => l && !l.deleted && !l.archived &&
+      (l.templateId === 'mantimentos' || l.templateId === 'compras'))
+    .map(l => l.id));
+  const names = new Set();
+  (Array.isArray(st.items) ? st.items : [])
+    .filter(i => i && !i.deleted && !i.done && shoppingIds.has(i.listId))
+    .forEach(i => names.add(normText(i.title)));
+  return names;
+}
+function shoppingSuggestions(estoque, listasState, today) {
+  const items = estoque && Array.isArray(estoque.items) ? estoque.items : [];
+  const movements = estoque && Array.isArray(estoque.movements) ? estoque.movements : [];
+  const already = openShoppingNames(listasState);
+  const out = [];
+  items.forEach(item => {
+    if (!item || !String(item.name || '').trim()) return;
+    const total = parseQty(item.qty);
+    const reserveTracked = item.reserveQty !== undefined && item.reserveQty !== null &&
+      item.reserveQty !== '' && !isNaN(parseFloat(item.reserveQty));
+    const reserve = reserveTracked ? Math.max(0, parseFloat(item.reserveQty) || 0) : null;
+    const inUse = (total !== null && reserve !== null) ? Math.max(0, total - reserve) : null;
+    const reasons = [];
+    let urgency = 0;
+    if (total !== null && total <= 0) { reasons.push('acabou no estoque'); urgency = Math.max(urgency, 5); }
+    else if (total !== null && parseQty(item.alertRed) !== null && total <= parseQty(item.alertRed)) {
+      reasons.push('estoque crítico (' + total + ' ' + (item.unit || 'un') + ')'); urgency = Math.max(urgency, 4);
+    } else if (total !== null && parseQty(item.alertOrange) !== null && total <= parseQty(item.alertOrange)) {
+      reasons.push('estoque baixo (' + total + ' ' + (item.unit || 'un') + ')'); urgency = Math.max(urgency, 2);
+    }
+    if (reserve !== null && reserve <= 0 && total !== null && total > 0) {
+      reasons.push('sem reserva — a próxima falta pega desprevenido'); urgency = Math.max(urgency, 3);
+    }
+    if (inUse !== null && inUse <= 0 && reserve !== null && reserve > 0) {
+      reasons.push('em uso acabou: abrir a reserva e repor'); urgency = Math.max(urgency, 4);
+    }
+    if (isoOk(item.expiry)) {
+      const d = diffDays(today, item.expiry);
+      if (d < 0) { reasons.push('validade vencida — conferir antes de usar'); urgency = Math.max(urgency, 3); }
+      else if (d <= 30) {
+        reasons.push(d === 0 ? 'validade vence hoje' : 'validade em ' + d + (d === 1 ? ' dia' : ' dias'));
+        urgency = Math.max(urgency, d <= 7 ? 3 : 1);
+      }
+    }
+    const forecast = consumptionForecastDays(item, movements);
+    if (forecast !== null && forecast <= 14 && total !== null && total > 0) {
+      reasons.push('no ritmo de consumo, dura ~' + String(forecast).replace('.', ',') + ' dia(s)');
+      urgency = Math.max(urgency, forecast <= 7 ? 4 : 2);
+    }
+    if (!reasons.length) return;
+    out.push({name: String(item.name).trim(), unit: String(item.unit || 'un'),
+      total, reasons, urgency, forecastDays: forecast,
+      alreadyListed: already.has(normText(item.name))});
+  });
+  return out.sort((a, b) => (b.urgency - a.urgency) ||
+    a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+/* 12. Receita -> itens de compras (quantidade/unidade quando dá para ler) */
+function parseIngredientLine(line) {
+  const raw = String(line || '').trim().replace(/^[-•*]\s*/, '');
+  if (!raw) return null;
+  const m = raw.match(/^(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?)\s*(kg|g|mg|l|ml|un|unidades?|pacotes?|caixas?|latas?|xícaras?|colheres?(?:\s+de\s+(?:sopa|chá))?|dentes?|fatias?|maços?)?\s+(?:de\s+)?(.+)$/i);
+  if (!m) return {qty: '', unit: '', name: raw, raw};
+  return {qty: m[1].replace(/\s+/g, ''), unit: (m[2] || '').toLowerCase(),
+    name: m[3].trim(), raw};
+}
+function recipeShoppingItems(recipe) {
+  return String((recipe && recipe.ingredients) || '').split('\n')
+    .map(parseIngredientLine).filter(Boolean);
+}
+function recipeSteps(recipe) {
+  return String((recipe && recipe.steps) || '').split('\n')
+    .map(s => s.trim().replace(/^\d+[.)]\s*/, '')).filter(Boolean);
+}
+
+/* 14. Emergência: links de um toque */
+function phoneDigits(phone) { return String(phone || '').replace(/\D/g, ''); }
+function telHref(phone) {
+  const d = phoneDigits(phone);
+  return d ? 'tel:+' + (d.length <= 11 ? '55' + d : d) : '';
+}
+function whatsappHref(phone) {
+  const d = phoneDigits(phone);
+  if (!d) return '';
+  return 'https://wa.me/' + (d.length <= 11 ? '55' + d : d);
+}
+
+/* 16. Ao sair: marcar não apaga o modelo; recomeçar limpa só as marcas */
+function outingProgress(outing) {
+  const items = (outing && outing.items) || [];
+  const checks = (outing && outing.checks) || {};
+  const done = items.filter(i => checks[i.id]).length;
+  return {done, total: items.length, complete: items.length > 0 && done === items.length};
+}
+function toggleOutingCheck(outing, itemId, now) {
+  const next = sanitizeOuting(JSON.parse(JSON.stringify(outing || {})));
+  if (!next) return null;
+  if (next.checks[itemId]) delete next.checks[itemId];
+  else if (next.items.some(i => i.id === itemId)) next.checks[itemId] = true;
+  next.updatedAt = now || Date.now();
+  next.lastUsedAt = next.updatedAt;
+  return next;
+}
+function resetOutingChecks(outing, now) {
+  const next = sanitizeOuting(JSON.parse(JSON.stringify(outing || {})));
+  if (!next) return null;
+  next.checks = {};
+  next.updatedAt = now || Date.now();
+  next.lastUsedAt = next.updatedAt;
+  return next;
+}
+const OUTING_SUGGESTIONS = [
+  {name: 'Mercado', icon: '🛒', items: ['Lista de compras', 'Sacolas retornáveis', 'Carteira', 'Celular']},
+  {name: 'Rua / resolver coisas', icon: '🚶', items: ['Chaves', 'Carteira', 'Celular', 'Documento']},
+  {name: 'Viagem', icon: '🧳', items: ['Documentos', 'Carregadores', 'Remédios', 'Roupa de reserva', 'Trancar a casa']},
+  {name: 'Caminhada', icon: '🌿', items: ['Água', 'Chaves', 'Celular']}
+];
+
+/* 13. Saúde leve: só o registro gentil, sem meta nem sequência */
+function wellnessByOwner(entries, owner) {
+  return (entries || []).filter(w => w && !w.deleted && w.owner === owner)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+}
+
+/* 10. Calendário unificado: agrega as fontes que existirem no período.
+   sources: {cronograma, cabelo, documentos, financas, saudeCasa, listas,
+   estoque, dates} — cada um no formato da sua área (ou ausente). */
+const AREA_INFO = {
+  cronograma: {label: 'Cronograma', href: '../cronograma/'},
+  cabelo: {label: 'Cabelo da Bruna', href: '../cabelo/'},
+  documentos: {label: 'Documentos', href: '../documentos/'},
+  financas: {label: 'Finanças', href: '../financas/'},
+  'saude-casa': {label: 'Saúde da casa', href: '../saude-casa/'},
+  listas: {label: 'Listas', href: '../listas/'},
+  estoque: {label: 'Estoque', href: '../estoque/'},
+  datas: {label: 'Datas queridas', href: '#datas'}
+};
+function aggregateCalendar(sources, fromIso, toIsoStr) {
+  const src = sources || {};
+  const events = [];
+  const push = (date, area, title, detail) => {
+    if (!isoOk(date) || date < fromIso || date > toIsoStr || !String(title || '').trim()) return;
+    events.push({date, area, areaLabel: AREA_INFO[area].label,
+      href: AREA_INFO[area].href, title: String(title).trim(), detail: detail || ''});
+  };
+  /* Cronograma: tarefas próprias recorrentes + lembretes gerais */
+  const cron = src.cronograma || {};
+  (Array.isArray(cron.customTasks) ? cron.customTasks : []).forEach(t => {
+    if (!t || !isoOk(t.start) || !(parseInt(t.freq, 10) >= 1)) return;
+    const freq = parseInt(t.freq, 10);
+    let date = t.start;
+    if (date < fromIso) {
+      const skip = Math.ceil(diffDays(date, fromIso) / freq);
+      date = addDaysIso(date, skip * freq);
+    }
+    for (let guard = 0; date <= toIsoStr && guard < 400; guard++) {
+      const done = cron.completedTasks && cron.completedTasks[date] &&
+        cron.completedTasks[date][t.id] && cron.completedTasks[date][t.id].status === 'done';
+      push(date, 'cronograma', t.name, done ? 'feito' : 'tarefa do cronograma');
+      date = addDaysIso(date, freq);
+    }
+  });
+  (Array.isArray(cron.generalReminders) ? cron.generalReminders : []).forEach(r => {
+    if (r && isoOk(String(r.date || '').slice(0, 10)))
+      push(String(r.date).slice(0, 10), 'cronograma', r.text, 'lembrete do cronograma');
+  });
+  /* Cabelo: lavagem a cada N dias a partir da âncora + observações */
+  const cabelo = src.cabelo || {};
+  const cfg = cabelo.config || {};
+  const interval = Math.min(30, Math.max(1, parseInt(cfg.interval, 10) || 4));
+  if (isoOk(cfg.anchor)) {
+    let date = cfg.anchor;
+    if (date < fromIso) {
+      const skip = Math.ceil(diffDays(date, fromIso) / interval);
+      date = addDaysIso(date, skip * interval);
+    }
+    for (let guard = 0; date <= toIsoStr && guard < 400; guard++) {
+      push(date, 'cabelo', 'Dia de lavar o cabelo', 'a cada ' + interval + ' dias');
+      date = addDaysIso(date, interval);
+    }
+  }
+  if (cabelo.notas && typeof cabelo.notas === 'object') {
+    Object.keys(cabelo.notas).forEach(date => {
+      if (String(cabelo.notas[date] || '').trim())
+        push(date, 'cabelo', String(cabelo.notas[date]).trim(), 'observação do cabelo');
+    });
+  }
+  /* Documentos: vencimento e fim de garantia */
+  const docs = src.documentos || {};
+  (Array.isArray(docs.documents) ? docs.documents : []).forEach(d => {
+    if (!d || d.deleted) return;
+    if (isoOk(d.expiresAt)) push(d.expiresAt, 'documentos', d.name, 'vencimento/renovação');
+    if (isoOk(d.warrantyEnd)) push(d.warrantyEnd, 'documentos', d.name, 'fim da garantia');
+  });
+  /* Finanças: parcelas/pagamentos futuros + despesas fixas do mês */
+  const fin = src.financas || {};
+  (Array.isArray(fin.notes) ? fin.notes : []).forEach(n => {
+    const inst = n && n.installments;
+    if (!inst || !isoOk(inst.firstDue) || !(parseInt(inst.count, 10) >= 1)) return;
+    const count = Math.min(24, parseInt(inst.count, 10));
+    const paid = Array.isArray(inst.paid) ? inst.paid : [];
+    for (let i = 0; i < count; i++) {
+      if (inst.cancelledFrom !== null && inst.cancelledFrom !== undefined &&
+          i >= inst.cancelledFrom && !paid.includes(i)) continue;
+      const amount = Array.isArray(inst.amounts) ? parseFloat(inst.amounts[i]) : NaN;
+      push(addMonthsIso(inst.firstDue, i), 'financas',
+        (n.name || n.title || 'Compromisso') + (count > 1 ? ' (' + (i + 1) + '/' + count + ')' : ''),
+        (isNaN(amount) ? '' : 'R$ ' + amount.toFixed(2).replace('.', ',')) +
+          (paid.includes(i) ? ' · pago' : ' · a pagar'));
+    }
+  });
+  (Array.isArray(fin.fixedExpenses) ? fin.fixedExpenses : []).forEach(f => {
+    if (!f || !String(f.name || '').trim()) return;
+    const day = Math.min(31, Math.max(1, parseInt(f.day, 10) || 1));
+    let cursor = fromIso.slice(0, 8) + '01';
+    for (let guard = 0; cursor <= toIsoStr && guard < 24; guard++) {
+      const y = parseIso(cursor).getFullYear(), m = parseIso(cursor).getMonth() + 1;
+      push(annualOccurrence(m, day, y), 'financas', f.name,
+        'despesa fixa' + (parseFloat(f.val) ? ' · R$ ' + parseFloat(f.val).toFixed(2).replace('.', ',') : ''));
+      cursor = addMonthsIso(cursor, 1);
+    }
+  });
+  /* Saúde da casa: próximos cuidados + garantia de equipamentos */
+  const saude = src.saudeCasa || {};
+  (Array.isArray(saude.cares) ? saude.cares : []).forEach(c => {
+    if (c && !c.deleted && !c.archived && isoOk(c.nextDate))
+      push(c.nextDate, 'saude-casa', c.name, 'cuidado da casa' + (c.room ? ' · ' + c.room : ''));
+  });
+  (Array.isArray(saude.equipments) ? saude.equipments : []).forEach(e => {
+    if (e && !e.deleted && isoOk(e.warrantyUntil))
+      push(e.warrantyUntil, 'saude-casa', e.name, 'fim da garantia do equipamento');
+  });
+  /* Listas: itens com data (lembretes, refeições…) ainda abertos */
+  const listas = src.listas || {};
+  const listName = {};
+  (Array.isArray(listas.lists) ? listas.lists : []).forEach(l => {
+    if (l && !l.deleted) listName[l.id] = l.name;
+  });
+  (Array.isArray(listas.items) ? listas.items : []).forEach(i => {
+    if (!i || i.deleted || i.done) return;
+    const due = i.fields && (i.fields.due || i.fields.day);
+    if (due && isoOk(String(due).slice(0, 10)))
+      push(String(due).slice(0, 10), 'listas', i.title,
+        'lista ' + (listName[i.listId] || ''));
+  });
+  /* Estoque: validades dentro do período */
+  const estoque = src.estoque || {};
+  (Array.isArray(estoque.items) ? estoque.items : []).forEach(i => {
+    if (i && isoOk(i.expiry)) push(i.expiry, 'estoque', i.name, 'validade no estoque');
+  });
+  /* Datas queridas da própria Vida (anuais) */
+  (Array.isArray(src.dates) ? src.dates : []).forEach(d => {
+    if (!d || d.deleted) return;
+    const fromYear = parseIso(fromIso).getFullYear(), toYear = parseIso(toIsoStr).getFullYear();
+    for (let y = fromYear; y <= toYear; y++) {
+      const occ = annualOccurrence(d.month, d.day, y);
+      push(occ, 'datas', d.person,
+        d.type + (d.year ? ' · faz ' + (y - d.year) : ''));
+    }
+  });
+  return events.sort((a, b) => a.date.localeCompare(b.date) ||
+    a.areaLabel.localeCompare(b.areaLabel, 'pt-BR') ||
+    a.title.localeCompare(b.title, 'pt-BR'));
+}
+function calendarByDay(events) {
+  const map = {};
+  (events || []).forEach(e => {
+    if (!map[e.date]) map[e.date] = [];
+    map[e.date].push(e);
+  });
+  return map;
+}
+/* === VIDA PURE END === */
+
+/* ---------- Estado local ---------- */
+let state = loadState();
+let currentView = 'hoje';
+let toastAction = null;
+let external = {estoque: null, listas: null, documentos: null, financas: null,
+  saudeCasa: null, cabelo: null, cronograma: null, loaded: false, fromRemote: false};
+let calMode = 'mes';
+let calCursor = todayIso().slice(0, 8) + '01';
+let calSelected = todayIso();
+let wellnessOwner = 'fabio';
+let openOutingId = '';
+function loadState() {
+  try { return sanitizeVidaState(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
+  catch (e) { return sanitizeVidaState(null); }
+}
+function saveState(sync) {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
+  catch (e) { toast('Não consegui guardar neste aparelho (armazenamento cheio?). Exporte um JSON no Mais.'); }
+  renderAll();
+  if (sync !== false) scheduleSync();
+}
+function touch(item) { item.updatedAt = Date.now(); return item; }
+const alive = key => state[key].filter(x => !x.deleted);
+const byId = (key, id) => state[key].find(x => x.id === id && !x.deleted);
+function knownRooms() {
+  const used = [...alive('places').map(p => p.room), ...alive('photos').map(p => p.room)];
+  return [...new Set([...DEFAULT_ROOMS, ...state.rooms, ...used]
+    .map(r => (r || '').trim()).filter(Boolean))];
+}
+function rememberRoom(room) {
+  room = (room || '').trim();
+  if (room && !knownRooms().some(r => r.toLowerCase() === room.toLowerCase())) state.rooms.push(room);
+}
+
+/* ---------- Formatação ---------- */
+function fmtDate(iso) {
+  if (!isoOk(iso)) return '';
+  const d = parseIso(iso);
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+}
+function whenLabel(iso) {
+  if (!isoOk(iso)) return 'sem data';
+  const diff = diffDays(todayIso(), iso);
+  if (diff < -1) return 'era ' + fmtDate(iso) + ' (' + Math.abs(diff) + ' dias atrás)';
+  if (diff === -1) return 'ontem (' + fmtDate(iso) + ')';
+  if (diff === 0) return 'hoje (' + fmtDate(iso) + ')';
+  if (diff === 1) return 'amanhã (' + fmtDate(iso) + ')';
+  if (diff <= 60) return 'em ' + diff + ' dias (' + fmtDate(iso) + ')';
+  return fmtDate(iso);
+}
+function emptyBox(title, text) {
+  return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text) + '</div>';
+}
+function ownerChip(owner) {
+  return '<span class="chip' + (owner === 'casa' ? ' gray' : '') + '">' + esc(OWNERS[owner] || 'Casa') + '</span>';
+}
+function toast(msg, actionLabel, actionFn) {
+  const el = $('toast');
+  el.innerHTML = '<span>' + esc(msg) + '</span>' +
+    (actionLabel ? '<button type="button" id="toastBtn">' + esc(actionLabel) + '</button>' : '');
+  el.classList.remove('hidden');
+  toastAction = actionFn || null;
+  const btn = $('toastBtn');
+  if (btn) btn.addEventListener('click', () => {
+    el.classList.add('hidden');
+    if (toastAction) toastAction();
+  });
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => el.classList.add('hidden'), actionLabel ? 8000 : 4200);
+}
+window.toast = toast;
+
+/* ---------- Leitura das outras áreas (só leitura) ----------
+   Cache local primeiro; com login, as gavetas da casa atualizam por cima.
+   Convidado não lê cache nem gaveta de outra pessoa: só os dados dele. */
+function readLocalJson(key) {
+  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+}
+function loadExternalLocal() {
+  if (window.EMOHOUSE_GUEST) { external.loaded = true; return; }
+  external.estoque = readLocalJson('inv_data');
+  external.listas = readLocalJson('emohouse_listas_state');
+  external.documentos = readLocalJson('emohouse_documentos_state');
+  external.financas = readLocalJson('sf_1000');
+  external.saudeCasa = readLocalJson('emohouse_saude_casa_state');
+  const cfg = readLocalJson('emohouse_cabelo_config');
+  const notas = readLocalJson('emohouse_cabelo_notas');
+  if (cfg || notas) external.cabelo = {config: cfg || {}, notas: notas || {}};
+  const custom = readLocalJson('fabio_custom_tasks');
+  const completed = readLocalJson('fabio_completed_tasks');
+  const reminders = readLocalJson('fabio_general_reminders');
+  if (custom || completed || reminders)
+    external.cronograma = {customTasks: custom || [], completedTasks: completed || {},
+      generalReminders: reminders || []};
+  external.loaded = true;
+}
+function calendarSources() {
+  return {cronograma: external.cronograma, cabelo: external.cabelo,
+    documentos: external.documentos, financas: external.financas,
+    saudeCasa: external.saudeCasa, listas: external.listas,
+    estoque: external.estoque, dates: alive('dates')};
+}
+function suggestionsNow() {
+  return shoppingSuggestions(external.estoque, external.listas, todayIso());
+}
+
+/* ---------- Resumo / Hoje ---------- */
+function renderSummary() {
+  const today = todayIso();
+  const events = aggregateCalendar(calendarSources(), today, addDaysIso(today, 1));
+  const todayCount = events.filter(e => e.date === today).length;
+  const upcoming = upcomingDates(alive('dates'), today, 30);
+  const sugg = suggestionsNow().filter(s => !s.alreadyListed);
+  $('summaryBig').textContent = todayCount
+    ? todayCount + (todayCount === 1 ? ' coisa no calendário de hoje' : ' coisas no calendário de hoje')
+    : 'Hoje está tranquilo';
+  const bits = [];
+  if (upcoming.length) bits.push('próxima data querida: ' + upcoming[0].rec.person + ' ' + whenLabel(upcoming[0].date));
+  if (sugg.length) bits.push(sugg.length + (sugg.length === 1 ? ' sugestão de compra' : ' sugestões de compra') + ' pelo ritmo da despensa');
+  if (!bits.length) bits.push('Onde cada coisa mora, receitas, fotos e datas — tudo aqui, sem cobrança.');
+  $('summarySub').textContent = bits.join(' · ') + '.';
+  const badge = document.querySelector('.dock [data-view="mais"] .badge');
+  if (badge) badge.remove();
+  const remind = upcoming.filter(u => u.remind).length;
+  if (remind) {
+    const b = document.createElement('span');
+    b.className = 'badge'; b.textContent = remind > 9 ? '9+' : String(remind);
+    b.setAttribute('aria-label', remind + ' datas queridas chegando');
+    document.querySelector('.dock [data-view="mais"]').appendChild(b);
+  }
+}
+function shortcutBtn(view, icon, title, desc) {
+  return '<button type="button" class="shortcut" data-act="go" data-id="' + view + '">' +
+    '<span aria-hidden="true">' + icon + '</span><b>' + esc(title) + '</b><span>' + esc(desc) + '</span></button>';
+}
+function renderHoje() {
+  const today = todayIso();
+  const events = aggregateCalendar(calendarSources(), today, addDaysIso(today, 6));
+  const todayEvents = events.filter(e => e.date === today);
+  const upcoming = upcomingDates(alive('dates'), today, 30).slice(0, 3);
+  const sugg = suggestionsNow().filter(s => !s.alreadyListed).slice(0, 3);
+  const outings = alive('outings');
+  let html = '<h2 class="section-title">Hoje na casa</h2>';
+  html += todayEvents.length
+    ? todayEvents.map(e => eventRow(e)).join('')
+    : emptyBox('Nada marcado para hoje', 'O calendário junta cronograma, cabelo, vencimentos, cuidados e datas. Toque em Calendário para ver a semana e o mês.');
+  if (upcoming.length) {
+    html += '<h2 class="section-title">Datas queridas chegando</h2>' +
+      upcoming.map(u => dateRow(u)).join('');
+  }
+  if (sugg.length) {
+    html += '<h2 class="section-title">Talvez esteja para acabar</h2>' +
+      sugg.map(s => suggestionRow(s, false)).join('') +
+      '<div class="actions"><button class="btn ghost" data-act="go" data-id="compras">Ver todas as sugestões de compra</button></div>';
+  }
+  html += '<h2 class="section-title">Atalhos</h2><div class="big-add">' +
+    '<button type="button" data-act="go" data-id="onde"><b>📍 Onde está?</b><span>Achar onde cada coisa mora, buscando ou falando.</span></button>' +
+    '<button type="button" data-act="go" data-id="sair"><b>🧳 Não esquecer ao sair</b><span>' +
+      (outings.length ? outings.length + (outings.length === 1 ? ' lista pronta' : ' listas prontas') + ' por destino.' : 'Listas rápidas por destino: mercado, rua, viagem…') + '</span></button>' +
+    '<button type="button" class="sos" data-act="go" data-id="emergencia"><b>🆘 Emergência</b><span>Contatos e informações essenciais em um toque.</span></button>' +
+    '</div>';
+  html += '<p class="muted">Avisos da Vida moram só aqui dentro — sem notificação empurrada, respeitando o modo quieto da casa.</p>';
+  $('view-hoje').innerHTML = html;
+}
+function eventRow(e) {
+  return '<div class="rowline"><div class="grow"><b>' + esc(e.title) + '</b>' +
+    '<span>' + esc(e.areaLabel) + (e.detail ? ' · ' + esc(e.detail) : '') + ' · ' + esc(whenLabel(e.date)) + '</span></div>' +
+    (e.href === '#datas'
+      ? '<button class="btn small ghost" data-act="go" data-id="datas">Abrir</button>'
+      : '<a class="btn small ghost" href="' + esc(e.href) + '">Abrir</a>') + '</div>';
+}
+function dateRow(u) {
+  const d = u.rec;
+  return '<div class="rowline"><div class="grow"><b>🎂 ' + esc(d.person) + '</b>' +
+    '<span>' + esc(d.type) + ' · ' + esc(whenLabel(u.date)) +
+    (u.turning !== null && u.turning > 0 ? ' · faz ' + u.turning : '') +
+    (d.note ? ' · ' + esc(d.note) : '') + '</span></div>' +
+    (u.remind ? '<span class="chip amber">chegando</span>' : '') + '</div>';
+}
+function suggestionRow(s, withCheck) {
+  return '<div class="rowline">' +
+    (withCheck ? '<input type="checkbox" class="check-big sugg-check" data-name="' + esc(s.name) + '"' +
+      (s.alreadyListed ? ' disabled' : ' checked') + ' aria-label="Incluir ' + esc(s.name) + ' na lista">' : '') +
+    '<div class="grow"><b>' + esc(s.name) + '</b><span>' + esc(s.reasons.join(' · ')) + '</span></div>' +
+    (s.alreadyListed ? '<span class="chip teal">já na lista</span>' : '') + '</div>';
+}
+
+/* ---------- 8. Onde está ---------- */
+function renderOnde() {
+  const q = $('searchInput').value;
+  const owner = currentView === 'onde' ? $('filterSelect').value : '';
+  const places = searchPlaces(alive('places'), q, owner || 'todos');
+  let html = '<h2 class="section-title">Onde cada coisa mora</h2>';
+  if (!alive('places').length) {
+    html += emptyBox('Nada registrado ainda',
+      'Guarde onde moram as coisas que somem: documentos, carregadores, ferramentas, reservas… Depois é só buscar pelo nome, digitando ou pelo microfone.');
+  } else if (!places.length) {
+    html += emptyBox('Não achei por aqui', 'Nada bate com essa busca. Tente outra palavra ou limpe o filtro de dono.');
+  } else {
+    html += '<div class="grid">' + places.map(p =>
+      '<article class="item-card">' +
+      (p.photo ? '<img class="thumb" alt="" src="' + esc(p.photo) + '">' : '') +
+      '<h3>📍 ' + esc(p.name) + '</h3>' +
+      '<div class="chips">' + (p.room ? '<span class="chip">' + esc(p.room) + '</span>' : '') + ownerChip(p.owner) + '</div>' +
+      (p.detail ? '<p class="meta">' + esc(p.detail) + '</p>' : '') +
+      (p.link ? '<p class="meta"><a class="doclink" href="' + esc(p.link) + '" target="_blank" rel="noopener">Abrir link</a></p>' : '') +
+      '<div class="actions"><button class="btn small ghost" data-act="edit-place" data-id="' + p.id + '">Editar</button>' +
+      '<button class="btn small danger" data-act="delete-place" data-id="' + p.id + '">Apagar</button></div>' +
+      '</article>').join('') + '</div>';
+  }
+  $('view-onde').innerHTML = html;
+}
+
+/* ---------- 10. Calendário ---------- */
+function calRange() {
+  if (calMode === 'semana') {
+    const d = parseIso(calSelected);
+    const start = addDaysIso(calSelected, -d.getDay());
+    return {from: start, to: addDaysIso(start, 6)};
+  }
+  const first = calCursor;
+  const last = addDaysIso(addMonthsIso(first, 1), -1);
+  const start = addDaysIso(first, -parseIso(first).getDay());
+  const end = addDaysIso(last, 6 - parseIso(last).getDay());
+  return {from: start, to: end};
+}
+function renderCalendario() {
+  const range = calRange();
+  const events = aggregateCalendar(calendarSources(), range.from, range.to);
+  const byDay = calendarByDay(events);
+  const today = todayIso();
+  const title = calMode === 'semana'
+    ? 'Semana de ' + fmtDate(range.from) + ' a ' + fmtDate(range.to)
+    : MONTHS[parseIso(calCursor).getMonth()] + ' de ' + parseIso(calCursor).getFullYear();
+  let html = '<div class="choice-row" role="group" aria-label="Visão do calendário">' +
+    '<button type="button" class="choice" data-act="cal-mode" data-id="semana" aria-pressed="' + (calMode === 'semana') + '">Semana</button>' +
+    '<button type="button" class="choice" data-act="cal-mode" data-id="mes" aria-pressed="' + (calMode === 'mes') + '">Mês</button>' +
+    '<button type="button" class="choice" data-act="cal-today" aria-pressed="false">Hoje</button></div>';
+  html += '<div class="cal-head"><button type="button" class="cal-nav" data-act="cal-prev" aria-label="Anterior">‹</button>' +
+    '<h2>' + esc(title) + '</h2>' +
+    '<button type="button" class="cal-nav" data-act="cal-next" aria-label="Próximo">›</button></div>';
+  html += '<div class="cal-grid' + (calMode === 'semana' ? ' cal-week' : '') + '">' +
+    ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d => '<div class="cal-dow">' + d + '</div>').join('');
+  for (let date = range.from; date <= range.to; date = addDaysIso(date, 1)) {
+    const dayEvents = byDay[date] || [];
+    const out = calMode === 'mes' && date.slice(0, 7) !== calCursor.slice(0, 7);
+    const dots = [...new Set(dayEvents.map(e => e.area))].slice(0, 5)
+      .map(a => '<span class="cal-dot ' + a + '"></span>').join('');
+    html += '<button type="button" class="cal-day' + (out ? ' out' : '') +
+      (date === today ? ' today' : '') + (date === calSelected ? ' selected' : '') +
+      '" data-act="cal-day" data-id="' + date + '" aria-label="' + fmtDate(date) +
+      (dayEvents.length ? ', ' + dayEvents.length + ' itens' : '') + '">' +
+      '<span class="num">' + parseIso(date).getDate() + '</span>' +
+      (dots ? '<span class="cal-dots">' + dots + '</span>' : '') +
+      (calMode === 'semana' && dayEvents.length
+        ? '<span class="mini">' + esc(dayEvents.slice(0, 3).map(e => e.title).join(' · ')) + '</span>' : '') +
+      '</button>';
+  }
+  html += '</div>';
+  const selected = byDay[calSelected] || [];
+  html += '<h2 class="section-title">' + esc(whenLabel(calSelected)) + '</h2>';
+  html += selected.length ? selected.map(e => eventRow(e)).join('')
+    : emptyBox('Nada neste dia', 'Toque em outro dia para ver o que tem. O calendário só lê as outras áreas — para criar ou mudar algo, abra a área dona do item.');
+  if (window.EMOHOUSE_GUEST)
+    html += '<p class="muted">No modo convidado o calendário mostra só as datas queridas deste aparelho, sem ler os dados da casa.</p>';
+  else if (!external.fromRemote)
+    html += '<p class="muted">Mostrando o que já está neste aparelho; com login e internet, as gavetas da casa atualizam o calendário.</p>';
+  $('view-calendario').innerHTML = html;
+}
+
+/* ---------- 12. Receitas ---------- */
+function renderReceitas() {
+  const q = normText(currentView === 'receitas' ? $('searchInput').value : '');
+  const filter = currentView === 'receitas' ? $('filterSelect').value : '';
+  let recipes = alive('recipes');
+  if (filter === 'favoritas') recipes = recipes.filter(r => r.favorite);
+  if (q) recipes = recipes.filter(r =>
+    normText([r.title, r.ingredients, r.source].join(' ')).includes(q));
+  recipes.sort((a, b) => (b.favorite - a.favorite) || a.title.localeCompare(b.title, 'pt-BR'));
+  let html = '<h2 class="section-title">Receitas da casa</h2>';
+  if (!alive('recipes').length) {
+    html += emptyBox('Nenhuma receita ainda',
+      'Guarde as receitas da Bruna (e as suas): ingredientes um por linha, passos um por linha. Na hora de cozinhar, o modo cozinha mostra um passo por vez, com letra grande e a tela acesa.');
+  } else if (!recipes.length) {
+    html += emptyBox('Não achei essa receita', 'Tente outra palavra ou limpe o filtro.');
+  } else {
+    html += '<div class="grid">' + recipes.map(r => {
+      const steps = recipeSteps(r).length;
+      const ings = recipeShoppingItems(r).length;
+      return '<article class="item-card"><h3>' + (r.favorite ? '⭐ ' : '🍳 ') + esc(r.title) + '</h3>' +
+        '<div class="chips">' +
+        (r.time ? '<span class="chip">⏱ ' + esc(r.time) + '</span>' : '') +
+        (r.servings ? '<span class="chip">' + esc(r.servings) + '</span>' : '') +
+        '<span class="chip gray">' + ings + ' ingredientes · ' + steps + ' passos</span></div>' +
+        (r.source ? '<p class="meta">Fonte: ' + esc(r.source) + '</p>' : '') +
+        '<div class="actions">' +
+        '<button class="btn small" data-act="cook" data-id="' + r.id + '">Modo cozinha</button>' +
+        '<button class="btn small ghost" data-act="recipe-detail" data-id="' + r.id + '">Ver receita</button>' +
+        '<button class="btn small ghost" data-act="recipe-shopping" data-id="' + r.id + '">Gerar lista de compras</button>' +
+        '</div></article>';
+    }).join('') + '</div>';
+  }
+  $('view-receitas').innerHTML = html;
+}
+
+/* ---------- 9. Compras sugeridas ---------- */
+function renderCompras() {
+  const sugg = suggestionsNow();
+  let html = '<h2 class="section-title">Compras pelo ritmo da casa</h2>' +
+    '<p class="muted">Sugestões lendo o Estoque (quantidade, reserva, validade e ritmo de consumo) e conferindo o que já está nas Listas. Nada é lançado sozinho: você confere e confirma.</p>';
+  if (window.EMOHOUSE_GUEST) {
+    html += emptyBox('Só com login da casa',
+      'No modo convidado eu não leio o Estoque nem as Listas de outra pessoa. Entre de verdade pelo hub para ver as sugestões.');
+  } else if (!external.estoque || !(external.estoque.items || []).length) {
+    html += emptyBox('Estoque ainda sem itens neste aparelho',
+      'Quando a despensa tiver itens (e registros de “acabou”/“abri a reserva”), as sugestões aparecem aqui pelo ritmo de consumo.');
+  } else if (!sugg.length) {
+    html += emptyBox('Nada para acabar por agora',
+      'Nenhum item crítico, sem reserva, vencendo ou acabando no ritmo atual. Casa abastecida.');
+  } else {
+    html += sugg.map(s => suggestionRow(s, true)).join('');
+    html += '<div class="actions">' +
+      '<button class="btn" data-act="sugg-to-list">Adicionar marcados à lista de compras</button>' +
+      '<button class="btn ghost" data-act="sugg-copy">Copiar sugestões</button>' +
+      '<button class="btn ghost" data-act="sugg-share">Compartilhar</button></div>' +
+      '<p class="muted">Adicionar pede confirmação com prévia e lança na lista de mantimentos das Listas (cria uma se não houver). Item já na lista vem desmarcado.</p>';
+  }
+  $('view-compras').innerHTML = html;
+}
+
+/* ---------- 11. Fotos da casa ---------- */
+function renderFotos() {
+  const q = normText(currentView === 'fotos' ? $('searchInput').value : '');
+  const room = currentView === 'fotos' ? $('filterSelect').value : '';
+  let photos = alive('photos');
+  if (room && room !== 'todos') photos = photos.filter(p => p.room === room);
+  if (q) photos = photos.filter(p => normText([p.caption, p.room].join(' ')).includes(q));
+  photos.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt);
+  let html = '<h2 class="section-title">A casa ao longo do tempo</h2>' +
+    '<p class="muted">Fotos datadas da casa: antes/depois, arrumações, cantinhos queridos. A foto é reduzida no próprio navegador antes de guardar, para não estourar o armazenamento.</p>';
+  if (!alive('photos').length) {
+    html += emptyBox('Nenhuma foto ainda', 'Adicione a primeira foto datada da casa — ou um link para onde ela já mora.');
+  } else if (!photos.length) {
+    html += emptyBox('Nada com esse filtro', 'Tente outra busca ou outro cômodo.');
+  } else {
+    html += '<div class="photo-grid">' + photos.map(p =>
+      '<article class="item-card">' +
+      (p.image ? '<img class="thumb" alt="' + esc(p.caption || 'Foto da casa') + '" src="' + esc(p.image) + '">'
+        : p.link ? '<p class="meta"><a class="doclink" href="' + esc(p.link) + '" target="_blank" rel="noopener">Abrir foto pelo link</a></p>' : '') +
+      '<h3>' + esc(p.caption || 'Foto da casa') + '</h3>' +
+      '<div class="chips">' + (p.date ? '<span class="chip">' + esc(fmtDate(p.date)) + '</span>' : '') +
+      (p.room ? '<span class="chip gray">' + esc(p.room) + '</span>' : '') + '</div>' +
+      '<div class="actions"><button class="btn small ghost" data-act="edit-photo" data-id="' + p.id + '">Editar</button>' +
+      '<button class="btn small danger" data-act="delete-photo" data-id="' + p.id + '">Apagar</button></div>' +
+      '</article>').join('') + '</div>';
+  }
+  $('view-fotos').innerHTML = html;
+}
+
+/* ---------- 13. Saúde leve ---------- */
+function renderSaude() {
+  const entries = wellnessByOwner(alive('wellness'), wellnessOwner);
+  const todayEntry = entries.find(w => w.date === todayIso());
+  let html = '<h2 class="section-title">Saúde leve, sem cobrança</h2>' +
+    '<p class="muted">Um registro gentil do dia — sono, água, caminhada, como se sente. Sem meta, sem sequência, sem cobrança: faltou um dia, tudo bem.</p>' +
+    '<div class="choice-row" role="group" aria-label="De quem é o registro">' +
+    '<button type="button" class="choice" data-act="wellness-owner" data-id="fabio" aria-pressed="' + (wellnessOwner === 'fabio') + '">Fábio</button>' +
+    '<button type="button" class="choice" data-act="wellness-owner" data-id="bruna" aria-pressed="' + (wellnessOwner === 'bruna') + '">Bruna</button></div>';
+  html += '<div class="actions"><button class="btn" data-act="new-wellness">' +
+    (todayEntry ? 'Editar o registro de hoje' : 'Registrar hoje') + '</button></div>';
+  if (!entries.length) {
+    html += emptyBox('Nenhum registro ainda', 'Quando quiser, registre como foi o dia. Só isso — sem placar.');
+  } else {
+    html += entries.slice(0, 30).map(w => {
+      const bits = [w.sleep && '😴 ' + w.sleep, w.water && '💧 ' + w.water,
+        w.walk && '🚶 ' + w.walk, w.mood && '🙂 ' + w.mood].filter(Boolean);
+      return '<div class="rowline"><div class="grow"><b>' + esc(whenLabel(w.date)) + '</b>' +
+        '<span>' + esc(bits.join(' · ') || 'registro do dia') +
+        (w.note ? ' · ' + esc(w.note) : '') + '</span></div>' +
+        '<button class="btn small ghost" data-act="edit-wellness" data-id="' + w.id + '">Editar</button></div>';
+    }).join('');
+    if (entries.length > 30) html += '<p class="muted">Mostrando os 30 registros mais recentes de ' + entries.length + '.</p>';
+  }
+  $('view-saude').innerHTML = html;
+}
+
+/* ---------- 14. Emergência ---------- */
+function renderEmergencia() {
+  const contacts = alive('contacts');
+  const infos = alive('infos');
+  const em = state.emergency;
+  let html = '<h2 class="section-title">🆘 Emergência em um toque</h2>' +
+    '<p class="muted">Contatos e informações essenciais, sem procurar. Funciona também no modo convidado, com os dados deste aparelho.</p>';
+  if (em.address || em.notes) {
+    html += '<article class="item-card sos-card"><h3>Endereço da casa</h3>' +
+      (em.address ? '<p class="big-phone">' + esc(em.address) + '</p>' : '') +
+      (em.notes ? '<p class="meta">' + esc(em.notes) + '</p>' : '') +
+      '<div class="actions">' +
+      (em.address ? '<button class="btn ghost" data-act="copy-address">Copiar endereço</button>' : '') +
+      '<button class="btn ghost" data-act="edit-emergency">Editar</button></div></article>';
+  } else {
+    html += '<div class="actions"><button class="btn" data-act="edit-emergency">Cadastrar endereço da casa</button></div>';
+  }
+  html += '<h2 class="section-title">Contatos essenciais</h2>';
+  if (!contacts.length) {
+    html += emptyBox('Nenhum contato ainda',
+      'Cadastre quem chamar primeiro: família, vizinho de confiança, síndico, plano de saúde… Ligar e WhatsApp ficam a um toque.');
+  } else {
+    html += '<div class="grid">' + contacts.map(c => {
+      const tel = telHref(c.phone), whats = whatsappHref(c.phone);
+      return '<article class="item-card"><h3>' + esc(c.name) + '</h3>' +
+        (c.role ? '<div class="chips"><span class="chip">' + esc(c.role) + '</span></div>' : '') +
+        (c.phone ? '<p class="big-phone">' + esc(c.phone) + '</p>' : '') +
+        (c.note ? '<p class="meta">' + esc(c.note) + '</p>' : '') +
+        '<div class="actions">' +
+        (tel ? '<a class="btn" href="' + esc(tel) + '">📞 Ligar</a>' : '') +
+        (whats ? '<a class="btn whats" href="' + esc(whats) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+        '<button class="btn small ghost" data-act="edit-contact" data-id="' + c.id + '">Editar</button>' +
+        '</div></article>';
+    }).join('') + '</div>';
+  }
+  html += '<div class="actions"><button class="btn ghost" data-act="new-contact">+ Novo contato essencial</button></div>';
+  html += '<h2 class="section-title">Informações úteis</h2>';
+  if (!infos.length) {
+    html += emptyBox('Nada cadastrado', 'Plano/convênio, alergias, remédios, veterinário, chave reserva com quem… só o que vocês quiserem deixar à mão.');
+  } else {
+    html += infos.map(i =>
+      '<div class="rowline"><div class="grow"><b>' + esc(i.label) + '</b>' +
+      '<span>' + esc(i.value) + '</span></div>' +
+      '<button class="btn small ghost" data-act="edit-info" data-id="' + i.id + '">Editar</button></div>').join('');
+  }
+  html += '<div class="actions"><button class="btn ghost" data-act="new-info">+ Nova informação útil</button></div>';
+  html += '<h2 class="section-title">Atalhos rápidos</h2>' +
+    '<div class="actions"><a class="btn danger" href="tel:190">Polícia 190</a>' +
+    '<a class="btn danger" href="tel:192">SAMU 192</a>' +
+    '<a class="btn danger" href="tel:193">Bombeiros 193</a></div>' +
+    '<p class="muted">Números públicos de emergência no Brasil. Os contatos da casa são os que vocês cadastrarem acima.</p>';
+  $('view-emergencia').innerHTML = html;
+}
+
+/* ---------- 15. Datas queridas ---------- */
+function renderDatas() {
+  const q = normText(currentView === 'datas' ? $('searchInput').value : '');
+  const type = currentView === 'datas' ? $('filterSelect').value : '';
+  const today = todayIso();
+  let upcoming = upcomingDates(alive('dates'), today, null);
+  if (type && type !== 'todas') upcoming = upcoming.filter(u => u.rec.type === type);
+  if (q) upcoming = upcoming.filter(u =>
+    normText([u.rec.person, u.rec.type, u.rec.note].join(' ')).includes(q));
+  let html = '<h2 class="section-title">Datas queridas</h2>' +
+    '<p class="muted">Aniversários e datas que importam, com lembrete gentil só aqui dentro do app — nada de aviso empurrado.</p>';
+  if (!alive('dates').length) {
+    html += emptyBox('Nenhuma data ainda', 'Guarde aniversários e datas queridas: as próximas ganham destaque aqui e no Hoje.');
+  } else if (!upcoming.length) {
+    html += emptyBox('Nada com esse filtro', 'Tente outra busca ou outro tipo.');
+  } else {
+    html += upcoming.map(u =>
+      '<div class="rowline"><div class="grow"><b>🎂 ' + esc(u.rec.person) + '</b>' +
+      '<span>' + esc(u.rec.type) + ' · ' + u.rec.day + ' de ' + MONTHS[u.rec.month - 1] +
+      ' · ' + esc(whenLabel(u.date)) +
+      (u.turning !== null && u.turning > 0 ? ' · faz ' + u.turning : '') +
+      (u.rec.note ? ' · ' + esc(u.rec.note) : '') + '</span></div>' +
+      (u.remind ? '<span class="chip amber">chegando</span>' : '') +
+      '<button class="btn small ghost" data-act="edit-date" data-id="' + u.rec.id + '">Editar</button></div>').join('');
+  }
+  $('view-datas').innerHTML = html;
+}
+
+/* ---------- 16. Não esquecer ao sair ---------- */
+function renderSair() {
+  const outings = alive('outings')
+    .sort((a, b) => (b.lastUsedAt || 0) - (a.lastUsedAt || 0) ||
+      a.name.localeCompare(b.name, 'pt-BR'));
+  let html = '<h2 class="section-title">Não esquecer ao sair</h2>' +
+    '<p class="muted">Listas rápidas por destino, reutilizáveis: marcar e desmarcar nunca apaga a lista-modelo. Ao voltar, recomece para a próxima saída.</p>';
+  if (!outings.length) {
+    html += emptyBox('Nenhuma lista de saída ainda', 'Comece por uma sugestão e ajuste do seu jeito:');
+    html += '<div class="big-add">' + OUTING_SUGGESTIONS.map((s, i) =>
+      '<button type="button" data-act="outing-suggestion" data-id="' + i + '"><b>' +
+      esc(s.icon + ' ' + s.name) + '</b><span>' + esc(s.items.join(' · ')) + '</span></button>').join('') + '</div>';
+  } else {
+    html += outings.map(o => {
+      const prog = outingProgress(o);
+      const open = openOutingId === o.id;
+      let card = '<article class="item-card"><h3>' + esc(o.icon + ' ' + o.name) + '</h3>' +
+        '<div class="progress" aria-hidden="true"><i style="width:' +
+        (prog.total ? Math.round(prog.done / prog.total * 100) : 0) + '%"></i></div>' +
+        '<p class="meta">' + (prog.complete ? 'Tudo conferido. Boa saída! 🎉'
+          : prog.done + ' de ' + prog.total + ' conferidos') + '</p>';
+      if (open) {
+        card += o.items.map(i =>
+          '<div class="rowline' + (o.checks[i.id] ? ' done' : '') + '">' +
+          '<input type="checkbox" class="check-big outing-check" data-outing="' + o.id +
+          '" data-item="' + i.id + '"' + (o.checks[i.id] ? ' checked' : '') +
+          ' aria-label="' + esc(i.text) + '">' +
+          '<div class="grow"><b>' + esc(i.text) + '</b></div></div>').join('') ||
+          emptyBox('Lista vazia', 'Edite para acrescentar o que conferir.');
+        card += '<div class="actions">' +
+          '<button class="btn ghost" data-act="outing-reset" data-id="' + o.id + '">Recomeçar (limpar marcas)</button>' +
+          '<button class="btn ghost" data-act="edit-outing" data-id="' + o.id + '">Editar lista</button>' +
+          '<button class="btn small danger" data-act="delete-outing" data-id="' + o.id + '">Apagar</button></div>';
+      } else {
+        card += '<div class="actions"><button class="btn" data-act="outing-open" data-id="' + o.id + '">Conferir antes de sair</button></div>';
+      }
+      return card + '</article>';
+    }).join('');
+    html += '<h2 class="section-title">Sugestões rápidas</h2><div class="chips">' +
+      OUTING_SUGGESTIONS.map((s, i) =>
+        '<button type="button" class="choice" data-act="outing-suggestion" data-id="' + i + '">' +
+        esc(s.icon + ' ' + s.name) + '</button>').join('') + '</div>';
+  }
+  $('view-sair').innerHTML = html;
+  document.querySelectorAll('.outing-check').forEach(cb =>
+    cb.addEventListener('change', () => {
+      const idx = state.outings.findIndex(o => o.id === cb.dataset.outing);
+      if (idx < 0) return;
+      const next = toggleOutingCheck(state.outings[idx], cb.dataset.item);
+      if (next) { state.outings[idx] = next; saveState(); }
+    }));
+}
+
+/* ---------- Mais ---------- */
+function renderMais() {
+  const counts = vidaCounts(state);
+  const undoImport = (() => { try { return !!localStorage.getItem(UNDO_IMPORT_KEY); } catch (e) { return false; } })();
+  $('view-mais').innerHTML =
+    '<h2 class="section-title">Mais da Vida</h2>' +
+    shortcutBtn('compras', '🛒', 'Compras pelo ritmo', 'o que está para acabar') +
+    shortcutBtn('fotos', '📷', 'Fotos da casa', counts.photos + (counts.photos === 1 ? ' foto datada' : ' fotos datadas')) +
+    shortcutBtn('saude', '🌿', 'Saúde leve', 'registro gentil, sem cobrança') +
+    shortcutBtn('emergencia', '🆘', 'Emergência', counts.contacts + (counts.contacts === 1 ? ' contato essencial' : ' contatos essenciais')) +
+    shortcutBtn('datas', '🎂', 'Datas queridas', counts.dates + (counts.dates === 1 ? ' data guardada' : ' datas guardadas')) +
+    shortcutBtn('sair', '🧳', 'Não esquecer ao sair', counts.outings + (counts.outings === 1 ? ' lista por destino' : ' listas por destino')) +
+    '<h2 class="section-title">Backup</h2>' +
+    '<p class="muted">Exporte um JSON com tudo da Vida (onde está, fotos, receitas, saúde leve, emergência, datas e listas de saída). Importar mostra uma prévia antes e dá para desfazer.</p>' +
+    '<div class="actions"><button class="btn ghost" data-act="export">Exportar JSON</button>' +
+    (undoImport ? '<button class="btn ghost" data-act="undo-import">Desfazer importação</button>' : '') + '</div>' +
+    '<p><label>Importar JSON</label></p>' +
+    '<div class="file-field"><label class="file-btn" for="importFile">Escolher arquivo</label>' +
+    '<span class="file-name" id="importFileName">Nenhum arquivo escolhido</span>' +
+    '<input id="importFile" type="file" accept="application/json,.json"></div>' +
+    '<h2 class="section-title">Outras áreas</h2>' +
+    '<a class="shortcut" href="../estoque/"><b>Estoque</b><span>despensa e ritmo de consumo</span></a>' +
+    '<a class="shortcut" href="../listas/"><b>Listas</b><span>compras e mantimentos</span></a>' +
+    '<a class="shortcut" href="../documentos/"><b>Documentos</b><span>vencimentos e garantias</span></a>' +
+    '<a class="shortcut" href="../saude-casa/"><b>Saúde da casa</b><span>manutenção e cuidados</span></a>' +
+    '<p class="muted">Calendário e compras só leem as outras áreas. Lançar nas Listas só acontece com prévia e a sua confirmação — nada é lançado sozinho.</p>' +
+    '<h2 class="section-title">Avisos</h2>' +
+    '<p class="muted">Os lembretes da Vida moram só aqui dentro, no Hoje e em cada seção — sem notificação empurrada. O modo quieto do EMOHOUSE segue respeitado.</p>';
+  const file = $('importFile');
+  if (file) file.addEventListener('change', onImportFile);
+}
+
+/* ---------- Navegação ---------- */
+const VIEWS = ['hoje','onde','calendario','receitas','compras','fotos','saude','emergencia','datas','sair','mais'];
+const DOCK_VIEWS = ['hoje','onde','calendario','receitas','mais'];
+const SEARCH_VIEWS = {
+  onde: {placeholder: 'Buscar coisa, cômodo…', options: [['todos','Todos os donos'],['casa','Casa'],['fabio','Fábio'],['bruna','Bruna']]},
+  receitas: {placeholder: 'Buscar receita, ingrediente…', options: [['todas','Todas'],['favoritas','⭐ Favoritas']]},
+  fotos: {placeholder: 'Buscar foto, legenda…', options: null},
+  datas: {placeholder: 'Buscar pessoa, data…', options: null}
+};
+const FAB_LABELS = {onde: '+ Onde está', receitas: '+ Receita', fotos: '+ Foto',
+  datas: '+ Data querida', sair: '+ Lista de saída', saude: '+ Registrar'};
+function setView(view) {
+  if (!VIEWS.includes(view)) view = 'hoje';
+  currentView = view;
+  const dockView = DOCK_VIEWS.includes(view) ? view : 'mais';
+  document.querySelectorAll('.dock [data-view]').forEach(b =>
+    b.setAttribute('aria-selected', String(b.dataset.view === dockView)));
+  VIEWS.forEach(v => $('view-' + v).classList.toggle('on', v === view));
+  const search = SEARCH_VIEWS[view];
+  $('filterbar').classList.toggle('hidden', !search);
+  if (search) {
+    $('searchInput').placeholder = search.placeholder;
+    const sel = $('filterSelect');
+    const current = sel.value;
+    let options = search.options;
+    if (view === 'fotos')
+      options = [['todos','Todos os cômodos']].concat(knownRooms().map(r => [r, r]));
+    if (view === 'datas')
+      options = [['todas','Todos os tipos']].concat(DATE_TYPES.map(t => [t, t]));
+    sel.innerHTML = options.map(([v, label]) =>
+      '<option value="' + esc(v) + '">' + esc(label) + '</option>').join('');
+    if (options.some(([v]) => v === current)) sel.value = current;
+    if (window.EmoSearchCollapse) EmoSearchCollapse.refresh();
+  }
+  const fab = $('fabBtn');
+  fab.classList.toggle('hidden', !FAB_LABELS[view]);
+  if (FAB_LABELS[view]) fab.textContent = FAB_LABELS[view];
+  renderAll();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+function renderAll() {
+  $('roomList').innerHTML = knownRooms().map(r => '<option value="' + esc(r) + '">').join('');
+  renderSummary();
+  renderHoje(); renderOnde(); renderCalendario(); renderReceitas();
+  renderCompras(); renderFotos(); renderSaude(); renderEmergencia();
+  renderDatas(); renderSair(); renderMais();
+}
+document.querySelectorAll('.dock [data-view]').forEach(b =>
+  b.addEventListener('click', () => setView(b.dataset.view)));
+['searchInput', 'filterSelect'].forEach(id =>
+  $(id).addEventListener('input', () => {
+    renderOnde(); renderReceitas(); renderFotos(); renderDatas();
+  }));
+$('fabBtn').addEventListener('click', () => {
+  const acts = {onde: () => placeForm(null), receitas: () => recipeForm(null),
+    fotos: () => photoForm(null), datas: () => dateForm(null),
+    sair: () => outingForm(null), saude: () => wellnessForm(null)};
+  if (acts[currentView]) acts[currentView]();
+});
+
+/* ---------- Folha inferior ---------- */
+let confirmFn = null;
+function openSheet(html) {
+  $('sheetContent').innerHTML = html;
+  $('sheetBackdrop').classList.remove('hidden');
+  const first = $('sheetContent').querySelector('input, textarea, select, button.btn');
+  if (first && first.tagName !== 'BUTTON') setTimeout(() => first.focus(), 60);
+}
+function closeSheet() {
+  $('sheetBackdrop').classList.add('hidden');
+  $('sheetContent').innerHTML = '';
+  confirmFn = null;
+}
+$('sheetBackdrop').addEventListener('click', e => {
+  if (e.target === $('sheetBackdrop')) closeSheet();
+});
+function confirmSheet(title, text, yesLabel, fn) {
+  confirmFn = fn;
+  openSheet('<h2>' + esc(title) + '</h2><p class="hint">' + esc(text) + '</p>' +
+    '<div class="btn-row"><button class="btn ghost" data-act="close-sheet">Voltar</button>' +
+    '<button class="btn danger" data-act="confirm-yes">' + esc(yesLabel) + '</button></div>');
+}
+function ownerChoices(selected) {
+  return '<div class="choice-row" id="ownerChoices" role="group" aria-label="Dono">' +
+    Object.keys(OWNERS).map(o =>
+      '<button type="button" class="choice" data-owner="' + o + '" aria-pressed="' +
+      (selected === o) + '">' + OWNERS[o] + '</button>').join('') + '</div>';
+}
+function wireOwnerChoices() {
+  document.querySelectorAll('#ownerChoices .choice').forEach(b =>
+    b.addEventListener('click', () =>
+      document.querySelectorAll('#ownerChoices .choice').forEach(x =>
+        x.setAttribute('aria-pressed', String(x === b)))));
+}
+function chosenOwner() {
+  const b = document.querySelector('#ownerChoices .choice[aria-pressed="true"]');
+  return b ? b.dataset.owner : 'casa';
+}
+function deleteWithUndo(key, id, label) {
+  const item = byId(key, id);
+  if (!item) return;
+  item.deleted = true; touch(item);
+  closeSheet(); saveState();
+  toast(label + ' apagado.', 'Desfazer', () => {
+    item.deleted = false; touch(item); saveState();
+  });
+}
+
+/* Reduz a foto no navegador antes de guardar (canvas -> JPEG pequeno) */
+function reduceImage(file, maxSide, maxChars) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let side = maxSide, quality = 0.82, out = '';
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const scale = Math.min(1, side / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        out = canvas.toDataURL('image/jpeg', quality);
+        if (out.length <= maxChars) break;
+        if (quality > 0.5) quality -= 0.12; else side = Math.round(side * 0.75);
+      }
+      resolve(out.length <= 700000 ? out : '');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('imagem')); };
+    img.src = url;
+  });
+}
+function photoFieldHtml(current) {
+  return '<label>Foto (opcional, reduzida aqui no aparelho)</label>' +
+    '<div class="file-field"><label class="file-btn" for="fPhoto">Escolher foto</label>' +
+    '<span class="file-name" id="fPhotoName">' + (current ? 'Foto atual guardada' : 'Nenhuma foto') + '</span>' +
+    '<input id="fPhoto" type="file" accept="image/*"></div>' +
+    (current ? '<img class="thumb" alt="" src="' + esc(current) + '" style="width:100%;max-height:200px;object-fit:cover;border-radius:1rem">' +
+      '<label class="checkline"><input type="checkbox" id="fPhotoRemove"> Remover a foto atual</label>' : '');
+}
+function wirePhotoField(maxSide, maxChars) {
+  let data = null;
+  const input = $('fPhoto');
+  if (input) input.addEventListener('change', async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    $('fPhotoName').textContent = 'Reduzindo a foto…';
+    try {
+      data = await reduceImage(file, maxSide, maxChars);
+      $('fPhotoName').textContent = data
+        ? 'Foto pronta (' + Math.round(data.length / 1024) + ' KB guardados)'
+        : 'Foto grande demais mesmo reduzida — tente outra ou use um link.';
+    } catch (e) {
+      $('fPhotoName').textContent = 'Não consegui ler essa foto. Tente outra ou use um link.';
+    }
+  });
+  return () => {
+    const remove = $('fPhotoRemove');
+    if (remove && remove.checked) return '';
+    return data;
+  };
+}
+
+/* ---------- Formulários ---------- */
+function placeForm(place) {
+  const p = place || {name: '', room: '', detail: '', owner: 'casa', link: '', photo: ''};
+  openSheet('<h2>' + (place ? 'Editar onde está' : 'Onde isso mora?') + '</h2>' +
+    '<p class="hint">Nome, lugar e um detalhe que ajude a achar depois.</p>' +
+    '<label for="fName">O que é</label><input id="fName" value="' + esc(p.name) + '" placeholder="Ex.: carregador reserva do notebook">' +
+    '<div class="form-grid"><div><label for="fRoom">Cômodo / lugar</label>' +
+    '<input id="fRoom" list="roomList" value="' + esc(p.room) + '" placeholder="Ex.: Escritório"></div>' +
+    '<div><label>Dono</label>' + ownerChoices(p.owner) + '</div></div>' +
+    '<label for="fDetail">Detalhe (gaveta, caixa, prateleira…)</label>' +
+    '<input id="fDetail" value="' + esc(p.detail) + '" placeholder="Ex.: gaveta de cima da escrivaninha, caixa azul">' +
+    '<label for="fLink">Link (opcional)</label><input id="fLink" type="url" value="' + esc(p.link) + '" placeholder="https://…">' +
+    photoFieldHtml(p.photo) +
+    '<button class="btn" id="fSave">Guardar</button>' +
+    (place ? '<button class="btn danger" data-act="delete-place" data-id="' + p.id + '">Apagar registro</button>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  wireOwnerChoices();
+  const photoValue = wirePhotoField(900, 320000);
+  $('fSave').addEventListener('click', () => {
+    const name = $('fName').value.trim();
+    if (!name) { toast('Dê um nome para a coisa — é pelo nome que vocês vão buscar.'); return; }
+    const photo = photoValue();
+    const rec = {name, room: $('fRoom').value.trim(), detail: $('fDetail').value.trim(),
+      owner: chosenOwner(), link: $('fLink').value.trim(),
+      photo: photo === null ? p.photo : photo};
+    rememberRoom(rec.room);
+    if (place) { Object.assign(place, rec); touch(place); }
+    else state.places.push(sanitizePlace(Object.assign(rec,
+      {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+    closeSheet(); saveState();
+    toast('Guardado: ' + name + (rec.room ? ' mora em ' + rec.room : '') + '.');
+  });
+}
+function photoForm(photo) {
+  const p = photo || {date: todayIso(), caption: '', room: '', link: '', image: ''};
+  openSheet('<h2>' + (photo ? 'Editar foto' : 'Foto da casa') + '</h2>' +
+    '<p class="hint">Foto datada da casa. Ela é reduzida aqui no navegador antes de guardar; ou guarde só o link de onde ela mora.</p>' +
+    '<label for="fCaption">Legenda</label><input id="fCaption" value="' + esc(p.caption) + '" placeholder="Ex.: sala depois da arrumação">' +
+    '<div class="form-grid"><div><label for="fDate">Data</label><input id="fDate" type="date" value="' + esc(p.date) + '"></div>' +
+    '<div><label for="fRoom">Cômodo</label><input id="fRoom" list="roomList" value="' + esc(p.room) + '"></div></div>' +
+    photoFieldHtml(p.image) +
+    '<label for="fLink">Link da foto (opcional)</label><input id="fLink" type="url" value="' + esc(p.link) + '" placeholder="https://…">' +
+    '<button class="btn" id="fSave">Guardar foto</button>' +
+    (photo ? '<button class="btn danger" data-act="delete-photo" data-id="' + p.id + '">Apagar foto</button>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  const photoValue = wirePhotoField(1280, 480000);
+  $('fSave').addEventListener('click', () => {
+    const image = photoValue();
+    const rec = {caption: $('fCaption').value.trim(), date: $('fDate').value,
+      room: $('fRoom').value.trim(), link: $('fLink').value.trim(),
+      image: image === null ? p.image : image};
+    if (!rec.image && !rec.link && !rec.caption) {
+      toast('Escolha uma foto, cole um link ou escreva uma legenda.'); return;
+    }
+    rememberRoom(rec.room);
+    if (photo) { Object.assign(photo, rec); touch(photo); }
+    else state.photos.push(sanitizePhoto(Object.assign(rec,
+      {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+    closeSheet(); saveState();
+    toast('Foto guardada na linha do tempo da casa.');
+  });
+}
+function recipeForm(recipe) {
+  const r = recipe || {title: '', ingredients: '', steps: '', time: '', servings: '',
+    source: '', notes: '', favorite: false};
+  openSheet('<h2>' + (recipe ? 'Editar receita' : 'Nova receita') + '</h2>' +
+    '<p class="hint">Ingredientes um por linha (com quantidade, se tiver) e passos um por linha — é assim que o modo cozinha e a lista de compras funcionam.</p>' +
+    '<label for="fTitle">Nome da receita</label><input id="fTitle" value="' + esc(r.title) + '" placeholder="Ex.: bolo de banana com aveia">' +
+    '<div class="form-grid"><div><label for="fTime">Tempo</label><input id="fTime" value="' + esc(r.time) + '" placeholder="Ex.: 40 min"></div>' +
+    '<div><label for="fServings">Porções</label><input id="fServings" value="' + esc(r.servings) + '" placeholder="Ex.: 8 fatias"></div></div>' +
+    '<label for="fIngredients">Ingredientes (um por linha)</label>' +
+    '<textarea id="fIngredients" rows="6" placeholder="3 bananas maduras&#10;2 ovos&#10;1 xícara de aveia">' + esc(r.ingredients) + '</textarea>' +
+    '<label for="fSteps">Passos (um por linha)</label>' +
+    '<textarea id="fSteps" rows="6" placeholder="Amassar as bananas&#10;Misturar os ovos e a aveia&#10;Assar por 30 min">' + esc(r.steps) + '</textarea>' +
+    '<label for="fSource">Fonte (opcional)</label><input id="fSource" value="' + esc(r.source) + '" placeholder="Quem ensinou, livro, canal…">' +
+    '<label class="checkline"><input type="checkbox" id="fFavorite"' + (r.favorite ? ' checked' : '') + '> ⭐ Favorita da casa</label>' +
+    '<button class="btn" id="fSave">Guardar receita</button>' +
+    (recipe ? '<button class="btn danger" data-act="delete-recipe" data-id="' + r.id + '">Apagar receita</button>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fSave').addEventListener('click', () => {
+    const title = $('fTitle').value.trim();
+    if (!title) { toast('Dê um nome para a receita.'); return; }
+    const rec = {title, time: $('fTime').value.trim(), servings: $('fServings').value.trim(),
+      ingredients: $('fIngredients').value, steps: $('fSteps').value,
+      source: $('fSource').value.trim(), favorite: $('fFavorite').checked};
+    if (recipe) { Object.assign(recipe, rec); touch(recipe); }
+    else state.recipes.push(sanitizeRecipe(Object.assign(rec,
+      {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+    closeSheet(); saveState();
+    toast('Receita guardada: ' + title + '.');
+  });
+}
+function recipeDetail(recipe) {
+  const ings = recipeShoppingItems(recipe);
+  const steps = recipeSteps(recipe);
+  openSheet('<h2>' + (recipe.favorite ? '⭐ ' : '🍳 ') + esc(recipe.title) + '</h2>' +
+    '<p class="hint">' + esc([recipe.time, recipe.servings, recipe.source].filter(Boolean).join(' · ')) + '</p>' +
+    (ings.length ? '<h3>Ingredientes</h3>' + ings.map(i =>
+      '<div class="rowline"><div class="grow"><b>' + esc(i.raw) + '</b></div></div>').join('') : '') +
+    (steps.length ? '<h3>Passos</h3>' + steps.map((s, i) =>
+      '<div class="rowline"><div class="grow"><b>' + (i + 1) + '. ' + esc(s) + '</b></div></div>').join('') : '') +
+    '<button class="btn" data-act="cook" data-id="' + recipe.id + '">Modo cozinha (letra grande)</button>' +
+    '<button class="btn ghost" data-act="recipe-shopping" data-id="' + recipe.id + '">Gerar lista de compras dos ingredientes</button>' +
+    '<button class="btn ghost" data-act="edit-recipe" data-id="' + recipe.id + '">Editar receita</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function wellnessForm(entry) {
+  const owner = entry ? entry.owner : wellnessOwner;
+  const w = entry || alive('wellness').find(x => x.owner === owner && x.date === todayIso()) ||
+    {date: todayIso(), owner, sleep: '', water: '', walk: '', mood: '', note: ''};
+  openSheet('<h2>Registro gentil — ' + OWNERS[w.owner] + '</h2>' +
+    '<p class="hint">Só o que quiser anotar. Sem meta, sem sequência, sem cobrança.</p>' +
+    '<label for="fDate">Data</label><input id="fDate" type="date" value="' + esc(w.date) + '">' +
+    '<div class="form-grid">' +
+    '<div><label for="fSleep">Sono</label><input id="fSleep" value="' + esc(w.sleep) + '" placeholder="Ex.: dormi bem, umas 7h"></div>' +
+    '<div><label for="fWater">Água</label><input id="fWater" value="' + esc(w.water) + '" placeholder="Ex.: uns 2 litros"></div>' +
+    '<div><label for="fWalk">Caminhada / movimento</label><input id="fWalk" value="' + esc(w.walk) + '" placeholder="Ex.: caminhei 40 min"></div>' +
+    '<div><label for="fMood">Como se sente</label><input id="fMood" value="' + esc(w.mood) + '" placeholder="Ex.: tranquilo, com energia"></div></div>' +
+    '<label for="fNote">Anotação (opcional)</label><input id="fNote" value="' + esc(w.note) + '">' +
+    '<button class="btn" id="fSave">Guardar registro</button>' +
+    (w.id ? '<button class="btn danger" data-act="delete-wellness" data-id="' + w.id + '">Apagar registro</button>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fSave').addEventListener('click', () => {
+    const rec = {date: $('fDate').value || todayIso(), owner: w.owner,
+      sleep: $('fSleep').value.trim(), water: $('fWater').value.trim(),
+      walk: $('fWalk').value.trim(), mood: $('fMood').value.trim(),
+      note: $('fNote').value.trim()};
+    const existing = w.id ? byId('wellness', w.id)
+      : alive('wellness').find(x => x.owner === rec.owner && x.date === rec.date);
+    if (existing) { Object.assign(existing, rec); touch(existing); }
+    else state.wellness.push(sanitizeWellness(Object.assign(rec,
+      {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+    closeSheet(); saveState();
+    toast('Registro guardado. Sem cobrança, do seu jeito. 🌿');
+  });
+}
+function emergencyForm() {
+  const em = state.emergency;
+  openSheet('<h2>Endereço da casa</h2>' +
+    '<p class="hint">Para ler rápido numa emergência ou copiar e mandar para alguém.</p>' +
+    '<label for="fAddress">Endereço completo</label>' +
+    '<textarea id="fAddress" rows="3" placeholder="Rua, número, bairro, cidade, referência…">' + esc(em.address) + '</textarea>' +
+    '<label for="fNotes">Observações úteis</label>' +
+    '<textarea id="fNotes" rows="3" placeholder="Portão, interfone, ponto de referência…">' + esc(em.notes) + '</textarea>' +
+    '<button class="btn" id="fSave">Guardar</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fSave').addEventListener('click', () => {
+    state.emergency = {address: $('fAddress').value.trim(),
+      notes: $('fNotes').value.trim(), updatedAt: Date.now()};
+    closeSheet(); saveState();
+    toast('Endereço da casa guardado.');
+  });
+}
+function contactForm(contact) {
+  const c = contact || {name: '', role: '', phone: '', note: ''};
+  openSheet('<h2>' + (contact ? 'Editar contato' : 'Contato essencial') + '</h2>' +
+    '<p class="hint">Quem chamar primeiro — ligar e WhatsApp a um toque.</p>' +
+    '<label for="fName">Nome</label><input id="fName" value="' + esc(c.name) + '">' +
+    '<label for="fRole">Quem é / para quê</label><input id="fRole" value="' + esc(c.role) + '" placeholder="Ex.: vizinha de confiança, síndico, plano de saúde">' +
+    '<label for="fPhone">Telefone (com DDD)</label><input id="fPhone" type="tel" value="' + esc(c.phone) + '" placeholder="(48) 99999-9999">' +
+    '<label for="fNote">Observação (opcional)</label><input id="fNote" value="' + esc(c.note) + '">' +
+    '<button class="btn" id="fSave">Guardar contato</button>' +
+    (contact ? '<button class="btn danger" data-act="delete-contact" data-id="' + c.id + '">Apagar contato</button>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fSave').addEventListener('click', () => {
+    const name = $('fName').value.trim();
+    if (!name) { toast('Dê um nome para o contato.'); return; }
+    const rec = {name, role: $('fRole').value.trim(),
+      phone: $('fPhone').value.trim(), note: $('fNote').value.trim()};
+    if (contact) { Object.assign(contact, rec); touch(contact); }
+    else state.contacts.push(sanitizeContact(Object.assign(rec,
+      {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+    closeSheet(); saveState();
+    toast('Contato guardado: ' + name + '.');
+  });
+}
+function infoForm(info) {
+  const i = info || {label: '', value: ''};
+  openSheet('<h2>' + (info ? 'Editar informação' : 'Informação útil') + '</h2>' +
+    '<p class="hint">Plano/convênio, alergias, remédios, quem tem a chave reserva…</p>' +
+    '<label for="fLabel">O que é</label><input id="fLabel" value="' + esc(i.label) + '" placeholder="Ex.: plano de saúde da Bruna">' +
+    '<label for="fValue">Informação</label><textarea id="fValue" rows="3">' + esc(i.value) + '</textarea>' +
+    '<button class="btn" id="fSave">Guardar</button>' +
+    (info ? '<button class="btn danger" data-act="delete-info" data-id="' + i.id + '">Apagar</button>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fSave').addEventListener('click', () => {
+    const label = $('fLabel').value.trim();
+    if (!label) { toast('Diga o que é essa informação.'); return; }
+    const rec = {label, value: $('fValue').value.trim()};
+    if (info) { Object.assign(info, rec); touch(info); }
+    else state.infos.push(sanitizeInfo(Object.assign(rec,
+      {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+    closeSheet(); saveState();
+    toast('Informação guardada.');
+  });
+}
+function dateForm(rec) {
+  const d = rec || {person: '', type: 'Aniversário', month: parseIso(todayIso()).getMonth() + 1,
+    day: parseIso(todayIso()).getDate(), year: null, note: '', remindDays: 7};
+  openSheet('<h2>' + (rec ? 'Editar data querida' : 'Data querida') + '</h2>' +
+    '<p class="hint">O lembrete é gentil e só dentro do app, no Hoje e aqui.</p>' +
+    '<label for="fPerson">Pessoa / data</label><input id="fPerson" value="' + esc(d.person) + '">' +
+    '<label for="fType">Tipo</label><select id="fType">' +
+    DATE_TYPES.map(t => '<option' + (t === d.type ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
+    '<div class="form-grid"><div><label for="fDay">Dia</label><input id="fDay" type="number" min="1" max="31" value="' + d.day + '"></div>' +
+    '<div><label for="fMonth">Mês</label><select id="fMonth">' +
+    MONTHS.map((m, i) => '<option value="' + (i + 1) + '"' + (i + 1 === d.month ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></div>' +
+    '<div><label for="fYear">Ano (opcional)</label><input id="fYear" type="number" min="1900" max="2100" value="' + (d.year || '') + '" placeholder="para saber quantos faz"></div>' +
+    '<div><label for="fRemind">Destacar a partir de</label><select id="fRemind">' +
+    [[0,'no dia'],[1,'1 dia antes'],[3,'3 dias antes'],[7,'7 dias antes'],[14,'14 dias antes'],[30,'30 dias antes']]
+      .map(([v, label]) => '<option value="' + v + '"' + (v === d.remindDays ? ' selected' : '') + '>' + label + '</option>').join('') +
+    '</select></div></div>' +
+    '<label for="fNote">Anotação (opcional)</label><input id="fNote" value="' + esc(d.note) + '" placeholder="Ex.: gosta de bolo de cenoura">' +
+    '<button class="btn" id="fSave">Guardar data</button>' +
+    (rec ? '<button class="btn danger" data-act="delete-date" data-id="' + d.id + '">Apagar data</button>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fSave').addEventListener('click', () => {
+    const person = $('fPerson').value.trim();
+    if (!person) { toast('Diga de quem é a data.'); return; }
+    const data = {person, type: $('fType').value, day: parseInt($('fDay').value, 10),
+      month: parseInt($('fMonth').value, 10), year: parseInt($('fYear').value, 10) || null,
+      remindDays: parseInt($('fRemind').value, 10), note: $('fNote').value.trim()};
+    if (!sanitizeDateRec(data)) { toast('Confira o dia e o mês da data.'); return; }
+    if (rec) { Object.assign(rec, data); touch(rec); }
+    else state.dates.push(sanitizeDateRec(Object.assign(data,
+      {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+    closeSheet(); saveState();
+    toast('Data guardada: ' + person + '.');
+  });
+}
+function outingForm(outing, suggestion) {
+  const o = outing || (suggestion
+    ? {name: suggestion.name, icon: suggestion.icon,
+       items: suggestion.items.map(text => ({id: uid(), text}))}
+    : {name: '', icon: '🧳', items: []});
+  openSheet('<h2>' + (outing ? 'Editar lista de saída' : 'Lista de saída') + '</h2>' +
+    '<p class="hint">Um item por linha. A lista é o modelo reutilizável — marcar ao sair nunca apaga nada daqui.</p>' +
+    '<div class="form-grid"><div><label for="fName">Destino</label><input id="fName" value="' + esc(o.name) + '" placeholder="Ex.: mercado"></div>' +
+    '<div><label for="fIcon">Ícone</label><input id="fIcon" maxlength="4" value="' + esc(o.icon) + '"></div></div>' +
+    '<label for="fItems">Conferir (um por linha)</label>' +
+    '<textarea id="fItems" rows="7" placeholder="Chaves&#10;Carteira&#10;Celular">' +
+    esc(o.items.map(i => i.text).join('\n')) + '</textarea>' +
+    '<button class="btn" id="fSave">Guardar lista</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fSave').addEventListener('click', () => {
+    const name = $('fName').value.trim();
+    if (!name) { toast('Dê um nome para o destino.'); return; }
+    const oldByText = {};
+    (o.items || []).forEach(i => { oldByText[normText(i.text)] = i; });
+    const items = $('fItems').value.split('\n').map(s => s.trim()).filter(Boolean)
+      .map(text => oldByText[normText(text)] || {id: uid(), text});
+    const rec = {name, icon: $('fIcon').value.trim() || '🧳', items,
+      checks: outing ? outing.checks : {}, lastUsedAt: Date.now()};
+    if (outing) { Object.assign(outing, sanitizeOuting(Object.assign({}, outing, rec))); touch(outing); openOutingId = outing.id; }
+    else {
+      const created = sanitizeOuting(Object.assign(rec,
+        {id: uid(), createdAt: Date.now(), updatedAt: Date.now()}));
+      state.outings.push(created); openOutingId = created.id;
+    }
+    closeSheet(); saveState();
+    toast('Lista guardada: ' + name + '.');
+  });
+}
+
+/* ---------- Modo cozinha (letra grande, passo a passo, tela acesa) ---------- */
+let cookState = null;
+let wakeLock = null;
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+  } catch (e) { wakeLock = null; }
+}
+function releaseWakeLock() {
+  if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && cookState) requestWakeLock();
+});
+function openCook(recipe) {
+  const steps = recipeSteps(recipe);
+  if (!steps.length) { toast('Essa receita ainda não tem passos. Edite e escreva um passo por linha.'); return; }
+  closeSheet();
+  cookState = {recipe, step: -1, steps};
+  renderCook();
+  $('cookOverlay').classList.remove('hidden');
+  requestWakeLock().then(() => renderCook());
+}
+function closeCook() {
+  cookState = null;
+  $('cookOverlay').classList.add('hidden');
+  $('cookOverlay').innerHTML = '';
+  releaseWakeLock();
+}
+function renderCook() {
+  if (!cookState) return;
+  const {recipe, step, steps} = cookState;
+  const ings = recipeShoppingItems(recipe);
+  let body;
+  if (step < 0) {
+    body = '<p class="step-count">Ingredientes — separe tudo antes de começar</p>' +
+      '<div class="step-text small">' + esc(ings.map(i => '• ' + i.raw).join('\n') || 'Sem ingredientes anotados.') + '</div>';
+  } else if (step >= steps.length) {
+    body = '<p class="step-count">Pronto! 🎉</p>' +
+      '<div class="step-text">Bom apetite! A receita continua guardada para a próxima.</div>';
+  } else {
+    body = '<p class="step-count">Passo ' + (step + 1) + ' de ' + steps.length +
+      (wakeLock ? ' · tela acesa' : '') + '</p>' +
+      '<div class="progress" aria-hidden="true"><i style="width:' +
+      Math.round((step + 1) / steps.length * 100) + '%"></i></div>' +
+      '<div class="step-text">' + esc(steps[step]) + '</div>';
+  }
+  $('cookOverlay').innerHTML =
+    '<h2>🍳 ' + esc(recipe.title) + '</h2>' +
+    '<p class="step-count">' + esc([recipe.time, recipe.servings].filter(Boolean).join(' · ')) + '</p>' +
+    body +
+    '<div class="cook-nav">' +
+    '<button class="btn ghost" data-act="cook-close">Sair</button>' +
+    (step >= 0 ? '<button class="btn ghost" data-act="cook-prev">‹ Voltar</button>' : '') +
+    (step < steps.length
+      ? '<button class="btn" data-act="cook-next">' + (step < 0 ? 'Começar ›' : step === steps.length - 1 ? 'Terminar 🎉' : 'Próximo ›') + '</button>'
+      : '<button class="btn" data-act="cook-close">Fechar</button>') +
+    '</div>';
+}
+
+/* ---------- Lançar nas Listas (só com prévia e confirmação) ---------- */
+function shoppingListChoice(listasState) {
+  const st = listasState && typeof listasState === 'object' ? listasState : {};
+  const lists = (Array.isArray(st.lists) ? st.lists : [])
+    .filter(l => l && !l.deleted && !l.archived);
+  return lists.find(l => l.templateId === 'mantimentos') ||
+    lists.find(l => l.templateId === 'compras') || null;
+}
+function previewToList(title, items, note) {
+  /* items: [{name, qty, unit, raw}] */
+  if (!items.length) { toast('Nada marcado para adicionar.'); return; }
+  const list = shoppingListChoice(external.listas);
+  openSheet('<h2>' + esc(title) + '</h2>' +
+    '<p class="hint">' + esc(note) + ' Destino: ' +
+    (list ? 'lista “' + esc(list.name) + '” das Listas' : 'nova lista “Mantimentos” nas Listas') +
+    '. Confira antes — nada é lançado sem a sua confirmação.</p>' +
+    items.map((i, idx) =>
+      '<div class="rowline"><input type="checkbox" class="check-big preview-check" data-idx="' + idx +
+      '" checked aria-label="' + esc(i.name) + '"><div class="grow"><b>' + esc(i.raw || i.name) + '</b>' +
+      (i.qty ? '<span>quantidade ' + esc(i.qty) + (i.unit ? ' ' + esc(i.unit) : '') + '</span>' : '') +
+      '</div></div>').join('') +
+    '<button class="btn" id="previewConfirm">Confirmar e adicionar às Listas</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar sem lançar</button>');
+  $('previewConfirm').addEventListener('click', async () => {
+    const chosen = [...document.querySelectorAll('.preview-check')]
+      .filter(cb => cb.checked).map(cb => items[Number(cb.dataset.idx)]);
+    if (!chosen.length) { toast('Nada marcado para adicionar.'); return; }
+    closeSheet();
+    await addItemsToListas(chosen);
+  });
+}
+async function addItemsToListas(items) {
+  if (window.EMOHOUSE_GUEST) {
+    toast('No modo convidado não lanço nas Listas da casa. Use Copiar/Compartilhar.');
+    return;
+  }
+  /* Base: gaveta remota quando der; senão o cache local deste aparelho
+     (as Listas mesclam por id e sobem quando sincronizarem). */
+  let listas = external.listas && typeof external.listas === 'object'
+    ? JSON.parse(JSON.stringify(external.listas)) : null;
+  let remote = false;
+  if (houseId && await ensureSession()) {
+    try {
+      const rows = await api('/rest/v1/lists_state?select=data,updated_at&house_id=eq.' +
+        encodeURIComponent(houseId));
+      if (rows && rows.length && rows[0].data) { listas = rows[0].data; remote = true; }
+    } catch (e) { /* segue com o cache local */ }
+  }
+  if (!listas || !Array.isArray(listas.lists)) listas = {format: 'emohouse-listas', version: 1, lists: [], items: [], templates: [], updatedAt: 0};
+  if (!Array.isArray(listas.items)) listas.items = [];
+  let list = shoppingListChoice(listas);
+  const now = Date.now();
+  if (!list) {
+    list = {id: uid(), name: 'Mantimentos', templateId: 'mantimentos', icon: '🧺',
+      owner: 'casa', tags: [], favorite: false, archived: false, order: 0,
+      deleted: false, createdAt: now, updatedAt: now};
+    listas.lists.push(list);
+  }
+  const openNames = new Set(listas.items
+    .filter(i => i && !i.deleted && !i.done && i.listId === list.id)
+    .map(i => normText(i.title)));
+  let added = 0, skipped = 0;
+  items.forEach(i => {
+    if (openNames.has(normText(i.name))) { skipped++; return; }
+    listas.items.push({id: uid(), listId: list.id, title: i.name, done: false,
+      doneAt: 0, priority: 0, tags: [], owner: 'casa', note: i.note || '', link: '',
+      fields: Object.assign({}, i.qty ? {qty: i.qty} : {}, i.unit ? {unit: i.unit} : {}),
+      links: [], order: now + added, history: [], deleted: false,
+      createdAt: now, updatedAt: now});
+    added++;
+  });
+  listas.updatedAt = now;
+  external.listas = listas;
+  try { localStorage.setItem('emohouse_listas_state', JSON.stringify(listas)); } catch (e) {}
+  let synced = false;
+  if (remote && houseId) {
+    try {
+      await api('/rest/v1/lists_state?house_id=eq.' + encodeURIComponent(houseId), {
+        method: 'PATCH',
+        headers: Object.assign(headers(true), {Prefer: 'return=minimal'}),
+        body: JSON.stringify({house_id: houseId, data: listas,
+          updated_at: new Date().toISOString(),
+          updated_by: (session.user && session.user.id) || null})
+      });
+      synced = true;
+    } catch (e) { /* fica no aparelho e sobe pelas Listas */ }
+  }
+  renderAll();
+  toast(added + (added === 1 ? ' item adicionado' : ' itens adicionados') +
+    ' à lista “' + list.name + '”' +
+    (skipped ? ' (' + skipped + ' já estavam lá)' : '') +
+    (synced ? ' e sincronizado.' : ' neste aparelho — sincroniza ao abrir as Listas.'));
+}
+function copyText(text, okMsg) {
+  const done = () => toast(okMsg);
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); }
+  catch (e) { toast('Não consegui copiar neste aparelho.'); }
+  ta.remove();
+}
+function shareText(title, text) {
+  if (navigator.share) navigator.share({title, text}).catch(() => {});
+  else copyText(text, 'Compartilhar não está disponível aqui — copiei o texto.');
+}
+
+/* ---------- Exportar / importar ---------- */
+function exportJson() {
+  const payload = Object.assign({}, state, {exportedAt: new Date().toISOString()});
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'emohouse-vida-' + todayIso() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('JSON da Vida exportado.');
+}
+let importCandidate = null;
+function onImportFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  $('importFileName').textContent = file.name;
+  file.text().then(text => {
+    let obj;
+    try { obj = JSON.parse(text); }
+    catch (e) { toast('Arquivo inválido: não consegui ler o JSON.'); return; }
+    const error = validateVidaImport(obj);
+    if (error) { toast(error); return; }
+    importCandidate = sanitizeVidaState(obj);
+    const c = vidaCounts(importCandidate);
+    openSheet('<h2>Prévia da importação</h2>' +
+      '<p class="hint">O arquivo traz: ' + c.places + ' onde-está, ' + c.photos + ' fotos, ' +
+      c.recipes + ' receitas, ' + c.wellness + ' registros de saúde leve, ' +
+      c.contacts + ' contatos de emergência, ' + c.dates + ' datas e ' +
+      c.outings + ' listas de saída. Mesclar junta com o que já existe (vale o mais novo de cada registro); substituir troca tudo. Dá para desfazer depois.</p>' +
+      '<button class="btn" data-act="import-merge">Mesclar com o que já existe</button>' +
+      '<button class="btn danger" data-act="import-replace">Substituir tudo</button>' +
+      '<button class="btn ghost" data-act="close-sheet">Voltar sem importar</button>');
+  }).catch(() => toast('Não consegui ler esse arquivo.'));
+}
+function applyImport(mode) {
+  if (!importCandidate) return;
+  try { localStorage.setItem(UNDO_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
+  state = mode === 'replace' ? importCandidate : mergeVidaStates(state, importCandidate);
+  importCandidate = null;
+  closeSheet(); saveState();
+  toast('Importação feita. Se não era isso, desfaça no Mais.', 'Desfazer', undoImport);
+}
+function undoImport() {
+  try {
+    const prev = JSON.parse(localStorage.getItem(UNDO_IMPORT_KEY) || 'null');
+    if (!prev) return;
+    state = sanitizeVidaState(prev);
+    localStorage.removeItem(UNDO_IMPORT_KEY);
+    saveState();
+    toast('Importação desfeita.');
+  } catch (e) {}
+}
+
+/* ---------- Sincronização (vida_state) + leitura das gavetas ---------- */
+const CFG = {
+  url: 'https://edjbkmygbmwgpzegwdvl.supabase.co',
+  publishableKey: 'sb_publishable_z77XGpTHoXz8FkFANRYCtA_7A9DQ9fD'
+};
+let session = null, houseId = null, syncTimer = null;
+function setSyncStatus(text) { $('syncStatus').textContent = text; }
+function headers(auth) {
+  const h = {apikey: CFG.publishableKey, 'Content-Type': 'application/json'};
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  return h;
+}
+async function api(path, opts) {
+  const r = await fetch(CFG.url + path, Object.assign({headers: headers(true)}, opts || {}));
+  if (!r.ok) { const err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+async function ensureSession() {
+  try { session = JSON.parse(localStorage.getItem('emohouse_session') || 'null'); }
+  catch (e) { session = null; }
+  if (!session || !session.refresh_token) return false;
+  if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return true;
+  try {
+    const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: headers(false),
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if (!r.ok) return false;
+    session = await r.json();
+    session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.saveSession(session);
+    return true;
+  } catch (e) { return !!session.access_token; }
+}
+async function ensureHouse() {
+  if (houseId) return true;
+  const uidUser = session && session.user && session.user.id;
+  if (!uidUser) return false;
+  const mine = await api('/rest/v1/house_members?select=house_id&user_id=eq.' +
+    encodeURIComponent(uidUser));
+  houseId = mine && mine[0] ? mine[0].house_id : null;
+  return !!houseId;
+}
+async function syncNow() {
+  if (window.EMOHOUSE_GUEST) { setSyncStatus('Modo convidado — só neste aparelho, sem sincronizar'); return; }
+  if (!navigator.onLine) { setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar'); return; }
+  if (!(await ensureSession())) { setSyncStatus('Neste aparelho — entre pelo hub para sincronizar com a casa'); return; }
+  try {
+    if (!(await ensureHouse())) { setSyncStatus('Neste aparelho — conta ainda não ligada à casa'); return; }
+    if (window.EMOHOUSE_BRIDGE) EMOHOUSE_BRIDGE.refreshUserChipAvatar(true);
+    setSyncStatus('Sincronizando com a casa…');
+    const rows = await api('/rest/v1/vida_state?select=data,updated_at&house_id=eq.' +
+      encodeURIComponent(houseId));
+    const uidUser = session.user && session.user.id;
+    const payload = data => JSON.stringify({house_id: houseId, data,
+      updated_at: new Date().toISOString(), updated_by: uidUser || null});
+    if (!rows || !rows.length) {
+      await api('/rest/v1/vida_state', {method: 'POST',
+        headers: Object.assign(headers(true), {Prefer: 'return=minimal'}), body: payload(state)});
+    } else {
+      const remote = sanitizeVidaState(rows[0].data);
+      const merged = mergeVidaStates(remote, state);
+      state = merged;
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        await api('/rest/v1/vida_state?house_id=eq.' + encodeURIComponent(houseId), {
+          method: 'PATCH',
+          headers: Object.assign(headers(true), {Prefer: 'return=minimal'}),
+          body: payload(merged)});
+      }
+      renderAll();
+    }
+    setSyncStatus('Sincronizado com a casa — vale para todos os usuários');
+    loadExternalRemote();
+  } catch (e) {
+    if (e.status === 404 || e.status === 400) {
+      setSyncStatus('Neste aparelho — a sincronização aguarda o SQL da Vida ser rodado uma vez no Supabase');
+      loadExternalRemote();
+    } else if (!navigator.onLine) {
+      setSyncStatus('Offline — vale neste aparelho e sincroniza quando a internet voltar');
+    } else {
+      setSyncStatus('Neste aparelho — não consegui sincronizar agora; tento de novo ao alterar');
+    }
+  }
+}
+function scheduleSync() {
+  if (window.EMOHOUSE_GUEST) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1200);
+}
+window.addEventListener('online', () => syncNow());
+/* Gavetas das outras áreas, só leitura, para calendário e compras. */
+async function loadExternalRemote() {
+  if (window.EMOHOUSE_GUEST || !houseId || !(await ensureSession())) return;
+  const uidUser = session.user && session.user.id;
+  const jobs = [
+    ['estoque', '/rest/v1/house_state?select=data&id=eq.' + encodeURIComponent(houseId)],
+    ['listas', '/rest/v1/lists_state?select=data&house_id=eq.' + encodeURIComponent(houseId)],
+    ['documentos', '/rest/v1/documents_state?select=data&house_id=eq.' + encodeURIComponent(houseId)],
+    ['financas', '/rest/v1/finance_state?select=data&house_id=eq.' + encodeURIComponent(houseId)],
+    ['saudeCasa', '/rest/v1/home_care_state?select=data&house_id=eq.' + encodeURIComponent(houseId)],
+    ['cabelo', '/rest/v1/hair_state?select=data&house_id=eq.' + encodeURIComponent(houseId)],
+    ['cronograma', '/rest/v1/schedule_state?select=data&house_id=eq.' +
+      encodeURIComponent(houseId) + '&user_id=eq.' + encodeURIComponent(uidUser || '')]
+  ];
+  const results = await Promise.allSettled(jobs.map(([, path]) => api(path)));
+  let any = false;
+  results.forEach((res, i) => {
+    if (res.status === 'fulfilled' && res.value && res.value.length && res.value[0].data) {
+      external[jobs[i][0]] = res.value[0].data;
+      any = true;
+    }
+  });
+  if (any) { external.fromRemote = true; renderAll(); }
+}
+
+/* ---------- Cliques ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  switch (act) {
+    case 'close-sheet': closeSheet(); break;
+    case 'confirm-yes': { const fn = confirmFn; confirmFn = null; closeSheet(); if (fn) fn(); break; }
+    case 'go': setView(id); break;
+    case 'cal-mode': calMode = id; renderCalendario(); break;
+    case 'cal-today':
+      calSelected = todayIso(); calCursor = calSelected.slice(0, 8) + '01';
+      renderCalendario(); break;
+    case 'cal-prev':
+      if (calMode === 'semana') calSelected = addDaysIso(calSelected, -7);
+      else { calCursor = addMonthsIso(calCursor, -1); calSelected = calCursor; }
+      renderCalendario(); break;
+    case 'cal-next':
+      if (calMode === 'semana') calSelected = addDaysIso(calSelected, 7);
+      else { calCursor = addMonthsIso(calCursor, 1); calSelected = calCursor; }
+      renderCalendario(); break;
+    case 'cal-day': calSelected = id; renderCalendario(); break;
+    case 'edit-place': placeForm(byId('places', id)); break;
+    case 'delete-place': deleteWithUndo('places', id, 'Registro'); break;
+    case 'edit-photo': photoForm(byId('photos', id)); break;
+    case 'delete-photo': deleteWithUndo('photos', id, 'Foto'); break;
+    case 'edit-recipe': recipeForm(byId('recipes', id)); break;
+    case 'delete-recipe': deleteWithUndo('recipes', id, 'Receita'); break;
+    case 'recipe-detail': recipeDetail(byId('recipes', id)); break;
+    case 'cook': openCook(byId('recipes', id)); break;
+    case 'cook-next': if (cookState) { cookState.step++; renderCook(); } break;
+    case 'cook-prev': if (cookState) { cookState.step = Math.max(-1, cookState.step - 1); renderCook(); } break;
+    case 'cook-close': closeCook(); break;
+    case 'recipe-shopping': {
+      const recipe = byId('recipes', id);
+      if (!recipe) break;
+      previewToList('Ingredientes de “' + recipe.title + '”',
+        recipeShoppingItems(recipe).map(i => Object.assign({}, i,
+          {note: 'da receita ' + recipe.title})),
+        'Ingredientes da receita, um por linha.');
+      break;
+    }
+    case 'sugg-to-list': {
+      const names = new Set([...document.querySelectorAll('.sugg-check')]
+        .filter(cb => cb.checked).map(cb => cb.dataset.name));
+      previewToList('Sugestões de compra',
+        suggestionsNow().filter(s => names.has(s.name) && !s.alreadyListed)
+          .map(s => ({name: s.name, qty: '', unit: s.unit, raw: s.name,
+            note: s.reasons.join(' · ')})),
+        'Sugerido pelo ritmo da despensa — confira as quantidades nas Listas.');
+      break;
+    }
+    case 'sugg-copy': case 'sugg-share': {
+      const sugg = suggestionsNow().filter(s => !s.alreadyListed);
+      const text = 'Compras sugeridas pelo ritmo da casa:\n' +
+        sugg.map(s => '• ' + s.name + ' — ' + s.reasons.join(' · ')).join('\n');
+      if (act === 'sugg-copy') copyText(text, 'Sugestões copiadas.');
+      else shareText('Compras sugeridas', text);
+      break;
+    }
+    case 'wellness-owner': wellnessOwner = id; renderSaude(); break;
+    case 'new-wellness': wellnessForm(null); break;
+    case 'edit-wellness': wellnessForm(byId('wellness', id)); break;
+    case 'delete-wellness': deleteWithUndo('wellness', id, 'Registro'); break;
+    case 'edit-emergency': emergencyForm(); break;
+    case 'copy-address': copyText(state.emergency.address, 'Endereço copiado.'); break;
+    case 'new-contact': contactForm(null); break;
+    case 'edit-contact': contactForm(byId('contacts', id)); break;
+    case 'delete-contact': deleteWithUndo('contacts', id, 'Contato'); break;
+    case 'new-info': infoForm(null); break;
+    case 'edit-info': infoForm(byId('infos', id)); break;
+    case 'delete-info': deleteWithUndo('infos', id, 'Informação'); break;
+    case 'edit-date': dateForm(byId('dates', id)); break;
+    case 'delete-date': deleteWithUndo('dates', id, 'Data'); break;
+    case 'outing-suggestion': outingForm(null, OUTING_SUGGESTIONS[Number(id)]); break;
+    case 'outing-open': openOutingId = id; renderSair(); break;
+    case 'edit-outing': outingForm(byId('outings', id)); break;
+    case 'delete-outing': deleteWithUndo('outings', id, 'Lista de saída'); break;
+    case 'outing-reset': {
+      const idx = state.outings.findIndex(o => o.id === id);
+      if (idx >= 0) {
+        const next = resetOutingChecks(state.outings[idx]);
+        if (next) { state.outings[idx] = next; saveState(); toast('Marcas limpas — a lista-modelo continua igual.'); }
+      }
+      break;
+    }
+    case 'export': exportJson(); break;
+    case 'import-merge': applyImport('merge'); break;
+    case 'import-replace': applyImport('replace'); break;
+    case 'undo-import': undoImport(); break;
+  }
+});
+
+/* ---------- Início ---------- */
+loadExternalLocal();
+renderAll();
+setView('hoje');
+syncNow();
+(function openFromLink() {
+  const params = new URLSearchParams(location.search);
+  const view = params.get('secao') || (location.hash || '').replace('#', '');
+  if (VIEWS.includes(view)) setView(view);
+})();
+</script>
+<script src="../shared/search-collapse.js"></script>
+</body>
+</html>
