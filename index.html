@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
-<link rel="stylesheet" href="shared/hub.css?v=3.70">
+<link rel="stylesheet" href="shared/hub.css?v=3.71">
 <script src="shared/permissions.js" data-area="hub"></script>
 <style>
 /* Controles da inicial: estilo crítico embutido para nunca aparecerem crus,
@@ -197,7 +197,7 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
 .home-page-tab.is-on{background:#4f46e5;color:#fff;border-color:#4f46e5}
 .home-page-edit{margin-left:auto}
 .page-hidden{display:none!important}
-/* Hub 3.70: virada de página de livro ao trocar de página da inicial */
+/* Hub 3.70/3.71: virada de página de livro, tempo ajustável (padrão 2,0 s) */
 #homeBox{overflow-x:clip;position:relative}
 .home-page-tab{transition:background-color .25s ease,color .25s ease,border-color .25s ease,transform .25s ease}
 .home-page-tab.is-on{transform:scale(1.04)}
@@ -205,10 +205,10 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
 .page-flip-leaf{position:absolute;inset:0;overflow:hidden;background:var(--bg);border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform;box-shadow:0 18px 44px rgba(23,20,56,.28)}
 .page-flip-leaf>*{position:absolute;margin:0!important;pointer-events:none}
 .page-flip-shade{position:absolute;inset:0;pointer-events:none;opacity:0}
-.page-flip-next{transform-origin:left center;animation:page-flip-next .58s cubic-bezier(.3,.65,.35,1) both}
-.page-flip-prev{transform-origin:right center;animation:page-flip-prev .58s cubic-bezier(.3,.65,.35,1) both}
-.page-flip-next .page-flip-shade{background:linear-gradient(to right,rgba(0,0,0,.38),rgba(0,0,0,0) 42%);animation:page-flip-shade .58s ease both}
-.page-flip-prev .page-flip-shade{background:linear-gradient(to left,rgba(0,0,0,.38),rgba(0,0,0,0) 42%);animation:page-flip-shade .58s ease both}
+.page-flip-next{transform-origin:left center;animation:page-flip-next var(--page-flip-duration,2s) cubic-bezier(.3,.65,.35,1) both}
+.page-flip-prev{transform-origin:right center;animation:page-flip-prev var(--page-flip-duration,2s) cubic-bezier(.3,.65,.35,1) both}
+.page-flip-next .page-flip-shade{background:linear-gradient(to right,rgba(0,0,0,.38),rgba(0,0,0,0) 42%);animation:page-flip-shade var(--page-flip-duration,2s) ease both}
+.page-flip-prev .page-flip-shade{background:linear-gradient(to left,rgba(0,0,0,.38),rgba(0,0,0,0) 42%);animation:page-flip-shade var(--page-flip-duration,2s) ease both}
 @keyframes page-flip-next{0%{transform:rotateY(0deg)}55%{transform:rotateY(-96deg)}100%{transform:rotateY(-178deg)}}
 @keyframes page-flip-prev{0%{transform:rotateY(0deg)}55%{transform:rotateY(96deg)}100%{transform:rotateY(178deg)}}
 @keyframes page-flip-shade{0%{opacity:0}45%{opacity:1}100%{opacity:.15}}
@@ -222,6 +222,11 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
 .page-config-row input[type=text]{margin-bottom:8px}
 .page-items{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .page-items .checkline{margin:0;min-height:44px;font-size:13.5px}
+.flip-time-row{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+.flip-time-row input[type=range]{flex:1;min-width:0;min-height:52px;accent-color:#4f46e5;cursor:pointer}
+.flip-time-btn{appearance:none;-webkit-appearance:none;flex:none;width:52px;min-height:52px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:24px;font-weight:900;cursor:pointer}
+.flip-time-btn:active{transform:scale(.96)}
+.flip-time-value{flex:none;min-width:64px;text-align:center;font-weight:900;font-size:17px}
 @media(max-width:760px){.area-filter{flex-wrap:wrap}.search-mode{margin-left:auto}}
 </style>
 <script src="shared/theme.js"></script>
@@ -672,6 +677,14 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
       <option value="baixo">Abaixo das áreas</option>
       <option value="off">Desativada</option>
     </select>
+    <label for="homeFlipTime">Tempo da virada de página</label>
+    <div class="flip-time-row">
+      <button type="button" class="flip-time-btn" id="homeFlipMinus" aria-label="Diminuir tempo da virada">−</button>
+      <input type="range" id="homeFlipTime" min="0.1" max="10" step="0.1" value="2" aria-label="Tempo da virada de página em segundos">
+      <button type="button" class="flip-time-btn" id="homeFlipPlus" aria-label="Aumentar tempo da virada">+</button>
+      <output class="flip-time-value" id="homeFlipTimeValue" for="homeFlipTime">2,0 s</output>
+    </div>
+    <p class="muted">De 0,1 a 10 segundos, de 0,1 em 0,1. Fica salvo para você neste aparelho.</p>
     <div id="homePagesBody"></div>
     <div class="modal-foot"><button class="btn ghost" id="homePagesAddBtn" type="button">＋ Nova página</button><button class="btn" id="homePagesCloseBtn" type="button">Pronto</button></div>
   </section>
@@ -5116,6 +5129,14 @@ async function restorePendingBackup() {
   /* Hub 3.70: virada de página de livro — retrato da página atual dobra em 3D
      sobre a nova, na direção da troca (deslize ou ordem das abas). */
   const reduceMotion=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Hub 3.71: tempo da virada ajustável — padrão 2,0 s, faixa 0,1–10,0 s,
+     passo 0,1 s, salvo por pessoa neste aparelho. */
+  function sanitizeFlipSeconds(v){const n=Number(v);if(!isFinite(n))return 2;return Math.min(10,Math.max(0.1,Math.round(n*10)/10));}
+  function flipKey(){let who='casa';try{who=String((typeof myName!=='undefined'&&myName)||'casa').trim().toLowerCase()||'casa';}catch(e){}return 'emohouse_hub_flip_seconds_'+who;}
+  function flipSeconds(){try{const v=localStorage.getItem(flipKey());return v===null?2:sanitizeFlipSeconds(v);}catch(e){return 2;}}
+  function setFlipSeconds(v){const s=sanitizeFlipSeconds(v);try{localStorage.setItem(flipKey(),String(s));}catch(e){}syncFlipControl();return s;}
+  function flipLabel(s){return s.toFixed(1).replace('.',',')+' s';}
+  function syncFlipControl(){const r=$('homeFlipTime'),o=$('homeFlipTimeValue');const s=flipSeconds();if(r)r.value=String(s);if(o)o.textContent=flipLabel(s);}
   function snapshotLeaf(dir){
     if(!dir||reduceMotion())return null;
     try{
@@ -5128,6 +5149,7 @@ async function restorePendingBackup() {
       const homeRect=home.getBoundingClientRect();
       const overlay=document.createElement('div');
       overlay.className='page-flip-overlay';overlay.setAttribute('aria-hidden','true');
+      overlay.style.setProperty('--page-flip-duration',flipSeconds()+'s');
       overlay.style.left=(left-homeRect.left)+'px';
       overlay.style.top=(top-homeRect.top)+'px';
       overlay.style.width=(right-left)+'px';
@@ -5159,7 +5181,7 @@ async function restorePendingBackup() {
     if(snap){
       snap.home.querySelectorAll('.page-flip-overlay').forEach(n=>n.remove());
       snap.home.appendChild(snap.overlay);
-      setTimeout(()=>snap.overlay.remove(),700);
+      setTimeout(()=>snap.overlay.remove(),flipSeconds()*1000+150);
     }
     const on=document.querySelector('#homePages .home-page-tab.is-on');
     if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduceMotion()?'auto':'smooth'});
@@ -5189,6 +5211,7 @@ async function restorePendingBackup() {
   function openConfig(){
     const body=$('homePagesBody'); const items=allItems();
     $('homeSearchPos').value=cfg.searchPos||'meio';
+    syncFlipControl();
     body.innerHTML=cfg.pages.map((p,idx)=>{
       const checks=p.items===null?'<p class="muted">Mostra tudo (página completa).</p>':'<div class="page-items">'+items.map(el=>'<label class="checkline"><input type="checkbox" data-page-item="'+p.id+'" value="'+el.dataset.area+'"'+(p.items.includes(el.dataset.area)?' checked':'')+'> '+escapeHtml(labelOf(el))+'</label>').join('')+'</div>';
       return '<div class="page-config-row"><label>Nome da página '+(idx+1)+'</label><input type="text" maxlength="30" data-page-name="'+p.id+'" value="'+escapeHtml(p.name||'')+'">'
@@ -5208,6 +5231,11 @@ async function restorePendingBackup() {
   document.addEventListener('DOMContentLoaded',()=>{
     apply();
     const sel=$('homeSearchPos'); if(sel)sel.addEventListener('change',()=>{cfg.searchPos=sel.value;save();apply();});
+    const flipRange=$('homeFlipTime');
+    if(flipRange)flipRange.addEventListener('input',()=>setFlipSeconds(flipRange.value));
+    const flipMinus=$('homeFlipMinus'); if(flipMinus)flipMinus.addEventListener('click',()=>setFlipSeconds(flipSeconds()-0.1));
+    const flipPlus=$('homeFlipPlus'); if(flipPlus)flipPlus.addEventListener('click',()=>setFlipSeconds(flipSeconds()+0.1));
+    syncFlipControl();
     const add=$('homePagesAddBtn'); if(add)add.addEventListener('click',()=>{if(cfg.pages.length>=6)return;cfg.pages.push({id:'p'+Date.now(),name:'Página '+(cfg.pages.length+1),items:[]});save();apply();openConfig();});
     const close=$('homePagesCloseBtn'); if(close)close.addEventListener('click',()=>{if(window.closeModal)closeModal('homePagesModal');else $('homePagesModal').classList.add('hidden');});
     const search=$('areaSearch'); if(search)search.addEventListener('input',()=>setTimeout(apply,0));
@@ -5218,7 +5246,7 @@ async function restorePendingBackup() {
         let i=cfg.pages.findIndex(p=>p.id===cfg.currentId);i=dx<0?Math.min(cfg.pages.length-1,i+1):Math.max(0,i-1);goTo(cfg.pages[i].id);},{passive:true});}
     setTimeout(apply,800); setTimeout(apply,2500);
   });
-  window.__emoHomePages={apply,openConfig};
+  window.__emoHomePages={apply,openConfig,flipSeconds,setFlipSeconds,sanitizeFlipSeconds};
 })();
 </script>
 <script src="shared/settings-categories.js"></script>

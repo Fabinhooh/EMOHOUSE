@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2027-01-01T15:30-03:00",
+  "atualizadoEm": "2027-01-01T16:05-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.70",
+  "versaoHub": "3.71",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -753,6 +753,11 @@
       "data": "2027-01-01",
       "versao": "3.70",
       "resumo": "Virada de página de livro (3D, direcional) ao trocar de página da inicial, substituindo o deslize da 3.69; prefers-reduced-motion sem animação. Sem SQL novo."
+    },
+    {
+      "data": "2027-01-01",
+      "versao": "3.71",
+      "resumo": "Tempo da virada de página de livro ajustável no painel Páginas: padrão 2,0 s, faixa 0,1–10,0 s passo 0,1 s, salvo por pessoa no aparelho. Sem SQL novo."
     }
   ]
 }
