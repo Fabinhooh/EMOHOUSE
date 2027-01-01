@@ -12,8 +12,8 @@
 <script src="../shared/session-bridge.js"></script>
 <script src="../shared/guest-gate.js" data-area="prestadores" data-keys="emohouse_prestadores_"></script>
 <style>
-  body{padding-bottom:220px}
-  @media(max-width:560px){body{padding-bottom:300px}}
+  body{padding-bottom:280px}
+  @media(max-width:560px){body{padding-bottom:380px}}
   .wrap{max-width:980px}
   .summary-card{background:linear-gradient(135deg,#4f46e5 0%,#6d5df6 55%,#0ea5a4 135%);color:#fff;border:0}
   .summary-card .big{font-size:28px;font-weight:900;letter-spacing:-.02em;margin:2px 0 4px}
@@ -102,12 +102,25 @@
   .new-spec{display:flex;gap:8px;align-items:stretch;margin:0 0 12px}
   .new-spec input{flex:1;margin:0;min-width:0}
   .new-spec .btn{width:auto;margin:0;flex:none}
-  .toast{bottom:calc(190px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+  .toast{bottom:calc(250px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
   .shortcut{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;margin:8px 0;box-shadow:var(--shadow);min-height:60px}
   .shortcut b{flex:1}.shortcut span{color:var(--muted);font-size:13px}
   .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}
   .kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;overflow-wrap:anywhere}
   a.doclink{color:var(--brand);font-weight:800;word-break:break-all}
+  .stars{display:inline-flex;gap:2px;align-items:center;color:#d97706;font-size:17px;letter-spacing:1px}
+  .stars .off{color:var(--line)}
+  .stars button{appearance:none;border:0;background:transparent;color:var(--line);font-size:32px;line-height:1;padding:6px 3px;min-width:44px;min-height:48px;cursor:pointer}
+  .stars button[aria-pressed="true"]{color:#d97706}
+  .service{border:1px solid var(--line);border-radius:1.25rem;padding:12px 14px;margin:10px 0;background:var(--card)}
+  .service h4{margin:0 0 4px;font-size:16px;overflow-wrap:anywhere}
+  .service .actions{margin-top:8px}
+  .warranty-box{background:#fffbeb;color:#92400e;border:1px solid #fde68a;border-radius:1.25rem;padding:12px 14px;margin:12px 0;font-size:15px}
+  html[data-theme="dark"] .warranty-box{background:rgba(245,158,11,.16);color:#fde68a;border-color:rgba(245,158,11,.4)}
+  .ok-box{background:#f0fdfa;color:#115e59;border:1px solid #99f6e4;border-radius:1.25rem;padding:12px 14px;margin:12px 0;font-size:15px}
+  html[data-theme="dark"] .ok-box{background:rgba(20,184,166,.16);color:#99f6e4;border-color:rgba(20,184,166,.4)}
+  .detail-section{margin:18px 0 6px;font-size:17px}
+  .toast button{appearance:none;border:0;background:#fff;color:#312e81;font:inherit;font-weight:900;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
   .warn-box{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:1.25rem;padding:14px 16px;margin:12px 0;font-size:15px}
   html[data-theme="dark"] .warn-box{background:rgba(220,38,38,.16);color:#fca5a5;border-color:rgba(220,38,38,.4)}
 </style>
@@ -147,6 +160,12 @@
     <option value="testado">Já fez serviço</option>
     <option value="indicado">Indicado, ainda não testado</option>
   </select>
+  <select id="badgeFilter" aria-label="Filtrar por selo"></select>
+  <select id="sortFilter" aria-label="Ordenar prestadores">
+    <option value="">Ordenar: confiança</option>
+    <option value="estrelas">Ordenar: estrelas</option>
+    <option value="recente">Ordenar: último serviço</option>
+  </select>
 </div>
 
 <nav class="dock" aria-label="Navegação de Prestadores de Serviço">
@@ -164,11 +183,13 @@
 
 <script>
 'use strict';
-/* Prestadores de Serviço — fase 1 (desenho aprovado por Fábio em
-   2026-12-30): cadastro, os 3 estados (já fez serviço / indicado ainda
-   não testado / nunca mais chamar com motivo), busca e filtros,
-   WhatsApp direto. Estrelas, selos e histórico são a fase 2 — o modelo
-   de dados já guarda os campos vazios, sem UI deles agora.
+/* Prestadores de Serviço — fases 1 a 3 (desenho aprovado por Fábio em
+   2026-12-30; fases 2 e 3 pedidas em 2026-12-31): cadastro, os 3
+   estados, busca/filtros/voz, WhatsApp direto, histórico de serviços
+   com garantia, avaliação em estrelas + selos práticos e de decisão,
+   e integrações com Saúde da casa (sugestão), Documentos (orçamento/
+   nota/garantia ligados ao serviço) e Finanças (pagamento vira
+   lançamento com prévia, confirmação e desfazer, sem duplicar).
    Dados neste aparelho (prefixo emohouse_prestadores_) e, com login da
    casa, sincronizados na gaveta providers_state do mesmo Supabase
    (schema-supabase-prestadores.sql). Enquanto a tabela não existir,
@@ -184,6 +205,43 @@ const STATUS_LABEL = {testado:'Já fez serviço pra gente', indicado:'Indicado �
 /* === PRESTADORES PURE START === */
 const PRESTADORES_FORMAT = 'emohouse-prestadores';
 const PROVIDER_STATUSES = ['testado','indicado','nunca-mais'];
+const DEFAULT_BADGES = ['Pontual','Limpa depois','Aceita Pix','Preço justo','Explica antes','Traz material','Atende urgência','Caprichoso','Enrola no prazo','Cobra visita','Só dinheiro','Difícil de agendar','Deixou sujeira'];
+const DECISION_BADGES = ['Chamaria de novo','Só em urgência'];
+const PAYMENT_METHODS = ['Pix','Dinheiro','Cartão de Crédito','Cartão de Débito','Transferência','Outro'];
+function cleanBadges(list) {
+  const out = [], seen = new Set();
+  (Array.isArray(list) ? list : []).forEach(b => {
+    const name = str(b, 60).trim(), key = normText(name);
+    if (name && !seen.has(key)) { seen.add(key); out.push(name); }
+  });
+  return out.slice(0, 30);
+}
+function isoOk(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
+function moneyOrNull(v) {
+  if (v === '' || v == null) return null;
+  const n = typeof v === 'number' ? v
+    : Number(String(v).replace(/[^0-9,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+function starsOrNull(v) { const n = Number(v); return n >= 1 && n <= 5 ? Math.round(n) : null; }
+function sanitizeService(h) {
+  if (!h || typeof h !== 'object') return null;
+  const desc = str(h.description, 300).trim();
+  if (!desc && !isoOk(h.date)) return null;
+  return {
+    id: str(h.id, 64) || uid(), date: isoOk(h.date) ? h.date : '',
+    description: desc, cost: moneyOrNull(h.cost),
+    payment: str(h.payment, 60).trim(),
+    warrantyUntil: isoOk(h.warrantyUntil) ? h.warrantyUntil : '',
+    note: str(h.note, 1000).trim(), documentLink: str(h.documentLink, 500).trim(),
+    stars: starsOrNull(h.stars), badges: cleanBadges(h.badges),
+    decisionBadge: DECISION_BADGES.includes(h.decisionBadge) ? h.decisionBadge : '',
+    comment: str(h.comment, 500).trim(),
+    financeNoteId: str(h.financeNoteId, 80).trim(),
+    deleted: !!h.deleted,
+    createdAt: Number(h.createdAt) || 0, updatedAt: Number(h.updatedAt) || 0
+  };
+}
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
 function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
 function normText(v) {
@@ -213,21 +271,24 @@ function sanitizeProvider(p) {
     region: str(p.region, 160).trim(), hours: str(p.hours, 160).trim(),
     urgency: !!p.urgency, referredBy: str(p.referredBy, 160).trim(),
     notes: str(p.notes, 1000).trim(), favorite: !!p.favorite,
-    /* Fase 2 (estrelas + selos + histórico): campos já no modelo,
-       vazios até a UI deles nascer — nada é inventado agora. */
-    stars: stars >= 1 && stars <= 5 ? stars : null,
-    badges: Array.isArray(p.badges) ? p.badges.map(b => str(b, 60).trim()).filter(Boolean).slice(0, 30) : [],
-    decisionBadge: str(p.decisionBadge, 60).trim(),
-    history: Array.isArray(p.history) ? p.history.filter(h => h && typeof h === 'object').slice(0, 500) : [],
+    /* Fase 2: estrelas + selos + histórico. Indicado sem nenhum
+       serviço não tem estrela — não fingir experiência que não houve. */
+    stars: (status === 'indicado' && !(Array.isArray(p.history) && p.history.some(h => h && !h.deleted)))
+      ? null : starsOrNull(stars),
+    badges: cleanBadges(p.badges),
+    decisionBadge: DECISION_BADGES.includes(p.decisionBadge) ? p.decisionBadge : '',
+    ratingComment: str(p.ratingComment, 500).trim(),
+    history: Array.isArray(p.history) ? p.history.map(sanitizeService).filter(Boolean).slice(0, 500) : [],
     deleted: !!p.deleted,
     createdAt: Number(p.createdAt) || 0, updatedAt: Number(p.updatedAt) || 0
   };
 }
 function sanitizePrestadoresState(raw) {
-  const out = {format: PRESTADORES_FORMAT, version: 1, providers: [], specialties: [], updatedAt: 0};
+  const out = {format: PRESTADORES_FORMAT, version: 2, providers: [], specialties: [], badges: [], updatedAt: 0};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   out.providers = Array.isArray(raw.providers) ? raw.providers.map(sanitizeProvider).filter(Boolean) : [];
   out.specialties = cleanSpecialties(raw.specialties);
+  out.badges = cleanBadges(raw.badges);
   out.updatedAt = Number(raw.updatedAt) || 0;
   return out;
 }
@@ -244,6 +305,7 @@ function mergePrestadoresStates(a, b) {
   return sanitizePrestadoresState({
     providers: mergeById(A.providers, B.providers),
     specialties: cleanSpecialties([...A.specialties, ...B.specialties]),
+    badges: cleanBadges([...(A.badges || []), ...(B.badges || [])]),
     updatedAt: Math.max(A.updatedAt, B.updatedAt)
   });
 }
@@ -296,16 +358,23 @@ function providerMatches(p, query) {
   const q = normText(query);
   if (!q) return true;
   const hay = normText([p.name, p.specialties.join(' '), p.region, p.address,
-    p.referredBy, p.notes, p.email].join(' '));
+    p.referredBy, p.notes, p.email, (p.badges || []).join(' '), p.decisionBadge].join(' '));
   return q.split(/\s+/).every(word => hay.includes(word));
 }
 /* Ordenação: favoritos primeiro, testados antes dos indicados,
    nome por último. "Nunca mais" nunca entra na lista principal. */
-function sortProviders(list) {
+function sortProviders(list, sortBy) {
   const rank = p => p.status === 'testado' ? 0 : p.status === 'indicado' ? 1 : 2;
-  return [...list].sort((a, b) =>
-    (b.favorite - a.favorite) || (rank(a) - rank(b)) ||
-    a.name.localeCompare(b.name, 'pt-BR'));
+  return [...list].sort((a, b) => {
+    if (sortBy === 'estrelas')
+      return ((b.stars || 0) - (a.stars || 0)) || (rank(a) - rank(b)) ||
+        a.name.localeCompare(b.name, 'pt-BR');
+    if (sortBy === 'recente')
+      return String(providerStats(b).lastDate).localeCompare(String(providerStats(a).lastDate)) ||
+        a.name.localeCompare(b.name, 'pt-BR');
+    return (b.favorite - a.favorite) || (rank(a) - rank(b)) ||
+      ((b.stars || 0) - (a.stars || 0)) || a.name.localeCompare(b.name, 'pt-BR');
+  });
 }
 function filterProviders(list, opts) {
   opts = opts || {};
@@ -316,15 +385,80 @@ function filterProviders(list, opts) {
     if (opts.favoritesOnly && !p.favorite) return false;
     if (opts.status && p.status !== opts.status) return false;
     if (opts.specialty && !p.specialties.some(s => normText(s) === normText(opts.specialty))) return false;
+    if (opts.badge && !(p.badges || []).some(b => normText(b) === normText(opts.badge)) &&
+        normText(p.decisionBadge) !== normText(opts.badge)) return false;
     return providerMatches(p, opts.query);
   });
-  return sortProviders(out);
+  return sortProviders(out, opts.sortBy);
 }
 function knownSpecialties(state) {
   const used = [];
   (state.providers || []).forEach(p => { if (!p.deleted) used.push(...p.specialties); });
   return cleanSpecialties([...DEFAULT_SPECIALTIES, ...(state.specialties || []), ...used])
     .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+function activeServices(p) {
+  return (p.history || []).filter(h => h && !h.deleted)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt - a.createdAt));
+}
+function providerStats(p) {
+  const services = activeServices(p);
+  return {
+    count: services.length,
+    lastDate: services.length ? services[0].date : '',
+    totalSpent: services.reduce((sum, h) => sum + (h.cost || 0), 0)
+  };
+}
+function warrantyInfo(p, today) {
+  const t = today || new Date().toISOString().slice(0, 10);
+  const list = activeServices(p).filter(h => h.warrantyUntil)
+    .map(h => ({service: h, until: h.warrantyUntil,
+      days: Math.round((new Date(h.warrantyUntil + 'T12:00:00') - new Date(t + 'T12:00:00')) / 86400000)}))
+    .sort((a, b) => a.until.localeCompare(b.until));
+  const active = list.filter(w => w.days >= 0);
+  return {nearest: active[0] || null, expiringSoon: active.filter(w => w.days <= 30), expired: list.filter(w => w.days < 0)};
+}
+function knownBadges(state) {
+  const used = [];
+  (state.providers || []).forEach(p => { if (!p.deleted) used.push(...(p.badges || [])); });
+  return cleanBadges([...DEFAULT_BADGES, ...(state.badges || []), ...used]);
+}
+/* Avaliação ao fechar um serviço atualiza a ficha sem apagar as
+   avaliações guardadas nos serviços anteriores. */
+function applyServiceRating(provider, service) {
+  const p = Object.assign({}, provider);
+  if (service.stars) p.stars = service.stars;
+  if (service.badges && service.badges.length)
+    p.badges = cleanBadges([...(p.badges || []), ...service.badges]);
+  if (service.decisionBadge) p.decisionBadge = service.decisionBadge;
+  if (service.comment) p.ratingComment = service.comment;
+  return p;
+}
+function validateServiceInput(data) {
+  if (!data || !str(data.description, 300).trim()) return 'Conte o que foi feito neste serviço.';
+  if (!isoOk(data.date)) return 'Informe a data do serviço.';
+  if (data.warrantyUntil && !isoOk(data.warrantyUntil)) return 'Confira a data da garantia.';
+  if (data.warrantyUntil && data.warrantyUntil < data.date) return 'A garantia termina antes do serviço? Confira as datas.';
+  return '';
+}
+/* Lançamento nas Finanças: nota de gasto pago, ligada ao serviço por
+   sourcePrestadorServiceId para nunca duplicar. */
+function financeNoteForService(provider, service, noteId) {
+  return {
+    id: noteId, date: service.date || new Date().toISOString().slice(0, 10),
+    store: provider.name, val: service.cost || 0, key: '',
+    method: service.payment || 'Pix', bank: '', color: '', scope: 'Casa',
+    photos: [], user: '', time: '', discount: 0, pantryStatus: '', destination: '',
+    notes: 'Serviço de prestador: ' + service.description +
+      ' (Prestadores de Serviço). Não lance de novo.',
+    source: 'prestadores', sourcePrestadorId: String(provider.id),
+    sourcePrestadorServiceId: String(service.id),
+    items: [{name: service.description, qty: 1, price: service.cost || 0}],
+    installments: null
+  };
+}
+function financeAlreadyLaunched(notes, serviceId) {
+  return (notes || []).some(n => n && String(n.sourcePrestadorServiceId || '') === String(serviceId));
 }
 /* === PRESTADORES PURE END === */
 
@@ -358,7 +492,25 @@ function toast(msg) {
 }
 function filters() {
   return {query: $('searchInput').value, specialty: $('specialtyFilter').value,
-    status: $('statusFilter').value};
+    status: $('statusFilter').value, badge: $('badgeFilter').value,
+    sortBy: $('sortFilter').value};
+}
+const fmtMoney = v => (Number(v) || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+const fmtDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+function starsHtml(stars) {
+  if (!stars) return '';
+  let out = '<span class="stars" aria-label="' + stars + ' de 5 estrelas">';
+  for (let i = 1; i <= 5; i++) out += '<span class="' + (i <= stars ? '' : 'off') + '">★</span>';
+  return out + '</span>';
+}
+function toastAction(msg, label, fn) {
+  const t = $('toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span><button type="button" id="toastActionBtn">' + esc(label) + '</button>';
+  t.classList.remove('hidden');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add('hidden'), 9000);
+  $('toastActionBtn').addEventListener('click', () => { t.classList.add('hidden'); fn(); });
 }
 const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>';
 const WHATS_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2.5-1.2-1 .8a6.6 6.6 0 0 1-1.9-1.9l.8-1L9.7 7.7z" fill="currentColor" stroke="none"/></svg>';
@@ -386,6 +538,11 @@ function contactActions(p) {
 }
 function providerCard(p) {
   const meta = [];
+  const stats = providerStats(p);
+  const warranty = warrantyInfo(p);
+  if (stats.count) meta.push(stats.count + ' serviço' + (stats.count === 1 ? '' : 's') +
+    (stats.lastDate ? ' · último em ' + fmtDate(stats.lastDate) : '') +
+    (stats.totalSpent ? ' · ' + fmtMoney(stats.totalSpent) + ' no total' : ''));
   if (p.referredBy) meta.push('Indicado por ' + esc(p.referredBy));
   if (p.region) meta.push('Atende ' + esc(p.region));
   if (p.hours) meta.push(esc(p.hours));
@@ -394,7 +551,14 @@ function providerCard(p) {
     '<button class="fav-toggle" type="button" data-act="fav" data-id="' + p.id + '" aria-pressed="' + !!p.favorite + '" aria-label="' + (p.favorite ? 'Desfavoritar ' : 'Favoritar ') + esc(p.name) + '" title="Favorito">' + STAR_SVG + '</button></div>' +
     '<div class="chips">' + statusChip(p) +
     p.specialties.map(s => '<span class="chip">' + esc(s) + '</span>').join('') +
-    (p.urgency ? '<span class="chip amber">atende urgência</span>' : '') + '</div>' +
+    (p.urgency ? '<span class="chip amber">atende urgência</span>' : '') +
+    (p.decisionBadge ? '<span class="chip teal">' + esc(p.decisionBadge) + '</span>' : '') +
+    (warranty.expiringSoon.length ? '<span class="chip amber">garantia vencendo em ' +
+      warranty.expiringSoon[0].days + ' dia' + (warranty.expiringSoon[0].days === 1 ? '' : 's') + '</span>' : '') +
+    '</div>' +
+    (p.stars || (p.badges || []).length
+      ? '<div class="chips">' + starsHtml(p.stars) +
+        (p.badges || []).map(b => '<span class="chip gray">' + esc(b) + '</span>').join('') + '</div>' : '') +
     (meta.length ? '<p class="meta">' + meta.join(' · ') + '</p>' : '') +
     (p.notes ? '<p class="meta">' + esc(p.notes) + '</p>' : '') +
     (p.status === 'nunca-mais' && p.neverReason
@@ -411,10 +575,12 @@ function renderSummary() {
   const indicados = all.filter(p => p.status === 'indicado').length;
   const nunca = all.filter(p => p.status === 'nunca-mais').length;
   $('summaryBig').textContent = all.length ? 'Contatos da casa' : 'Nenhum prestador ainda';
+  const expiringCount = all.reduce((n, p) => n + warrantyInfo(p).expiringSoon.length, 0);
   $('summarySub').textContent = all.length
     ? testados + ' já fez serviço · ' + indicados + ' indicado' + (indicados === 1 ? '' : 's') +
       ' ainda não testado' + (indicados === 1 ? '' : 's') +
-      (nunca ? ' · ' + nunca + ' na lista nunca mais' : '')
+      (nunca ? ' · ' + nunca + ' na lista nunca mais' : '') +
+      (expiringCount ? ' · ' + expiringCount + ' garantia' + (expiringCount === 1 ? '' : 's') + ' vencendo em 30 dias' : '')
     : 'Cadastre quem já cuida da casa com vocês e ache o contato num toque, sem caçar no WhatsApp.';
   const badge = document.querySelector('[data-view="nunca"] .badge');
   if (badge) badge.remove();
@@ -467,6 +633,25 @@ function renderAdicionar() {
     '<p class="meta"><b style="color:var(--ink)">Indicado, ainda não testado</b> — selo visível, sempre depois dos testados na busca.</p>' +
     '<p class="meta" style="margin-bottom:0"><b style="color:var(--ink)">Nunca mais chamar</b> — lista separada, com motivo, fora das sugestões.</p></div>';
 }
+function maisHistoryHtml() {
+  const all = [];
+  providers().forEach(p => activeServices(p).forEach(h => all.push({p, h})));
+  all.sort((a, b) => String(b.h.date).localeCompare(String(a.h.date)));
+  const expiring = [];
+  providers().forEach(p => warrantyInfo(p).expiringSoon.forEach(w => expiring.push({p, w})));
+  if (!all.length && !expiring.length) return '';
+  return '<h2 class="section-title">Histórico de serviços</h2>' +
+    (expiring.length ? '<div class="warranty-box"><b>Garantias vencendo:</b> ' +
+      expiring.map(x => esc(x.p.name) + ' — “' + esc(x.w.service.description) + '” até ' +
+        fmtDate(x.w.until)).join('; ') + '.</div>' : '') +
+    '<div class="card" style="margin:0">' +
+    all.slice(0, 20).map(x =>
+      '<p class="meta" style="margin:6px 0"><button class="btn ghost small" data-act="detail" data-id="' + x.p.id + '">' +
+      esc(x.p.name) + '</button> ' + esc(x.h.description) + ' · ' + fmtDate(x.h.date) +
+      (x.h.cost != null ? ' · ' + fmtMoney(x.h.cost) : '') + '</p>').join('') +
+    (all.length > 20 ? '<p class="meta">Mostrando os 20 mais recentes; o resto mora na ficha de cada prestador.</p>' : '') +
+    '</div>';
+}
 function renderMais() {
   const all = providers();
   $('view-mais').innerHTML =
@@ -481,6 +666,7 @@ function renderMais() {
     '<div class="card" style="margin:0"><p class="muted" style="margin-top:0">' +
     knownSpecialties(state).map(esc).join(' · ') + '</p>' +
     '<p class="muted" style="margin-bottom:0">Especialidade nova nasce no próprio cadastro do prestador, sem sair do formulário.</p></div>' +
+    maisHistoryHtml() +
     '<h2 class="section-title">Atalhos da casa</h2>' +
     '<a class="shortcut" href="../saude-casa/"><b>Saúde da casa</b><span>manutenção e revisões</span></a>' +
     '<a class="shortcut" href="../financas/"><b>Finanças</b><span>pagamentos da casa</span></a>' +
@@ -590,6 +776,36 @@ function providerDetail(p) {
   row('Observações', esc(p.notes));
   if (p.status !== 'nunca-mais' && p.lastNeverReason)
     row('Motivo antigo', 'Já esteve em “nunca mais chamar”: ' + esc(p.lastNeverReason));
+  const stats = providerStats(p);
+  const warranty = warrantyInfo(p);
+  const services = activeServices(p);
+  const canRate = p.status !== 'indicado' || stats.count > 0;
+  const ratingHtml = '<h3 class="detail-section">Avaliação de vocês</h3>' +
+    (canRate
+      ? (p.stars || (p.badges || []).length || p.decisionBadge
+          ? '<div class="chips">' + starsHtml(p.stars) +
+            (p.decisionBadge ? '<span class="chip teal">' + esc(p.decisionBadge) + '</span>' : '') +
+            (p.badges || []).map(b => '<span class="chip gray">' + esc(b) + '</span>').join('') + '</div>' +
+            (p.ratingComment ? '<p class="meta">“' + esc(p.ratingComment) + '”</p>' : '')
+          : '<p class="meta">Ainda sem avaliação. Estrelas e selos são privados da casa, só para vocês decidirem a próxima vez.</p>') +
+        '<button class="btn ghost" data-act="rate" data-id="' + p.id + '">' +
+        (p.stars || (p.badges || []).length ? 'Editar avaliação' : 'Avaliar com estrelas e selos') + '</button>'
+      : '<p class="meta">Indicado ainda não testado não recebe estrela até o primeiro serviço — sem fingir experiência que não houve.</p>');
+  const warrantyHtml = warranty.nearest
+    ? '<div class="' + (warranty.nearest.days <= 30 ? 'warranty-box' : 'ok-box') + '"><b>Garantia:</b> “' +
+      esc(warranty.nearest.service.description) + '” vale até ' + fmtDate(warranty.nearest.until) +
+      (warranty.nearest.days === 0 ? ' (vence hoje)' : ' (faltam ' + warranty.nearest.days + ' dia' +
+        (warranty.nearest.days === 1 ? '' : 's') + ')') + '.</div>'
+    : '';
+  const historyHtml = '<h3 class="detail-section">Histórico de serviços</h3>' +
+    (stats.count
+      ? '<p class="meta">' + stats.count + ' serviço' + (stats.count === 1 ? '' : 's') +
+        ' · última vez em ' + fmtDate(stats.lastDate) +
+        (stats.totalSpent ? ' · total gasto ' + fmtMoney(stats.totalSpent) : '') + '</p>'
+      : '<p class="meta">Nenhum serviço registrado ainda.</p>') +
+    services.map(h => serviceHtml(p, h)).join('') +
+    (p.status !== 'nunca-mais'
+      ? '<button class="btn" data-act="new-service" data-id="' + p.id + '">+ Registrar serviço</button>' : '');
   const statusButtons = PROVIDER_STATUSES.filter(s => s !== p.status).map(s =>
     '<button class="btn ' + (s === 'nunca-mais' ? 'danger' : 'ghost') + '" data-act="change-status" data-id="' + p.id +
     '" data-status="' + s + '">' +
@@ -610,6 +826,7 @@ function providerDetail(p) {
     '<div class="btn-row"><button class="btn ghost" data-act="fav" data-id="' + p.id + '">' +
     (p.favorite ? 'Desfavoritar' : '⭐ Favoritar') + '</button>' +
     '<button class="btn ghost" data-act="edit" data-id="' + p.id + '">Editar</button></div>' +
+    ratingHtml + warrantyHtml + historyHtml +
     '<div data-doc-links-placeholder="prestadores" data-record-id="' + esc(p.id) + '"></div>' +
     '<div data-list-links="prestador" data-record-id="' + esc(p.id) + '"></div>' +
     statusButtons +
@@ -633,6 +850,191 @@ function whatsNeverSheet(p) {
     '<p class="hint">Se mesmo assim quiserem chamar, o botão abaixo abre o WhatsApp.</p>' +
     '<a class="btn whats" href="' + wa + '" target="_blank" rel="noopener">' + WHATS_SVG + 'Chamar mesmo assim</a>' +
     '<button class="btn ghost" data-act="close-sheet">Voltar, melhor não</button>');
+}
+
+function serviceHtml(p, h) {
+  const w = h.warrantyUntil ? warrantyInfo({history: [h]}).nearest : null;
+  return '<article class="service"><h4>' + esc(h.description) + '</h4>' +
+    '<p class="meta">' + fmtDate(h.date) +
+    (h.cost != null ? ' · ' + fmtMoney(h.cost) : '') +
+    (h.payment ? ' · ' + esc(h.payment) : '') +
+    (h.financeNoteId ? ' · lançado nas Finanças' : '') + '</p>' +
+    (h.warrantyUntil ? '<p class="meta">Garantia até ' + fmtDate(h.warrantyUntil) +
+      (w ? ' (faltam ' + w.days + ' dia' + (w.days === 1 ? '' : 's') + ')' : ' (vencida)') + '</p>' : '') +
+    (h.stars || (h.badges || []).length
+      ? '<div class="chips">' + starsHtml(h.stars) +
+        (h.decisionBadge ? '<span class="chip teal">' + esc(h.decisionBadge) + '</span>' : '') +
+        (h.badges || []).map(b => '<span class="chip gray">' + esc(b) + '</span>').join('') + '</div>' : '') +
+    (h.comment ? '<p class="meta">“' + esc(h.comment) + '”</p>' : '') +
+    (h.note ? '<p class="meta">' + esc(h.note) + '</p>' : '') +
+    (h.documentLink ? '<p class="meta"><a class="doclink" href="' + esc(h.documentLink) +
+      '" target="_blank" rel="noopener">Foto/nota do serviço</a></p>' : '') +
+    '<div class="actions"><button class="btn ghost small" data-act="edit-service" data-id="' + p.id +
+    '" data-service="' + h.id + '">Editar</button>' +
+    '<button class="btn danger small" data-act="delete-service" data-id="' + p.id +
+    '" data-service="' + h.id + '">Excluir</button></div>' +
+    '<div data-doc-links-placeholder="prestadores-servico" data-record-id="' +
+    esc(p.id + ':' + h.id) + '"></div></article>';
+}
+
+/* ---------- Avaliação e serviço (fase 2) ---------- */
+let formStars = null, formBadges = [], formDecision = '';
+function starButtonsHtml() {
+  let out = '<div class="stars" role="group" aria-label="Estrelas de 1 a 5">';
+  for (let i = 1; i <= 5; i++)
+    out += '<button type="button" data-act="set-stars" data-stars="' + i +
+      '" aria-pressed="' + (formStars != null && i <= formStars) + '" aria-label="' + i + ' estrela' + (i > 1 ? 's' : '') + '">★</button>';
+  return out + '</div>';
+}
+function badgeChoicesHtml() {
+  const all = cleanBadges([...knownBadges(state), ...formBadges]);
+  return all.map(b => '<button type="button" class="choice spec" data-act="toggle-badge" data-badge="' + esc(b) +
+    '" aria-pressed="' + formBadges.some(x => normText(x) === normText(b)) + '">' + esc(b) + '</button>').join('');
+}
+function decisionChoicesHtml() {
+  return DECISION_BADGES.map(b => '<button type="button" class="choice" data-act="set-decision" data-badge="' + esc(b) +
+    '" aria-pressed="' + (formDecision === b) + '">' + esc(b) + '</button>').join('');
+}
+function ratingFieldsHtml(comment) {
+  return '<label>Estrelas (privadas da casa)</label><div id="starButtons">' + starButtonsHtml() + '</div>' +
+    '<label>Selos práticos (pode marcar vários)</label>' +
+    '<div class="choice-row" id="badgeChoices">' + badgeChoicesHtml() + '</div>' +
+    '<div class="new-spec"><input id="fNewBadge" placeholder="Novo selo… Ex.: Chega no horário" aria-label="Novo selo">' +
+    '<button type="button" class="btn ghost" data-act="add-badge">+ Criar</button></div>' +
+    '<label>Decisão para a próxima vez</label>' +
+    '<div class="choice-row" id="decisionChoices">' + decisionChoicesHtml() + '</div>' +
+    '<label for="fRatingComment">Comentário curto</label>' +
+    '<textarea id="fRatingComment" rows="2" placeholder="O porquê da nota, em uma frase…">' + esc(comment || '') + '</textarea>';
+}
+function rememberBadges(list) {
+  cleanBadges(list).forEach(b => {
+    if (!knownBadges(state).some(k => normText(k) === normText(b))) state.badges.push(b);
+  });
+}
+function rateSheet(p) {
+  formStars = p.stars; formBadges = [...(p.badges || [])]; formDecision = p.decisionBadge || '';
+  openSheet(sheetHead('Avaliar ' + p.name, 'Estrelas e selos são privados da casa — servem para vocês decidirem a próxima vez.') +
+    ratingFieldsHtml(p.ratingComment) +
+    '<button class="btn" data-act="save-rating" data-id="' + p.id + '">Salvar avaliação</button>' +
+    '<button class="btn ghost" data-act="detail" data-id="' + p.id + '">Voltar à ficha</button>');
+}
+function serviceForm(p, service) {
+  const h = service || {};
+  formStars = h.stars || null; formBadges = [...(h.badges || [])]; formDecision = h.decisionBadge || '';
+  const isGuest = !!window.EMOHOUSE_GUEST;
+  openSheet(sheetHead(service ? 'Editar serviço' : 'Registrar serviço — ' + p.name,
+      'Data e descrição bastam; custo, garantia e avaliação completam a memória da casa.') +
+    '<div class="form-grid">' +
+    '<div><label for="sDate">Data *</label><input id="sDate" type="date" value="' + esc(h.date || todayIso()) + '"></div>' +
+    '<div><label for="sCost">Custo (R$)</label><input id="sCost" inputmode="decimal" placeholder="Ex.: 250,00" value="' +
+      (h.cost != null ? esc(String(h.cost).replace('.', ',')) : '') + '"></div>' +
+    '<div class="full"><label for="sDescription">O que foi feito *</label>' +
+    '<input id="sDescription" value="' + esc(h.description || '') + '" placeholder="Ex.: troca do disjuntor do chuveiro" autocomplete="off"></div>' +
+    '<div><label for="sPayment">Forma de pagamento</label><select id="sPayment">' +
+    '<option value="">Não anotar</option>' + PAYMENT_METHODS.map(m =>
+      '<option' + (h.payment === m ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select></div>' +
+    '<div><label for="sWarranty">Garantia até</label><input id="sWarranty" type="date" value="' + esc(h.warrantyUntil || '') + '"></div>' +
+    '<div class="full"><label for="sDocLink">Foto/nota (link opcional)</label>' +
+    '<input id="sDocLink" value="' + esc(h.documentLink || '') + '" placeholder="Link da foto ou da nota, se tiver" autocomplete="off"></div>' +
+    '<div class="full"><label for="sNote">Observação</label>' +
+    '<textarea id="sNote" rows="2" placeholder="Detalhes que vale lembrar…">' + esc(h.note || '') + '</textarea></div></div>' +
+    (h.financeNoteId
+      ? '<div class="ok-box">Pagamento já lançado nas Finanças — não lança de novo, sem dupla contagem.</div>'
+      : isGuest ? ''
+      : '<label class="checkline"><input type="checkbox" id="sLaunchFinance" checked> ' +
+        'Lançar o pagamento nas Finanças (mostro a prévia antes de salvar lá)</label>') +
+    '<h3 class="detail-section">Avaliação deste serviço (opcional)</h3>' +
+    ratingFieldsHtml(h.comment) +
+    '<button class="btn" data-act="save-service" data-id="' + p.id + '" data-service="' + (service ? service.id : '') + '">Salvar serviço</button>' +
+    '<button class="btn ghost" data-act="detail" data-id="' + p.id + '">Voltar à ficha</button>');
+  setTimeout(() => { const d = $('sDescription'); if (d && !service) d.focus(); }, 60);
+}
+function firstServiceSheet(p) {
+  openSheet(sheetHead('Primeiro serviço de ' + p.name + ' registrado ✓',
+      'Ele estava como indicado, ainda não testado. Agora que fez serviço pra vocês, vira “já fez serviço”? Só muda se vocês confirmarem.') +
+    '<button class="btn" data-act="confirm-first-service" data-id="' + p.id + '">Sim, já fez serviço pra gente</button>' +
+    '<button class="btn ghost" data-act="detail" data-id="' + p.id + '">Manter como indicado por enquanto</button>');
+}
+
+/* ---------- Finanças (fase 3): prévia, confirmação, desfazer ---------- */
+function financasData() {
+  if (window.EMOHOUSE_GUEST) return null;
+  try {
+    const data = JSON.parse(localStorage.getItem('sf_1000') || 'null');
+    if (!data || typeof data !== 'object') return null;
+    if (!Array.isArray(data.notes)) data.notes = [];
+    return data;
+  } catch (e) { return null; }
+}
+async function financeRemoteMutate(mutate) {
+  if (window.EMOHOUSE_GUEST || !navigator.onLine) return false;
+  if (!(await ensureSession()) || !houseId) return false;
+  try {
+    const rows = await api('/rest/v1/finance_state?select=data,updated_at&house_id=eq.' + encodeURIComponent(houseId));
+    if (!rows || !rows[0]) return false;
+    const data = rows[0].data || {};
+    if (!Array.isArray(data.notes)) data.notes = [];
+    mutate(data);
+    const updated = await api('/rest/v1/finance_state?house_id=eq.' + encodeURIComponent(houseId) +
+      '&updated_at=eq.' + encodeURIComponent(rows[0].updated_at), {
+      method: 'PATCH', body: JSON.stringify({data, updated_at: new Date().toISOString()})});
+    if (updated && updated.length) {
+      try {
+        localStorage.setItem('sf_1000', JSON.stringify(data));
+        const meta = JSON.parse(localStorage.getItem('sf_sync_meta') || '{}');
+        meta.pendingPush = false; meta.lastRemoteUpdatedAt = updated[0].updated_at;
+        localStorage.setItem('sf_sync_meta', JSON.stringify(meta));
+      } catch (e) {}
+      return true;
+    }
+    return false;
+  } catch (e) { return false; }
+}
+function applyFinanceMutation(mutate) {
+  const data = financasData();
+  if (!data) return Promise.resolve(false);
+  mutate(data);
+  try {
+    localStorage.setItem('sf_1000', JSON.stringify(data));
+    const meta = JSON.parse(localStorage.getItem('sf_sync_meta') || '{}');
+    meta.pendingPush = true;
+    localStorage.setItem('sf_sync_meta', JSON.stringify(meta));
+  } catch (e) {}
+  return financeRemoteMutate(mutate);
+}
+function financePreviewSheet(p, service) {
+  openSheet(sheetHead('Lançar nas Finanças?',
+      'Prévia do lançamento — nada foi salvo nas Finanças ainda. Confere e confirma, sem digitar duas vezes.') +
+    '<dl class="kv"><dt>Prestador</dt><dd>' + esc(p.name) + '</dd>' +
+    '<dt>Serviço</dt><dd>' + esc(service.description) + '</dd>' +
+    '<dt>Data</dt><dd>' + fmtDate(service.date) + '</dd>' +
+    '<dt>Valor</dt><dd>' + fmtMoney(service.cost) + '</dd>' +
+    '<dt>Pagamento</dt><dd>' + esc(service.payment || 'Pix') + '</dd>' +
+    '<dt>Escopo</dt><dd>Casa</dd></dl>' +
+    '<button class="btn" data-act="confirm-finance" data-id="' + p.id + '" data-service="' + service.id + '">Confirmar lançamento</button>' +
+    '<button class="btn ghost" data-act="detail" data-id="' + p.id + '">Agora não, só o serviço</button>');
+}
+async function launchFinance(p, service) {
+  const data = financasData();
+  if (!data) { toast('Finanças ainda não abertas neste aparelho — abra Finanças uma vez e lance da ficha.'); return; }
+  if (service.financeNoteId || financeAlreadyLaunched(data.notes, service.id)) {
+    toast('Este pagamento já está nas Finanças — sem dupla contagem.');
+    providerDetail(p); return;
+  }
+  const noteId = 'prestador-' + service.id;
+  const note = financeNoteForService(p, service, noteId);
+  await applyFinanceMutation(d => {
+    if (!financeAlreadyLaunched(d.notes, service.id)) d.notes.unshift(note);
+  });
+  service.financeNoteId = noteId;
+  touch(service); touch(p); saveState();
+  providerDetail(p);
+  toastAction('Lançado nas Finanças: ' + fmtMoney(service.cost) + ' ✓', 'Desfazer', async () => {
+    await applyFinanceMutation(d => { d.notes = d.notes.filter(n => n.id !== noteId); });
+    service.financeNoteId = '';
+    touch(service); touch(p); saveState();
+    toast('Lançamento desfeito. O serviço continua no histórico.');
+  });
 }
 
 /* ---------- Backup ---------- */
@@ -763,11 +1165,13 @@ function setView(view) {
     $('view-' + v).classList.toggle('on', v === view));
   $('filterbar').classList.toggle('hidden', !['prestadores','favoritos','nunca'].includes(view));
   $('statusFilter').classList.toggle('hidden', view === 'nunca');
+  $('badgeFilter').classList.toggle('hidden', view === 'nunca');
+  $('sortFilter').classList.toggle('hidden', view === 'nunca');
   window.scrollTo({top: 0, behavior: 'smooth'});
 }
 document.querySelectorAll('.dock [data-view]').forEach(b =>
   b.addEventListener('click', () => setView(b.dataset.view)));
-['searchInput','specialtyFilter','statusFilter'].forEach(id =>
+['searchInput','specialtyFilter','statusFilter','badgeFilter','sortFilter'].forEach(id =>
   $(id).addEventListener('input', () => { renderPrestadores(); renderFavoritos(); renderNunca(); }));
 
 document.addEventListener('click', e => {
@@ -862,6 +1266,95 @@ document.addEventListener('click', e => {
         '“' + p.name + '” sai da lista de vocês. Se a ideia é só não chamar de novo, use “Nunca mais chamar” e guarde o motivo.',
         'Excluir', () => { p.deleted = true; touch(p); saveState(); toast('Prestador excluído.'); }, true);
       break;
+    case 'rate': if (p) rateSheet(p); break;
+    case 'set-stars':
+      formStars = formStars === Number(el.dataset.stars) ? null : Number(el.dataset.stars);
+      $('starButtons').innerHTML = starButtonsHtml(); break;
+    case 'toggle-badge': {
+      const badge = el.dataset.badge;
+      if (formBadges.some(b => normText(b) === normText(badge)))
+        formBadges = formBadges.filter(b => normText(b) !== normText(badge));
+      else formBadges.push(badge);
+      $('badgeChoices').innerHTML = badgeChoicesHtml(); break;
+    }
+    case 'add-badge': {
+      const name = $('fNewBadge').value.trim();
+      if (!name) { toast('Escreva o novo selo.'); $('fNewBadge').focus(); break; }
+      if (!formBadges.some(b => normText(b) === normText(name))) formBadges.push(name);
+      $('fNewBadge').value = '';
+      $('badgeChoices').innerHTML = badgeChoicesHtml(); break;
+    }
+    case 'set-decision':
+      formDecision = formDecision === el.dataset.badge ? '' : el.dataset.badge;
+      $('decisionChoices').innerHTML = decisionChoicesHtml(); break;
+    case 'save-rating':
+      if (p) {
+        rememberBadges(formBadges);
+        p.stars = formStars; p.badges = cleanBadges(formBadges);
+        p.decisionBadge = formDecision;
+        p.ratingComment = $('fRatingComment').value.trim();
+        touch(p); saveState(); providerDetail(p);
+        toast('Avaliação guardada ⭐');
+      }
+      break;
+    case 'new-service': if (p) serviceForm(p); break;
+    case 'edit-service': {
+      const h = p && activeServices(p).find(x => x.id === el.dataset.service);
+      if (p && h) serviceForm(p, h); break;
+    }
+    case 'save-service': {
+      if (!p) break;
+      const data = {
+        date: $('sDate').value, description: $('sDescription').value.trim(),
+        cost: moneyOrNull($('sCost').value), payment: $('sPayment').value,
+        warrantyUntil: $('sWarranty').value, documentLink: $('sDocLink').value.trim(),
+        note: $('sNote').value.trim(), stars: formStars, badges: cleanBadges(formBadges),
+        decisionBadge: formDecision, comment: $('fRatingComment').value.trim()
+      };
+      const err = validateServiceInput(data);
+      if (err) { toast(err); break; }
+      const launchBox = $('sLaunchFinance');
+      const wantLaunch = !!(launchBox && launchBox.checked && data.cost > 0);
+      rememberBadges(data.badges);
+      const wasFirst = providerStats(p).count === 0;
+      let service = el.dataset.service
+        ? p.history.find(x => x.id === el.dataset.service) : null;
+      if (service) { Object.assign(service, data); touch(service); }
+      else {
+        service = touch(sanitizeService(Object.assign({id: uid(), createdAt: Date.now()}, data)));
+        p.history.push(service);
+      }
+      const rated = applyServiceRating(p, service);
+      p.stars = rated.stars; p.badges = rated.badges;
+      p.decisionBadge = rated.decisionBadge; p.ratingComment = rated.ratingComment;
+      touch(p); saveState();
+      toast('Serviço registrado 🔧');
+      if (wantLaunch && !service.financeNoteId) financePreviewSheet(p, service);
+      else if (wasFirst && p.status === 'indicado') firstServiceSheet(p);
+      else providerDetail(p);
+      break;
+    }
+    case 'confirm-first-service':
+      if (p) {
+        p.status = 'testado'; touch(p); saveState(); providerDetail(p);
+        toast(p.name + ' agora é “já fez serviço pra gente” ✓');
+      }
+      break;
+    case 'confirm-finance': {
+      const h = p && activeServices(p).find(x => x.id === el.dataset.service);
+      if (p && h) launchFinance(p, h); break;
+    }
+    case 'delete-service': {
+      const h = p && activeServices(p).find(x => x.id === el.dataset.service);
+      if (p && h) confirmSheet('Excluir este serviço do histórico?',
+        '“' + h.description + '” sai do histórico' +
+        (h.financeNoteId ? '. O lançamento nas Finanças continua lá — apague lá se quiser.' : '.'),
+        'Excluir serviço', () => {
+          h.deleted = true; touch(h); touch(p); saveState(); providerDetail(p);
+          toast('Serviço excluído do histórico.');
+        }, true);
+      break;
+    }
     case 'export': exportJson(); break;
     case 'confirm-import':
       if (pendingImport) {
@@ -893,6 +1386,11 @@ function renderSpecialtyFilter() {
     .sort((a, b) => a.localeCompare(b, 'pt-BR'));
   sel.innerHTML = '<option value="">Todas as especialidades</option>' +
     used.map(s => '<option' + (s === current ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+  const badgeSel = $('badgeFilter');
+  const currentBadge = badgeSel.value;
+  const usedBadges = cleanBadges(providers().flatMap(p => [...(p.badges || []), p.decisionBadge].filter(Boolean)));
+  badgeSel.innerHTML = '<option value="">Todos os selos</option>' +
+    usedBadges.map(b => '<option' + (b === currentBadge ? ' selected' : '') + '>' + esc(b) + '</option>').join('');
 }
 function renderAll() {
   renderSpecialtyFilter();

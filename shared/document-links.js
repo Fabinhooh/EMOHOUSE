@@ -13,12 +13,14 @@
     'saude-equipamento': 'Saúde da casa · equipamento',
     'saude-cuidado': 'Saúde da casa · cuidado',
     'saude-historico': 'Saúde da casa · manutenção feita',
-    prestadores: 'Prestadores de Serviço', listas: 'Listas'
+    prestadores: 'Prestadores de Serviço',
+    'prestadores-servico': 'Prestadores · serviço feito', listas: 'Listas'
   };
   var AREA_SHORT = {
     financas: 'Finanças', estoque: 'Estoque',
     'saude-equipamento': 'Saúde da casa', 'saude-cuidado': 'Saúde da casa',
-    'saude-historico': 'Saúde da casa', prestadores: 'Prestadores', listas: 'Listas'
+    'saude-historico': 'Saúde da casa', prestadores: 'Prestadores',
+    'prestadores-servico': 'Prestadores', listas: 'Listas'
   };
   var DOC_KEY = 'emohouse_documentos_state';
   var SUPABASE_URL = 'https://edjbkmygbmwgpzegwdvl.supabase.co';
@@ -114,7 +116,8 @@
     doc.links = {
       financeId: first('financas'), stockId: first('estoque'),
       homeCareId: first('saude-equipamento') || first('saude-cuidado') || first('saude-historico'),
-      providerId: first('prestadores'),
+      providerId: first('prestadores') ||
+        (first('prestadores-servico') || '').split(':')[0],
       couponKey: coupon ? coupon.key : digits(doc.nfceKey || doc.fiscalKey).slice(0, 44)
     };
     doc.relations = relationsOf(doc);
@@ -339,6 +342,25 @@
           relatedItem: p.name || '', categoryId: 'cat-servicos-manutencoes', type: 'comprovante' });
       });
     }
+    if (want('prestadores-servico')) {
+      var provSvc = readJSON(keyFor('emohouse_prestadores_state')) || {};
+      (provSvc.providers || []).forEach(function (p) {
+        if (!p || p.deleted) return;
+        (p.history || []).forEach(function (h) {
+          if (!h || h.deleted) return;
+          out.push({ area: 'prestadores-servico',
+            recordId: String(p.id) + ':' + String(h.id), kind: 'servico-prestador',
+            title: (h.description || 'Serviço') + ' — ' + (p.name || 'Prestador'),
+            subtitle: [fmtDate(h.date), money(h.cost),
+              h.warrantyUntil ? 'garantia até ' + fmtDate(h.warrantyUntil) : '']
+              .filter(Boolean).join(' · '),
+            supplier: p.name || '', date: h.date || '', value: Number(h.cost || 0),
+            key: '', relatedItem: h.description || '',
+            warrantyEnd: h.warrantyUntil || '',
+            categoryId: 'cat-servicos-manutencoes', type: 'garantia' });
+        });
+      });
+    }
     if (want('listas')) {
       var listas = readJSON(keyFor('emohouse_listas_state')) || {};
       var listNames = {};
@@ -375,6 +397,7 @@
     };
     checks['saude-cuidado'] = checks['saude-equipamento'];
     checks['saude-historico'] = checks['saude-equipamento'];
+    checks['prestadores-servico'] = checks.prestadores;
     return checks;
   }
 
@@ -525,6 +548,8 @@
     if (record.area === 'saude-cuidado') return b + 'saude-casa/?cuidado=' + id;
     if (record.area === 'saude-historico') return b + 'saude-casa/?historico=' + id;
     if (record.area === 'prestadores') return b + 'prestadores/?prestador=' + id;
+    if (record.area === 'prestadores-servico')
+      return b + 'prestadores/?prestador=' + encodeURIComponent(String(record.recordId).split(':')[0]);
     if (record.area === 'listas') return b + 'listas/?item=' + id;
     return b;
   }
@@ -791,6 +816,7 @@
     var record = recordById(area, recordId);
     var linked = linkedDocuments(area, recordId);
     var title = area === 'listas' ? 'Documentos deste item'
+      : area === 'prestadores-servico' ? 'Orçamento, nota e garantia deste serviço'
       : area === 'prestadores' ? 'Documentos do prestador'
       : area.indexOf('saude') === 0 ? 'Documentos ligados'
       : 'Documentos deste cupom';
@@ -798,6 +824,8 @@
       ? 'Manual, garantia ou nota ficam em Documentos, ligados a este item da lista.'
       : area === 'saude-equipamento'
       ? 'Nota, garantia e manual ficam em Documentos, ligados a este equipamento.'
+      : area === 'prestadores-servico'
+      ? 'Orçamento, nota e garantia ficam em Documentos, ligados a este serviço — e aparecem dos dois lados.'
       : area === 'prestadores'
       ? 'Contrato, comprovante ou garantia ficam em Documentos, ligados a este prestador.'
       : 'Guarde a ficha do bem com nota/garantia em Documentos, sem duplicar o cupom.';
@@ -813,7 +841,7 @@
       (rows ? '<div class="doc-links-list">' + rows + '</div>' : '') +
       '<div class="doc-links-actions">' +
       '<button type="button" class="doc-links-btn primary" data-dl-act="create">' +
-        (area === 'prestadores' ? 'Adicionar documento' : 'Criar ficha em Documentos') + '</button>' +
+        (area.indexOf('prestadores') === 0 ? 'Adicionar documento' : 'Criar ficha em Documentos') + '</button>' +
       '<button type="button" class="doc-links-btn" data-dl-act="link">Ligar a uma ficha</button>' +
       '</div>' +
       (!record ? '<p style="margin-top:8px">Registro ainda não lido neste aparelho; a ligação usa o identificador guardado.</p>' : '') +

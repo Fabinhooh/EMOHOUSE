@@ -192,8 +192,39 @@ const SUGGESTIONS = [
 ];
 
 /* === SAUDE PURE START === */
+/* Integração Prestadores (fase 3): manutenção sugere prestador da
+   especialidade — testados/favoritos primeiro, indicados depois com
+   selo, "nunca mais chamar" nunca aparece. */
+const CARE_SPECIALTY_HINTS = [
+  [/ar-condicionado|ar condicionado|split|climatiza/, 'Técnico do ar'],
+  [/caixa de gordura|ralo|sifao|calha|caixa d|encanamento|vazamento|torneira|chuveiro|esgoto/, 'Encanador'],
+  [/telhado|vedac|infiltra|parede|reboco|piso|azulejo/, 'Pedreiro'],
+  [/eletric|disjuntor|lampada|tomada|fiacao|quadro de luz/, 'Eletricista'],
+  [/internet|fibra|roteador|wi-fi|wifi/, 'Internet/fibra'],
+  [/pintura|pintar/, 'Pintor'],
+  [/chave|fechadura|porta travada/, 'Chaveiro'],
+  [/geladeira|fogao|maquina de lavar|eletro/, 'Assistência de eletros'],
+  [/limpeza|faxina|coifa/, 'Limpeza']
+];
+function careSpecialty(care) {
+  const hay = normText([care && care.name, care && care.type, care && care.notes].join(' '));
+  for (const [re, spec] of CARE_SPECIALTY_HINTS) if (re.test(hay)) return spec;
+  return '';
+}
+function suggestProvidersForCare(care, providers) {
+  const spec = careSpecialty(care);
+  const rank = p => p.status === 'testado' ? 0 : 1;
+  return (providers || [])
+    .filter(p => p && !p.deleted && p.status !== 'nunca-mais')
+    .filter(p => !spec || (p.specialties || []).some(x => normText(x) === normText(spec)))
+    .sort((a, b) => (rank(a) - rank(b)) || ((b.favorite ? 1 : 0) - (a.favorite ? 1 : 0)) ||
+      ((b.stars || 0) - (a.stars || 0)) || String(a.name).localeCompare(String(b.name), 'pt-BR'))
+    .slice(0, 3)
+    .map(p => ({provider: p, specialty: spec}));
+}
 const SAUDE_FORMAT = 'emohouse-saude-casa';
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function normText(v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
 function isoOk(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
 function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
 function numOrNull(v) { const n = Number(v); return v === '' || v == null || !isFinite(n) || n < 0 ? null : n; }
@@ -753,7 +784,9 @@ function doneForm(care) {
     '<div class="form-grid">' +
     '<div><label for="dDate">Data em que foi feito</label><input id="dDate" type="date" value="' + todayIso() + '"></div>' +
     '<div><label for="dWho">Quem fez</label><input id="dWho" list="whoList" value="' + esc(care.usualWho || '') + '" placeholder="Fábio, Bruna…"></div>' +
-    '<div><label for="dProvider">Prestador (se foi alguém de fora)</label><input id="dProvider" placeholder="Nome de quem veio fazer"></div>' +
+    '<div><label for="dProvider">Prestador (se foi alguém de fora)</label><input id="dProvider" list="providerList" placeholder="Nome de quem veio fazer">' +
+    '<datalist id="providerList">' + suggestProvidersForCare(care, houseProviders())
+      .map(x => '<option value="' + esc(x.provider.name) + '">').join('') + '</datalist></div>' +
     '<div><label for="dCost">Custo real (opcional)</label><input id="dCost" inputmode="decimal" placeholder="Ex.: 250,00"></div>' +
     '<div class="full"><label for="dDoc">Documento / link (nota, garantia…)</label><input id="dDoc" placeholder="Cole um link ou anote onde está guardado"></div>' +
     '<div class="full"><label for="dNotes">Observação</label><textarea id="dNotes" rows="2"></textarea></div></div>' +
@@ -768,6 +801,37 @@ function postponeForm(care) {
     '<input id="pDate" type="date" value="' + esc(care.nextDate || todayIso()) + '">' +
     '<button class="btn ghost" data-act="postpone-date" data-id="' + care.id + '">Adiar para essa data</button>' +
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function houseProviders() {
+  try {
+    const key = window.EMOHOUSE_GUEST ? 'convidado_emohouse_prestadores_state' : 'emohouse_prestadores_state';
+    const st = JSON.parse(localStorage.getItem(key) || 'null') || {};
+    return Array.isArray(st.providers) ? st.providers : [];
+  } catch (e) { return []; }
+}
+function providerSuggestionHtml(care) {
+  const suggestions = suggestProvidersForCare(care, houseProviders());
+  const spec = careSpecialty(care);
+  if (!suggestions.length)
+    return '<h3 class="section-title">Quem pode fazer</h3>' +
+      '<p class="muted">Nenhum prestador' + (spec ? ' de ' + esc(spec) : '') +
+      ' guardado ainda. <a href="../prestadores/">Cadastrar em Prestadores de Serviço</a> — quem vocês marcarem “nunca mais chamar” nunca é sugerido aqui.</p>';
+  return '<h3 class="section-title">Quem pode fazer' + (spec ? ' · ' + esc(spec) : '') + '</h3>' +
+    suggestions.map(({provider: pr}) => {
+      const wa = String(pr.whatsapp || pr.phone || '').replace(/\D/g, '');
+      const waLink = wa.length >= 12 ? 'https://wa.me/' + (wa.startsWith('55') ? wa : '55' + wa) : '';
+      return '<div class="card" style="margin:8px 0"><b>' + esc(pr.name) + '</b> ' +
+        (pr.favorite ? '⭐ ' : '') +
+        '<span class="chip ' + (pr.status === 'testado' ? 'teal' : 'amber') + '">' +
+        (pr.status === 'testado' ? 'já fez serviço' : 'indicado · ainda não testado') + '</span>' +
+        (pr.stars ? ' <span aria-label="' + pr.stars + ' de 5 estrelas">' + '★'.repeat(pr.stars) + '</span>' : '') +
+        '<p class="meta">' + esc((pr.specialties || []).join(', ')) +
+        (pr.region ? ' · atende ' + esc(pr.region) : '') + '</p>' +
+        '<div class="actions">' +
+        (waLink ? '<a class="btn whats" href="' + waLink + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+        '<a class="btn ghost" href="../prestadores/?prestador=' + encodeURIComponent(pr.id) + '">Ficha e histórico</a>' +
+        '</div></div>';
+    }).join('');
 }
 function careDetail(care) {
   const eq = equipById(care.equipmentId);
@@ -795,6 +859,7 @@ function careDetail(care) {
       ? '<button class="btn ghost" data-act="unarchive-care" data-id="' + care.id + '">Desarquivar</button>'
       : '<button class="btn ghost" data-act="archive-care" data-id="' + care.id + '">Arquivar</button>') +
     '<button class="btn danger" data-act="delete-care" data-id="' + care.id + '">Excluir</button></div>' +
+    providerSuggestionHtml(care) +
     '<div data-doc-links-placeholder="saude-cuidado" data-record-id="' + esc(care.id) + '"></div>' +
     '<h3 class="section-title">Histórico deste cuidado</h3>' +
     (hist.length ? hist.map(h => historyRow(h, false)).join('') : '<p class="muted">Nenhum registro ainda.</p>') +
