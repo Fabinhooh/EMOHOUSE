@@ -60,7 +60,7 @@ details.minimal>summary::-webkit-details-marker{display:none}
 .request-row .who{flex:1;min-width:180px}.request-row .btn{min-height:44px;padding:10px 14px}
 /* Modal / bottom-sheet: tudo que é painel secundário abre assim */
 .modal-backdrop{position:fixed;inset:0;background:rgba(23,20,56,.55);display:flex;align-items:center;justify-content:center;z-index:70;padding:14px}
-.modal-card,.modal-sheet{width:100%;max-width:560px;max-height:90dvh;overflow:auto;border-radius:1.5rem;margin:0;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.35);padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
+.modal,.modal-card,.modal-sheet{width:100%;max-width:560px;max-height:90dvh;overflow:auto;border-radius:1.5rem;margin:0;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.35);padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
 @media(min-width:640px){.modal-backdrop{padding:20px}}
 .modal-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .modal-head h2{flex:1;margin:0;font-size:21px}
@@ -258,3 +258,11 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
 .settings-cat-back svg{width:20px;height:20px}
 .settings-cat-back:active{transform:scale(.97)}
 .settings-cat-panel>h3:first-child{margin-top:4px}
+
+/* Hub 3.68: modais sempre opacos (prints 1/2), categorias organizadas */
+.modal-backdrop{background:rgba(15,13,40,.72);backdrop-filter:blur(3px)}
+.modal,.modal-card,.modal-sheet{background:var(--card);opacity:1}
+.modal input[type=text],.modal input[type=url],.modal textarea,.modal select{width:100%;box-sizing:border-box;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:12px 14px;margin:6px 0 12px}
+.modal label{font-weight:700}
+.checkline{border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:6px 0;background:var(--bg)}
+.checkline:has(input:checked){border-color:#4f46e5;background:var(--brand-soft)}

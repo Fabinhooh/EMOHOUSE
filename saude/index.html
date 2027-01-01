@@ -166,6 +166,57 @@
   .preset-row{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:end;margin:8px 0}
   .preset-row input{margin:0}
   .preset-row .btn{width:auto!important;margin:0!important}
+  /* --- Correções 2027-01-01 (itens 5–13) --- */
+  .avatar{overflow:hidden}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .profile-card{padding:0;overflow:hidden}
+  .profile-card .profile-hero{background:linear-gradient(135deg,#4f46e5,#7c6cf8 60%,#0ea5a4 140%);color:#fff;padding:18px 16px 14px;display:flex;gap:14px;align-items:center}
+  .profile-card .profile-hero .avatar{width:72px;height:72px;font-size:36px;background:rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.65);box-shadow:0 8px 20px rgba(0,0,0,.25)}
+  .profile-card .profile-hero h3{margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+  .profile-card .profile-hero .hero-sub{opacity:.92;font-size:13.5px;margin:3px 0 0}
+  .profile-card .profile-body{padding:12px 16px 16px}
+  .profile-card .summary-box{background:var(--brand-soft);border-radius:1.1rem;padding:10px 12px;margin:8px 0}
+  .profile-card .summary-box .meta{margin:3px 0}
+  .steps-card{background:linear-gradient(135deg,#23272e 0%,#3a4048 130%);color:#fff;border:0;border-radius:1.5rem;padding:18px;box-shadow:var(--shadow);margin:12px 0}
+  .steps-card h2{margin:0 0 2px;font-size:20px}
+  .steps-card .sub{opacity:.9;margin:0 0 10px;font-size:14px}
+  .steps-card .water-total{background:rgba(255,255,255,.14)}
+  .steps-card .water-presets button{color:#23272e}
+  .steps-card .ghost-link{appearance:none;border:0;background:transparent;color:#fff;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;min-height:44px;padding:6px 2px}
+  .tracker-card{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:16px;box-shadow:var(--shadow);margin:12px 0}
+  .tracker-card h2{margin:0 0 2px;font-size:19px}
+  .tracker-card .sub{color:var(--muted);margin:0 0 10px;font-size:14px}
+  .tracker-grid{display:grid;grid-template-columns:1fr;gap:10px}
+  @media(min-width:620px){.tracker-grid{grid-template-columns:1fr 1fr}}
+  .tracker-item{border:1px solid var(--line);border-radius:1.2rem;padding:12px;background:var(--brand-soft)}
+  .tracker-item b{display:block;font-size:16px}
+  .tracker-item span{color:var(--muted);font-size:13.5px;display:block;margin:2px 0 8px;overflow-wrap:anywhere}
+  .tracker-item .btn{width:100%}
+  .cal-wrap{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:14px;box-shadow:var(--shadow)}
+  .cal-day{border-radius:1rem;position:relative;transition:transform .12s ease,background .15s ease}
+  .cal-day:active{transform:scale(.96)}
+  .cal-day.weekend{background:var(--brand-soft)}
+  .cal-day.multi{outline:3px solid #0ea5a4;outline-offset:-3px;background:#ccfbf1;color:#134e4a}
+  html[data-theme="dark"] .cal-day.multi{background:rgba(20,184,166,.32);color:#ccfbf1}
+  .cal-day.multi::after{content:"✓";position:absolute;top:2px;right:6px;font-size:11px;font-weight:900;color:#0f766e}
+  html[data-theme="dark"] .cal-day.multi::after{color:#5eead4}
+  .cal-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .cal-tools .btn{flex:1 1 auto}
+  .range-row{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .share-panel{background:var(--brand-soft);border-radius:1.25rem;padding:12px 14px;margin:12px 0}
+  .share-panel .actions{margin-top:8px}
+  .chart-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+  @media(min-width:620px){.chart-stats{grid-template-columns:repeat(4,1fr)}}
+  .chart-stat{background:var(--brand-soft);border-radius:1rem;padding:10px}
+  .chart-stat b{display:block;font-size:17px}
+  .chart-stat span{color:var(--muted);font-size:12.5px}
+  .measure-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  @media(max-width:420px){.measure-grid{grid-template-columns:1fr 1fr}}
+  .photo-row{display:flex;gap:14px;align-items:center;margin:8px 0 12px}
+  .photo-preview{width:76px;height:76px;border-radius:50%;flex:none;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;font-size:36px;overflow:hidden;border:2px solid var(--line)}
+  .photo-preview img{width:100%;height:100%;object-fit:cover;display:block}
+  .file-label{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 16px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:800;cursor:pointer;border:1px solid var(--line)}
+  .latest-measures{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -276,6 +327,18 @@ const DEFAULT_WATER_PRESETS = [
   {label: '1 copo', ml: 200}, {label: '', ml: 300},
   {label: '1 garrafa', ml: 500}, {label: '', ml: 1000}
 ];
+/* Medidas corporais padrão (cm); a família cria outras, que moram em
+   state.measureDefs e valem igual (item 12). */
+const DEFAULT_MEASURES = [
+  {id: 'busto', name: 'Busto'}, {id: 'torax', name: 'Tórax'},
+  {id: 'cintura', name: 'Cintura'}, {id: 'quadril', name: 'Quadril'},
+  {id: 'ombro', name: 'Ombro'}, {id: 'braco', name: 'Braço'},
+  {id: 'antebraco', name: 'Antebraço'}, {id: 'coxa', name: 'Coxa'},
+  {id: 'panturrilha', name: 'Perna / panturrilha'},
+  {id: 'pe', name: 'Pé'}, {id: 'pescoco', name: 'Pescoço'}
+];
+const TRACKER_KINDS = {tempo: 'Tempo (minutos)', numero: 'Quantidade',
+  texto: 'Texto livre'};
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
 function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 300) : ''; }
 function normText(v) {
@@ -313,12 +376,30 @@ function sanitizeProfile(p) {
     species: str(p.species, 60).trim(),
     breed: str(p.breed, 80).trim(),
     birth: isoOk(p.birth) ? p.birth : '',
-    notes: str(p.notes, 1000).trim()
+    notes: str(p.notes, 1000).trim(),
+    /* Foto redimensionada no aparelho (data URL pequena); qualquer
+       outra coisa é recusada para não inchar a gaveta. */
+    photo: typeof p.photo === 'string' && p.photo.length <= 350000 &&
+      /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo)
+      ? p.photo : ''
   });
+}
+function sanitizeMeasures(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  Object.keys(raw).slice(0, 40).forEach(k => {
+    const key = str(k, 64);
+    const v = numOrNull(raw[k], 0.1, 500, 1);
+    if (/^[a-z0-9_-]+$/i.test(key) && v !== null) out[key] = v;
+  });
+  return out;
 }
 function sanitizeRecord(r) {
   if (!r || typeof r !== 'object' || !str(r.profileId, 64)) return null;
-  const type = RECORD_TYPES[r.type] ? r.type : 'observacao';
+  /* Tipo padrão ou tipo criado pela família (state.recordTypes). */
+  const type = RECORD_TYPES[r.type] ||
+    /^[a-z0-9][a-z0-9_-]{0,63}$/.test(str(r.type, 64))
+    ? str(r.type, 64) : 'observacao';
   const title = str(r.title, 200).trim() || (type === 'medida' ? 'Medida' : '');
   if (!title) return null;
   return Object.assign(baseRec(r), {
@@ -332,10 +413,22 @@ function sanitizeRecord(r) {
       .map(c => str(c, 64)).filter(Boolean))].slice(0, 20),
     weightKg: numOrNull(r.weightKg, 0.05, 1000, 2),
     heightCm: numOrNull(r.heightCm, 1, 300, 1),
+    measures: sanitizeMeasures(r.measures),
+    /* Lembrete deste registro (dias antes); null = padrão da casa. */
+    reminderDays: numOrNull(r.reminderDays, 0, 365, 0),
     notes: str(r.notes, 1500).trim(),
     docTitle: str(r.docTitle, 200).trim(),
     docLink: validExternalUrl(r.docLink)
   });
+}
+function timeOk(v) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')); }
+/* Horas dormidas entre dormiu/acordou (atravessa a meia-noite). */
+function sleepMinutesOf(entry) {
+  if (!entry || !timeOk(entry.sleepStart) || !timeOk(entry.sleepEnd)) return null;
+  const toMin = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  let diff = toMin(entry.sleepEnd) - toMin(entry.sleepStart);
+  if (diff <= 0) diff += 1440;
+  return diff;
 }
 function sanitizeLeve(w) {
   if (!w || typeof w !== 'object' || !isoOk(w.date)) return null;
@@ -345,10 +438,42 @@ function sanitizeLeve(w) {
     mood: str(w.mood, 60).trim(),
     energy: str(w.energy, 60).trim(),
     sleep: str(w.sleep, 60).trim(),
+    sleepStart: timeOk(w.sleepStart) ? w.sleepStart : '',
+    sleepEnd: timeOk(w.sleepEnd) ? w.sleepEnd : '',
     waterMl: numOrNull(w.waterMl, 0, 20000, 0),
     steps: numOrNull(w.steps, 0, 200000, 0),
     note: str(w.note, 500).trim()
   });
+}
+/* Tipo de registro, medida corporal e rastreador criados pela
+   família: salvam na hora em que nascem (item 5), na mesma gaveta. */
+function sanitizeRecordType(t) {
+  if (!t || typeof t !== 'object' || !str(t.name, 60).trim()) return null;
+  return Object.assign(baseRec(t), {name: str(t.name, 60).trim(),
+    icon: str(t.icon, 8).trim() || '📝'});
+}
+function sanitizeMeasureDef(m) {
+  if (!m || typeof m !== 'object' || !str(m.name, 60).trim()) return null;
+  return Object.assign(baseRec(m), {name: str(m.name, 60).trim(),
+    unit: str(m.unit, 12).trim() || 'cm'});
+}
+function sanitizeTracker(t) {
+  if (!t || typeof t !== 'object' || !str(t.name, 60).trim()) return null;
+  return Object.assign(baseRec(t), {name: str(t.name, 60).trim(),
+    icon: str(t.icon, 8).trim() || '🌿',
+    kind: TRACKER_KINDS[t.kind] ? t.kind : 'numero',
+    unit: str(t.unit, 20).trim()});
+}
+function sanitizeTrackerEntry(e) {
+  if (!e || typeof e !== 'object' || !str(e.trackerId, 64) ||
+      !isoOk(e.date)) return null;
+  const value = numOrNull(e.value, 0, 100000, 2);
+  const note = str(e.note, 300).trim();
+  if (value === null && !note) return null;
+  return Object.assign(baseRec(e), {
+    trackerId: str(e.trackerId, 64),
+    owner: OWNERS[e.owner] ? e.owner : 'casa',
+    date: e.date, value, note});
 }
 /* Categoria criada pela família (ex.: "dentista", "alergia"): mora no
    estado, o registro guarda os ids e pode ter várias. */
@@ -376,6 +501,8 @@ function sanitizeSettings(raw) {
   const out = {waterPresets: DEFAULT_WATER_PRESETS.map(p => ({...p})),
     goals: {casa: sanitizeGoal(null), fabio: sanitizeGoal(null),
       bruna: sanitizeGoal(null)},
+    /* Antecedência padrão do lembrete (dias antes do retorno). */
+    reminderDays: 30,
     updatedAt: 0};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   if (Array.isArray(raw.waterPresets)) {
@@ -388,6 +515,8 @@ function sanitizeSettings(raw) {
     if (presets.length) out.waterPresets = presets;
   }
   out.updatedAt = Number(raw.updatedAt) || 0;
+  const reminder = numOrNull(raw.reminderDays, 0, 365, 0);
+  if (reminder !== null) out.reminderDays = reminder;
   if (raw.goals && typeof raw.goals === 'object' && !Array.isArray(raw.goals)) {
     Object.keys(OWNERS).forEach(k => {
       out.goals[k] = sanitizeGoal(raw.goals[k], 0);
@@ -397,6 +526,11 @@ function sanitizeSettings(raw) {
       updatedAt: out.updatedAt};
     Object.keys(OWNERS).forEach(k => {
       out.goals[k] = sanitizeGoal(legacy, out.updatedAt);
+      /* Sem referência antiga de verdade, a meta vazia não ganha
+         updatedAt novo — senão um ajuste qualquer (ex.: lembrete)
+         num aparelho sem metas apagaria as metas dos outros. */
+      if (out.goals[k].waterGoalMl === null &&
+          out.goals[k].stepsGoal === null) out.goals[k].updatedAt = 0;
     });
   }
   return out;
@@ -417,6 +551,7 @@ function mergeById(a, b) {
 function sanitizeSaudeState(raw) {
   const out = {format: SAUDE_FORMAT, version: 1,
     profiles: [], records: [], leve: [], categories: [],
+    recordTypes: [], measureDefs: [], trackers: [], trackerEntries: [],
     settings: sanitizeSettings(null), updatedAt: 0};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   out.profiles = mergeById((Array.isArray(raw.profiles) ? raw.profiles : [])
@@ -427,6 +562,15 @@ function sanitizeSaudeState(raw) {
     .map(sanitizeLeve).filter(Boolean), []);
   out.categories = mergeById((Array.isArray(raw.categories) ? raw.categories : [])
     .map(sanitizeCategory).filter(Boolean), []);
+  out.recordTypes = mergeById((Array.isArray(raw.recordTypes) ? raw.recordTypes : [])
+    .map(sanitizeRecordType).filter(Boolean), []);
+  out.measureDefs = mergeById((Array.isArray(raw.measureDefs) ? raw.measureDefs : [])
+    .map(sanitizeMeasureDef).filter(Boolean), []);
+  out.trackers = mergeById((Array.isArray(raw.trackers) ? raw.trackers : [])
+    .map(sanitizeTracker).filter(Boolean), []);
+  out.trackerEntries = mergeById(
+    (Array.isArray(raw.trackerEntries) ? raw.trackerEntries : [])
+      .map(sanitizeTrackerEntry).filter(Boolean), []);
   out.settings = sanitizeSettings(raw.settings);
   out.updatedAt = Number(raw.updatedAt) || 0;
   return out;
@@ -443,6 +587,7 @@ function mergeSettings(a, b) {
       ? B.goals[k] : A.goals[k];
   });
   return sanitizeSettings({waterPresets: newer.waterPresets, goals,
+    reminderDays: newer.reminderDays,
     updatedAt: Math.max(A.updatedAt, B.updatedAt)});
 }
 function mergeSaudeStates(a, b) {
@@ -452,6 +597,10 @@ function mergeSaudeStates(a, b) {
     records: mergeById(A.records, B.records),
     leve: mergeById(A.leve, B.leve),
     categories: mergeById(A.categories, B.categories),
+    recordTypes: mergeById(A.recordTypes, B.recordTypes),
+    measureDefs: mergeById(A.measureDefs, B.measureDefs),
+    trackers: mergeById(A.trackers, B.trackers),
+    trackerEntries: mergeById(A.trackerEntries, B.trackerEntries),
     settings: mergeSettings(A.settings, B.settings),
     updatedAt: Math.max(A.updatedAt, B.updatedAt)});
 }
@@ -459,7 +608,8 @@ function validateSaudeImport(obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj))
     return 'Arquivo inválido: não é um JSON de Saúde.';
   if (obj.format !== SAUDE_FORMAT &&
-      !['profiles','records','leve','categories'].some(k => Array.isArray(obj[k])))
+      !['profiles','records','leve','categories','recordTypes','trackers',
+        'trackerEntries','measureDefs'].some(k => Array.isArray(obj[k])))
     return 'Arquivo inválido: não reconheci dados de Saúde neste arquivo.';
   return '';
 }
@@ -467,10 +617,11 @@ function saudeCounts(state) {
   const alive = list => (list || []).filter(x => !x.deleted).length;
   return {profiles: alive(state.profiles), records: alive(state.records),
     leve: alive(state.leve), categories: alive(state.categories),
-    trashed: (state.profiles || []).filter(x => x.deleted).length +
-      (state.records || []).filter(x => x.deleted).length +
-      (state.leve || []).filter(x => x.deleted).length +
-      (state.categories || []).filter(x => x.deleted).length};
+    recordTypes: alive(state.recordTypes), trackers: alive(state.trackers),
+    trackerEntries: alive(state.trackerEntries),
+    trashed: ['profiles','records','leve','categories','recordTypes',
+      'measureDefs','trackers','trackerEntries']
+      .reduce((t, k) => t + (state[k] || []).filter(x => x.deleted).length, 0)};
 }
 /* Data que "chega": a próxima data (retorno, dose, renovação); sem ela,
    uma data futura do próprio registro conta como compromisso marcado
@@ -482,10 +633,20 @@ function dueDateOf(record, today) {
   if (isoOk(record.date) && record.date >= today) return record.date;
   return '';
 }
-/* Vencidos + próximos N dias, do mais atrasado ao mais distante.
-   Registro de perfil excluído/inexistente fica de fora. */
+/* Antecedência efetiva: a do registro, senão o padrão da casa
+   (settings.reminderDays, 30 se nunca ajustado). */
+function reminderDaysOf(state, record) {
+  if (record && record.reminderDays !== null &&
+      record.reminderDays !== undefined) return record.reminderDays;
+  const s = state && state.settings;
+  return s && s.reminderDays !== null && s.reminderDays !== undefined
+    ? s.reminderDays : 30;
+}
+/* Vencidos + chegando dentro da antecedência configurada (item 13).
+   withinDays explícito força uma janela única (testes/consultas);
+   sem ele, cada registro usa a sua antecedência. Registro de perfil
+   excluído/inexistente fica de fora. */
 function upcomingRecords(state, today, withinDays) {
-  const limit = withinDays == null ? 30 : withinDays;
   const profiles = new Map((state.profiles || [])
     .filter(p => !p.deleted).map(p => [p.id, p]));
   return (state.records || [])
@@ -493,9 +654,11 @@ function upcomingRecords(state, today, withinDays) {
     .map(r => {
       const due = dueDateOf(r, today);
       return due ? {record: r, profile: profiles.get(r.profileId),
-        due, inDays: diffDays(today, due)} : null;
+        due, inDays: diffDays(today, due),
+        reminderDays: reminderDaysOf(state, r)} : null;
     })
-    .filter(x => x && x.inDays <= limit)
+    .filter(x => x && x.inDays <=
+      (withinDays == null ? x.reminderDays : withinDays))
     .sort((a, b) => a.inDays - b.inDays ||
       a.record.title.localeCompare(b.record.title, 'pt-BR'));
 }
@@ -504,10 +667,21 @@ function categoryNamesOf(state, record) {
     .filter(c => !c.deleted).map(c => [c.id, c.name]));
   return (record.categories || []).map(id => byId.get(id)).filter(Boolean);
 }
-function recordMatches(r, profile, query, categoryNames) {
+/* Rótulo/ícone do tipo: padrão, criado pela família (mesmo na
+   lixeira, para registro antigo não perder o nome) ou genérico. */
+function typeInfoOf(state, type) {
+  if (RECORD_TYPES[type]) return RECORD_TYPES[type];
+  const custom = ((state && state.recordTypes) || []).find(t => t.id === type);
+  return custom ? {label: custom.name, icon: custom.icon || '📝',
+      nextLabel: 'Próxima data / retorno (opcional)'}
+    : {label: 'Registro', icon: '📝',
+       nextLabel: 'Próxima data / retorno (opcional)'};
+}
+function recordMatches(r, profile, query, categoryNames, typeLabel) {
   const q = normText(query);
   if (!q) return true;
-  const hay = normText([r.title, RECORD_TYPES[r.type].label, r.dose,
+  const hay = normText([r.title, typeLabel ||
+    (RECORD_TYPES[r.type] ? typeInfo(r.type).label : ''), r.dose,
     r.schedule, r.notes, r.docTitle, profile ? profile.name : '',
     (categoryNames || []).join(' ')].join(' '));
   return q.split(/\s+/).every(w => hay.includes(w));
@@ -523,7 +697,7 @@ function searchRecords(state, filters) {
     .filter(r => !filters.categoryId ||
       (r.categories || []).includes(filters.categoryId))
     .filter(r => recordMatches(r, profiles.get(r.profileId), filters.query,
-      categoryNamesOf(state, r)))
+      categoryNamesOf(state, r), typeInfoOf(state, r.type).label))
     .map(r => ({record: r, profile: profiles.get(r.profileId)}))
     .sort((a, b) => (b.record.date || '').localeCompare(a.record.date || '') ||
       b.record.updatedAt - a.record.updatedAt);
@@ -621,6 +795,21 @@ function addWaterToLeve(state, owner, date, ml, now) {
   entry.updatedAt = now || entry.updatedAt;
   return entry;
 }
+function addStepsToLeve(state, owner, date, steps, now) {
+  const amount = numOrNull(steps, 1, 100000, 0);
+  if (amount === null || !isoOk(date)) return null;
+  const own = OWNERS[owner] ? owner : 'casa';
+  let entry = (state.leve || []).find(w => !w.deleted &&
+    w.owner === own && w.date === date);
+  if (!entry) {
+    entry = sanitizeLeve({id: uid(), owner: own, date, steps: 0,
+      createdAt: now || 0, updatedAt: now || 0});
+    state.leve.push(entry);
+  }
+  entry.steps = Math.min(200000, (entry.steps || 0) + amount);
+  entry.updatedAt = now || entry.updatedAt;
+  return entry;
+}
 function leveEntriesOn(state, date, owner) {
   return (state.leve || []).filter(w => !w.deleted && w.date === date &&
     (!owner || w.owner === owner));
@@ -692,6 +881,138 @@ function recentDaysSeries(state, owner, endDate, days) {
   }
   return out;
 }
+/* Série de um período data a data (item 8), teto de 92 dias para o
+   gráfico continuar legível no celular. Inclui sono do dia. */
+function rangeSeries(state, owner, startDate, endDate) {
+  const own = OWNERS[owner] ? owner : 'casa';
+  if (!isoOk(startDate) || !isoOk(endDate)) return [];
+  let start = startDate, end = endDate;
+  if (start > end) { const t = start; start = end; end = t; }
+  if (diffDays(start, end) > 91) start = isoAddDays(end, -91);
+  const goal = goalFor(state && state.settings, own);
+  const out = [];
+  for (let date = start; date <= end; date = isoAddDays(date, 1)) {
+    const s = goalStatus(state, own, date);
+    const sleep = leveEntriesOn(state, date, own)
+      .map(sleepMinutesOf).filter(v => v !== null);
+    out.push({date, waterMl: s.totals.waterMl, steps: s.totals.steps,
+      waterGoalMl: goal.waterGoalMl, stepsGoal: goal.stepsGoal,
+      waterMet: s.waterMet, stepsMet: s.stepsMet,
+      sleepMinutes: sleep.length ? Math.max(...sleep) : null,
+      entries: s.totals.entries});
+  }
+  return out;
+}
+/* Médias/totais/metas batidas do período (média só dos dias com
+   registro, para dia sem anotação não puxar a média para baixo). */
+function chartStats(series) {
+  const days = series.length;
+  const withWater = series.filter(d => d.waterMl > 0);
+  const withSteps = series.filter(d => d.steps > 0);
+  const withSleep = series.filter(d => d.sleepMinutes);
+  const sum = (list, k) => list.reduce((t, d) => t + (d[k] || 0), 0);
+  return {days,
+    waterTotal: sum(series, 'waterMl'), stepsTotal: sum(series, 'steps'),
+    waterAvg: withWater.length
+      ? Math.round(sum(withWater, 'waterMl') / withWater.length) : 0,
+    stepsAvg: withSteps.length
+      ? Math.round(sum(withSteps, 'steps') / withSteps.length) : 0,
+    sleepAvgMinutes: withSleep.length
+      ? Math.round(sum(withSleep, 'sleepMinutes') / withSleep.length) : null,
+    waterMetDays: series.filter(d => d.waterMet).length,
+    stepsMetDays: series.filter(d => d.stepsMet).length,
+    recordedDays: series.filter(d => d.entries).length};
+}
+/* Definições de medida vigentes: padrão + criadas (sem repetir id). */
+function measureDefsOf(state) {
+  const seen = new Set(DEFAULT_MEASURES.map(m => m.id));
+  return [...DEFAULT_MEASURES.map(m => ({...m, unit: 'cm'})),
+    ...((state && state.measureDefs) || [])
+      .filter(m => !m.deleted && !seen.has(m.id))];
+}
+function measureNameOf(state, id) {
+  const def = measureDefsOf(state).find(m => m.id === id) ||
+    ((state && state.measureDefs) || []).find(m => m.id === id);
+  return def ? def.name : id;
+}
+/* Última medida de cada tipo do perfil + histórico completo. */
+function measuresHistory(state, profileId) {
+  return (state.records || [])
+    .filter(r => !r.deleted && r.profileId === profileId &&
+      r.measures && Object.keys(r.measures).length)
+    .sort((a, b) => (a.date || '').localeCompare(b.date || '') ||
+      a.createdAt - b.createdAt);
+}
+function latestMeasures(state, profileId) {
+  const latest = {};
+  measuresHistory(state, profileId).forEach(r => {
+    Object.keys(r.measures).forEach(k => {
+      latest[k] = {value: r.measures[k], date: r.date,
+        name: measureNameOf(state, k)};
+    });
+  });
+  return Object.keys(latest).map(k => ({id: k, ...latest[k]}))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+function trackerEntriesOn(state, date, owner) {
+  const alive = new Map(((state && state.trackers) || [])
+    .filter(t => !t.deleted).map(t => [t.id, t]));
+  return ((state && state.trackerEntries) || [])
+    .filter(e => !e.deleted && e.date === date && alive.has(e.trackerId) &&
+      (!owner || e.owner === owner))
+    .map(e => ({entry: e, tracker: alive.get(e.trackerId)}));
+}
+function fmtSleepMinutes(min) {
+  if (min === null || min === undefined) return '';
+  const h = Math.floor(min / 60), m = min % 60;
+  return h + 'h' + (m ? String(m).padStart(2, '0') : '');
+}
+function fmtDatePure(iso) {
+  return isoOk(iso) ? iso.slice(8) + '/' + iso.slice(5, 7) + '/' +
+    iso.slice(0, 4) : '';
+}
+/* Lista do que foi feito nos dias escolhidos (item 7), para
+   compartilhar como texto ou desenhar na imagem. owner vazio = todos
+   os donos do leve; registros entram pelo nome do perfil quando o
+   dono é Fábio/Bruna, e todos quando é Casa/todos. */
+function daySummaryLines(state, dates, owner) {
+  const lines = [];
+  [...new Set((dates || []).filter(isoOk))].sort().forEach(date => {
+    const day = [];
+    leveEntriesOn(state, date, owner || '').forEach(w => {
+      const bits = [];
+      if (w.waterMl) bits.push('💧 ' + w.waterMl + ' ml de água');
+      if (w.steps) bits.push('👟 ' + w.steps + ' passos');
+      const sleep = sleepMinutesOf(w);
+      if (sleep !== null) bits.push('🌙 sono ' + w.sleepStart + '–' +
+        w.sleepEnd + ' (' + fmtSleepMinutes(sleep) + ')');
+      else if (w.sleep) bits.push('😴 ' + w.sleep);
+      if (w.mood) bits.push('🙂 ' + w.mood);
+      if (w.energy) bits.push('🔋 ' + w.energy);
+      if (w.note) bits.push(w.note);
+      if (bits.length) day.push('• ' + OWNERS[w.owner] + ': ' + bits.join(' · '));
+    });
+    trackerEntriesOn(state, date, owner || '').forEach(({entry, tracker}) => {
+      const val = entry.value !== null && entry.value !== undefined
+        ? entry.value + (tracker.unit ? ' ' + tracker.unit : '') : '';
+      day.push('• ' + OWNERS[entry.owner] + ': ' + (tracker.icon || '🌿') +
+        ' ' + tracker.name + (val ? ' — ' + val : '') +
+        (entry.note ? ' (' + entry.note + ')' : ''));
+    });
+    const profiles = new Map((state.profiles || [])
+      .filter(p => !p.deleted).map(p => [p.id, p]));
+    (state.records || [])
+      .filter(r => !r.deleted && r.date === date && profiles.has(r.profileId))
+      .filter(r => !owner || owner === 'casa' ||
+        normText(profiles.get(r.profileId).name)
+          .startsWith(normText(OWNERS[owner])))
+      .forEach(r => day.push('• ' + profiles.get(r.profileId).name + ': ' +
+        typeInfoOf(state, r.type).icon + ' ' + r.title));
+    lines.push(fmtDatePure(date) + (day.length ? '' : ' — sem registro'));
+    day.forEach(l => lines.push('  ' + l));
+  });
+  return lines;
+}
 /* Quem está logado vira o dono padrão de água/passos (Fábio,
    2027-01-01): cada um no seu perfil. Nome que não casa com Fábio
    nem Bruna (convidado, outra conta) devolve '' e o padrão antigo
@@ -752,12 +1073,26 @@ function loggedLeveOwner() {
     return ownerKeyFromName(name);
   } catch (e) { return ''; }
 }
-function ensureLeveOwnerDefaults() {
-  if (waterOwner && leveOwnerFilter !== null) return;
+const OWNER_ORDER = ['fabio', 'bruna', 'casa'];
+/* Item 9: logado como Fábio/Bruna, quantidades e metas são só as do
+   próprio perfil — seletores somem e o filtro fica travado nele.
+   Sem login identificado, vale o perfil selecionado nos seletores. */
+function visibleOwners() {
   const logged = loggedLeveOwner();
-  if (!waterOwner) waterOwner = logged || 'casa';
-  if (leveOwnerFilter === null) leveOwnerFilter = logged || '';
+  return logged ? [logged] : OWNER_ORDER;
 }
+function ensureLeveOwnerDefaults() {
+  const logged = loggedLeveOwner();
+  if (logged) { waterOwner = logged; leveOwnerFilter = logged; return; }
+  if (waterOwner && leveOwnerFilter !== null) return;
+  if (!waterOwner) waterOwner = 'casa';
+  if (leveOwnerFilter === null) leveOwnerFilter = '';
+}
+let calMultiMode = false;
+let calSelectedDates = new Set();
+let chartStart = '';
+let chartEnd = '';
+let formPhotoData = '';
 let leveSelectedDate = '';
 let leveCalCursor = null; /* {year, month} do calendário da saúde leve */
 let formCategoryIds = new Set();
@@ -774,6 +1109,17 @@ function filters() {
 const aliveCategories = () => (state.categories || []).filter(c => !c.deleted)
   .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 const categoryById = id => (state.categories || []).find(c => c.id === id && !c.deleted);
+const aliveRecordTypes = () => (state.recordTypes || []).filter(t => !t.deleted)
+  .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+const aliveTrackers = () => (state.trackers || []).filter(t => !t.deleted)
+  .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+const trackerById = id => (state.trackers || []).find(t => t.id === id && !t.deleted);
+const typeInfo = t => typeInfoOf(state, t);
+function avatarHtml(p) {
+  return '<span class="avatar" aria-hidden="true">' +
+    (p.photo ? '<img src="' + p.photo + '" alt="">' : profileAvatar(p)) +
+    '</span>';
+}
 function fmtInt(n) {
   return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
@@ -867,7 +1213,7 @@ function goalCelebration(owner, crossed) {
     ' batida hoje 🎉';
 }
 function ownerOptions(selected) {
-  return Object.keys(OWNERS).map(k =>
+  return visibleOwners().map(k =>
     '<option value="' + k + '"' + (k === selected ? ' selected' : '') + '>' + OWNERS[k] + '</option>').join('');
 }
 function profileAvatar(p) {
@@ -1012,7 +1358,7 @@ function refreshProfileFilter() {
 function renderSummary() {
   const today = todayIso();
   const c = saudeCounts(state);
-  const upcoming = upcomingRecords(state, today, 30);
+  const upcoming = upcomingRecords(state, today);
   const badge = $('chegandoBadge');
   badge.textContent = upcoming.length > 9 ? '9+' : String(upcoming.length);
   badge.classList.toggle('hidden', !upcoming.length);
@@ -1024,11 +1370,11 @@ function renderSummary() {
       'Crie os perfis de pessoas e pets para guardar consultas, vacinas, remédios e medidas num lugar só.';
   } else if (upcoming.length) {
     const first = upcoming[0];
-    $('summarySub').textContent = upcoming.length + ' chegando (vencidos e próximos 30 dias) · ' +
+    $('summarySub').textContent = upcoming.length + ' chegando (vencidos e dentro do lembrete de cada registro) · ' +
       'o mais perto: ' + first.profile.name + ' — ' + first.record.title +
       ' (' + dueLabel(first.inDays) + ').';
   } else {
-    $('summarySub').textContent = 'Nada vencendo nos próximos 30 dias. ' +
+    $('summarySub').textContent = 'Nada chegando dentro do prazo de lembrete. ' +
       c.records + ' registro' + (c.records === 1 ? '' : 's') + ' e ' +
       c.leve + ' de saúde leve guardados.';
   }
@@ -1049,24 +1395,27 @@ function profileSummaryLines(p, today) {
         ' kg desde o anterior)' : ''));
   return lines;
 }
-function profileCard(p, today) {
+function profileHeroHtml(p, today) {
   const age = ageLabel(p.birth, today);
+  const sub = [p.kind === 'pet' ? '🐾 Pet' : '🧑 Pessoa', p.species, p.breed,
+    age, p.birth ? '🎂 ' + fmtDate(p.birth) : ''].filter(Boolean).join(' · ');
+  return '<div class="profile-hero">' + avatarHtml(p) +
+    '<div><h3>' + esc(p.name) + '</h3>' +
+    '<p class="hero-sub">' + esc(sub) + '</p></div></div>';
+}
+function profileCard(p, today) {
   const lines = profileSummaryLines(p, today);
-  return '<article class="item-card"><div class="item-head">' +
-    '<span class="avatar" aria-hidden="true">' + profileAvatar(p) + '</span>' +
-    '<h3>' + esc(p.name) + '</h3></div>' +
-    '<div class="chips"><span class="chip">' +
-    (p.kind === 'pet' ? '🐾 Pet' : '🧑 Pessoa') + '</span>' +
-    (p.species ? '<span class="chip gray">' + esc(p.species) + '</span>' : '') +
-    (p.breed ? '<span class="chip gray">' + esc(p.breed) + '</span>' : '') +
-    (age ? '<span class="chip gray">' + esc(age) + '</span>' : '') + '</div>' +
+  return '<article class="item-card profile-card">' +
+    profileHeroHtml(p, today) +
+    '<div class="profile-body">' +
     (lines.length
-      ? lines.map(l => '<p class="meta">' + l + '</p>').join('')
+      ? '<div class="summary-box">' +
+        lines.map(l => '<p class="meta">' + l + '</p>').join('') + '</div>'
       : '<p class="meta">Nenhum registro ainda. Toque em Abrir para começar.</p>') +
     '<div class="actions">' +
     '<button class="btn" data-act="open-profile" data-id="' + p.id + '">Abrir</button>' +
     '<button class="btn ghost" data-act="new-record" data-id="' + p.id + '">+ Registro</button>' +
-    '</div></article>';
+    '</div></div></article>';
 }
 function recordCard(entry, today, showProfile) {
   const r = entry.record, p = entry.profile;
@@ -1076,9 +1425,13 @@ function recordCard(entry, today, showProfile) {
   if (r.schedule) bits.push(r.schedule);
   if (r.weightKg !== null) bits.push(fmtNum(r.weightKg) + ' kg');
   if (r.heightCm !== null) bits.push(fmtNum(r.heightCm) + ' cm');
+  Object.keys(r.measures || {}).forEach(k =>
+    bits.push(measureNameOf(state, k) + ' ' + fmtNum(r.measures[k]) + ' cm'));
+  if (due) bits.push('🔔 lembrar ' + reminderDaysOf(state, r) +
+    ' dia(s) antes');
   return '<article class="item-card"><div class="item-head"><h3>' +
-    RECORD_TYPES[r.type].icon + ' ' + esc(r.title) + '</h3></div>' +
-    '<div class="chips"><span class="chip">' + RECORD_TYPES[r.type].label + '</span>' +
+    typeInfo(r.type).icon + ' ' + esc(r.title) + '</h3></div>' +
+    '<div class="chips"><span class="chip">' + typeInfo(r.type).label + '</span>' +
     (showProfile && p ? '<span class="chip gray">' + profileAvatar(p) + ' ' +
       esc(p.name) + '</span>' : '') +
     categoryNamesOf(state, r).map(name =>
@@ -1151,21 +1504,30 @@ function renderPerfil() {
      categoryId: detailCategoryFilter, query: ''});
   const cats = aliveCategories();
   let html = '<div class="actions"><button class="btn ghost" data-act="back-profiles">← Todos os perfis</button></div>' +
-    '<article class="item-card" style="margin-top:12px"><div class="item-head">' +
-    '<span class="avatar" aria-hidden="true">' + profileAvatar(p) + '</span>' +
-    '<h3>' + esc(p.name) + '</h3></div>' +
-    '<div class="chips"><span class="chip">' +
-    (p.kind === 'pet' ? '🐾 Pet' : '🧑 Pessoa') + '</span>' +
-    (p.species ? '<span class="chip gray">' + esc(p.species) + '</span>' : '') +
-    (p.breed ? '<span class="chip gray">' + esc(p.breed) + '</span>' : '') +
-    (p.birth ? '<span class="chip gray">🎂 ' + fmtDate(p.birth) +
-      (age ? ' · ' + esc(age) : '') + '</span>' : '') + '</div>' +
+    '<article class="item-card profile-card" style="margin-top:12px">' +
+    profileHeroHtml(p, today) +
+    '<div class="profile-body">' +
     (p.notes ? '<p class="meta">' + esc(p.notes) + '</p>' : '') +
-    lines.map(l => '<p class="meta">' + l + '</p>').join('') +
+    (lines.length ? '<div class="summary-box">' +
+      lines.map(l => '<p class="meta">' + l + '</p>').join('') + '</div>' : '') +
     '<div class="actions">' +
     '<button class="btn" data-act="new-record" data-id="' + p.id + '">+ Registro</button>' +
     '<button class="btn ghost" data-act="edit-profile" data-id="' + p.id + '">Editar perfil</button>' +
-    '</div></article>';
+    '</div></div></article>';
+  const latest = latestMeasures(state, p.id);
+  if (latest.length) {
+    html += '<h2 class="section-title">📏 Medidas corporais</h2>' +
+      '<div class="latest-measures">' + latest.map(m =>
+        '<span class="chip teal">' + esc(m.name) + ': <b>' + fmtNum(m.value) +
+        ' cm</b>' + (m.date ? ' · ' + fmtDate(m.date) : '') + '</span>').join('') +
+      '</div>' +
+      [...measuresHistory(state, p.id)].reverse().slice(0, 12).map(r =>
+        '<div class="rowline"><div class="grow"><b>' +
+        (r.date ? fmtDate(r.date) : 'sem data') + '</b><span>' +
+        esc(Object.keys(r.measures).map(k => measureNameOf(state, k) + ' ' +
+          fmtNum(r.measures[k]) + ' cm').join(' · ')) +
+        '</span></div></div>').join('');
+  }
   if (weights.length) {
     const first = weights[0], last = weights[weights.length - 1];
     const totalDelta = Math.round((last.kg - first.kg) * 100) / 100;
@@ -1189,10 +1551,10 @@ function renderPerfil() {
     '<div class="chips" role="group" aria-label="Filtrar registros por tipo">' +
     '<button type="button" class="chip" data-act="detail-type" data-type="" aria-pressed="' +
     (!detailTypeFilter) + '">Todos</button>' +
-    Object.keys(RECORD_TYPES).map(t =>
+    [...Object.keys(RECORD_TYPES), ...aliveRecordTypes().map(t => t.id)].map(t =>
       '<button type="button" class="chip" data-act="detail-type" data-type="' + t +
       '" aria-pressed="' + (detailTypeFilter === t) + '">' +
-      RECORD_TYPES[t].icon + ' ' + RECORD_TYPES[t].label + '</button>').join('') +
+      typeInfo(t).icon + ' ' + esc(typeInfo(t).label) + '</button>').join('') +
     '</div>' +
     (cats.length
       ? '<div class="chips" role="group" aria-label="Filtrar registros por categoria">' +
@@ -1212,19 +1574,19 @@ function renderPerfil() {
 function renderChegando() {
   const today = todayIso();
   const f = filters();
-  const all = upcomingRecords(state, today, 30)
+  const all = upcomingRecords(state, today)
     .filter(x => (!f.profileId || x.profile.id === f.profileId) &&
       (!f.type || x.record.type === f.type) &&
       (!f.categoryId || (x.record.categories || []).includes(f.categoryId)) &&
       recordMatches(x.record, x.profile, f.query,
-        categoryNamesOf(state, x.record)));
+        categoryNamesOf(state, x.record), typeInfo(x.record.type).label));
   const groups = [
     ['Vencidos', all.filter(x => x.inDays < 0)],
     ['Hoje', all.filter(x => x.inDays === 0)],
-    ['Próximos 30 dias', all.filter(x => x.inDays > 0)]
+    ['Chegando', all.filter(x => x.inDays > 0)]
   ];
   let html = '<h2 class="section-title">Chegando</h2>' +
-    '<p class="muted">Retornos, próximas doses e renovações — vencidos e próximos 30 dias. ' +
+    '<p class="muted">Retornos, próximas doses e renovações — vencidos e os dentro da antecedência de lembrete de cada registro (ajustável no registro e em Mais). ' +
     'Aviso gentil só aqui dentro do app, sem notificação fora dele.</p>';
   if (!all.length) {
     html += '<div class="empty"><b>Nada chegando por aqui</b>' +
@@ -1252,10 +1614,14 @@ function renderAdicionar() {
         exame: 'Resultado nas notas, próximo exame e documento.',
         vacina: 'Dose, próxima dose ou reforço.',
         remedio: 'Dose, horários e renovação.',
-        medida: 'Peso e/ou altura, com histórico.',
+        medida: 'Peso, altura e medidas do corpo, com histórico.',
         sintoma: 'O que apareceu e quando revisar.',
         observacao: 'Qualquer anotação de saúde.'
       })[t] + '</span></button>').join('') +
+    aliveRecordTypes().map(t =>
+      '<button type="button" data-act="new-record-type" data-type="' + t.id +
+      '"><b>' + esc(t.icon) + ' ' + esc(t.name) +
+      '</b><span>Tipo criado por vocês.</span></button>').join('') +
     '<button type="button" data-act="new-leve"><b>🌿 Saúde leve</b><span>Humor, energia, sono, água e passos do dia — sem cobrança.</span></button>' +
     '</div>' +
     (!profiles.length && missing.length
@@ -1267,8 +1633,11 @@ function renderAdicionar() {
         : '');
 }
 function leveBits(w) {
+  const sleep = sleepMinutesOf(w);
   return [w.mood && '🙂 ' + w.mood, w.energy && '🔋 ' + w.energy,
-    w.sleep && '😴 ' + w.sleep,
+    sleep !== null ? '🌙 ' + w.sleepStart + '–' + w.sleepEnd +
+      ' (' + fmtSleepMinutes(sleep) + ')'
+      : w.sleep && '😴 ' + w.sleep,
     w.waterMl ? '💧 ' + fmtWater(w.waterMl) : '',
     w.steps ? '👟 ' + fmtInt(w.steps) + ' passos' : ''].filter(Boolean);
 }
@@ -1280,54 +1649,56 @@ function leveRow(w) {
        met.stepsMet ? '👟 meta batida' : ''].filter(Boolean).join(' · ') +
       '</span>'
     : '';
+  const trackers = trackerEntriesOn(state, w.date, w.owner);
   return '<div class="rowline"><div class="grow"><b>' + fmtDate(w.date) + ' · ' +
     OWNERS[w.owner] + trophy + '</b><span>' +
     esc(leveBits(w).join(' · ') || 'registro do dia') +
+    (trackers.length ? ' · ' + esc(trackers.map(({entry, tracker}) =>
+      (tracker.icon || '🌿') + ' ' + tracker.name +
+      (entry.value !== null ? ' ' + fmtNum(entry.value) +
+        (tracker.unit ? ' ' + tracker.unit : '') : '') +
+      (entry.note ? ' (' + entry.note + ')' : '')).join(' · ')) : '') +
     (w.note ? ' · ' + esc(w.note) : '') + '</span></div>' +
     '<button class="btn small ghost" data-act="edit-leve" data-id="' + w.id + '">Editar</button></div>';
 }
-/* Widget de hoje: água com botões de medida, passos e a meta DO
-   PERFIL selecionado (Fábio/Bruna/Casa, cada um a sua) só se tiver
-   sido escolhida — sem cobrança. */
+/* Seletor de dono só quando não há perfil logado identificado
+   (item 9); logado, cada um vê só o seu. */
+function ownerChoiceHtml(act, current, includeAll) {
+  const owners = visibleOwners();
+  if (owners.length === 1) return '';
+  return '<div class="choice-row" role="group" aria-label="De quem é" style="margin:0 0 4px">' +
+    (includeAll
+      ? '<button type="button" class="choice" data-act="' + act +
+        '" data-id="" aria-pressed="' + (!current) + '">Todos</button>' : '') +
+    owners.map(k =>
+      '<button type="button" class="choice" data-act="' + act + '" data-id="' + k +
+      '" aria-pressed="' + (current === k) + '">' + OWNERS[k] + '</button>').join('') +
+    '</div>';
+}
+function goalBarHtml(total, goal, fmt, owner) {
+  if (!goal) return '';
+  const pct = Math.min(100, Math.round(total / goal * 100));
+  return '<div class="water-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
+    '<span>' + (total >= goal
+      ? '🏆 meta de ' + OWNERS[owner] + ' (' + fmt(goal) + ') batida 🎉'
+      : fmt(total) + ' de ' + fmt(goal) + ' da meta de ' + OWNERS[owner] +
+        ', no seu ritmo') + '</span>';
+}
+/* Widget só de água (item 6): botões de medida e a meta do perfil. */
 function waterWidgetHtml() {
   ensureLeveOwnerDefaults();
   const today = todayIso();
   const totals = leveDayTotals(state, today, waterOwner);
   const settings = state.settings || sanitizeSettings(null);
   const goal = goalFor(settings, waterOwner).waterGoalMl;
-  const stepsGoal = goalFor(settings, waterOwner).stepsGoal;
-  const pct = goal ? Math.min(100, Math.round(totals.waterMl / goal * 100)) : 0;
-  const stepsPct = stepsGoal
-    ? Math.min(100, Math.round(totals.steps / stepsGoal * 100)) : 0;
-  return '<section class="water-card" aria-label="Água e passos de hoje">' +
-    '<h2>💧 Hoje, com leveza</h2>' +
+  return '<section class="water-card" aria-label="Água de hoje de ' +
+    OWNERS[waterOwner] + '">' +
+    '<h2>💧 Água de hoje · ' + OWNERS[waterOwner] + '</h2>' +
     '<p class="sub">Bebeu água? Toque na medida e pronto — soma sozinho no registro do dia.</p>' +
-    '<div class="choice-row" role="group" aria-label="De quem é a água" style="margin:0 0 4px">' +
-    Object.keys(OWNERS).map(k =>
-      '<button type="button" class="choice" data-act="water-owner" data-id="' + k +
-      '" aria-pressed="' + (waterOwner === k) + '">' + OWNERS[k] + '</button>').join('') +
-    '</div>' +
-    '<div class="water-totals">' +
+    ownerChoiceHtml('water-owner', waterOwner, false) +
     '<div class="water-total"><b>' + fmtWater(totals.waterMl) + '</b>' +
-    '<span>água de hoje · ' + OWNERS[waterOwner] + '</span>' +
-    (goal
-      ? '<div class="water-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
-        '<span>' + (totals.waterMl >= goal
-          ? '🏆 meta de ' + OWNERS[waterOwner] + ' (' + fmtWater(goal) + ') batida 🎉'
-          : fmtInt(totals.waterMl) + ' de ' + fmtInt(goal) +
-            ' ml da meta de ' + OWNERS[waterOwner] + ', no seu ritmo') + '</span>'
-      : '') +
-    '</div>' +
-    '<div class="water-total"><b>' + fmtInt(totals.steps) + '</b>' +
-    '<span>passos de hoje · ' + OWNERS[waterOwner] + '</span>' +
-    (stepsGoal
-      ? '<div class="water-bar" aria-hidden="true"><i style="width:' + stepsPct + '%"></i></div>' +
-        '<span>' + (totals.steps >= stepsGoal
-          ? '🏆 meta de ' + OWNERS[waterOwner] + ' (' + fmtInt(stepsGoal) + ' passos) batida 🎉'
-          : fmtInt(totals.steps) + ' de ' + fmtInt(stepsGoal) +
-            ' passos da meta de ' + OWNERS[waterOwner] + ', no seu ritmo') + '</span>'
-      : '') +
-    '</div>' +
+    '<span>água de hoje</span>' +
+    goalBarHtml(totals.waterMl, goal, v => fmtWater(v), waterOwner) +
     '</div>' +
     '<div class="water-presets">' +
     settings.waterPresets.map(pr =>
@@ -1335,8 +1706,161 @@ function waterWidgetHtml() {
       fmtInt(pr.ml) + ' ml' +
       (pr.label ? '<small>' + esc(pr.label) + '</small>' : '') + '</button>').join('') +
     '</div>' +
-    '<button type="button" class="ghost-link" data-act="water-settings">Ajustar medidas e metas por perfil</button>' +
+    '<button type="button" class="ghost-link" data-act="water-settings">Ajustar medidas e metas</button>' +
     '</section>';
+}
+/* Widget só de passos, cinza escuro opaco (item 6), só do perfil. */
+function stepsWidgetHtml() {
+  ensureLeveOwnerDefaults();
+  const today = todayIso();
+  const totals = leveDayTotals(state, today, waterOwner);
+  const goal = goalFor(state.settings, waterOwner).stepsGoal;
+  return '<section class="steps-card" aria-label="Passos de hoje de ' +
+    OWNERS[waterOwner] + '">' +
+    '<h2>👟 Passos de hoje · ' + OWNERS[waterOwner] + '</h2>' +
+    '<p class="sub">Só os passos deste perfil, sem misturar com o de ninguém.</p>' +
+    '<div class="water-total"><b>' + fmtInt(totals.steps) + '</b>' +
+    '<span>passos de hoje</span>' +
+    goalBarHtml(totals.steps, goal, v => fmtInt(v) + ' passos', waterOwner) +
+    '</div>' +
+    '<div class="water-presets">' +
+    [500, 1000, 2000].map(n =>
+      '<button type="button" data-act="add-steps" data-steps="' + n +
+      '">👟 +' + fmtInt(n) + '</button>').join('') +
+    '<button type="button" data-act="new-leve">Anotar exato</button>' +
+    '</div></section>';
+}
+/* Rastreador de sono (item 6): dormiu/acordou e as horas. */
+function sleepWidgetHtml() {
+  ensureLeveOwnerDefaults();
+  const entries = state.leve.filter(w => !w.deleted &&
+      w.owner === waterOwner && sleepMinutesOf(w) !== null)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const last = entries[0];
+  return '<section class="tracker-card" aria-label="Sono de ' +
+    OWNERS[waterOwner] + '">' +
+    '<h2>🌙 Sono · ' + OWNERS[waterOwner] + '</h2>' +
+    '<p class="sub">' + (last
+      ? 'Último registro (' + fmtDate(last.date) + '): dormiu ' +
+        last.sleepStart + ', acordou ' + last.sleepEnd + ' — <b>' +
+        fmtSleepMinutes(sleepMinutesOf(last)) + '</b> de sono.'
+      : 'Anote a hora que dormiu e a que acordou; as horas saem sozinhas.') +
+    '</p><div class="actions">' +
+    '<button class="btn" data-act="new-sleep">Registrar sono</button>' +
+    '</div></section>';
+}
+const TRACKER_SUGGESTIONS = [
+  {name: 'Exercício', icon: '🏃', kind: 'tempo', unit: 'min'},
+  {name: 'Leitura', icon: '📚', kind: 'tempo', unit: 'min'},
+  {name: 'Estudos', icon: '🎓', kind: 'tempo', unit: 'min'}
+];
+/* Rastreadores criados pela família (item 6): exercício, leitura,
+   estudos e o que inventarem — registro simples por perfil. */
+function trackersWidgetHtml() {
+  ensureLeveOwnerDefaults();
+  const today = todayIso();
+  const trackers = aliveTrackers();
+  const suggestions = TRACKER_SUGGESTIONS.filter(s =>
+    !trackers.some(t => normText(t.name) === normText(s.name)));
+  let html = '<section class="tracker-card" aria-label="Rastreadores de ' +
+    OWNERS[waterOwner] + '">' +
+    '<h2>🌿 Rastreadores · ' + OWNERS[waterOwner] + '</h2>' +
+    '<p class="sub">Registro simples do dia, só deste perfil.</p>';
+  if (trackers.length) {
+    html += '<div class="tracker-grid">' + trackers.map(t => {
+      const todays = trackerEntriesOn(state, today, waterOwner)
+        .filter(x => x.tracker.id === t.id);
+      const total = todays.reduce((sum, x) => sum + (x.entry.value || 0), 0);
+      const detail = todays.length
+        ? todays.map(x => (x.entry.value !== null
+            ? fmtNum(x.entry.value) + (t.unit ? ' ' + t.unit : '') : '') +
+            (x.entry.note ? ' (' + x.entry.note + ')' : ''))
+          .filter(Boolean).join(' · ') +
+          (todays.length > 1 && total
+            ? ' — total ' + fmtNum(total) + (t.unit ? ' ' + t.unit : '') : '')
+        : 'Nada hoje ainda.';
+      return '<div class="tracker-item"><b>' + esc(t.icon) + ' ' +
+        esc(t.name) + '</b><span>' + esc(detail) + '</span>' +
+        '<button class="btn small" data-act="tracker-add" data-id="' + t.id +
+        '">+ Registrar</button></div>';
+    }).join('') + '</div>';
+  } else {
+    html += '<p class="muted">Nenhum rastreador ainda. Crie um do seu jeito ' +
+      'ou comece por uma sugestão:</p>';
+  }
+  if (suggestions.length) {
+    html += '<div class="choice-row" role="group" aria-label="Sugestões de rastreador">' +
+      suggestions.map((s, i) =>
+        '<button type="button" class="choice" data-act="tracker-suggest" data-id="' +
+        i + '">' + s.icon + ' ' + s.name + '</button>').join('') + '</div>';
+  }
+  html += '<div class="actions">' +
+    '<button class="btn ghost" data-act="tracker-new">+ Novo rastreador</button>' +
+    '</div></section>';
+  return html;
+}
+/* Compartilhar: folha do aparelho quando houver; senão copia o texto
+   ou baixa o arquivo. Sem modal novo por cima de modal. */
+async function shareText(title, text) {
+  try {
+    if (navigator.share) { await navigator.share({title, text}); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Lista copiada ✓ É só colar onde quiser.');
+  } catch (e) {
+    downloadBlob(text, 'text/plain', 'saude-lista-' + todayIso() + '.txt');
+    toast('Baixei a lista em arquivo de texto.');
+  }
+}
+async function shareImage(title, canvas, filename) {
+  const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+  if (!blob) { toast('Não consegui gerar a imagem.'); return; }
+  let file = null;
+  try { file = new File([blob], filename, {type: 'image/png'}); }
+  catch (e) { file = null; }
+  try {
+    if (file && navigator.canShare && navigator.canShare({files: [file]})) {
+      await navigator.share({title, files: [file]});
+      return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  downloadBlob(blob, 'image/png', filename);
+  toast('Imagem baixada ✓');
+}
+/* Desenha título + linhas numa imagem opaca, legível nos dois temas. */
+function textImageCanvas(title, lines) {
+  const W = 880, pad = 44, lineH = 34;
+  const wrapped = [];
+  const meas = document.createElement('canvas').getContext('2d');
+  meas.font = '26px system-ui, sans-serif';
+  lines.forEach(line => {
+    let rest = String(line);
+    if (!rest) { wrapped.push(''); return; }
+    while (meas.measureText(rest).width > W - pad * 2 && rest.length > 8) {
+      let cut = rest.lastIndexOf(' ', Math.floor(rest.length * 0.8));
+      if (cut < 8) cut = Math.floor(rest.length * 0.8);
+      wrapped.push(rest.slice(0, cut));
+      rest = '    ' + rest.slice(cut).trim();
+    }
+    wrapped.push(rest);
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = pad * 2 + 52 + wrapped.length * lineH;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#4f46e5';
+  ctx.fillRect(0, 0, canvas.width, 14);
+  ctx.fillStyle = '#1e1b4b';
+  ctx.font = '800 34px system-ui, sans-serif';
+  ctx.fillText(title, pad, pad + 34);
+  ctx.font = '26px system-ui, sans-serif';
+  ctx.fillStyle = '#26262e';
+  wrapped.forEach((line, i) =>
+    ctx.fillText(line, pad, pad + 52 + (i + 1) * lineH - 8));
+  return canvas;
 }
 /* Mini-gráfico SVG dos últimos 7 dias do perfil selecionado: barras
    de água e de passos, linha tracejada da meta dele e barra dourada
@@ -1346,7 +1870,7 @@ function goalChartSvg(series, key, goalKey, metKey, color, fmt) {
   const W = 320, H = 104, base = 84, top = 8;
   const goal = series.length ? series[0][goalKey] : null;
   const max = Math.max(goal || 0, ...series.map(d => d[key]), 1);
-  const slot = W / series.length, barW = Math.min(26, slot - 10);
+  const slot = W / Math.max(1, series.length), barW = Math.max(2, Math.min(26, slot - 4));
   const y = v => base - (v / max) * (base - top);
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
     esc(series.map(d => fmtDate(d.date) + ': ' + fmt(d[key]) +
@@ -1370,36 +1894,158 @@ function goalChartSvg(series, key, goalKey, metKey, color, fmt) {
           Math.max(11, base - h - 4).toFixed(1) +
           '" text-anchor="middle" font-size="11">🏆</text>'
         : '') +
-      '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (H - 4) +
-      '" text-anchor="middle" font-size="10" fill="var(--muted)">' +
-      Number(d.date.slice(8)) + '/' + Number(d.date.slice(5, 7)) + '</text>';
+      (series.length <= 10 || i % Math.ceil(series.length / 8) === 0
+        ? '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (H - 4) +
+          '" text-anchor="middle" font-size="10" fill="var(--muted)">' +
+          Number(d.date.slice(8)) + '/' + Number(d.date.slice(5, 7)) + '</text>'
+        : '');
   });
   svg += '<line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base +
     '" stroke="var(--line)" stroke-width="1"/></svg>';
   return svg;
 }
-function goalChartHtml() {
+function chartOwner() {
   ensureLeveOwnerDefaults();
-  const owner = OWNERS[leveOwnerFilter] ? leveOwnerFilter : waterOwner;
-  const series = recentDaysSeries(state, owner, todayIso(), 7);
+  return OWNERS[leveOwnerFilter] ? leveOwnerFilter : waterOwner;
+}
+function chartPeriod() {
+  const today = todayIso();
+  if (!chartEnd) chartEnd = today;
+  if (!chartStart) chartStart = isoAddDays(chartEnd, -6);
+  return {start: chartStart, end: chartEnd};
+}
+function goalChartHtml() {
+  const owner = chartOwner();
+  const {start, end} = chartPeriod();
+  const series = rangeSeries(state, owner, start, end);
+  const stats = chartStats(series);
   const goal = goalFor(state.settings, owner);
-  const hasData = series.some(d => d.waterMl || d.steps);
-  if (!hasData && goal.waterGoalMl === null && goal.stepsGoal === null)
-    return '';
-  return '<section class="goal-chart" aria-label="Água e passos dos últimos 7 dias de ' +
+  const stat = (value, label) => '<div class="chart-stat"><b>' + value +
+    '</b><span>' + label + '</span></div>';
+  return '<section class="goal-chart" aria-label="Gráfico de ' +
     OWNERS[owner] + '">' +
-    '<h3>📊 Últimos 7 dias · ' + OWNERS[owner] + '</h3>' +
+    '<h3>📊 Gráfico · ' + OWNERS[owner] + '</h3>' +
     '<p class="sub">Barra dourada com 🏆 é dia de meta batida' +
     (goal.waterGoalMl !== null || goal.stepsGoal !== null
       ? '; a linha tracejada é a meta de ' + OWNERS[owner] : '') +
-    '. Cada dia no seu ritmo, sem sequência para manter.</p>' +
+    '. Médias só dos dias com registro.</p>' +
+    '<div class="range-row">' +
+    '<div><label for="chartStart">De</label>' +
+    '<input id="chartStart" type="date" value="' + start + '"></div>' +
+    '<div><label for="chartEnd">Até</label>' +
+    '<input id="chartEnd" type="date" value="' + end + '"></div></div>' +
+    '<div class="cal-tools">' +
+    '<button class="btn small ghost" data-act="chart-apply">Aplicar período</button>' +
+    '<button class="btn small ghost" data-act="chart-days" data-id="7">7 dias</button>' +
+    '<button class="btn small ghost" data-act="chart-days" data-id="30">30 dias</button>' +
+    '</div>' +
+    '<div class="chart-stats">' +
+    stat(fmtWater(stats.waterTotal), '💧 água no período') +
+    stat(fmtWater(stats.waterAvg), '💧 média por dia registrado') +
+    stat(fmtInt(stats.stepsTotal), '👟 passos no período') +
+    stat(fmtInt(stats.stepsAvg), '👟 média por dia registrado') +
+    stat(stats.waterMetDays + ' dia(s)', '🏆 meta de água batida') +
+    stat(stats.stepsMetDays + ' dia(s)', '🏆 meta de passos batida') +
+    stat(stats.sleepAvgMinutes !== null
+      ? fmtSleepMinutes(stats.sleepAvgMinutes) : '—', '🌙 sono médio') +
+    stat(stats.recordedDays + ' de ' + stats.days, '🌿 dias com registro') +
+    '</div>' +
     '<p class="chart-label">💧 Água</p>' +
     goalChartSvg(series, 'waterMl', 'waterGoalMl', 'waterMet', '#0ea5a4',
       v => fmtWater(v)) +
     '<p class="chart-label">👟 Passos</p>' +
     goalChartSvg(series, 'steps', 'stepsGoal', 'stepsMet', '#4f46e5',
       v => fmtInt(v) + ' passos') +
-    '</section>';
+    '<div class="actions">' +
+    '<button class="btn ghost" data-act="chart-share-image">🖼️ Compartilhar gráfico</button>' +
+    '<button class="btn ghost" data-act="chart-share-text">📋 Compartilhar resumo</button>' +
+    '</div></section>';
+}
+function chartSummaryLines() {
+  const owner = chartOwner();
+  const {start, end} = chartPeriod();
+  const series = rangeSeries(state, owner, start, end);
+  const stats = chartStats(series);
+  return ['Saúde leve de ' + OWNERS[owner] + ' · ' + fmtDate(start) +
+      ' a ' + fmtDate(end),
+    '💧 Água: ' + fmtWater(stats.waterTotal) + ' no período · média ' +
+      fmtWater(stats.waterAvg) + '/dia registrado · meta batida em ' +
+      stats.waterMetDays + ' dia(s)',
+    '👟 Passos: ' + fmtInt(stats.stepsTotal) + ' no período · média ' +
+      fmtInt(stats.stepsAvg) + '/dia registrado · meta batida em ' +
+      stats.stepsMetDays + ' dia(s)',
+    stats.sleepAvgMinutes !== null
+      ? '🌙 Sono médio: ' + fmtSleepMinutes(stats.sleepAvgMinutes) : '',
+    '🌿 Dias com registro: ' + stats.recordedDays + ' de ' + stats.days,
+    ''].concat(series.map(d => fmtDate(d.date) + ': 💧 ' +
+      fmtWater(d.waterMl) + (d.waterMet ? ' 🏆' : '') + ' · 👟 ' +
+      fmtInt(d.steps) + (d.stepsMet ? ' 🏆' : '') +
+      (d.sleepMinutes ? ' · 🌙 ' + fmtSleepMinutes(d.sleepMinutes) : '')))
+    .filter((l, i) => l || i === 4);
+}
+/* Imagem do gráfico: barras de água e passos + resumo, fundo opaco. */
+function chartImageCanvas() {
+  const owner = chartOwner();
+  const {start, end} = chartPeriod();
+  const series = rangeSeries(state, owner, start, end);
+  const lines = chartSummaryLines().slice(1, 6);
+  const W = 920, pad = 44, chartH = 220, gap = 64;
+  const H = pad + 60 + lines.length * 36 + gap +
+    (chartH + 70) * 2 + pad;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#4f46e5'; ctx.fillRect(0, 0, W, 14);
+  ctx.fillStyle = '#1e1b4b';
+  ctx.font = '800 34px system-ui, sans-serif';
+  ctx.fillText('Saúde leve · ' + OWNERS[owner], pad, pad + 30);
+  ctx.font = '24px system-ui, sans-serif';
+  ctx.fillStyle = '#444';
+  ctx.fillText(fmtDate(start) + ' a ' + fmtDate(end), pad, pad + 64);
+  ctx.fillStyle = '#26262e';
+  ctx.font = '25px system-ui, sans-serif';
+  lines.forEach((line, i) =>
+    ctx.fillText(line, pad, pad + 64 + (i + 1) * 36));
+  let y = pad + 64 + lines.length * 36 + gap;
+  [['💧 Água (ml)', 'waterMl', 'waterGoalMl', 'waterMet', '#0ea5a4'],
+   ['👟 Passos', 'steps', 'stepsGoal', 'stepsMet', '#4f46e5']]
+  .forEach(([label, key, goalKey, metKey, color]) => {
+    ctx.font = '800 27px system-ui, sans-serif';
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillText(label, pad, y);
+    const base = y + 24 + chartH;
+    const goal = series.length ? series[0][goalKey] : null;
+    const max = Math.max(goal || 0, ...series.map(d => d[key]), 1);
+    const slot = (W - pad * 2) / Math.max(1, series.length);
+    const barW = Math.max(3, Math.min(42, slot - 6));
+    if (goal) {
+      const gy = base - (goal / max) * chartH;
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(W - pad, gy);
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    series.forEach((d, i) => {
+      const h = d[key] ? Math.max(4, (d[key] / max) * chartH) : 0;
+      const x = pad + i * slot + (slot - barW) / 2;
+      ctx.fillStyle = d[metKey] ? '#f59e0b' : color;
+      if (h) ctx.fillRect(x, base - h, barW, h);
+      if (series.length <= 14 || i % Math.ceil(series.length / 10) === 0) {
+        ctx.fillStyle = '#555';
+        ctx.font = '19px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(Number(d.date.slice(8)) + '/' +
+          Number(d.date.slice(5, 7)), x + barW / 2, base + 26);
+        ctx.textAlign = 'left';
+      }
+    });
+    ctx.strokeStyle = '#ccc'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(pad, base); ctx.lineTo(W - pad, base);
+    ctx.stroke();
+    y = base + 70;
+  });
+  return canvas;
 }
 const MONTH_NAMES = ['janeiro','fevereiro','março','abril','maio','junho',
   'julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -1412,7 +2058,8 @@ function leveCalendarHtml() {
   }
   const {year, month} = leveCalCursor;
   const cells = monthCells(year, month);
-  let html = '<div class="cal-head">' +
+  const monthIsos = cells.filter(Boolean);
+  let html = '<div class="cal-wrap"><div class="cal-head">' +
     '<button class="btn small ghost" data-act="cal-prev" aria-label="Mês anterior">‹</button>' +
     '<h3>' + MONTH_NAMES[month] + ' de ' + year + '</h3>' +
     '<button class="btn small ghost" data-act="cal-today">Hoje</button>' +
@@ -1420,18 +2067,27 @@ function leveCalendarHtml() {
     '<div class="cal-grid" role="group" aria-label="Calendário da saúde leve">' +
     ['dom','seg','ter','qua','qui','sex','sáb']
       .map(d => '<div class="cal-dow">' + d + '</div>').join('') +
-    cells.map(iso => {
+    cells.map((iso, idx) => {
       if (!iso) return '<div class="cal-day blank" aria-hidden="true"></div>';
       const t = leveDayTotals(state, iso, leveOwnerFilter);
       const marks = dayGoalMarks(state, iso, leveOwnerFilter);
+      const sleep = leveEntriesOn(state, iso, leveOwnerFilter)
+        .map(sleepMinutesOf).filter(v => v !== null);
+      const trackerCount = trackerEntriesOn(state, iso, leveOwnerFilter).length;
       const bits = [marks.any ? '🏆' : '',
         t.waterMl ? '💧' + fmtInt(t.waterMl) : '',
         t.steps ? '👟' + fmtInt(t.steps) : '',
-        !t.waterMl && !t.steps && t.entries ? '🌿' : ''].filter(Boolean);
+        sleep.length ? '🌙' + fmtSleepMinutes(Math.max(...sleep)) : '',
+        trackerCount ? '🌿' + trackerCount : '',
+        !t.waterMl && !t.steps && !sleep.length && t.entries ? '🌿' : '']
+        .filter(Boolean);
+      const selected = calSelectedDates.has(iso);
       return '<button type="button" class="cal-day' + (t.entries ? ' has' : '') +
-        (marks.any ? ' goal' : '') +
+        (marks.any ? ' goal' : '') + (selected ? ' multi' : '') +
+        (idx % 7 === 0 || idx % 7 === 6 ? ' weekend' : '') +
         (iso === today ? ' today' : '') + '" data-act="cal-day" data-id="' + iso +
-        '" aria-pressed="' + (iso === leveSelectedDate) + '" aria-label="' +
+        '" aria-pressed="' + (calMultiMode ? selected
+          : iso === leveSelectedDate) + '" aria-label="' +
         fmtDate(iso) + (t.entries
           ? ', ' + fmtWater(t.waterMl) + ' de água, ' + fmtInt(t.steps) + ' passos'
           : ', sem registro') +
@@ -1440,7 +2096,39 @@ function leveCalendarHtml() {
             marks.owners.map(k => OWNERS[k]).join(', ') + ')'
           : '') + '"><b>' + Number(iso.slice(8)) + '</b>' +
         (bits.length ? '<span>' + bits.join('<br>') + '</span>' : '') + '</button>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+    '<div class="cal-tools">' +
+    '<button class="btn small ' + (calMultiMode ? '' : 'ghost') +
+      '" data-act="cal-multi" aria-pressed="' + calMultiMode + '">' +
+      (calMultiMode ? '✓ Selecionando vários dias' : 'Selecionar vários dias') +
+      '</button>' +
+    '<button class="btn small ghost" data-act="cal-select-month">Mês inteiro</button>' +
+    (calSelectedDates.size
+      ? '<button class="btn small ghost" data-act="cal-clear">Limpar (' +
+        calSelectedDates.size + ')</button>' : '') +
+    '</div>' +
+    '<div class="range-row">' +
+    '<div><label for="calRangeStart">Filtrar de</label>' +
+    '<input id="calRangeStart" type="date" value="' +
+      esc([...calSelectedDates].sort()[0] || '') + '"></div>' +
+    '<div><label for="calRangeEnd">até</label>' +
+    '<input id="calRangeEnd" type="date" value="' +
+      esc([...calSelectedDates].sort().slice(-1)[0] || '') + '"></div></div>' +
+    '<div class="cal-tools">' +
+    '<button class="btn small ghost" data-act="cal-range">Selecionar período</button>' +
+    '</div>';
+  if (calSelectedDates.size) {
+    const dates = [...calSelectedDates].sort();
+    html += '<div class="share-panel"><b>' + dates.length + ' dia(s) selecionado(s)</b>' +
+      '<p class="meta">' + fmtDate(dates[0]) +
+      (dates.length > 1 ? ' a ' + fmtDate(dates[dates.length - 1]) : '') +
+      (leveOwnerFilter ? ' · ' + OWNERS[leveOwnerFilter] : '') + '</p>' +
+      '<div class="actions">' +
+      '<button class="btn" data-act="cal-share-image">🖼️ Compartilhar imagem</button>' +
+      '<button class="btn ghost" data-act="cal-share-list">📋 Compartilhar lista</button>' +
+      '</div></div>';
+  }
+  html += '</div>';
   const dayEntries = leveEntriesOn(state, leveSelectedDate, leveOwnerFilter)
     .sort((a, b) => a.owner.localeCompare(b.owner));
   const dayTotals = leveDayTotals(state, leveSelectedDate, leveOwnerFilter);
@@ -1468,21 +2156,21 @@ function renderLeve() {
       (!leveOwnerFilter || w.owner === leveOwnerFilter))
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
   let html = '<h2 class="section-title">Saúde leve, sem cobrança</h2>' +
-    '<p class="muted">Um registro gentil do dia — humor, energia, sono, água e passos. ' +
-    'Sem meta imposta, sem sequência, sem cobrança: faltou um dia, tudo bem.</p>' +
-    waterWidgetHtml() +
-    '<div class="choice-row" role="group" aria-label="Filtrar por dono">' +
-    '<button type="button" class="choice" data-act="leve-owner" data-id="" aria-pressed="' +
-    (!leveOwnerFilter) + '">Todos</button>' +
-    Object.keys(OWNERS).map(k =>
-      '<button type="button" class="choice" data-act="leve-owner" data-id="' + k +
-      '" aria-pressed="' + (leveOwnerFilter === k) + '">' + OWNERS[k] + '</button>').join('') +
-    '</div>' +
+    '<p class="muted">Um registro gentil do dia — humor, energia, sono, água, ' +
+    'passos e rastreadores. Sem meta imposta, sem sequência, sem cobrança: ' +
+    'faltou um dia, tudo bem.' +
+    (loggedLeveOwner()
+      ? ' Você está vendo só os seus números, ' +
+        OWNERS[loggedLeveOwner()] + '.' : '') + '</p>' +
+    waterWidgetHtml() + stepsWidgetHtml() + sleepWidgetHtml() +
+    trackersWidgetHtml() +
+    ownerChoiceHtml('leve-owner', leveOwnerFilter, true) +
     '<div class="actions"><button class="btn" data-act="new-leve">Registrar hoje</button></div>' +
     goalChartHtml() +
     '<h2 class="section-title">Calendário do dia a dia</h2>' +
-    '<p class="muted">Dia dourado com 🏆 é dia em que a meta de água e/ou ' +
-    'passos foi batida — cada perfil contra a sua própria meta.</p>' +
+    '<p class="muted">Dia dourado com 🏆 é dia de meta batida. Selecione ' +
+    'vários dias, o mês inteiro ou um período para compartilhar o que ' +
+    'foi feito, como imagem ou lista.</p>' +
     leveCalendarHtml() +
     '<h2 class="section-title">Histórico</h2>';
   if (!entries.length) {
@@ -1508,6 +2196,9 @@ function renderMais() {
   const trashedLeve = state.leve.filter(w => w.deleted);
   const trashedCategories = (state.categories || []).filter(c => c.deleted);
   const cats = aliveCategories();
+  const customTypes = aliveRecordTypes();
+  const trackers = aliveTrackers();
+  const customMeasures = (state.measureDefs || []).filter(m => !m.deleted);
   $('view-mais').innerHTML = '<h2 class="section-title">Mais</h2>' +
     '<div class="info-box">' + c.profiles + ' perfil' + (c.profiles === 1 ? '' : 's') +
     ' · ' + c.records + ' registro' + (c.records === 1 ? '' : 's') +
@@ -1524,7 +2215,30 @@ function renderMais() {
     '<p class="muted">Medidas dos botões “bebi água” e metas de água/passos ' +
     'por perfil — Fábio e Bruna cada um a sua, Casa com a própria se ' +
     'quiser. Só se vocês quiserem: saúde leve, sem cobrança.</p>' +
-    '<div class="actions"><button class="btn ghost" data-act="water-settings">Ajustar medidas e metas por perfil</button></div>' +
+    '<div class="actions"><button class="btn ghost" data-act="water-settings">Ajustar medidas e metas</button></div>' +
+    '<h2 class="section-title">🔔 Lembrete de retorno</h2>' +
+    '<p class="muted">Quantos dias antes um retorno, dose ou renovação ' +
+    'começa a aparecer em Chegando. Cada registro pode ter a sua ' +
+    'antecedência; esta é a padrão da casa.</p>' +
+    '<div class="cat-new"><input id="reminderDefault" inputmode="numeric" ' +
+      'value="' + reminderDaysOf(state, null) + '" aria-label="Dias de antecedência padrão">' +
+    '<button type="button" class="btn ghost" data-act="save-reminder-default">Salvar</button></div>' +
+    '<h2 class="section-title">Tipos e rastreadores criados</h2>' +
+    (customTypes.length || trackers.length || customMeasures.length
+      ? customTypes.map(t => '<div class="rowline"><div class="grow"><b>' +
+          esc(t.icon) + ' ' + esc(t.name) + '</b><span>Tipo de registro · ' +
+          state.records.filter(r => !r.deleted && r.type === t.id).length +
+          ' registro(s)</span></div>' +
+          '<button class="btn small ghost" data-act="delete-custom" data-kind="recordTypes" data-id="' + t.id + '">Excluir</button></div>').join('') +
+        trackers.map(t => '<div class="rowline"><div class="grow"><b>' +
+          esc(t.icon) + ' ' + esc(t.name) + '</b><span>Rastreador · ' +
+          TRACKER_KINDS[t.kind] + (t.unit ? ' · ' + esc(t.unit) : '') + '</span></div>' +
+          '<button class="btn small ghost" data-act="delete-custom" data-kind="trackers" data-id="' + t.id + '">Excluir</button></div>').join('') +
+        customMeasures.map(m => '<div class="rowline"><div class="grow"><b>📏 ' +
+          esc(m.name) + '</b><span>Medida corporal criada · ' + esc(m.unit) + '</span></div>' +
+          '<button class="btn small ghost" data-act="delete-custom" data-kind="measureDefs" data-id="' + m.id + '">Excluir</button></div>').join('')
+      : '<p class="muted">Nenhum ainda. Tipos e medidas nascem dentro do ' +
+        'registro; rastreadores, na Saúde leve — e salvam na hora.</p>') +
     '<h2 class="section-title">Categorias dos registros</h2>' +
     (cats.length
       ? cats.map(c => '<div class="rowline"><div class="grow"><b>🏷️ ' + esc(c.name) +
@@ -1533,9 +2247,10 @@ function renderMais() {
           '<button class="btn small ghost" data-act="edit-category" data-id="' + c.id + '">Editar</button></div>').join('')
       : '<p class="muted">Nenhuma categoria ainda. Elas nascem dentro do registro, ' +
         'no campo Categorias — um registro pode ter várias.</p>') +
-    maisBackupHtml('<p class="meta">O JSON leva perfis, registros, categorias ' +
-      'criadas, saúde leve (com água e passos), medidas e as metas de ' +
-      'água/passos de cada perfil. Importar mostra a prévia e dá para desfazer.</p>') +
+    maisBackupHtml('<p class="meta">O JSON leva perfis (com foto), registros, ' +
+      'categorias e tipos criados, medidas do corpo, saúde leve (água, ' +
+      'passos e sono), rastreadores, lembretes e as metas de cada perfil. ' +
+      'Importar mostra a prévia e dá para desfazer.</p>') +
     '<h2 class="section-title">Lixeira</h2>' +
     (c.trashed
       ? trashedProfiles.map(p => trashRow(profileAvatar(p) + ' ' + p.name,
@@ -1543,14 +2258,23 @@ function renderMais() {
             'profiles', p.id)).join('') +
         trashedRecords.map(r => {
           const p = state.profiles.find(x => x.id === r.profileId);
-          return trashRow(RECORD_TYPES[r.type].icon + ' ' + r.title,
-            RECORD_TYPES[r.type].label + (p ? ' · ' + p.name : '') +
+          return trashRow(typeInfo(r.type).icon + ' ' + r.title,
+            typeInfo(r.type).label + (p ? ' · ' + p.name : '') +
             (r.date ? ' · ' + fmtDate(r.date) : ''), 'records', r.id);
         }).join('') +
         trashedLeve.map(w => trashRow('🌿 Saúde leve · ' + OWNERS[w.owner],
             fmtDate(w.date), 'leve', w.id)).join('') +
         trashedCategories.map(c => trashRow('🏷️ ' + c.name,
-            'Categoria dos registros', 'categories', c.id)).join('')
+            'Categoria dos registros', 'categories', c.id)).join('') +
+        (state.recordTypes || []).filter(t => t.deleted).map(t =>
+          trashRow(t.icon + ' ' + t.name, 'Tipo de registro', 'recordTypes', t.id)).join('') +
+        (state.measureDefs || []).filter(m => m.deleted).map(m =>
+          trashRow('📏 ' + m.name, 'Medida corporal', 'measureDefs', m.id)).join('') +
+        (state.trackers || []).filter(t => t.deleted).map(t =>
+          trashRow(t.icon + ' ' + t.name, 'Rastreador', 'trackers', t.id)).join('') +
+        (state.trackerEntries || []).filter(e => e.deleted).map(e =>
+          trashRow('🌿 Registro de rastreador · ' + OWNERS[e.owner],
+            fmtDate(e.date), 'trackerEntries', e.id)).join('')
       : '<p class="muted">Lixeira vazia. O que for excluído passa por aqui antes de sumir de vez.</p>');
   bindImport();
 }
@@ -1565,9 +2289,23 @@ function refreshCategoryFilter() {
     cats.map(c => '<option value="' + c.id + '">🏷️ ' + esc(c.name) + '</option>').join('');
   $('categoryFilter').value = cats.some(c => c.id === current) ? current : '';
 }
+let typeFilterSig = '';
+function refreshTypeFilter() {
+  const custom = aliveRecordTypes();
+  const sig = custom.map(t => t.id + ':' + t.name).join('|');
+  if (sig === typeFilterSig) return;
+  typeFilterSig = sig;
+  const current = $('typeFilter').value;
+  $('typeFilter').innerHTML = '<option value="">Todos os tipos</option>' +
+    [...Object.keys(RECORD_TYPES), ...custom.map(t => t.id)].map(t =>
+      '<option value="' + t + '">' + typeInfo(t).icon + ' ' +
+      esc(typeInfo(t).label) + '</option>').join('');
+  $('typeFilter').value = current;
+}
 function renderAll() {
   refreshProfileFilter();
   refreshCategoryFilter();
+  refreshTypeFilter();
   renderSummary();
   renderPerfis();
   renderPerfil();
@@ -1580,6 +2318,7 @@ function renderAll() {
 /* ---------- Formulários ---------- */
 function profileForm(p, editingId, kind) {
   p = p || {};
+  formPhotoData = p.photo || '';
   const v = k => esc(p[k] || '');
   const kindValue = p.kind || kind || 'pessoa';
   openSheet(sheetHead(editingId ? 'Editar perfil' : 'Novo perfil',
@@ -1596,6 +2335,14 @@ function profileForm(p, editingId, kind) {
     '<div><label for="fBreed">Raça (opcional)</label><input id="fBreed" value="' + v('breed') +
       '" placeholder="Ex.: vira-lata, siamês…" autocomplete="off"></div>' +
     '</div>' +
+    '<label>Foto do perfil (opcional)</label>' +
+    '<div class="photo-row"><span class="photo-preview" id="photoPreview">' +
+      (formPhotoData ? '<img src="' + formPhotoData + '" alt="">'
+        : profileAvatar(p)) + '</span>' +
+    '<div><label class="file-label" for="fPhoto">📷 Escolher foto</label>' +
+    '<input id="fPhoto" type="file" accept="image/*" class="hidden">' +
+    '<button type="button" class="btn small ghost" data-act="photo-remove">Remover foto</button>' +
+    '<p class="hint">A foto é reduzida aqui no aparelho antes de guardar.</p></div></div>' +
     '<label for="fBirth">Nascimento (opcional)</label><input id="fBirth" type="date" value="' + v('birth') + '">' +
     '<label for="fNotes">Notas (opcional)</label><textarea id="fNotes" rows="3" ' +
       'placeholder="Ex.: alergias, veterinário/médico de confiança, plano de saúde…">' + v('notes') + '</textarea>' +
@@ -1606,7 +2353,39 @@ function profileForm(p, editingId, kind) {
     '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
   $('fKind').addEventListener('change', () =>
     $('petFields').classList.toggle('hidden', $('fKind').value !== 'pet'));
+  $('fPhoto').addEventListener('change', onProfilePhoto);
   setTimeout(() => { const n = $('fName'); if (n && !n.value) n.focus(); }, 60);
+}
+/* Foto: lê, corta no centro (quadrado), reduz para 256px e guarda
+   como JPEG pequeno no próprio estado (item 10). */
+function onProfilePhoto(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.drawImage(img, (img.naturalWidth - side) / 2,
+        (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+      formPhotoData = canvas.toDataURL('image/jpeg', 0.82);
+      const preview = $('photoPreview');
+      if (preview) preview.innerHTML =
+        '<img src="' + formPhotoData + '" alt="">';
+      toast('Foto pronta ✓ Salve o perfil para guardar.');
+    } catch (e) { toast('Não consegui preparar essa foto.'); }
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    toast('Não consegui ler essa imagem.');
+  };
+  img.src = url;
 }
 function saveProfile(editingId) {
   const name = $('fName').value.trim();
@@ -1619,6 +2398,7 @@ function saveProfile(editingId) {
     species: kind === 'pet' ? $('fSpecies').value : '',
     breed: kind === 'pet' ? $('fBreed').value : '',
     birth: $('fBirth').value, notes: $('fNotes').value,
+    photo: formPhotoData,
     createdAt: existing ? existing.createdAt : now, updatedAt: now
   });
   if (existing) state.profiles = state.profiles.map(x => x.id === profile.id ? profile : x);
@@ -1649,17 +2429,28 @@ function recordForm(r, editingId, presetProfileId, presetType) {
         (p.id === profileValue ? ' selected' : '') + '>' +
         profileAvatar(p) + ' ' + esc(p.name) + '</option>').join('') + '</select></div>' +
     '<div><label for="fType">Tipo</label><select id="fType">' +
-      Object.keys(RECORD_TYPES).map(t => '<option value="' + t + '"' +
-        (t === typeValue ? ' selected' : '') + '>' +
-        RECORD_TYPES[t].icon + ' ' + RECORD_TYPES[t].label + '</option>').join('') + '</select></div>' +
+      [...Object.keys(RECORD_TYPES), ...aliveRecordTypes().map(t => t.id)]
+        .map(t => '<option value="' + t + '"' +
+          (t === typeValue ? ' selected' : '') + '>' +
+          typeInfo(t).icon + ' ' + esc(typeInfo(t).label) +
+          '</option>').join('') + '</select></div>' +
     '</div>' +
+    '<div class="cat-new"><input id="fNewType" placeholder="Novo tipo, ex.: fisioterapia" ' +
+      'autocomplete="off" aria-label="Nome do novo tipo">' +
+    '<button type="button" class="btn ghost" data-act="form-new-type">+ Criar tipo</button></div>' +
     '<label for="fTitle">Título *</label><input id="fTitle" value="' + v('title') +
       '" placeholder="Ex.: dentista, vacina da gripe, vitamina D…" autocomplete="off">' +
     '<div class="form-grid">' +
     '<div><label for="fDate">Data</label><input id="fDate" type="date" value="' +
       esc(r.date || todayIso()) + '"></div>' +
-    '<div><label for="fNextDate" id="fNextLabel">' + RECORD_TYPES[typeValue].nextLabel +
+    '<div><label for="fNextDate" id="fNextLabel">' + typeInfo(typeValue).nextLabel +
       '</label><input id="fNextDate" type="date" value="' + v('nextDate') + '"></div>' +
+    '<div><label for="fReminderDays">🔔 Lembrar quantos dias antes</label>' +
+    '<input id="fReminderDays" inputmode="numeric" value="' +
+      esc(r.reminderDays === null || r.reminderDays === undefined
+        ? '' : r.reminderDays) +
+      '" placeholder="Padrão da casa: ' + reminderDaysOf(state, null) +
+      ' dias" autocomplete="off"></div>' +
     '</div>' +
     '<div id="doseFields" class="form-grid">' +
     '<div><label for="fDose">Dose (opcional)</label><input id="fDose" value="' + v('dose') +
@@ -1667,13 +2458,20 @@ function recordForm(r, editingId, presetProfileId, presetType) {
     '<div id="scheduleField"><label for="fSchedule">Horários (opcional)</label><input id="fSchedule" value="' + v('schedule') +
       '" placeholder="Ex.: 8h e 20h, junto da comida" autocomplete="off"></div>' +
     '</div>' +
-    '<div id="measureFields" class="form-grid">' +
+    '<div id="measureFields">' +
+    '<div class="form-grid">' +
     '<div><label for="fWeight">Peso (kg)</label><input id="fWeight" inputmode="decimal" value="' +
       esc(r.weightKg === null || r.weightKg === undefined ? '' : fmtNum(r.weightKg)) +
       '" placeholder="Ex.: 70,5" autocomplete="off"></div>' +
     '<div><label for="fHeight">Altura (cm)</label><input id="fHeight" inputmode="decimal" value="' +
       esc(r.heightCm === null || r.heightCm === undefined ? '' : fmtNum(r.heightCm)) +
       '" placeholder="Ex.: 172" autocomplete="off"></div>' +
+    '</div>' +
+    '<label>Medidas do corpo (cm, só as que quiser)</label>' +
+    '<div id="formMeasures" class="measure-grid"></div>' +
+    '<div class="cat-new"><input id="fNewMeasure" placeholder="Nova medida, ex.: tornozelo" ' +
+      'autocomplete="off" aria-label="Nome da nova medida">' +
+    '<button type="button" class="btn ghost" data-act="form-new-measure">+ Criar medida</button></div>' +
     '</div>' +
     '<label>Categorias (opcional, pode marcar várias)</label>' +
     '<div id="formCats"></div>' +
@@ -1695,7 +2493,7 @@ function recordForm(r, editingId, presetProfileId, presetType) {
     '<button class="btn ghost" data-act="close-sheet">Cancelar</button>');
   const applyType = () => {
     const t = $('fType').value;
-    $('fNextLabel').textContent = RECORD_TYPES[t].nextLabel;
+    $('fNextLabel').textContent = typeInfo(t).nextLabel;
     $('doseFields').classList.toggle('hidden', !['remedio','vacina'].includes(t));
     $('scheduleField').classList.toggle('hidden', t !== 'remedio');
     $('measureFields').classList.toggle('hidden', t !== 'medida');
@@ -1703,6 +2501,13 @@ function recordForm(r, editingId, presetProfileId, presetType) {
   $('fType').addEventListener('change', applyType);
   applyType();
   renderFormCategories();
+  renderFormMeasures(r.measures || {});
+  $('fNewType').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); createFormType(); }
+  });
+  $('fNewMeasure').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); createFormMeasure(); }
+  });
   $('fNewCategory').addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); createFormCategory(); }
   });
@@ -1711,8 +2516,7 @@ function recordForm(r, editingId, presetProfileId, presetType) {
 function renderFormCategories() {
   const box = $('formCats');
   if (!box) return;
-  const all = [...aliveCategories(), ...formNewCategories]
-    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  const all = aliveCategories();
   box.innerHTML = all.length
     ? '<div class="choice-row" role="group" aria-label="Categorias do registro">' +
       all.map(c => '<button type="button" class="choice" data-act="form-cat" data-id="' +
@@ -1724,7 +2528,7 @@ function createFormCategory() {
   const input = $('fNewCategory');
   const name = input.value.trim().slice(0, 60);
   if (!name) { toast('Qual é o nome da categoria?'); input.focus(); return; }
-  const existing = [...aliveCategories(), ...formNewCategories]
+  const existing = aliveCategories()
     .find(c => normText(c.name) === normText(name));
   if (existing) {
     formCategoryIds.add(existing.id);
@@ -1732,12 +2536,80 @@ function createFormCategory() {
   } else {
     const now = Date.now();
     const cat = sanitizeCategory({id: uid(), name, createdAt: now, updatedAt: now});
-    formNewCategories.push(cat);
+    /* Item 5: salva na hora, mesmo se o registro for cancelado. */
+    state.categories.push(cat);
     formCategoryIds.add(cat.id);
-    toast('Categoria “' + name + '” criada e marcada ✓');
+    saveState();
+    toast('Categoria “' + name + '” criada, salva e marcada ✓');
   }
   input.value = '';
   renderFormCategories();
+}
+/* Tipo novo: salva na hora e já fica selecionado (item 5). */
+function createFormType() {
+  const input = $('fNewType');
+  const name = input.value.trim().slice(0, 60);
+  if (!name) { toast('Qual é o nome do tipo?'); input.focus(); return; }
+  const existing = aliveRecordTypes()
+    .find(t => normText(t.name) === normText(name)) ||
+    Object.keys(RECORD_TYPES)
+      .find(t => normText(RECORD_TYPES[t].label) === normText(name));
+  const select = $('fType');
+  if (existing) {
+    select.value = typeof existing === 'string' ? existing : existing.id;
+    toast('Tipo “' + name + '” já existe — selecionei ele ✓');
+  } else {
+    const now = Date.now();
+    const type = sanitizeRecordType({id: 'tipo-' + uid(), name,
+      createdAt: now, updatedAt: now});
+    state.recordTypes.push(type);
+    saveState();
+    const opt = document.createElement('option');
+    opt.value = type.id;
+    opt.textContent = type.icon + ' ' + type.name;
+    select.appendChild(opt);
+    select.value = type.id;
+    toast('Tipo “' + name + '” criado e salvo ✓');
+  }
+  input.value = '';
+  select.dispatchEvent(new Event('change'));
+}
+function renderFormMeasures(values) {
+  const box = $('formMeasures');
+  if (!box) return;
+  const current = {};
+  box.querySelectorAll('[data-measure]').forEach(input => {
+    if (input.value.trim()) current[input.dataset.measure] = input.value;
+  });
+  const vals = Object.assign({}, values || {}, current);
+  box.innerHTML = measureDefsOf(state).map(m =>
+    '<div><label for="measure-' + m.id + '">' + esc(m.name) +
+    ' (' + esc(m.unit || 'cm') + ')</label>' +
+    '<input id="measure-' + m.id + '" data-measure="' + m.id +
+    '" inputmode="decimal" value="' +
+    esc(vals[m.id] === undefined ? '' : fmtNum(vals[m.id])) +
+    '" autocomplete="off"></div>').join('');
+}
+/* Medida nova: salva na hora e já aparece para preencher (itens 5/12). */
+function createFormMeasure() {
+  const input = $('fNewMeasure');
+  const name = input.value.trim().slice(0, 60);
+  if (!name) { toast('Qual é o nome da medida?'); input.focus(); return; }
+  const existing = measureDefsOf(state)
+    .find(m => normText(m.name) === normText(name));
+  if (existing) {
+    toast('Medida “' + existing.name + '” já existe ✓');
+  } else {
+    const now = Date.now();
+    state.measureDefs.push(sanitizeMeasureDef({id: 'medida-' + uid(), name,
+      unit: 'cm', createdAt: now, updatedAt: now}));
+    saveState();
+    toast('Medida “' + name + '” criada e salva ✓');
+  }
+  input.value = '';
+  renderFormMeasures({});
+  const field = existing && $('measure-' + existing.id);
+  if (field) field.focus();
 }
 function saveRecord(editingId) {
   const type = $('fType').value;
@@ -1761,9 +2633,32 @@ function saveRecord(editingId) {
     toast('Peso/altura fora do esperado — confira o número (ex.: 70,5).');
     return;
   }
-  if (type === 'medida' && weightKg === null && heightCm === null) {
-    toast('Anote o peso, a altura, ou os dois.');
+  const measures = {};
+  let measureInvalid = false;
+  if (type === 'medida') {
+    document.querySelectorAll('#formMeasures [data-measure]')
+      .forEach(input => {
+        const raw = input.value.trim();
+        if (!raw) return;
+        const value = numOrNull(raw, 0.1, 500, 1);
+        if (value === null) measureInvalid = true;
+        else measures[input.dataset.measure] = value;
+      });
+  }
+  if (measureInvalid) {
+    toast('Alguma medida do corpo está fora do esperado — confira (ex.: 82,5).');
+    return;
+  }
+  if (type === 'medida' && weightKg === null && heightCm === null &&
+      !Object.keys(measures).length) {
+    toast('Anote peso, altura ou alguma medida do corpo.');
     $('fWeight').focus(); return;
+  }
+  const reminderRaw = $('fReminderDays').value.trim();
+  const reminderDays = numOrNull(reminderRaw, 0, 365, 0);
+  if (reminderRaw && reminderDays === null) {
+    toast('Antecedência fora do esperado — dias entre 0 e 365, ou vazio.');
+    $('fReminderDays').focus(); return;
   }
   const now = Date.now();
   const record = sanitizeRecord({
@@ -1775,14 +2670,13 @@ function saveRecord(editingId) {
     schedule: type === 'remedio' ? $('fSchedule').value
       : (existing ? existing.schedule : ''),
     categories: [...formCategoryIds],
-    weightKg, heightCm, notes: $('fNotes').value,
+    weightKg, heightCm,
+    measures: type === 'medida' ? measures
+      : (existing ? existing.measures : {}),
+    reminderDays, notes: $('fNotes').value,
     docTitle: $('fDocTitle').value, docLink,
     createdAt: existing ? existing.createdAt : now, updatedAt: now
   });
-  formNewCategories.forEach(cat => {
-    if (!categoryById(cat.id)) state.categories.push(cat);
-  });
-  formNewCategories = [];
   if (existing) state.records = state.records.map(x => x.id === record.id ? record : x);
   else state.records.push(record);
   closeSheet();
@@ -1807,8 +2701,12 @@ function leveForm(entry, editingId) {
       '" placeholder="Ex.: tranquilo, animado…" autocomplete="off"></div>' +
     '<div><label for="fEnergy">Energia</label><input id="fEnergy" value="' + v('energy') +
       '" placeholder="Ex.: boa, pouquinha…" autocomplete="off"></div>' +
-    '<div><label for="fSleep">Sono</label><input id="fSleep" value="' + v('sleep') +
-      '" placeholder="Ex.: dormi bem, umas 7h" autocomplete="off"></div>' +
+    '<div><label for="fSleepStart">🌙 Dormiu às</label>' +
+    '<input id="fSleepStart" type="time" value="' + v('sleepStart') + '"></div>' +
+    '<div><label for="fSleepEnd">☀️ Acordou às</label>' +
+    '<input id="fSleepEnd" type="time" value="' + v('sleepEnd') + '"></div>' +
+    '<div><label for="fSleep">Sono (como foi, opcional)</label><input id="fSleep" value="' + v('sleep') +
+      '" placeholder="Ex.: dormi bem" autocomplete="off"></div>' +
     '<div><label for="fWater">Água do dia (ml)</label><input id="fWater" inputmode="numeric" value="' +
       esc(w.waterMl === null || w.waterMl === undefined ? '' : w.waterMl) +
       '" placeholder="Ex.: 1500" autocomplete="off"></div>' +
@@ -1833,7 +2731,9 @@ function saveLeve(editingId) {
   }
   const rec = {owner: $('fOwner').value, date: $('fDate').value || todayIso(),
     mood: $('fMood').value.trim(), energy: $('fEnergy').value.trim(),
-    sleep: $('fSleep').value.trim(), waterMl, steps,
+    sleep: $('fSleep').value.trim(),
+    sleepStart: $('fSleepStart').value, sleepEnd: $('fSleepEnd').value,
+    waterMl, steps,
     note: $('fNote').value.trim()};
   const existing = editingId ? leveById(editingId)
     : state.leve.find(x => !x.deleted && x.owner === rec.owner && x.date === rec.date);
@@ -1850,22 +2750,27 @@ function saveLeve(editingId) {
   saveState();
   const parabens = rec.date === todayIso()
     ? goalCelebration(rec.owner, crossed) : '';
+  const sleepMin = sleepMinutesOf(rec);
   toast(parabens
     ? parabens + ' Registro guardado 🌿'
-    : 'Registro guardado. Sem cobrança, do seu jeito. 🌿');
+    : 'Registro guardado 🌿' + (sleepMin !== null
+        ? ' Sono: ' + fmtSleepMinutes(sleepMin) + '.' : ''));
 }
 let settingsPresetsDraft = [];
 function waterSettingsForm() {
   const settings = state.settings || sanitizeSettings(null);
   settingsPresetsDraft = settings.waterPresets.map(pr => ({...pr}));
-  openSheet(sheetHead('Medidas de água e metas por perfil',
-      'Os botões “bebi água” usam estas medidas. A meta é de cada ' +
-      'perfil — Fábio e Bruna cada um a sua, Casa com a própria se ' +
-      'quiser — e é só um norte gentil: sem cobrança, pode deixar ' +
-      'vazio. Bater a meta ganha parabéns e 🏆 no calendário.') +
+  const owners = visibleOwners();
+  openSheet(sheetHead('Medidas de água e metas',
+      'Os botões “bebi água” usam estas medidas. ' +
+      (owners.length === 1
+        ? 'Aqui aparece só a sua meta, ' + OWNERS[owners[0]] + '. '
+        : 'A meta é de cada perfil. ') +
+      'É só um norte gentil: sem cobrança, pode deixar vazio. ' +
+      'Bater a meta ganha parabéns e 🏆 no calendário.') +
     '<div id="presetRows"></div>' +
     '<button class="btn ghost" data-act="preset-add">+ Outra medida</button>' +
-    ['fabio', 'bruna', 'casa'].map(k => {
+    owners.map(k => {
       const goal = goalFor(settings, k);
       return '<h3 class="section-title" style="font-size:16px;margin:16px 0 6px">' +
         (k === 'casa' ? '🏠' : '🧑') + ' Meta de ' + OWNERS[k] + '</h3>' +
@@ -1915,7 +2820,12 @@ function saveWaterSettings() {
   }
   const now = Date.now();
   const goals = {};
+  /* Perfil que não aparece (item 9) mantém a meta intacta. */
   for (const k of Object.keys(OWNERS)) {
+    if (!visibleOwners().includes(k)) {
+      goals[k] = goalFor(state.settings, k);
+      continue;
+    }
     const waterRaw = $('fWaterGoal-' + k).value.trim();
     const stepsRaw = $('fStepsGoal-' + k).value.trim();
     const waterGoalMl = numOrNull(waterRaw.replace(/\./g, ''), 100, 20000, 0);
@@ -1935,10 +2845,66 @@ function saveWaterSettings() {
       updatedAt: changed ? now : (before.updatedAt || 0)};
   }
   state.settings = sanitizeSettings({waterPresets: presets, goals,
+    reminderDays: reminderDaysOf(state, null),
     updatedAt: now});
   closeSheet();
   saveState();
   toast('Ajustes guardados ✓ Metas por perfil, sem cobrança.');
+}
+function trackerForm() {
+  openSheet(sheetHead('Novo rastreador',
+      'Exercício, leitura, estudos… o que quiser acompanhar com um ' +
+      'registro simples por dia. Salva na hora ao criar.') +
+    '<div class="form-grid">' +
+    '<div><label for="fTrackerName">Nome *</label><input id="fTrackerName" ' +
+      'placeholder="Ex.: Exercício" autocomplete="off"></div>' +
+    '<div><label for="fTrackerIcon">Ícone (emoji, opcional)</label>' +
+    '<input id="fTrackerIcon" placeholder="🏃" autocomplete="off"></div>' +
+    '<div><label for="fTrackerKind">Como registrar</label>' +
+    '<select id="fTrackerKind">' +
+    Object.keys(TRACKER_KINDS).map(k => '<option value="' + k + '">' +
+      TRACKER_KINDS[k] + '</option>').join('') + '</select></div>' +
+    '<div><label for="fTrackerUnit">Unidade (opcional)</label>' +
+    '<input id="fTrackerUnit" placeholder="Ex.: min, páginas, km" autocomplete="off"></div>' +
+    '</div>' +
+    '<button class="btn" data-act="save-tracker">Criar rastreador</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => { const n = $('fTrackerName'); if (n) n.focus(); }, 60);
+}
+function createTracker(data) {
+  const existing = aliveTrackers()
+    .find(t => normText(t.name) === normText(data.name));
+  if (existing) return existing;
+  const now = Date.now();
+  const tracker = sanitizeTracker(Object.assign({id: uid()}, data,
+    {createdAt: now, updatedAt: now}));
+  state.trackers.push(tracker);
+  saveState();
+  return tracker;
+}
+function trackerEntryForm(tracker) {
+  ensureLeveOwnerDefaults();
+  const valueLabel = tracker.kind === 'tempo' ? 'Tempo (minutos)'
+    : tracker.kind === 'numero'
+      ? 'Quantidade' + (tracker.unit ? ' (' + tracker.unit + ')' : '')
+      : 'Valor (opcional)';
+  openSheet(sheetHead(tracker.icon + ' ' + tracker.name + ' · ' +
+        OWNERS[waterOwner],
+      tracker.kind === 'tempo'
+        ? 'Quanto tempo e o que foi — ex.: 30 min de corrida.'
+        : 'Registro simples de hoje, só deste perfil.') +
+    '<label for="fTrackerValue">' + esc(valueLabel) + '</label>' +
+    '<input id="fTrackerValue" inputmode="decimal" placeholder="Ex.: 30" autocomplete="off">' +
+    '<label for="fTrackerNote">' +
+      (tracker.kind === 'tempo' ? 'Qual? (ex.: corrida, musculação)'
+        : 'Anotação (opcional)') + '</label>' +
+    '<input id="fTrackerNote" autocomplete="off">' +
+    '<label for="fTrackerDate">Data</label>' +
+    '<input id="fTrackerDate" type="date" value="' + todayIso() + '">' +
+    '<button class="btn" data-act="save-tracker-entry" data-id="' +
+      tracker.id + '">Guardar registro</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  setTimeout(() => { const n = $('fTrackerValue'); if (n) n.focus(); }, 60);
 }
 function categoryForm(cat) {
   openSheet(sheetHead('Categoria “' + cat.name + '”',
@@ -2043,6 +3009,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'water-owner':
+      if (loggedLeveOwner()) break;
       waterOwner = OWNERS[id] ? id : 'casa';
       leveOwnerFilter = waterOwner;
       renderLeve(); break;
@@ -2063,6 +3030,27 @@ document.addEventListener('click', e => {
         entry.waterMl = Math.max(0, (entry.waterMl || 0) - ml);
         touch(entry); saveState();
         toast('Desfeito. Hoje: ' + fmtWater(entry.waterMl) + '.');
+      });
+      break;
+    }
+    case 'add-steps': {
+      ensureLeveOwnerDefaults();
+      const steps = Number(el.dataset.steps);
+      const beforeTotals = leveDayTotals(state, todayIso(), waterOwner);
+      const entry = addStepsToLeve(state, waterOwner, todayIso(), steps,
+        Date.now());
+      if (!entry) { toast('Quantidade inválida.'); break; }
+      const crossed = crossedGoals(beforeTotals,
+        leveDayTotals(state, todayIso(), waterOwner),
+        goalFor(state.settings, waterOwner));
+      saveState();
+      const parabens = goalCelebration(waterOwner, crossed);
+      toastAction((parabens ? parabens + ' ' : '') +
+        '👟 +' + fmtInt(steps) + ' passos para ' + OWNERS[waterOwner] +
+        ' · hoje: ' + fmtInt(entry.steps), 'Desfazer', () => {
+        entry.steps = Math.max(0, (entry.steps || 0) - steps);
+        touch(entry); saveState();
+        toast('Desfeito. Hoje: ' + fmtInt(entry.steps) + ' passos.');
       });
       break;
     }
@@ -2098,7 +3086,162 @@ document.addEventListener('click', e => {
       renderLeve();
       break;
     }
-    case 'cal-day': leveSelectedDate = id; renderLeve(); break;
+    case 'cal-day':
+      leveSelectedDate = id;
+      if (calMultiMode) {
+        if (calSelectedDates.has(id)) calSelectedDates.delete(id);
+        else calSelectedDates.add(id);
+      }
+      renderLeve(); break;
+    case 'cal-multi':
+      calMultiMode = !calMultiMode;
+      if (calMultiMode && leveSelectedDate)
+        calSelectedDates.add(leveSelectedDate);
+      renderLeve(); break;
+    case 'cal-select-month': {
+      if (!leveCalCursor) leveCalendarHtml();
+      calMultiMode = true;
+      monthCells(leveCalCursor.year, leveCalCursor.month)
+        .filter(Boolean).forEach(iso => calSelectedDates.add(iso));
+      renderLeve(); break;
+    }
+    case 'cal-clear': calSelectedDates.clear(); renderLeve(); break;
+    case 'cal-range': {
+      let start = $('calRangeStart').value, end = $('calRangeEnd').value;
+      if (!start || !end) { toast('Escolha as duas datas do período.'); break; }
+      if (start > end) { const t = start; start = end; end = t; }
+      if (diffDays(start, end) > 365) {
+        toast('Período muito grande — no máximo um ano por vez.'); break;
+      }
+      calMultiMode = true;
+      calSelectedDates.clear();
+      for (let d = start; d <= end; d = isoAddDays(d, 1))
+        calSelectedDates.add(d);
+      renderLeve(); break;
+    }
+    case 'cal-share-list': {
+      const dates = [...calSelectedDates].sort();
+      if (!dates.length) break;
+      const title = 'Saúde — o que foi feito' +
+        (leveOwnerFilter ? ' · ' + OWNERS[leveOwnerFilter] : '');
+      shareText(title, title + '\n' +
+        daySummaryLines(state, dates, leveOwnerFilter).join('\n'));
+      break;
+    }
+    case 'cal-share-image': {
+      const dates = [...calSelectedDates].sort();
+      if (!dates.length) break;
+      const title = 'Saúde — o que foi feito' +
+        (leveOwnerFilter ? ' · ' + OWNERS[leveOwnerFilter] : '');
+      shareImage(title,
+        textImageCanvas(title,
+          daySummaryLines(state, dates, leveOwnerFilter)),
+        'saude-dias-' + todayIso() + '.png');
+      break;
+    }
+    case 'chart-apply': {
+      const start = $('chartStart').value, end = $('chartEnd').value;
+      if (!start || !end) { toast('Escolha as duas datas do gráfico.'); break; }
+      chartStart = start <= end ? start : end;
+      chartEnd = start <= end ? end : start;
+      renderLeve(); break;
+    }
+    case 'chart-days': {
+      const days = Number(id) || 7;
+      chartEnd = todayIso();
+      chartStart = isoAddDays(chartEnd, -(days - 1));
+      renderLeve(); break;
+    }
+    case 'chart-share-text':
+      shareText('Saúde leve · ' + OWNERS[chartOwner()],
+        chartSummaryLines().join('\n'));
+      break;
+    case 'chart-share-image':
+      shareImage('Saúde leve · ' + OWNERS[chartOwner()],
+        chartImageCanvas(), 'saude-grafico-' + todayIso() + '.png');
+      break;
+    case 'new-sleep': leveForm(null, ''); break;
+    case 'tracker-new': trackerForm(); break;
+    case 'tracker-suggest': {
+      const suggestion = TRACKER_SUGGESTIONS[Number(id)];
+      if (suggestion) {
+        createTracker(suggestion);
+        toast('Rastreador “' + suggestion.name + '” criado e salvo ✓');
+        renderLeve();
+      }
+      break;
+    }
+    case 'save-tracker': {
+      const name = $('fTrackerName').value.trim();
+      if (!name) { toast('Qual é o nome do rastreador?'); $('fTrackerName').focus(); break; }
+      const tracker = createTracker({name,
+        icon: $('fTrackerIcon').value.trim() || '🌿',
+        kind: $('fTrackerKind').value,
+        unit: $('fTrackerUnit').value.trim() ||
+          ($('fTrackerKind').value === 'tempo' ? 'min' : '')});
+      closeSheet();
+      renderLeve();
+      toast('Rastreador “' + tracker.name + '” criado e salvo ✓');
+      break;
+    }
+    case 'tracker-add': {
+      const tracker = trackerById(id);
+      if (tracker) trackerEntryForm(tracker);
+      break;
+    }
+    case 'save-tracker-entry': {
+      const tracker = trackerById(id);
+      if (!tracker) break;
+      ensureLeveOwnerDefaults();
+      const raw = $('fTrackerValue').value.trim();
+      const value = numOrNull(raw, 0, 100000, 2);
+      const note = $('fTrackerNote').value.trim();
+      if (raw && value === null) {
+        toast('Valor fora do esperado — confira o número.'); break;
+      }
+      if (value === null && !note) {
+        toast('Anote o valor, a anotação, ou os dois.'); break;
+      }
+      const now = Date.now();
+      state.trackerEntries.push(sanitizeTrackerEntry({
+        id: uid(), trackerId: tracker.id, owner: waterOwner,
+        date: $('fTrackerDate').value || todayIso(), value, note,
+        createdAt: now, updatedAt: now}));
+      closeSheet();
+      saveState();
+      toast(tracker.icon + ' ' + tracker.name + ' registrado para ' +
+        OWNERS[waterOwner] + ' ✓');
+      break;
+    }
+    case 'form-new-type': createFormType(); break;
+    case 'form-new-measure': createFormMeasure(); break;
+    case 'photo-remove':
+      formPhotoData = '';
+      { const preview = $('photoPreview');
+        if (preview) preview.textContent = '🧑'; }
+      toast('Foto removida — salve o perfil para confirmar.');
+      break;
+    case 'save-reminder-default': {
+      const raw = $('reminderDefault').value.trim();
+      const days = numOrNull(raw, 0, 365, 0);
+      if (days === null) {
+        toast('Antecedência fora do esperado — dias entre 0 e 365.');
+        break;
+      }
+      state.settings = sanitizeSettings(Object.assign({},
+        state.settings, {reminderDays: days, updatedAt: Date.now()}));
+      saveState();
+      toast('🔔 Lembrete padrão: ' + days + ' dia(s) antes ✓');
+      break;
+    }
+    case 'delete-custom': {
+      const kind = el.dataset.kind;
+      const item = (state[kind] || []).find(x => x.id === id && !x.deleted);
+      if (item) confirmSheet('Excluir “' + item.name + '”?',
+        'Vai para a lixeira (em Mais) e dá para restaurar. Registros antigos continuam guardados.',
+        'Excluir', () => deleteWithUndo(kind, item, 'Item'), true);
+      break;
+    }
     case 'new-record': recordForm(null, '', id || selectedProfileId, ''); break;
     case 'new-record-type': recordForm(null, '', selectedProfileId, el.dataset.type); break;
     case 'edit-record': { const r = recordById(id); if (r) recordForm(r, r.id); break; }
@@ -2122,6 +3265,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'leve-owner':
+      if (loggedLeveOwner()) break;
       leveOwnerFilter = OWNERS[id] ? id : '';
       if (leveOwnerFilter) waterOwner = leveOwnerFilter;
       renderLeve(); break;

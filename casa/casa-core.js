@@ -964,13 +964,13 @@
       } },
 
     /* Casa (casa_state.data: capturas/eventos/backups) */
-    { id: 'casa-capturas', area: 'casa', label: 'Capturas',
-      columns: ['Captura', 'Situação', 'Destino', 'Link', 'Foto', 'Guardada em', 'Organizada em'],
+    { id: 'casa-capturas', area: 'casa', label: 'Anotações',
+      columns: ['Anotação', 'Situação', 'Destino', 'Link', 'Foto', 'Guardada em', 'Organizada em'],
       rows: function (src) {
         return live(obj(src.casa).capturas).map(function (c) {
-          return rec(c.id, c.organizedAt || c.createdAt, c.text || 'Captura',
+          return rec(c.id, c.organizedAt || c.createdAt, c.text || 'Anotação',
             [c.status, c.destino].filter(Boolean).join(' · '),
-            { 'Captura': s(c.text), 'Situação': s(c.status), 'Destino': s(c.destino),
+            { 'Anotação': s(c.text), 'Situação': s(c.status), 'Destino': s(c.destino),
               'Link': s(c.link), 'Foto': c.photoName ? s(c.photoName) : (c.photoData ? 'foto neste aparelho' : ''),
               'Guardada em': isoOf(c.createdAt), 'Organizada em': isoOf(c.organizedAt) });
         });
@@ -1428,7 +1428,7 @@
     var pendentes = live(obj(src.casa).capturas)
       .filter(function (c) { return c.status === 'pendente'; });
     if (pendentes.length) section('capturas', 'Painel da casa', [
-      item(pendentes.length + ' captura(s) esperando organização',
+      item(pendentes.length + ' anotação(ões) esperando organização',
         'sem pressa — organize quando der vontade', 'casa', today)
     ]);
 
@@ -1475,9 +1475,9 @@
         if (opts.from && date < opts.from) return;
         if (opts.to && date > opts.to) return;
         out.push({ id: 'casa-captura:' + c.id, date: date,
-          title: 'Captura organizada: ' + s(c.text).slice(0, 120),
+          title: 'Anotação organizada: ' + s(c.text).slice(0, 120),
           subtitle: 'virou ' + s(c.destino), area: 'casa', areaLabel: 'Casa',
-          path: './', kind: 'Capturas' });
+          path: './', kind: 'Anotações' });
       });
     }
     out.sort(function (a, b) {
@@ -2433,7 +2433,7 @@
       return 'Arquivo inválido: não é um JSON da Casa.';
     if (obj.format !== CASA_FORMAT && !Array.isArray(obj.capturas) &&
         !Array.isArray(obj.eventos) && !obj.categoryPrefs)
-      return 'Arquivo inválido: não reconheci capturas nem eventos da Casa.';
+      return 'Arquivo inválido: não reconheci anotações nem eventos da Casa.';
     return '';
   }
 
@@ -2446,10 +2446,10 @@
     opts = opts || {};
     var now = Number(opts.now) || Date.now();
     var cap = sanitizeCapture(capture);
-    if (!cap) return { error: 'Captura vazia.' };
+    if (!cap) return { error: 'Anotação vazia.' };
     var title = cap.text.split('\n')[0].slice(0, 300);
     var noteParts = [cap.note, cap.link ? 'Link: ' + cap.link : '',
-      cap.photoName ? 'Foto guardada na captura da Casa: ' + cap.photoName : '']
+      cap.photoName ? 'Foto guardada na anotação da Casa: ' + cap.photoName : '']
       .filter(Boolean);
     var result = { destino: destino, recordId: '', preview: '', area: 'casa',
       targetState: null };
@@ -2463,11 +2463,13 @@
       })[0];
       if (!list) {
         list = listas.lists.filter(function (l) {
-          return l && !l.deleted && normText(l.name) === 'capturas da casa';
+          return l && !l.deleted &&
+            (normText(l.name) === 'anotacoes da casa' ||
+             normText(l.name) === 'capturas da casa');
         })[0];
       }
       if (!list) {
-        list = { id: uid(), name: 'Capturas da casa', templateId: 'checklist',
+        list = { id: uid(), name: 'Anotações da casa', templateId: 'checklist',
           icon: '📋', color: '', templateSnapshot: null, owner: 'casa',
           tags: [], favorite: false, archived: false,
           order: listas.lists.length, deleted: false,
@@ -2517,7 +2519,7 @@
       result.recordId = care.id;
       result.preview = 'Cuidado “' + care.name + '” na Manutenção da casa, ainda sem data.';
     } else if (destino === 'arquivar') {
-      result.preview = 'Captura arquivada como nota na Casa.';
+      result.preview = 'Anotação arquivada como nota na Casa.';
     } else {
       return { error: 'Destino desconhecido: ' + destino };
     }
@@ -2557,10 +2559,10 @@
       pode: isGuest
         ? ['Ver o resumo “hoje na casa”', 'Buscar na casa (somente leitura)',
            'Ver a emergência, se ela existir']
-        : ['Ver o resumo e buscar na casa', 'Guardar capturas e organizar',
+        : ['Ver o resumo e buscar na casa', 'Guardar anotações e organizar',
            'Gerar o relatório da casa', 'Registrar e exportar backup'],
       naoPode: isGuest
-        ? ['Gerenciar pessoas', 'Apagar registros', 'Organizar capturas',
+        ? ['Gerenciar pessoas', 'Apagar registros', 'Organizar anotações',
            'Gerar relatório ou backup']
         : (canManagePeople ? [] : ['Gerenciar pessoas'])
     };

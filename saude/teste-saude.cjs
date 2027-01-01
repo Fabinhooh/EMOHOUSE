@@ -23,7 +23,12 @@ const api = new Function(pure + `
     weightHistory, profileSummary, ageLabel, leveFromVidaWellness,
     numOrNull, categoryNamesOf, addWaterToLeve, leveDayTotals,
     leveEntriesOn, monthCells, sanitizeSettings, goalFor, goalStatus,
-    dayGoalMarks, crossedGoals, recentDaysSeries, mergeSettings};`)();
+    dayGoalMarks, crossedGoals, recentDaysSeries, mergeSettings,
+    sleepMinutesOf, fmtSleepMinutes, rangeSeries, chartStats,
+    reminderDaysOf, typeInfoOf, measureDefsOf, latestMeasures,
+    measuresHistory, trackerEntriesOn, daySummaryLines,
+    sanitizeTracker, sanitizeTrackerEntry, DEFAULT_MEASURES,
+    addStepsToLeve};`)();
 
 const now = 1700000000000;
 const today = '2026-12-31';
@@ -90,8 +95,10 @@ ok(state.records.find(r => r.id === 'r4').weightKg === 80.5,
 ok(state.records.find(r => r.id === 'r7').docLink === '',
   'docLink javascript: é recusado');
 const r9 = state.records.find(r => r.id === 'r9');
-ok(r9.type === 'observacao' && r9.date === '' && r9.nextDate === '' &&
-   r9.weightKg === null, 'tipo/data/peso estranhos caem no padrão seguro');
+ok(r9.type === 'tipo-estranho' && r9.date === '' && r9.nextDate === '' &&
+   r9.weightKg === null &&
+   api.typeInfoOf(state, r9.type).label === 'Registro',
+  'tipo criado é preservado (rótulo genérico sem definição); data/peso estranhos caem no padrão');
 ok(state.leve.length === 2 &&
    state.leve.find(w => w.id === 'l2').owner === 'casa',
   'leve sem data é descartado e dono estranho vira casa');
@@ -421,6 +428,137 @@ ok(api.validateSaudeImport({categories: []}) === '',
   ok(html.includes(marker), 'HTML tem ' + marker));
 ok(!/streak|sequência de dias/i.test(html.replace(/sem sequência[^<]*/gi, '')),
   'sem sequência/streak de dias na meta (decisão de Fábio)');
+
+/* Itens 5–13 (2027-01-01): tipos/medidas/rastreadores criados, foto,
+   sono, gráfico por período, calendário compartilhável, lembrete */
+const novo = api.sanitizeSaudeState({format: 'emohouse-saude',
+  profiles: [{id: 'p1', kind: 'pessoa', name: 'Fábio',
+    photo: 'data:image/jpeg;base64,/9j/abc123+/=', createdAt: now, updatedAt: now},
+    {id: 'p2', kind: 'pessoa', name: 'Bruna',
+     photo: 'javascript:alert(1)', createdAt: now, updatedAt: now}],
+  recordTypes: [{id: 'tipo-1', name: 'Fisioterapia', icon: '🦵',
+    createdAt: now, updatedAt: now}, {id: 'tipo-2', name: ' ', createdAt: now, updatedAt: now}],
+  measureDefs: [{id: 'medida-1', name: 'Tornozelo', createdAt: now, updatedAt: now}],
+  trackers: [{id: 't1', name: 'Exercício', icon: '🏃', kind: 'tempo',
+    unit: 'min', createdAt: now, updatedAt: now},
+    {id: 't2', name: 'Leitura', kind: 'estranho', createdAt: now, updatedAt: now}],
+  trackerEntries: [
+    {id: 'e1', trackerId: 't1', owner: 'fabio', date: '2027-01-01',
+     value: 30, note: 'corrida', createdAt: now, updatedAt: now},
+    {id: 'e2', trackerId: 't1', owner: 'bruna', date: '2027-01-01',
+     value: 20, createdAt: now, updatedAt: now},
+    {id: 'e3', trackerId: 't1', owner: 'fabio', date: 'quebrada',
+     value: 10, createdAt: now, updatedAt: now}],
+  records: [
+    {id: 'r1', profileId: 'p1', type: 'tipo-1', title: 'Sessão 1',
+     date: '2027-01-01', nextDate: '2027-01-20', reminderDays: 3,
+     createdAt: now, updatedAt: now},
+    {id: 'r2', profileId: 'p1', type: 'medida', title: 'Medida',
+     date: '2026-12-15', measures: {cintura: '82,5', quadril: 98,
+       'medida-1': 24, lixo: 'x', busto: 9999},
+     createdAt: now, updatedAt: now},
+    {id: 'r3', profileId: 'p1', type: 'medida', title: 'Medida',
+     date: '2027-01-01', measures: {cintura: 81},
+     createdAt: now, updatedAt: now},
+    {id: 'r4', profileId: 'p2', type: 'consulta', title: 'Retorno longe',
+     date: '2026-12-01', nextDate: '2027-03-01', createdAt: now, updatedAt: now}],
+  leve: [
+    {id: 'l1', owner: 'fabio', date: '2027-01-01', waterMl: 2000,
+     steps: 7000, sleepStart: '23:30', sleepEnd: '06:45',
+     createdAt: now, updatedAt: now},
+    {id: 'l2', owner: 'fabio', date: '2026-12-31', waterMl: 1000,
+     steps: 3000, sleepStart: '22:00', sleepEnd: '06:00',
+     createdAt: now, updatedAt: now}],
+  settings: {reminderDays: 10, goals: {
+    fabio: {waterGoalMl: 2000, stepsGoal: 6000, updatedAt: now},
+    bruna: {waterGoalMl: null, stepsGoal: null, updatedAt: now},
+    casa: {waterGoalMl: null, stepsGoal: null, updatedAt: now}},
+    updatedAt: now}});
+ok(novo.profiles[0].photo.startsWith('data:image/jpeg') &&
+   novo.profiles[1].photo === '',
+  'foto do perfil: data URL de imagem fica, lixo é recusado');
+ok(novo.recordTypes.length === 1 &&
+   api.typeInfoOf(novo, 'tipo-1').label === 'Fisioterapia',
+  'tipo criado pela família é guardado e rotulado');
+ok(api.searchRecords(novo, {query: 'fisioterapia'}).length === 1,
+  'busca encontra pelo nome do tipo criado');
+ok(novo.records[1].measures.cintura === 82.5 &&
+   novo.records[1].measures['medida-1'] === 24 &&
+   novo.records[1].measures.busto === undefined &&
+   novo.records[1].measures.lixo === undefined,
+  'medidas do corpo (padrão e criada) saneadas');
+ok(api.DEFAULT_MEASURES.map(m => m.id).join(',').includes('busto,torax,cintura,quadril,ombro') &&
+   api.measureDefsOf(novo).some(m => m.name === 'Tornozelo'),
+  'medidas padrão busto/tórax/cintura/quadril/ombro/perna/pé + criada');
+const ultimas = api.latestMeasures(novo, 'p1');
+ok(ultimas.find(m => m.id === 'cintura').value === 81 &&
+   ultimas.find(m => m.id === 'quadril').value === 98 &&
+   api.measuresHistory(novo, 'p1').length === 2,
+  'últimas medidas e histórico por perfil');
+ok(api.sleepMinutesOf(novo.leve[0]) === 435 &&
+   api.fmtSleepMinutes(435) === '7h15' &&
+   api.sleepMinutesOf({sleepStart: '25:00', sleepEnd: '06:00'}) === null,
+  'sono dormiu/acordou atravessa a meia-noite e soma as horas');
+ok(novo.trackers.length === 2 && novo.trackers[1].kind === 'numero' &&
+   novo.trackerEntries.length === 2,
+  'rastreador criado saneado; lançamento sem data fora');
+ok(api.trackerEntriesOn(novo, '2027-01-01', 'fabio').length === 1 &&
+   api.trackerEntriesOn(novo, '2027-01-01', 'fabio')[0].tracker.name === 'Exercício',
+  'rastreador por perfil: só o lançamento do dono');
+ok(api.reminderDaysOf(novo, novo.records[0]) === 3 &&
+   api.reminderDaysOf(novo, novo.records[3]) === 10 &&
+   api.reminderDaysOf({}, null) === 30,
+  'lembrete: o do registro vence, senão o padrão da casa, senão 30');
+const chegandoNovo = api.upcomingRecords(novo, '2027-01-01');
+ok(!chegandoNovo.some(x => x.record.id === 'r1'),
+  'retorno em 19 dias com lembrete de 3 ainda não aparece em Chegando');
+ok(api.upcomingRecords(novo, '2027-01-18').some(x => x.record.id === 'r1') &&
+   !api.upcomingRecords(novo, '2027-01-18').some(x => x.record.id === 'r4'),
+  'dentro da antecedência aparece; o de 42 dias com padrão 10, não');
+const seriePeriodo = api.rangeSeries(novo, 'fabio', '2026-12-31', '2027-01-01');
+const statsPeriodo = api.chartStats(seriePeriodo);
+ok(seriePeriodo.length === 2 && statsPeriodo.waterTotal === 3000 &&
+   statsPeriodo.waterAvg === 1500 && statsPeriodo.stepsTotal === 10000 &&
+   statsPeriodo.waterMetDays === 1 && statsPeriodo.stepsMetDays === 1 &&
+   statsPeriodo.sleepAvgMinutes === 458 && statsPeriodo.recordedDays === 2,
+  'gráfico por período: totais, médias, metas batidas e sono médio');
+ok(api.rangeSeries(novo, 'fabio', '2027-01-01', '2026-12-31').length === 2 &&
+   api.rangeSeries(novo, 'fabio', '2020-01-01', '2027-01-01').length === 92,
+  'período invertido é corrigido e o teto é 92 dias');
+const linhasDias = api.daySummaryLines(novo, ['2027-01-01'], 'fabio');
+ok(linhasDias[0] === '01/01/2027' &&
+   linhasDias.some(l => l.includes('2000 ml')) &&
+   linhasDias.some(l => l.includes('sono 23:30–06:45 (7h15)')) &&
+   linhasDias.some(l => l.includes('Exercício') && l.includes('corrida')) &&
+   linhasDias.some(l => l.includes('Sessão 1')) &&
+   !linhasDias.some(l => l.includes('Bruna')),
+  'lista dos dias: água, sono, rastreador e registro, só do perfil');
+ok(api.daySummaryLines(novo, ['2026-01-01'], 'fabio')[0].includes('sem registro'),
+  'dia vazio entra na lista como sem registro');
+const mergeNovo2 = api.mergeSaudeStates(novo, api.sanitizeSaudeState({
+  trackers: [{id: 't9', name: 'Estudos', kind: 'tempo', unit: 'min',
+    createdAt: now, updatedAt: now}],
+  settings: {reminderDays: 45, updatedAt: now + 999}}));
+ok(mergeNovo2.trackers.length === 3 &&
+   mergeNovo2.settings.reminderDays === 45 &&
+   mergeNovo2.settings.goals.fabio.waterGoalMl === 2000 &&
+   mergeNovo2.profiles[0].photo.startsWith('data:image/jpeg'),
+  'merge preserva rastreadores, foto, metas e lembrete mais novo');
+const voltaNovo2 = api.sanitizeSaudeState(JSON.parse(JSON.stringify(novo)));
+ok(voltaNovo2.recordTypes.length === 1 && voltaNovo2.trackers.length === 2 &&
+   voltaNovo2.records[1].measures.cintura === 82.5 &&
+   voltaNovo2.leve[0].sleepStart === '23:30' &&
+   voltaNovo2.settings.reminderDays === 10,
+  'backup ida e volta preserva tipos, rastreadores, medidas, sono e lembrete');
+ok(api.addStepsToLeve(novo, 'fabio', '2027-01-01', 500, now + 5).steps === 7500 &&
+   api.addStepsToLeve(novo, 'fabio', '2027-01-01', 0, now) === null,
+  'botão de passos soma só no registro do perfil');
+['steps-card', 'sleepWidgetHtml', 'add-steps', 'trackersWidgetHtml', 'tracker-new',
+ 'cal-multi', 'cal-select-month', 'cal-share-image', 'cal-share-list',
+ 'chart-apply', 'chart-share-image', 'visibleOwners', 'fPhoto',
+ 'onProfilePhoto', 'form-new-type', 'form-new-measure', 'fReminderDays',
+ 'save-reminder-default', 'profile-card', 'fSleepStart'].forEach(marker =>
+  ok(html.includes(marker), 'HTML tem ' + marker));
 
 console.log('\nSaúde: ' + passed + ' passaram, ' + failed + ' falharam.');
 process.exit(failed ? 1 : 0);

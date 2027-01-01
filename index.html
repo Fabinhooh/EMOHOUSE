@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.svg">
-<link rel="stylesheet" href="shared/hub.css?v=3.67">
+<link rel="stylesheet" href="shared/hub.css?v=3.68">
 <script src="shared/permissions.js" data-area="hub"></script>
 <style>
 /* Controles da inicial: estilo crítico embutido para nunca aparecerem crus,
@@ -189,6 +189,24 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
 .cmd-btn.fail{background:#fee2e2;color:#991b1b}
 .cmd-widget .cmd-note{font-size:13px;opacity:.92;margin-top:8px;line-height:1.4}
 .cmd-widget .cmd-note a{color:#fff;font-weight:900}
+
+/* Hub 3.68 itens 1-4,29: páginas, busca posicionável, widgets sem quebra feia */
+.home-pages{display:flex;gap:8px;align-items:center;margin:0 0 12px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.home-pages::-webkit-scrollbar{display:none}
+.home-page-tab{appearance:none;-webkit-appearance:none;flex:none;min-height:46px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-weight:800;cursor:pointer}
+.home-page-tab.is-on{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.home-page-edit{margin-left:auto}
+.page-hidden{display:none!important}
+.info-widget .casa-tile,.info-widget-body{overflow-wrap:normal;word-break:normal;hyphens:none}
+.info-widget strong,.info-widget b{overflow-wrap:normal;word-break:keep-all}
+.info-widget .tile-value{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.house-results{background:var(--card);border:1px solid var(--line);border-radius:1.4rem;padding:14px;box-shadow:var(--shadow)}
+.cat-chip[aria-pressed="false"]{opacity:.75}
+.page-config-row{border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0;background:var(--bg)}
+.page-config-row input[type=text]{margin-bottom:8px}
+.page-items{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.page-items .checkline{margin:0;min-height:44px;font-size:13.5px}
+@media(max-width:760px){.area-filter{flex-wrap:wrap}.search-mode{margin-left:auto}}
 </style>
 <script src="shared/theme.js"></script>
 <script src="shared/session-bridge.js"></script>
@@ -287,6 +305,7 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
       <div class="home-shoe hidden" id="homeShoeLine" aria-label="Calçado de hoje"></div>
     </div>
     <div class="thumb-spacer" aria-hidden="true"></div>
+    <div class="home-pages" id="homePages" aria-label="Páginas da inicial"></div>
     <nav class="areas widgets-grid" id="widgetsNav" aria-label="Widgets do EMOHOUSE">
       <div class="area-wrap widget-wrap size-2x1 hidden" data-area="informacoes" id="casaHojeWrap">
     <section class="casa-hoje" id="casaHoje" tabindex="0" aria-label="Informações importantes">
@@ -322,7 +341,7 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
     <div class="area-filter" role="group" aria-label="Filtrar áreas">
       <button class="filter-chip is-on" id="filterAllBtn" type="button" aria-pressed="true">Todas</button>
       <button class="filter-chip" id="filterFavsBtn" type="button" aria-pressed="false">Favoritos</button>
-      <button class="filter-chip" id="hubCaptureBtn" type="button">＋ Guardar</button>
+      <button class="filter-chip" id="hubCaptureBtn" type="button">＋ Anotação</button>
       <span class="spacer"></span>
       <span class="search-mode" role="group" aria-label="Onde buscar">
         <button type="button" id="searchModeAreas" aria-pressed="true">Áreas</button>
@@ -599,9 +618,9 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
 </main>
 <div id="hubCaptureModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hubCaptureTitle">
   <div class="modal">
-    <h2 id="hubCaptureTitle">Guardar no Painel da casa</h2>
+    <h2 id="hubCaptureTitle">Guardar anotação</h2>
     <p class="muted">Texto, link ou foto, sem entrar em área. Cai no Painel da casa para organizar depois, com calma.</p>
-    <label for="hubCapText">O que você quer guardar?</label>
+    <label for="hubCapText">O que você quer anotar?</label>
     <textarea id="hubCapText" rows="3" placeholder="Ex.: trocar o filtro do ar, garantia da geladeira, ideia de receita…"></textarea>
     <label for="hubCapLink">Link (opcional)</label>
     <input id="hubCapLink" type="url" inputmode="url" placeholder="https://…">
@@ -609,7 +628,7 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
     <div class="file-field"><label class="file-btn" for="hubCapPhoto">📷 Escolher foto</label><span class="file-name" id="hubCapPhotoName">nenhuma foto</span><input id="hubCapPhoto" type="file" accept="image/*"></div>
     <div id="hubCapPhotoPreview"></div>
     <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
-      <button class="btn" id="hubCapSaveBtn" type="button">Guardar no Painel da casa</button>
+      <button class="btn" id="hubCapSaveBtn" type="button">Guardar anotação</button>
       <button class="btn ghost" id="hubCapCloseBtn" type="button">Cancelar</button>
     </p>
   </div>
@@ -624,6 +643,22 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
       <button class="btn ghost" id="houseCatCloseBtn" type="button">Fechar</button>
     </p>
   </div>
+</div>
+
+<div id="homePagesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="homePagesTitle">
+  <section class="modal-card" aria-label="Páginas e busca da inicial">
+    <div class="modal-head"><h2 id="homePagesTitle">Páginas e busca</h2></div>
+    <p class="muted">Crie quantas páginas quiser (até 6), nomeie, escolha a principal e o que vai em cada uma: widgets, áreas ou mistura. Deslize para esquerda/direita na inicial para trocar. Item sem página fica na principal.</p>
+    <label for="homeSearchPos">Posição da busca</label>
+    <select id="homeSearchPos">
+      <option value="meio">Entre widgets e áreas (atual)</option>
+      <option value="topo">Acima dos widgets</option>
+      <option value="baixo">Abaixo das áreas</option>
+      <option value="off">Desativada</option>
+    </select>
+    <div id="homePagesBody"></div>
+    <div class="modal-foot"><button class="btn ghost" id="homePagesAddBtn" type="button">＋ Nova página</button><button class="btn" id="homePagesCloseBtn" type="button">Pronto</button></div>
+  </section>
 </div>
 <div id="tvboxModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tvboxTitle">
   <section class="modal-card" aria-label="Controle TV Box">
@@ -732,7 +767,7 @@ html[data-theme="dark"] .sync-seal[data-state="off"]{color:#fcd34d}
   <button type="button" id="dockHomeBtn" class="is-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Casa</button>
   <button type="button" id="dockFavsBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>Favoritos</button>
   <button type="button" id="dockSearchBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>Buscar</button>
-  <button type="button" id="dockCaptureBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Guardar</button>
+  <button type="button" id="dockCaptureBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Anotar</button>
   <button type="button" id="dockEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>Editar</button>
   <button type="button" id="dockSettingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Ajustes</button>
 </nav>
@@ -4036,7 +4071,7 @@ document.addEventListener('click', e => {
 let hubCapturePhoto = { name: '', data: '' };
 function openHubCapture() {
   if (hubIsGuestRole()) {
-    toast('Entre na casa para guardar no Painel da casa.');
+    toast('Entre na casa para guardar a anotação.');
     return;
   }
   hubCapturePhoto = { name: '', data: '' };
@@ -4068,7 +4103,7 @@ function onHubCapturePhoto(ev) {
     URL.revokeObjectURL(url);
   };
   img.onerror = () =>
-    toast('Não consegui ler essa foto. A captura em texto continua valendo.');
+    toast('Não consegui ler essa foto. A anotação em texto continua valendo.');
   img.src = url;
 }
 async function saveHubCapture() {
@@ -5039,6 +5074,84 @@ async function restorePendingBackup() {
       closeModal('houseCatConfigModal');
   });
   window.__emoHouseSearch = { setMode, renderResults };
+})();
+</script>
+
+<script>
+/* Hub 3.68 itens 3/4: páginas deslizantes + posição da busca (por aparelho/pessoa via localStorage) */
+(function(){
+  const KEY='emohouse-home-pages-v1';
+  const $=id=>document.getElementById(id);
+  function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Array.isArray(v.pages)&&v.pages.length)return v;}catch(e){}
+    return {pages:[{id:'principal',name:'Principal',items:null}],homeId:'principal',currentId:'principal',searchPos:'meio'};}
+  let cfg=load();
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}}
+  function allItems(){return Array.from(document.querySelectorAll('#homeBox .area-wrap[data-area]'));}
+  function labelOf(el){const b=el.querySelector('b');const sec=el.querySelector('section');return (b&&b.textContent.trim())||(sec&&sec.getAttribute('aria-label'))||el.dataset.area;}
+  function current(){return cfg.pages.find(p=>p.id===cfg.currentId)||cfg.pages[0];}
+  function applySearch(){
+    const block=$('hubSearchBlock'); if(!block)return;
+    block.classList.toggle('hidden',cfg.searchPos==='off');
+    const widgets=$('widgetsNav'),areas=$('areasNav'),pages=$('homePages');
+    if(cfg.searchPos==='topo'&&pages)pages.after(block);
+    else if(cfg.searchPos==='baixo'&&areas)areas.after(block);
+    else if(widgets)widgets.after(block);
+  }
+  function apply(){
+    if(!cfg.pages.find(p=>p.id===cfg.homeId))cfg.homeId=cfg.pages[0].id;
+    if(!cfg.pages.find(p=>p.id===cfg.currentId))cfg.currentId=cfg.homeId;
+    const bar=$('homePages'); if(!bar)return;
+    bar.innerHTML=cfg.pages.map(p=>'<button type="button" class="home-page-tab'+(p.id===cfg.currentId?' is-on':'')+'" data-home-page="'+p.id+'">'+(p.id===cfg.homeId?'⌂ ':'')+escapeHtml(p.name||'Página')+'</button>').join('')
+      +'<button type="button" class="home-page-tab home-page-edit" id="homePagesEditBtn">⚙ Páginas</button>';
+    bar.querySelectorAll('[data-home-page]').forEach(b=>b.addEventListener('click',()=>{cfg.currentId=b.dataset.homePage;save();apply();}));
+    const ed=$('homePagesEditBtn'); if(ed)ed.addEventListener('click',openConfig);
+    const searching=($('areaSearch')&&$('areaSearch').value.trim());
+    const page=current();
+    allItems().forEach(el=>{
+      let show=true;
+      if(cfg.pages.length>1&&!searching){
+        const assigned=cfg.pages.some(p=>Array.isArray(p.items)&&p.items.includes(el.dataset.area));
+        show=Array.isArray(page.items)?page.items.includes(el.dataset.area):(!assigned&&page.id===cfg.homeId);
+        if(page.items===null)show=true;
+      }
+      el.classList.toggle('page-hidden',!show);
+    });
+    applySearch();
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function openConfig(){
+    const body=$('homePagesBody'); const items=allItems();
+    $('homeSearchPos').value=cfg.searchPos||'meio';
+    body.innerHTML=cfg.pages.map((p,idx)=>{
+      const checks=p.items===null?'<p class="muted">Mostra tudo (página completa).</p>':'<div class="page-items">'+items.map(el=>'<label class="checkline"><input type="checkbox" data-page-item="'+p.id+'" value="'+el.dataset.area+'"'+(p.items.includes(el.dataset.area)?' checked':'')+'> '+escapeHtml(labelOf(el))+'</label>').join('')+'</div>';
+      return '<div class="page-config-row"><label>Nome da página '+(idx+1)+'</label><input type="text" maxlength="30" data-page-name="'+p.id+'" value="'+escapeHtml(p.name||'')+'">'
+      +'<label class="checkline"><input type="radio" name="homePageHome" data-page-home="'+p.id+'"'+(cfg.homeId===p.id?' checked':'')+'> Página principal</label>'
+      +'<label class="checkline"><input type="checkbox" data-page-all="'+p.id+'"'+(p.items===null?' checked':'')+'> Mostrar tudo nesta página</label>'
+      +checks
+      +(cfg.pages.length>1?'<button type="button" class="btn ghost" data-page-del="'+p.id+'">Apagar página</button>':'')
+      +'</div>';
+    }).join('');
+    body.querySelectorAll('[data-page-name]').forEach(inp=>inp.addEventListener('input',()=>{const p=cfg.pages.find(x=>x.id===inp.dataset.pageName);if(p){p.name=inp.value;save();apply();}}));
+    body.querySelectorAll('[data-page-home]').forEach(r=>r.addEventListener('change',()=>{cfg.homeId=r.dataset.pageHome;save();apply();}));
+    body.querySelectorAll('[data-page-all]').forEach(c=>c.addEventListener('change',()=>{const p=cfg.pages.find(x=>x.id===c.dataset.pageAll);if(p){p.items=c.checked?null:[];save();apply();openConfig();}}));
+    body.querySelectorAll('[data-page-item]').forEach(c=>c.addEventListener('change',()=>{const p=cfg.pages.find(x=>x.id===c.dataset.pageItem);if(!p||!Array.isArray(p.items))return;p.items=c.checked?Array.from(new Set(p.items.concat(c.value))):p.items.filter(x=>x!==c.value);save();apply();}));
+    body.querySelectorAll('[data-page-del]').forEach(b=>b.addEventListener('click',()=>{cfg.pages=cfg.pages.filter(x=>x.id!==b.dataset.pageDel);if(cfg.currentId===b.dataset.pageDel)cfg.currentId=cfg.pages[0].id;save();apply();openConfig();}));
+    if(window.openModal)openModal('homePagesModal');else $('homePagesModal').classList.remove('hidden');
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    apply();
+    const sel=$('homeSearchPos'); if(sel)sel.addEventListener('change',()=>{cfg.searchPos=sel.value;save();apply();});
+    const add=$('homePagesAddBtn'); if(add)add.addEventListener('click',()=>{if(cfg.pages.length>=6)return;cfg.pages.push({id:'p'+Date.now(),name:'Página '+(cfg.pages.length+1),items:[]});save();apply();openConfig();});
+    const close=$('homePagesCloseBtn'); if(close)close.addEventListener('click',()=>{if(window.closeModal)closeModal('homePagesModal');else $('homePagesModal').classList.add('hidden');});
+    const search=$('areaSearch'); if(search)search.addEventListener('input',()=>setTimeout(apply,0));
+    let tx=null,ty=null; const home=$('homeBox');
+    if(home){home.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+      home.addEventListener('touchend',e=>{if(tx===null||cfg.pages.length<2)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
+        if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6)return;if(e.target.closest('input,textarea,select,.modal-backdrop'))return;
+        let i=cfg.pages.findIndex(p=>p.id===cfg.currentId);i=dx<0?Math.min(cfg.pages.length-1,i+1):Math.max(0,i-1);cfg.currentId=cfg.pages[i].id;save();apply();},{passive:true});}
+    setTimeout(apply,800); setTimeout(apply,2500);
+  });
+  window.__emoHomePages={apply,openConfig};
 })();
 </script>
 <script src="shared/settings-categories.js"></script>

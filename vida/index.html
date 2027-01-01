@@ -167,7 +167,7 @@
   .cook{overflow:hidden}
   .confetti-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
   .confetti-piece{position:absolute;top:-4vh;display:block;opacity:0;will-change:transform,opacity;
-    animation:confetti-fall var(--dur,3s) cubic-bezier(.2,.6,.4,1) var(--delay,0s) forwards}
+    animation:confetti-fall var(--dur,4.6s) cubic-bezier(.2,.6,.4,1) var(--delay,0s) forwards}
   .confetti-piece.round{border-radius:50%}
   @keyframes confetti-fall{
     0%{transform:translate3d(0,-4vh,0) rotate(0deg);opacity:1}
@@ -187,6 +187,27 @@
     .progress i{transition:none}
   }
   .big-phone{font-size:22px;font-weight:900;letter-spacing:.01em}
+  /* Correções 17–28 (2027-01-01): recolher/ampliar, criar sem salvar o
+     resto, seleção de dias — sempre com as variáveis do tema. */
+  .create-box{border:1px solid var(--line);background:var(--card);border-radius:1.25rem;padding:4px 14px 12px;margin:10px 0;box-shadow:var(--shadow)}
+  .create-box summary{min-height:48px;display:flex;align-items:center;font-weight:900;cursor:pointer;color:var(--brand)}
+  .create-box .hint{color:var(--muted);font-size:13.5px;margin:0 0 8px}
+  .recipe-head{appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:2px 0;cursor:pointer;text-align:left}
+  .recipe-head .r-icon{font-size:30px;line-height:1;flex:none;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:var(--brand-soft);border-radius:1rem;overflow:hidden}
+  .recipe-head .r-icon img{width:100%;height:100%;object-fit:cover;display:block}
+  .recipe-head .r-title{flex:1;min-width:0;font-size:18px;font-weight:900;overflow-wrap:anywhere}
+  .recipe-head .r-chevron{flex:none;color:var(--brand);font-weight:900;font-size:14px}
+  .recipe-card{padding:10px 16px}
+  .recipe-card.open{padding:16px}
+  .actions .btn.prominent{background:#4f46e5;color:#fff;border-color:#4f46e5}
+  .icon-choices .choice{font-size:22px;padding:8px 14px}
+  .cal-day.past{opacity:.5}
+  .cal-day.out.past{opacity:.32}
+  .cal-day.share-selected{outline:3px solid #4f46e5;outline-offset:-3px;background:var(--brand-soft);opacity:1}
+  .cal-day .share-mark{font-size:11px;font-weight:900;color:var(--brand)}
+  .cal-dot.vida{background:#f59e0b}
+  .share-bar{border:1px solid var(--line);background:var(--card);border-radius:1.25rem;padding:12px 14px;margin:12px 0;box-shadow:var(--shadow)}
+  .share-bar p{margin:0 0 4px;font-weight:800}
 </style>
 </head>
 <body>
@@ -321,6 +342,13 @@ function cleanRecipeCategories(list) {
   });
   return out.slice(0, 20);
 }
+/* Ícone da receita: um emoji/símbolo curto escolhido pela casa (21).
+   Texto comum não vira ícone — cai no padrão. Imagem reaproveita a
+   mesma limpeza das fotos (data:image pequeno, sem link externo). */
+function cleanRecipeIcon(v) {
+  const icon = str(v, 8).trim();
+  return icon && !/[\w\s]/u.test(icon) ? icon : '🍳';
+}
 function sanitizeRecipe(r) {
   if (!r || typeof r !== 'object' || !str(r.title, 160).trim()) return null;
   return Object.assign(baseRec(r), {
@@ -328,7 +356,8 @@ function sanitizeRecipe(r) {
     steps: str(r.steps, 6000), time: str(r.time, 60).trim(),
     servings: str(r.servings, 60).trim(), source: str(r.source, 160).trim(),
     notes: str(r.notes, 1000).trim(), favorite: !!r.favorite,
-    categories: cleanRecipeCategories(r.categories)
+    categories: cleanRecipeCategories(r.categories),
+    icon: cleanRecipeIcon(r.icon), image: cleanImage(r.image)
   });
 }
 /* Catálogo para escolher/filtrar/agrupar: sugestões na ordem pensada,
@@ -397,6 +426,24 @@ function sanitizeInfo(i) {
     label: str(i.label, 120).trim(), value: str(i.value, 500).trim()
   });
 }
+/* Tipos de data querida criáveis (22): os de sempre + os que a casa
+   criar (state.dateTypes), salvos na hora de inserir, sem precisar
+   salvar a data. Horário opcional (24): só HH:MM válido, para lembrar
+   dentro do app — nenhum aviso empurrado. */
+function cleanDateTypes(list) { return cleanRecipeCategories(list); }
+function dateTypeCatalog(custom, dates) {
+  const used = [];
+  (dates || []).forEach(d => { if (d && !d.deleted) used.push(str(d.type, 40)); });
+  const own = cleanDateTypes([...(Array.isArray(custom) ? custom : []), ...used]);
+  const extras = own.filter(t => !DATE_TYPES.some(base => normText(base) === normText(t)))
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const base = DATE_TYPES.map(t => own.find(x => normText(x) === normText(t)) || t);
+  return [...base, ...extras];
+}
+function cleanTime(v) {
+  const t = str(v, 5).trim();
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : '';
+}
 function sanitizeDateRec(d) {
   if (!d || typeof d !== 'object' || !str(d.person, 120).trim()) return null;
   const month = parseInt(d.month, 10), day = parseInt(d.day, 10);
@@ -404,10 +451,29 @@ function sanitizeDateRec(d) {
   const year = parseInt(d.year, 10);
   return Object.assign(baseRec(d), {
     person: str(d.person, 120).trim(),
-    type: DATE_TYPES.includes(d.type) ? d.type : 'Data querida',
+    type: str(d.type, 40).trim().replace(/\s+/g, ' ') || 'Data querida',
     month, day, year: year >= 1900 && year <= 2100 ? year : null,
+    time: cleanTime(d.time),
     note: str(d.note, 500).trim(),
     remindDays: [0, 1, 3, 7, 14, 30].includes(parseInt(d.remindDays, 10)) ? parseInt(d.remindDays, 10) : 7
+  });
+}
+/* Sugestão de compra manual (25): a casa anota o que quer comprar,
+   junto das sugestões pelo ritmo — mesmo JSON, sem SQL novo. */
+function sanitizeManualSuggestion(m) {
+  if (!m || typeof m !== 'object' || !str(m.name, 160).trim()) return null;
+  return Object.assign(baseRec(m), {
+    name: str(m.name, 160).trim(), qty: str(m.qty, 20).trim(),
+    unit: str(m.unit, 20).trim(), note: str(m.note, 300).trim()
+  });
+}
+/* Anotação de um dia do calendário (26): coisa criada direto no dia,
+   guardada na própria Vida. */
+function sanitizeDayNote(n) {
+  if (!n || typeof n !== 'object' || !isoOk(n.date) || !str(n.text, 300).trim()) return null;
+  return Object.assign(baseRec(n), {
+    date: n.date, text: str(n.text, 300).trim(), time: cleanTime(n.time),
+    note: str(n.note, 500).trim()
   });
 }
 function sanitizeOuting(o) {
@@ -427,13 +493,15 @@ function sanitizeOuting(o) {
 const VIDA_LISTS = [
   ['places', sanitizePlace], ['photos', sanitizePhoto], ['recipes', sanitizeRecipe],
   ['wellness', sanitizeWellness], ['contacts', sanitizeContact], ['infos', sanitizeInfo],
-  ['dates', sanitizeDateRec], ['outings', sanitizeOuting]
+  ['dates', sanitizeDateRec], ['outings', sanitizeOuting],
+  ['manualSuggestions', sanitizeManualSuggestion], ['dayNotes', sanitizeDayNote]
 ];
 function sanitizeVidaState(raw) {
   const out = {format: VIDA_FORMAT, version: 1, places: [], photos: [], recipes: [],
     wellness: [], contacts: [], infos: [], dates: [], outings: [],
+    manualSuggestions: [], dayNotes: [],
     emergency: {address: '', notes: '', updatedAt: 0}, rooms: [],
-    recipeCategories: [], updatedAt: 0};
+    recipeCategories: [], dateTypes: [], updatedAt: 0};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   VIDA_LISTS.forEach(([key, fn]) => {
     out[key] = Array.isArray(raw[key]) ? raw[key].map(fn).filter(Boolean) : [];
@@ -448,6 +516,10 @@ function sanitizeVidaState(raw) {
   out.recipeCategories = cleanRecipeCategories([
     ...(Array.isArray(raw.recipeCategories) ? raw.recipeCategories : []),
     ...out.recipes.filter(r => !r.deleted).flatMap(r => r.categories)]);
+  /* Tipos criados + os que as datas vivas já usam (não perde nenhum). */
+  out.dateTypes = cleanDateTypes([
+    ...(Array.isArray(raw.dateTypes) ? raw.dateTypes : []),
+    ...out.dates.filter(d => !d.deleted).map(d => d.type)]);
   out.updatedAt = Number(raw.updatedAt) || 0;
   return out;
 }
@@ -463,6 +535,7 @@ function mergeVidaStates(a, b) {
   const A = sanitizeVidaState(a), B = sanitizeVidaState(b);
   const merged = {rooms: [...new Set([...A.rooms, ...B.rooms])],
     recipeCategories: cleanRecipeCategories([...A.recipeCategories, ...B.recipeCategories]),
+    dateTypes: cleanDateTypes([...A.dateTypes, ...B.dateTypes]),
     emergency: (B.emergency.updatedAt || 0) >= (A.emergency.updatedAt || 0) ? B.emergency : A.emergency,
     updatedAt: Math.max(A.updatedAt, B.updatedAt)};
   VIDA_LISTS.forEach(([key]) => { merged[key] = mergeById(A[key], B[key]); });
@@ -481,7 +554,8 @@ function vidaCounts(st) {
   const alive = key => s[key].filter(x => !x.deleted).length;
   return {places: alive('places'), photos: alive('photos'), recipes: alive('recipes'),
     wellness: alive('wellness'), contacts: alive('contacts'), infos: alive('infos'),
-    dates: alive('dates'), outings: alive('outings')};
+    dates: alive('dates'), outings: alive('outings'),
+    manualSuggestions: alive('manualSuggestions'), dayNotes: alive('dayNotes')};
 }
 
 /* Datas locais (sem fuso escorregando o dia) */
@@ -659,6 +733,50 @@ function recipeSteps(recipe) {
   return String((recipe && recipe.steps) || '').split('\n')
     .map(s => s.trim().replace(/^\d+[.)]\s*/, '')).filter(Boolean);
 }
+/* Compartilhar receita em texto (18): o mesmo texto alimenta a
+   imagem (canvas) e o PDF (janela de impressão). */
+function recipeShareText(recipe) {
+  const r = recipe || {};
+  const lines = [(cleanRecipeIcon(r.icon) + ' ' + str(r.title, 160).trim()).trim()];
+  const meta = [str(r.time, 60).trim(), str(r.servings, 60).trim(),
+    cleanRecipeCategories(r.categories).join(', ')].filter(Boolean).join(' · ');
+  if (meta) lines.push(meta);
+  const ings = recipeShoppingItems(r);
+  if (ings.length) {
+    lines.push('', 'Ingredientes:');
+    ings.forEach(i => lines.push('• ' + i.raw));
+  }
+  const steps = recipeSteps(r);
+  if (steps.length) {
+    lines.push('', 'Modo de fazer:');
+    steps.forEach((step, i) => lines.push((i + 1) + '. ' + step));
+  }
+  if (str(r.notes, 1000).trim()) lines.push('', 'Anotações: ' + str(r.notes, 1000).trim());
+  if (str(r.source, 160).trim()) lines.push('', 'Fonte: ' + str(r.source, 160).trim());
+  lines.push('', '— Receita guardada na Vida do EMOHOUSE');
+  return lines.join('\n');
+}
+/* Compartilhar dias do calendário (28): days = [{date, events}] já
+   filtrados para os dias escolhidos, em ordem. */
+const WEEKDAYS_PT = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira',
+  'quinta-feira', 'sexta-feira', 'sábado'];
+function calendarShareText(days) {
+  const list = (Array.isArray(days) ? days : []).filter(d => d && isoOk(d.date))
+    .slice().sort((a, b) => a.date.localeCompare(b.date));
+  const lines = ['Calendário da casa — EMOHOUSE'];
+  list.forEach(d => {
+    const dt = parseIso(d.date);
+    lines.push('', WEEKDAYS_PT[dt.getDay()] + ', ' +
+      String(dt.getDate()).padStart(2, '0') + '/' +
+      String(dt.getMonth() + 1).padStart(2, '0') + '/' + dt.getFullYear());
+    const events = Array.isArray(d.events) ? d.events : [];
+    if (!events.length) lines.push('• nada marcado');
+    events.forEach(e => lines.push('• ' + String(e.title || '').trim() +
+      (e.areaLabel ? ' (' + e.areaLabel + ')' : '') +
+      (e.detail ? ' — ' + e.detail : '')));
+  });
+  return lines.join('\n');
+}
 
 /* 14. Emergência: links de um toque */
 function phoneDigits(phone) { return String(phone || '').replace(/\D/g, ''); }
@@ -734,18 +852,76 @@ const AREA_INFO = {
   saude: {label: 'Saúde', href: '../saude/'},
   listas: {label: 'Listas', href: '../listas/'},
   estoque: {label: 'Estoque', href: '../estoque/'},
-  datas: {label: 'Datas queridas', href: '#datas'}
+  datas: {label: 'Datas queridas', href: '#datas'},
+  vida: {label: 'Anotação do dia', href: '#calendario'}
 };
+/* Rotina base do Cronograma do Fábio (27): mesma regra da área
+   Cronograma, do widget do hub e da Casa — a cada 4 dias desde
+   13/02/2026. Quem chama decide incluir (só com o Fábio logado,
+   igual às outras áreas, para não mostrar a rotina dele para outra
+   pessoa); tarefas extras e lembretes vêm da gaveta schedule_state
+   do usuário logado. */
+function cronogramaCoreTasks(iso) {
+  if (!isoOk(iso)) return [];
+  const diff = diffDays('2026-02-13', iso);
+  const tags = [];
+  if (diff % 4 === 0) {
+    const numEvento = diff / 4;
+    const tipo = (((numEvento % 2) + 2) % 2) === 0 ? 'Banheiro' : 'Barba';
+    tags.push(tipo);
+    const ant = addDaysIso(iso, -4);
+    if (parseIso(iso).getDate() >= 13 &&
+        (parseIso(ant).getMonth() !== parseIso(iso).getMonth() ||
+         parseIso(ant).getDate() < 13))
+      tags.push('Filtro Ar');
+    if ((((numEvento % 4) + 4) % 4) === 2) tags.push('Umidificador');
+    if (tipo === 'Barba') {
+      const nB = Math.floor(numEvento / 2) + 1;
+      const cB = ((nB % 4) + 4) % 4;
+      if (cB === 0) tags.push('Secadora Lavar', 'Aspirador Lavar');
+      else if (cB === 2) tags.push('Secadora Lavar', 'Aspirador Pincel');
+      else tags.push('Secadora Pincel', 'Aspirador Pincel');
+    }
+  }
+  return tags;
+}
+/* Data vinda de outra área: ISO, ISO com hora ou dd/mm/aaaa (o
+   lembrete geral do Cronograma guarda assim). */
+function anyDateIso(v) {
+  const t = String(v || '').trim();
+  if (isoOk(t.slice(0, 10)) && (t.length === 10 || t[10] === 'T' || t[10] === ' '))
+    return t.slice(0, 10);
+  const m = t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (m) {
+    const iso = m[3] + '-' + m[2] + '-' + m[1];
+    if (isoOk(iso) && parseIso(iso).getMonth() === Number(m[2]) - 1) return iso;
+  }
+  return '';
+}
 function aggregateCalendar(sources, fromIso, toIsoStr) {
   const src = sources || {};
   const events = [];
-  const push = (date, area, title, detail) => {
+  const push = (date, area, title, detail, id) => {
     if (!isoOk(date) || date < fromIso || date > toIsoStr || !String(title || '').trim()) return;
     events.push({date, area, areaLabel: AREA_INFO[area].label,
-      href: AREA_INFO[area].href, title: String(title).trim(), detail: detail || ''});
+      href: AREA_INFO[area].href, title: String(title).trim(), detail: detail || '',
+      id: id || ''});
   };
-  /* Cronograma: tarefas próprias recorrentes + lembretes gerais */
+  /* Cronograma do Fábio: rotina base (quando includeCore) + tarefas
+     extras recorrentes + lembretes gerais da schedule_state. */
   const cron = src.cronograma || {};
+  const cronDone = (date, key) => !!(cron.completedTasks &&
+    cron.completedTasks[date] && cron.completedTasks[date][key] &&
+    cron.completedTasks[date][key].status === 'done');
+  if (cron.includeCore) {
+    for (let date = fromIso, guard = 0; date <= toIsoStr && guard < 400;
+         date = addDaysIso(date, 1), guard++) {
+      cronogramaCoreTasks(date).forEach(name =>
+        push(date, 'cronograma', name,
+          cronDone(date, name) ? 'feito · rotina do Cronograma do Fábio'
+            : 'rotina do Cronograma do Fábio'));
+    }
+  }
   (Array.isArray(cron.customTasks) ? cron.customTasks : []).forEach(t => {
     if (!t || !isoOk(t.start) || !(parseInt(t.freq, 10) >= 1)) return;
     const freq = parseInt(t.freq, 10);
@@ -755,15 +931,14 @@ function aggregateCalendar(sources, fromIso, toIsoStr) {
       date = addDaysIso(date, skip * freq);
     }
     for (let guard = 0; date <= toIsoStr && guard < 400; guard++) {
-      const done = cron.completedTasks && cron.completedTasks[date] &&
-        cron.completedTasks[date][t.id] && cron.completedTasks[date][t.id].status === 'done';
+      const done = cronDone(date, t.id) || cronDone(date, t.name);
       push(date, 'cronograma', t.name, done ? 'feito' : 'tarefa do cronograma');
       date = addDaysIso(date, freq);
     }
   });
   (Array.isArray(cron.generalReminders) ? cron.generalReminders : []).forEach(r => {
-    if (r && isoOk(String(r.date || '').slice(0, 10)))
-      push(String(r.date).slice(0, 10), 'cronograma', r.text, 'lembrete do cronograma');
+    if (r && anyDateIso(r.date))
+      push(anyDateIso(r.date), 'cronograma', r.text, 'lembrete do cronograma');
   });
   /* Cabelo: lavagem a cada N dias a partir da âncora + observações */
   const cabelo = src.cabelo || {};
@@ -876,8 +1051,16 @@ function aggregateCalendar(sources, fromIso, toIsoStr) {
     for (let y = fromYear; y <= toYear; y++) {
       const occ = annualOccurrence(d.month, d.day, y);
       push(occ, 'datas', d.person,
-        d.type + (d.year ? ' · faz ' + (y - d.year) : ''));
+        d.type + (cleanTime(d.time) ? ' · às ' + cleanTime(d.time) : '') +
+        (d.year ? ' · faz ' + (y - d.year) : ''));
     }
+  });
+  /* Anotações do dia criadas direto no calendário (26) */
+  (Array.isArray(src.dayNotes) ? src.dayNotes : []).forEach(n => {
+    if (!n || n.deleted || !isoOk(n.date)) return;
+    push(n.date, 'vida', n.text,
+      (cleanTime(n.time) ? 'às ' + cleanTime(n.time) : 'anotação do dia') +
+      (n.note ? ' · ' + n.note : ''), n.id);
   });
   return events.sort((a, b) => a.date.localeCompare(b.date) ||
     a.areaLabel.localeCompare(b.areaLabel, 'pt-BR') ||
@@ -904,6 +1087,12 @@ let calCursor = todayIso().slice(0, 8) + '01';
 let calSelected = todayIso();
 let wellnessOwner = 'fabio';
 let openOutingId = '';
+/* Correções 17–28: estado só da tela (não vai para a gaveta). */
+const expandedRecipes = new Set();
+let recipeCatOpen = false, recipeCatDraft = '';
+let dateTypeOpen = false, dateTypeDraft = '';
+let calShareMode = false;
+const calShareDays = new Set();
 function loadState() {
   try { return sanitizeVidaState(JSON.parse(localStorage.getItem(STATE_KEY) || 'null')); }
   catch (e) { return sanitizeVidaState(null); }
@@ -983,20 +1172,37 @@ function loadExternalLocal() {
   const cfg = readLocalJson('emohouse_cabelo_config');
   const notas = readLocalJson('emohouse_cabelo_notas');
   if (cfg || notas) external.cabelo = {config: cfg || {}, notas: notas || {}};
-  const custom = readLocalJson('fabio_custom_tasks');
-  const completed = readLocalJson('fabio_completed_tasks');
-  const reminders = readLocalJson('fabio_general_reminders');
-  if (custom || completed || reminders)
-    external.cronograma = {customTasks: custom || [], completedTasks: completed || {},
-      generalReminders: reminders || []};
+  /* Cache local do Cronograma é do Fábio: só entra com ele logado,
+     igual à Casa. Outra pessoa lê a própria gaveta schedule_state
+     (user_id dela) em loadExternalRemote. */
+  if (isFabioUser()) {
+    const custom = readLocalJson('fabio_custom_tasks');
+    const completed = readLocalJson('fabio_completed_tasks');
+    const reminders = readLocalJson('fabio_general_reminders');
+    if (custom || completed || reminders)
+      external.cronograma = {customTasks: custom || [], completedTasks: completed || {},
+        generalReminders: reminders || []};
+  }
   external.loaded = true;
 }
+function isFabioUser() {
+  try {
+    const name = (window.EMOHOUSE_BRIDGE && EMOHOUSE_BRIDGE.currentUserName()) || '';
+    const key = normText(name);
+    return key.startsWith('fabio') || key.startsWith('fabiss');
+  } catch (e) { return false; }
+}
 function calendarSources() {
-  return {cronograma: external.cronograma, cabelo: external.cabelo,
+  /* Rotina base do Cronograma do Fábio só com ele logado (e nunca no
+     convidado); extras/lembretes são os da gaveta de quem entrou. */
+  const cronograma = Object.assign({}, external.cronograma || {},
+    {includeCore: !window.EMOHOUSE_GUEST && isFabioUser()});
+  return {cronograma, cabelo: external.cabelo,
     documentos: external.documentos, financas: external.financas,
     saudeCasa: external.saudeCasa, saude: external.saude,
     listas: external.listas,
-    estoque: external.estoque, dates: alive('dates')};
+    estoque: external.estoque, dates: alive('dates'),
+    dayNotes: alive('dayNotes')};
 }
 function suggestionsNow() {
   return shoppingSuggestions(external.estoque, external.listas, todayIso());
@@ -1063,14 +1269,17 @@ function renderHoje() {
 function eventRow(e) {
   return '<div class="rowline"><div class="grow"><b>' + esc(e.title) + '</b>' +
     '<span>' + esc(e.areaLabel) + (e.detail ? ' · ' + esc(e.detail) : '') + ' · ' + esc(whenLabel(e.date)) + '</span></div>' +
-    (e.href === '#datas'
-      ? '<button class="btn small ghost" data-act="go" data-id="datas">Abrir</button>'
-      : '<a class="btn small ghost" href="' + esc(e.href) + '">Abrir</a>') + '</div>';
+    (e.area === 'vida' && e.id
+      ? '<button class="btn small ghost" data-act="edit-day-note" data-id="' + esc(e.id) + '">Editar</button>'
+      : e.href === '#datas'
+        ? '<button class="btn small ghost" data-act="go" data-id="datas">Abrir</button>'
+        : '<a class="btn small ghost" href="' + esc(e.href) + '">Abrir</a>') + '</div>';
 }
 function dateRow(u) {
   const d = u.rec;
   return '<div class="rowline"><div class="grow"><b>🎂 ' + esc(d.person) + '</b>' +
     '<span>' + esc(d.type) + ' · ' + esc(whenLabel(u.date)) +
+    (d.time ? ' · às ' + esc(d.time) : '') +
     (u.turning !== null && u.turning > 0 ? ' · faz ' + u.turning : '') +
     (d.note ? ' · ' + esc(d.note) : '') + '</span></div>' +
     (u.remind ? '<span class="chip amber">chegando</span>' : '') + '</div>';
@@ -1133,7 +1342,11 @@ function renderCalendario() {
   let html = '<div class="choice-row" role="group" aria-label="Visão do calendário">' +
     '<button type="button" class="choice" data-act="cal-mode" data-id="semana" aria-pressed="' + (calMode === 'semana') + '">Semana</button>' +
     '<button type="button" class="choice" data-act="cal-mode" data-id="mes" aria-pressed="' + (calMode === 'mes') + '">Mês</button>' +
-    '<button type="button" class="choice" data-act="cal-today" aria-pressed="false">Hoje</button></div>';
+    '<button type="button" class="choice" data-act="cal-today" aria-pressed="false">Hoje</button>' +
+    '<button type="button" class="choice" data-act="cal-share-mode" aria-pressed="' + calShareMode + '">' +
+    (calShareMode ? '✓ Selecionando dias' : 'Selecionar dias p/ compartilhar') + '</button></div>';
+  if (calShareMode)
+    html += '<p class="muted">Toque nos dias que quer compartilhar (pode ser vários, de meses diferentes também — navegue com as setas). Depois escolha texto ou imagem aqui embaixo, na zona do polegar.</p>';
   html += '<div class="cal-head"><button type="button" class="cal-nav" data-act="cal-prev" aria-label="Anterior">‹</button>' +
     '<h2>' + esc(title) + '</h2>' +
     '<button type="button" class="cal-nav" data-act="cal-next" aria-label="Próximo">›</button></div>';
@@ -1142,30 +1355,48 @@ function renderCalendario() {
   for (let date = range.from; date <= range.to; date = addDaysIso(date, 1)) {
     const dayEvents = byDay[date] || [];
     const out = calMode === 'mes' && date.slice(0, 7) !== calCursor.slice(0, 7);
+    const past = date < today;
+    const shareSel = calShareDays.has(date);
     const dots = [...new Set(dayEvents.map(e => e.area))].slice(0, 5)
       .map(a => '<span class="cal-dot ' + a + '"></span>').join('');
     html += '<button type="button" class="cal-day' + (out ? ' out' : '') +
-      (date === today ? ' today' : '') + (date === calSelected ? ' selected' : '') +
-      '" data-act="cal-day" data-id="' + date + '" aria-label="' + fmtDate(date) +
-      (dayEvents.length ? ', ' + dayEvents.length + ' itens' : '') + '">' +
+      (past ? ' past' : '') + (shareSel ? ' share-selected' : '') +
+      (date === today ? ' today' : '') + (date === calSelected && !calShareMode ? ' selected' : '') +
+      '" data-act="cal-day" data-id="' + date + '" aria-pressed="' + shareSel +
+      '" aria-label="' + fmtDate(date) + (past ? ', dia passado' : '') +
+      (dayEvents.length ? ', ' + dayEvents.length + ' itens' : '') +
+      (shareSel ? ', selecionado para compartilhar' : '') + '">' +
       '<span class="num">' + parseIso(date).getDate() + '</span>' +
+      (shareSel ? '<span class="share-mark">✓ compartilhar</span>' : '') +
       (dots ? '<span class="cal-dots">' + dots + '</span>' : '') +
       (calMode === 'semana' && dayEvents.length
         ? '<span class="mini">' + esc(dayEvents.slice(0, 3).map(e => e.title).join(' · ')) + '</span>' : '') +
       '</button>';
   }
   html += '</div>';
+  if (calShareMode) {
+    const n = calShareDays.size;
+    html += '<div class="share-bar"><p>' + (n
+      ? n + (n === 1 ? ' dia selecionado' : ' dias selecionados') + ' para compartilhar'
+      : 'Nenhum dia selecionado ainda') + '</p>' +
+      '<div class="actions">' +
+      '<button class="btn" data-act="cal-share-text"' + (n ? '' : ' disabled') + '>Compartilhar em texto</button>' +
+      '<button class="btn ghost" data-act="cal-share-image"' + (n ? '' : ' disabled') + '>Compartilhar em imagem</button>' +
+      (n ? '<button class="btn ghost" data-act="cal-share-clear">Limpar seleção</button>' : '') +
+      '<button class="btn ghost" data-act="cal-share-mode">Pronto</button></div></div>';
+  }
   const selected = byDay[calSelected] || [];
   html += '<h2 class="section-title">' + esc(whenLabel(calSelected)) + '</h2>';
   html += selected.length ? selected.map(e => eventRow(e)).join('')
-    : emptyBox('Nada neste dia', 'Toque em outro dia para ver o que tem. O calendário só lê as outras áreas — para criar ou mudar algo, abra a área dona do item.');
+    : emptyBox('Nada neste dia', 'Toque em outro dia para ver o que tem — ou adicione uma anotação ou data querida direto neste dia, aqui embaixo.');
+  html += '<div class="actions"><button class="btn" data-act="cal-add-day" data-id="' +
+    calSelected + '">+ Adicionar neste dia</button></div>';
   if (window.EMOHOUSE_GUEST)
-    html += '<p class="muted">No modo convidado o calendário mostra só as datas queridas deste aparelho, sem ler os dados da casa.</p>';
+    html += '<p class="muted">No modo convidado o calendário mostra só as datas queridas e anotações deste aparelho, sem ler os dados da casa.</p>';
   else if (!external.fromRemote)
     html += '<p class="muted">Mostrando o que já está neste aparelho; com login e internet, as gavetas da casa atualizam o calendário.</p>';
   $('view-calendario').innerHTML = html;
 }
-
 /* ---------- 12. Receitas ---------- */
 function recipeCatalogNow() {
   return recipeCategoryCatalog(state.recipeCategories, alive('recipes'));
@@ -1190,21 +1421,38 @@ function syncRecipeFilterOptions() {
   sel.dataset.recipeSig = sig;
 }
 function recipeCard(r) {
-  const steps = recipeSteps(r).length;
-  const ings = recipeShoppingItems(r).length;
-  const cats = cleanRecipeCategories(r.categories);
-  return '<article class="item-card"><h3>' + (r.favorite ? '⭐ ' : '🍳 ') + esc(r.title) + '</h3>' +
-    '<div class="chips">' +
-    cats.map(c => '<span class="chip teal">' + esc(c) + '</span>').join('') +
-    (r.time ? '<span class="chip">⏱ ' + esc(r.time) + '</span>' : '') +
-    (r.servings ? '<span class="chip">' + esc(r.servings) + '</span>' : '') +
-    '<span class="chip gray">' + ings + ' ingredientes · ' + steps + ' passos</span></div>' +
-    (r.source ? '<p class="meta">Fonte: ' + esc(r.source) + '</p>' : '') +
-    '<div class="actions">' +
-    '<button class="btn small" data-act="cook" data-id="' + r.id + '">Modo cozinha</button>' +
-    '<button class="btn small ghost" data-act="recipe-detail" data-id="' + r.id + '">Ver receita</button>' +
-    '<button class="btn small ghost" data-act="recipe-shopping" data-id="' + r.id + '">Gerar lista de compras</button>' +
-    '</div></article>';
+  const open = expandedRecipes.has(r.id);
+  const icon = cleanRecipeIcon(r.icon);
+  let html = '<article class="item-card recipe-card' + (open ? ' open' : '') + '">' +
+    '<button type="button" class="recipe-head" data-act="recipe-toggle" data-id="' + r.id +
+    '" aria-expanded="' + open + '" aria-label="' +
+    esc((open ? 'Recolher receita ' : 'Ampliar receita ') + r.title) + '">' +
+    '<span class="r-icon" aria-hidden="true">' +
+    (r.image ? '<img alt="" src="' + esc(r.image) + '">' : esc(icon)) + '</span>' +
+    '<span class="r-title">' + esc(r.title) + '</span>' +
+    '<span class="r-chevron" aria-hidden="true">' + (open ? 'Recolher ▴' : 'Ampliar ▾') + '</span></button>';
+  if (open) {
+    const steps = recipeSteps(r).length;
+    const ings = recipeShoppingItems(r).length;
+    const cats = cleanRecipeCategories(r.categories);
+    html += (r.image ? '<img class="thumb" alt="" src="' + esc(r.image) + '">' : '') +
+      '<div class="chips">' +
+      (r.favorite ? '<span class="chip amber">⭐ Favorita</span>' : '') +
+      cats.map(c => '<span class="chip teal">' + esc(c) + '</span>').join('') +
+      (r.time ? '<span class="chip">⏱ ' + esc(r.time) + '</span>' : '') +
+      (r.servings ? '<span class="chip">' + esc(r.servings) + '</span>' : '') +
+      '<span class="chip gray">' + ings + ' ingredientes · ' + steps + ' passos</span></div>' +
+      (r.source ? '<p class="meta">Fonte: ' + esc(r.source) + '</p>' : '') +
+      (r.notes ? '<p class="meta">' + esc(r.notes) + '</p>' : '') +
+      '<div class="actions">' +
+      '<button class="btn small" data-act="cook" data-id="' + r.id + '">Modo cozinha</button>' +
+      '<button class="btn small prominent" data-act="recipe-share" data-id="' + r.id + '">↗ Compartilhar</button>' +
+      '<button class="btn small prominent" data-act="edit-recipe" data-id="' + r.id + '">✎ Editar</button>' +
+      '<button class="btn small ghost" data-act="recipe-detail" data-id="' + r.id + '">Ver receita</button>' +
+      '<button class="btn small ghost" data-act="recipe-shopping" data-id="' + r.id + '">Gerar lista de compras</button>' +
+      '</div>';
+  }
+  return html + '</article>';
 }
 function renderReceitas() {
   syncRecipeFilterOptions();
@@ -1215,7 +1463,15 @@ function renderReceitas() {
     normText([r.title, r.ingredients, r.source,
       cleanRecipeCategories(r.categories).join(' ')].join(' ')).includes(q));
   recipes.sort((a, b) => (b.favorite - a.favorite) || a.title.localeCompare(b.title, 'pt-BR'));
-  let html = '<h2 class="section-title">Receitas da casa</h2>';
+  let html = '<h2 class="section-title">Receitas da casa</h2>' +
+    '<details class="create-box" id="recipeCatBox"' + (recipeCatOpen ? ' open' : '') + '>' +
+    '<summary>+ Nova categoria de receita</summary>' +
+    '<p class="hint">Campo próprio para criar categoria: ela é salva automaticamente ao inserir, sem precisar criar ou salvar receita nenhuma. Depois é só marcar a categoria ao editar uma receita.</p>' +
+    '<div class="cat-create"><input id="newRecipeCategory" maxlength="40" value="' +
+    esc(recipeCatDraft) + '" placeholder="Nova categoria — ex.: sem lactose" aria-label="Nova categoria de receita">' +
+    '<button type="button" class="btn" id="createRecipeCategory">Criar e salvar</button></div>' +
+    '<div class="chips">' + recipeCatalogNow().map(c =>
+      '<span class="chip teal">' + esc(c) + '</span>').join('') + '</div></details>';
   if (!alive('recipes').length) {
     html += emptyBox('Nenhuma receita ainda',
       'Guarde as receitas da Bruna (e as suas): ingredientes um por linha, passos um por linha. Na hora de cozinhar, o modo cozinha mostra um passo por vez, com letra grande e a tela acesa.');
@@ -1238,16 +1494,68 @@ function renderReceitas() {
       : '<div class="grid">' + recipes.map(recipeCard).join('') + '</div>';
   }
   $('view-receitas').innerHTML = html;
+  const catBox = $('recipeCatBox');
+  if (catBox) {
+    catBox.addEventListener('toggle', () => { recipeCatOpen = catBox.open; });
+    const input = $('newRecipeCategory');
+    input.addEventListener('input', () => { recipeCatDraft = input.value; });
+    const create = () => createRecipeCategory(input.value);
+    $('createRecipeCategory').addEventListener('click', create);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); create(); }
+    });
+  }
+}
+/* Criar categoria salva na hora (20): grava no catálogo da casa e
+   sincroniza, sem tocar em receita nenhuma. */
+function createRecipeCategory(rawName) {
+  const name = String(rawName || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (!name) { toast('Escreva o nome da nova categoria.'); return ''; }
+  const existing = recipeCatalogNow()
+    .find(c => normText(c) === normText(name));
+  recipeCatDraft = '';
+  recipeCatOpen = true;
+  if (existing) {
+    toast('A categoria “' + existing + '” já existe.');
+    renderReceitas();
+    return existing;
+  }
+  state.recipeCategories = cleanRecipeCategories(
+    [...(state.recipeCategories || []), name]);
+  saveState();
+  toast('Categoria “' + name + '” criada e salva.');
+  return name;
 }
 
 /* ---------- 9. Compras sugeridas ---------- */
+function manualSuggestionRow(m) {
+  const already = openShoppingNames(external.listas).has(normText(m.name));
+  const bits = ['sugestão manual',
+    [m.qty, m.unit].filter(Boolean).join(' '), m.note].filter(Boolean);
+  return '<div class="rowline">' +
+    '<input type="checkbox" class="check-big manual-check" data-id="' + m.id + '"' +
+    (already ? ' disabled' : ' checked') +
+    ' aria-label="Incluir ' + esc(m.name) + ' na lista">' +
+    '<div class="grow"><b>✍️ ' + esc(m.name) + '</b><span>' + esc(bits.join(' · ')) + '</span></div>' +
+    (already ? '<span class="chip teal">já na lista</span>' : '') +
+    '<button class="btn small ghost" data-act="edit-manual-sugg" data-id="' + m.id + '">Editar</button></div>';
+}
 function renderCompras() {
   const sugg = suggestionsNow();
+  const manual = alive('manualSuggestions')
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   let html = '<h2 class="section-title">Compras pelo ritmo da casa</h2>' +
     '<p class="muted">Sugestões lendo o Estoque (quantidade, reserva, validade e ritmo de consumo) e conferindo o que já está nas Listas. Nada é lançado sozinho: você confere e confirma.</p>';
+  /* Sugestão manual (25): sempre disponível, mesmo sem estoque. */
+  html += '<h2 class="section-title">Sugestões manuais</h2>';
+  html += manual.length ? manual.map(manualSuggestionRow).join('')
+    : emptyBox('Nenhuma sugestão manual ainda',
+      'Anote aqui o que vocês querem lembrar de comprar, mesmo que não esteja no Estoque.');
+  html += '<div class="actions"><button class="btn ghost" data-act="new-manual-sugg">+ Criar sugestão manual</button></div>';
+  html += '<h2 class="section-title">Pelo ritmo da despensa</h2>';
   if (window.EMOHOUSE_GUEST) {
     html += emptyBox('Só com login da casa',
-      'No modo convidado eu não leio o Estoque nem as Listas de outra pessoa. Entre de verdade pelo hub para ver as sugestões.');
+      'No modo convidado eu não leio o Estoque nem as Listas de outra pessoa. Entre de verdade pelo hub para ver as sugestões pelo ritmo. As manuais acima são deste aparelho.');
   } else if (!external.estoque || !(external.estoque.items || []).length) {
     html += emptyBox('Estoque ainda sem itens neste aparelho',
       'Quando a despensa tiver itens (e registros de “acabou”/“abri a reserva”), as sugestões aparecem aqui pelo ritmo de consumo.');
@@ -1256,6 +1564,8 @@ function renderCompras() {
       'Nenhum item crítico, sem reserva, vencendo ou acabando no ritmo atual. Casa abastecida.');
   } else {
     html += sugg.map(s => suggestionRow(s, true)).join('');
+  }
+  if (sugg.length || manual.length) {
     html += '<div class="actions">' +
       '<button class="btn" data-act="sugg-to-list">Adicionar marcados à lista de compras</button>' +
       '<button class="btn ghost" data-act="sugg-copy">Copiar sugestões</button>' +
@@ -1264,7 +1574,6 @@ function renderCompras() {
   }
   $('view-compras').innerHTML = html;
 }
-
 /* ---------- 11. Fotos da casa ---------- */
 function renderFotos() {
   const q = normText(currentView === 'fotos' ? $('searchInput').value : '');
@@ -1395,7 +1704,45 @@ function renderEmergencia() {
 }
 
 /* ---------- 15. Datas queridas ---------- */
+function dateTypeCatalogNow() {
+  return dateTypeCatalog(state.dateTypes, alive('dates'));
+}
+function dateFilterOptions() {
+  return [['todas', 'Todos os tipos']]
+    .concat(dateTypeCatalogNow().map(t => [t, t]));
+}
+function syncDateFilterOptions() {
+  if (currentView !== 'datas') return;
+  const sel = $('filterSelect');
+  const options = dateFilterOptions();
+  const sig = JSON.stringify(options.map(o => o[0]));
+  if (sel.dataset.dateSig === sig) return;
+  const current = sel.value;
+  sel.innerHTML = options.map(([v, label]) =>
+    '<option value="' + esc(v) + '">' + esc(label) + '</option>').join('');
+  sel.value = options.some(([v]) => v === current) ? current : 'todas';
+  sel.dataset.dateSig = sig;
+}
+/* Criar tipo de data salva na hora (22), sem salvar data nenhuma. */
+function createDateType(rawName) {
+  const name = String(rawName || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (!name) { toast('Escreva o nome do novo tipo de data.'); return ''; }
+  const existing = dateTypeCatalogNow()
+    .find(t => normText(t) === normText(name));
+  dateTypeDraft = '';
+  dateTypeOpen = true;
+  if (existing) {
+    toast('O tipo “' + existing + '” já existe.');
+    renderDatas();
+    return existing;
+  }
+  state.dateTypes = cleanDateTypes([...(state.dateTypes || []), name]);
+  saveState();
+  toast('Tipo “' + name + '” criado e salvo.');
+  return name;
+}
 function renderDatas() {
+  syncDateFilterOptions();
   const q = normText(currentView === 'datas' ? $('searchInput').value : '');
   const type = currentView === 'datas' ? $('filterSelect').value : '';
   const today = todayIso();
@@ -1404,7 +1751,15 @@ function renderDatas() {
   if (q) upcoming = upcoming.filter(u =>
     normText([u.rec.person, u.rec.type, u.rec.note].join(' ')).includes(q));
   let html = '<h2 class="section-title">Datas queridas</h2>' +
-    '<p class="muted">Aniversários e datas que importam, com lembrete gentil só aqui dentro do app — nada de aviso empurrado.</p>';
+    '<p class="muted">Aniversários e datas que importam, com lembrete gentil só aqui dentro do app — nada de aviso empurrado.</p>' +
+    '<details class="create-box" id="dateTypeBox"' + (dateTypeOpen ? ' open' : '') + '>' +
+    '<summary>+ Novo tipo de data querida</summary>' +
+    '<p class="hint">Campo próprio para criar tipos (ex.: “Aniversário de adoção”, “Ligar para a vó”): o tipo é salvo automaticamente ao inserir, sem precisar criar ou salvar data nenhuma.</p>' +
+    '<div class="cat-create"><input id="newDateType" maxlength="40" value="' +
+    esc(dateTypeDraft) + '" placeholder="Novo tipo — ex.: aniversário de adoção" aria-label="Novo tipo de data querida">' +
+    '<button type="button" class="btn" id="createDateType">Criar e salvar</button></div>' +
+    '<div class="chips">' + dateTypeCatalogNow().map(t =>
+      '<span class="chip">' + esc(t) + '</span>').join('') + '</div></details>';
   if (!alive('dates').length) {
     html += emptyBox('Nenhuma data ainda', 'Guarde aniversários e datas queridas: as próximas ganham destaque aqui e no Hoje.');
   } else if (!upcoming.length) {
@@ -1414,12 +1769,24 @@ function renderDatas() {
       '<div class="rowline"><div class="grow"><b>🎂 ' + esc(u.rec.person) + '</b>' +
       '<span>' + esc(u.rec.type) + ' · ' + u.rec.day + ' de ' + MONTHS[u.rec.month - 1] +
       ' · ' + esc(whenLabel(u.date)) +
+      (u.rec.time ? ' · às ' + esc(u.rec.time) : '') +
       (u.turning !== null && u.turning > 0 ? ' · faz ' + u.turning : '') +
       (u.rec.note ? ' · ' + esc(u.rec.note) : '') + '</span></div>' +
       (u.remind ? '<span class="chip amber">chegando</span>' : '') +
       '<button class="btn small ghost" data-act="edit-date" data-id="' + u.rec.id + '">Editar</button></div>').join('');
   }
   $('view-datas').innerHTML = html;
+  const typeBox = $('dateTypeBox');
+  if (typeBox) {
+    typeBox.addEventListener('toggle', () => { dateTypeOpen = typeBox.open; });
+    const input = $('newDateType');
+    input.addEventListener('input', () => { dateTypeDraft = input.value; });
+    const create = () => createDateType(input.value);
+    $('createDateType').addEventListener('click', create);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); create(); }
+    });
+  }
 }
 
 /* ---------- 16. Não esquecer ao sair ---------- */
@@ -1535,14 +1902,15 @@ function setView(view) {
     let options = search.options;
     if (view === 'fotos')
       options = [['todos','Todos os cômodos']].concat(knownRooms().map(r => [r, r]));
-    if (view === 'datas')
-      options = [['todas','Todos os tipos']].concat(DATE_TYPES.map(t => [t, t]));
+    if (view === 'datas') options = dateFilterOptions();
     if (view === 'receitas') options = recipeFilterOptions();
     sel.innerHTML = options.map(([v, label]) =>
       '<option value="' + esc(v) + '">' + esc(label) + '</option>').join('');
     if (options.some(([v]) => v === current)) sel.value = current;
     if (view === 'receitas')
       sel.dataset.recipeSig = JSON.stringify(options.map(o => o[0]));
+    if (view === 'datas')
+      sel.dataset.dateSig = JSON.stringify(options.map(o => o[0]));
     if (window.EmoSearchCollapse) EmoSearchCollapse.refresh();
   }
   const fab = $('fabBtn');
@@ -1643,8 +2011,8 @@ function reduceImage(file, maxSide, maxChars) {
     img.src = url;
   });
 }
-function photoFieldHtml(current) {
-  return '<label>Foto (opcional, reduzida aqui no aparelho)</label>' +
+function photoFieldHtml(current, label) {
+  return '<label>' + esc(label || 'Foto (opcional, reduzida aqui no aparelho)') + '</label>' +
     '<div class="file-field"><label class="file-btn" for="fPhoto">Escolher foto</label>' +
     '<span class="file-name" id="fPhotoName">' + (current ? 'Foto atual guardada' : 'Nenhuma foto') + '</span>' +
     '<input id="fPhoto" type="file" accept="image/*"></div>' +
@@ -1738,7 +2106,8 @@ function photoForm(photo) {
 }
 function recipeForm(recipe) {
   const r = recipe || {title: '', ingredients: '', steps: '', time: '', servings: '',
-    source: '', notes: '', favorite: false, categories: []};
+    source: '', notes: '', favorite: false, categories: [], icon: '🍳', image: ''};
+  const iconChoices = ['🍳','🥗','🍰','🍞','🍲','🥩','🍌','☕','🍕','🍝','🥑','🍓'];
   const selected = cleanRecipeCategories(r.categories);
   const catalog = recipeCategoryCatalog(
     [...(state.recipeCategories || []), ...selected], alive('recipes'));
@@ -1756,6 +2125,15 @@ function recipeForm(recipe) {
     '<label for="fSteps">Passos (um por linha)</label>' +
     '<textarea id="fSteps" rows="6" placeholder="Amassar as bananas&#10;Misturar os ovos e a aveia&#10;Assar por 30 min">' + esc(r.steps) + '</textarea>' +
     '<label for="fSource">Fonte (opcional)</label><input id="fSource" value="' + esc(r.source) + '" placeholder="Quem ensinou, livro, canal…">' +
+    '<label for="fNotes">Anotações (opcional)</label><textarea id="fNotes" rows="2" placeholder="Truques da casa, o que mudar da próxima vez…">' + esc(r.notes || '') + '</textarea>' +
+    '<label id="fIconLabel">Ícone da receita</label>' +
+    '<div class="choice-row icon-choices" id="fIcons" role="group" aria-labelledby="fIconLabel">' +
+    iconChoices.map(icon => '<button type="button" class="choice" data-icon="' + icon +
+      '" aria-pressed="' + (cleanRecipeIcon(r.icon) === icon) + '" aria-label="Ícone ' + icon + '">' + icon + '</button>').join('') + '</div>' +
+    '<div class="cat-create"><input id="fIcon" maxlength="8" value="' + esc(cleanRecipeIcon(r.icon)) +
+    '" aria-label="Ícone escolhido (pode colar outro emoji)">' +
+    '<span class="hint" style="align-self:center">ou cole outro emoji aqui</span></div>' +
+    photoFieldHtml(r.image || '', 'Imagem da receita (opcional, aparece no lugar do ícone no card; reduzida aqui no aparelho)') +
     '<label id="fCategoriesLabel">Categorias (pode marcar várias)</label>' +
     '<div class="choice-row" id="fCategories" role="group" aria-labelledby="fCategoriesLabel">' +
     catalog.map(catChip).join('') + '</div>' +
@@ -1766,7 +2144,14 @@ function recipeForm(recipe) {
     '<button class="btn" id="fSave">Guardar receita</button>' +
     (recipe ? '<button class="btn danger" data-act="delete-recipe" data-id="' + r.id + '">Apagar receita</button>' : '') +
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
-  const createdHere = [];
+  const photoValue = wirePhotoField(900, 320000);
+  $('fIcons').addEventListener('click', e => {
+    const chip = e.target.closest('[data-icon]');
+    if (!chip) return;
+    $('fIcon').value = chip.dataset.icon;
+    document.querySelectorAll('#fIcons [data-icon]').forEach(x =>
+      x.setAttribute('aria-pressed', String(x === chip)));
+  });
   $('fCategories').addEventListener('click', e => {
     const chip = e.target.closest('[data-category]');
     if (!chip) return;
@@ -1788,8 +2173,12 @@ function recipeForm(recipe) {
       chip.setAttribute('aria-pressed', 'true');
       chip.textContent = name;
       $('fCategories').appendChild(chip);
-      createdHere.push(name);
-      toast('Categoria “' + name + '” criada e marcada — ela fica guardada ao salvar a receita.');
+      /* Salva automaticamente só de inserir (20): entra já no
+         catálogo da casa, mesmo se a receita não for salva. */
+      state.recipeCategories = cleanRecipeCategories(
+        [...(state.recipeCategories || []), name]);
+      saveState();
+      toast('Categoria “' + name + '” criada, marcada e já salva.');
     }
     $('fNewCategory').value = '';
   };
@@ -1803,17 +2192,20 @@ function recipeForm(recipe) {
     const categories = cleanRecipeCategories(
       [...document.querySelectorAll('#fCategories [data-category][aria-pressed="true"]')]
         .map(chip => chip.dataset.category));
+    const photo = photoValue();
     const rec = {title, time: $('fTime').value.trim(), servings: $('fServings').value.trim(),
       ingredients: $('fIngredients').value, steps: $('fSteps').value,
-      source: $('fSource').value.trim(), favorite: $('fFavorite').checked,
-      categories};
-    if (recipe) { Object.assign(recipe, rec); touch(recipe); }
+      source: $('fSource').value.trim(), notes: $('fNotes').value.trim(),
+      favorite: $('fFavorite').checked, categories,
+      icon: cleanRecipeIcon($('fIcon').value),
+      image: photo === null ? (r.image || '') : photo};
+    if (recipe) { Object.assign(recipe, sanitizeRecipe(Object.assign({}, recipe, rec))); touch(recipe); }
     else state.recipes.push(sanitizeRecipe(Object.assign(rec,
       {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
-    /* Categoria criada aqui e marcada entra no catálogo da casa. */
+    /* Categorias marcadas entram no catálogo da casa. */
     state.recipeCategories = cleanRecipeCategories([
-      ...(state.recipeCategories || []),
-      ...createdHere.filter(c => categories.some(x => normText(x) === normText(c)))]);
+      ...(state.recipeCategories || []), ...categories]);
+    if (recipe) expandedRecipes.add(recipe.id);
     closeSheet(); saveState();
     toast('Receita guardada: ' + title + '.');
   });
@@ -1822,8 +2214,11 @@ function recipeDetail(recipe) {
   const ings = recipeShoppingItems(recipe);
   const steps = recipeSteps(recipe);
   const cats = cleanRecipeCategories(recipe.categories);
-  openSheet('<h2>' + (recipe.favorite ? '⭐ ' : '🍳 ') + esc(recipe.title) + '</h2>' +
+  openSheet('<h2>' + esc(cleanRecipeIcon(recipe.icon)) + ' ' + esc(recipe.title) +
+    (recipe.favorite ? ' ⭐' : '') + '</h2>' +
+    (recipe.image ? '<img class="thumb" alt="" src="' + esc(recipe.image) + '" style="width:100%;max-height:240px;object-fit:cover;border-radius:1rem">' : '') +
     '<p class="hint">' + esc([recipe.time, recipe.servings, recipe.source].filter(Boolean).join(' · ')) + '</p>' +
+    (recipe.notes ? '<p class="meta">' + esc(recipe.notes) + '</p>' : '') +
     (cats.length ? '<div class="chips">' +
       cats.map(c => '<span class="chip teal">' + esc(c) + '</span>').join('') + '</div>' : '') +
     (ings.length ? '<h3>Ingredientes</h3>' + ings.map(i =>
@@ -1831,8 +2226,9 @@ function recipeDetail(recipe) {
     (steps.length ? '<h3>Passos</h3>' + steps.map((s, i) =>
       '<div class="rowline"><div class="grow"><b>' + (i + 1) + '. ' + esc(s) + '</b></div></div>').join('') : '') +
     '<button class="btn" data-act="cook" data-id="' + recipe.id + '">Modo cozinha (letra grande)</button>' +
+    '<div class="btn-row"><button class="btn" data-act="recipe-share" data-id="' + recipe.id + '">↗ Compartilhar</button>' +
+    '<button class="btn" data-act="edit-recipe" data-id="' + recipe.id + '">✎ Editar receita</button></div>' +
     '<button class="btn ghost" data-act="recipe-shopping" data-id="' + recipe.id + '">Gerar lista de compras dos ingredientes</button>' +
-    '<button class="btn ghost" data-act="edit-recipe" data-id="' + recipe.id + '">Editar receita</button>' +
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
 }
 function emergencyForm() {
@@ -1895,18 +2291,25 @@ function infoForm(info) {
     toast('Informação guardada.');
   });
 }
-function dateForm(rec) {
-  const d = rec || {person: '', type: 'Aniversário', month: parseIso(todayIso()).getMonth() + 1,
-    day: parseIso(todayIso()).getDate(), year: null, note: '', remindDays: 7};
+function dateForm(rec, preset) {
+  const base = preset && isoOk(preset.date)
+    ? {month: parseIso(preset.date).getMonth() + 1, day: parseIso(preset.date).getDate()}
+    : {month: parseIso(todayIso()).getMonth() + 1, day: parseIso(todayIso()).getDate()};
+  const d = rec || Object.assign({person: '', type: 'Aniversário',
+    year: null, note: '', remindDays: 7, time: ''}, base);
   openSheet('<h2>' + (rec ? 'Editar data querida' : 'Data querida') + '</h2>' +
-    '<p class="hint">O lembrete é gentil e só dentro do app, no Hoje e aqui.</p>' +
+    '<p class="hint">O lembrete é gentil e só dentro do app, no Hoje, no calendário e aqui. O horário é opcional, só para lembrar a que horas.</p>' +
     '<label for="fPerson">Pessoa / data</label><input id="fPerson" value="' + esc(d.person) + '">' +
     '<label for="fType">Tipo</label><select id="fType">' +
-    DATE_TYPES.map(t => '<option' + (t === d.type ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
+    dateTypeCatalogNow().map(t => '<option' + (t === d.type ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
+    '<div class="cat-create"><input id="fNewDateType" maxlength="40" placeholder="Novo tipo — salva na hora, sem salvar a data" aria-label="Novo tipo de data querida">' +
+    '<button type="button" class="btn ghost" id="fAddDateType">Criar tipo</button></div>' +
     '<div class="form-grid"><div><label for="fDay">Dia</label><input id="fDay" type="number" min="1" max="31" value="' + d.day + '"></div>' +
     '<div><label for="fMonth">Mês</label><select id="fMonth">' +
     MONTHS.map((m, i) => '<option value="' + (i + 1) + '"' + (i + 1 === d.month ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></div>' +
     '<div><label for="fYear">Ano (opcional)</label><input id="fYear" type="number" min="1900" max="2100" value="' + (d.year || '') + '" placeholder="para saber quantos faz"></div>' +
+    '<div><label for="fTime">Horário para lembrar (opcional)</label>' +
+    '<input id="fTime" type="time" value="' + esc(d.time || '') + '"></div>' +
     '<div><label for="fRemind">Destacar a partir de</label><select id="fRemind">' +
     [[0,'no dia'],[1,'1 dia antes'],[3,'3 dias antes'],[7,'7 dias antes'],[14,'14 dias antes'],[30,'30 dias antes']]
       .map(([v, label]) => '<option value="' + v + '"' + (v === d.remindDays ? ' selected' : '') + '>' + label + '</option>').join('') +
@@ -1915,11 +2318,28 @@ function dateForm(rec) {
     '<button class="btn" id="fSave">Guardar data</button>' +
     (rec ? '<button class="btn danger" data-act="delete-date" data-id="' + d.id + '">Apagar data</button>' : '') +
     '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  const addDateType = () => {
+    const name = createDateType($('fNewDateType').value);
+    if (!name) return;
+    const sel = $('fType');
+    if (![...sel.options].some(o => normText(o.value) === normText(name))) {
+      const opt = document.createElement('option');
+      opt.value = name; opt.textContent = name;
+      sel.appendChild(opt);
+    }
+    sel.value = [...sel.options].find(o => normText(o.value) === normText(name)).value;
+    $('fNewDateType').value = '';
+  };
+  $('fAddDateType').addEventListener('click', addDateType);
+  $('fNewDateType').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addDateType(); }
+  });
   $('fSave').addEventListener('click', () => {
     const person = $('fPerson').value.trim();
     if (!person) { toast('Diga de quem é a data.'); return; }
     const data = {person, type: $('fType').value, day: parseInt($('fDay').value, 10),
       month: parseInt($('fMonth').value, 10), year: parseInt($('fYear').value, 10) || null,
+      time: cleanTime($('fTime').value),
       remindDays: parseInt($('fRemind').value, 10), note: $('fNote').value.trim()};
     if (!sanitizeDateRec(data)) { toast('Confira o dia e o mês da data.'); return; }
     if (rec) { Object.assign(rec, data); touch(rec); }
@@ -1961,6 +2381,181 @@ function outingForm(outing, suggestion) {
     closeSheet(); saveState();
     toast('Lista guardada: ' + name + '.');
   });
+}
+
+/* ---------- Sugestão manual (25) e anotação do dia (26) ---------- */
+function manualSuggestionForm(rec) {
+  const m = rec || {name: '', qty: '', unit: '', note: ''};
+  openSheet('<h2>' + (rec ? 'Editar sugestão manual' : 'Sugestão manual de compra') + '</h2>' +
+    '<p class="hint">Ela entra junto das sugestões pelo ritmo: dá para marcar, copiar, compartilhar e adicionar à lista de compras com prévia.</p>' +
+    '<label for="fName">O que comprar</label><input id="fName" value="' + esc(m.name) + '" placeholder="Ex.: castanha de caju">' +
+    '<div class="form-grid"><div><label for="fQty">Quantidade (opcional)</label><input id="fQty" value="' + esc(m.qty) + '" placeholder="Ex.: 1"></div>' +
+    '<div><label for="fUnit">Unidade (opcional)</label><input id="fUnit" value="' + esc(m.unit) + '" placeholder="Ex.: kg, pacote, un"></div></div>' +
+    '<label for="fNote">Anotação (opcional)</label><input id="fNote" value="' + esc(m.note) + '" placeholder="Ex.: a mais barata, inteira ou partida">' +
+    '<button class="btn" id="fSave">Guardar sugestão</button>' +
+    (rec ? '<button class="btn danger" data-act="delete-manual-sugg" data-id="' + m.id + '">Apagar sugestão</button>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fSave').addEventListener('click', () => {
+    const name = $('fName').value.trim();
+    if (!name) { toast('Diga o que comprar.'); return; }
+    const data = {name, qty: $('fQty').value.trim(), unit: $('fUnit').value.trim(),
+      note: $('fNote').value.trim()};
+    if (rec) { Object.assign(rec, data); touch(rec); }
+    else state.manualSuggestions.push(sanitizeManualSuggestion(Object.assign(data,
+      {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+    closeSheet(); saveState();
+    toast('Sugestão manual guardada: ' + name + '.');
+  });
+}
+function dayNoteForm(note, presetDate) {
+  const n = note || {date: isoOk(presetDate) ? presetDate : calSelected,
+    text: '', time: '', note: ''};
+  openSheet('<h2>' + (note ? 'Editar anotação do dia' : 'Anotação do dia') + '</h2>' +
+    '<p class="hint">Uma coisa para este dia, guardada na Vida e mostrada no calendário.</p>' +
+    '<label for="fText">O que é</label><input id="fText" value="' + esc(n.text) + '" placeholder="Ex.: receber a encomenda, regar as plantas">' +
+    '<div class="form-grid"><div><label for="fDate">Dia</label><input id="fDate" type="date" value="' + esc(n.date) + '"></div>' +
+    '<div><label for="fTime">Horário (opcional)</label><input id="fTime" type="time" value="' + esc(n.time || '') + '"></div></div>' +
+    '<label for="fNote">Detalhe (opcional)</label><input id="fNote" value="' + esc(n.note || '') + '">' +
+    '<button class="btn" id="fSave">Guardar anotação</button>' +
+    (note ? '<button class="btn danger" data-act="delete-day-note" data-id="' + n.id + '">Apagar anotação</button>' : '') +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+  $('fSave').addEventListener('click', () => {
+    const text = $('fText').value.trim();
+    const date = $('fDate').value;
+    if (!text) { toast('Escreva o que é a anotação.'); return; }
+    if (!isoOk(date)) { toast('Escolha o dia da anotação.'); return; }
+    const data = {date, text, time: cleanTime($('fTime').value),
+      note: $('fNote').value.trim()};
+    if (note) { Object.assign(note, data); touch(note); }
+    else state.dayNotes.push(sanitizeDayNote(Object.assign(data,
+      {id: uid(), createdAt: Date.now(), updatedAt: Date.now()})));
+    calSelected = date;
+    calCursor = date.slice(0, 8) + '01';
+    closeSheet(); saveState();
+    toast('Anotação guardada para ' + fmtDate(date) + '.');
+  });
+}
+function calAddDaySheet(date) {
+  const day = isoOk(date) ? date : calSelected;
+  openSheet('<h2>Adicionar em ' + esc(fmtDate(day)) + '</h2>' +
+    '<p class="hint">Direto neste dia do calendário, sem sair da Vida.</p>' +
+    '<button class="btn" data-act="cal-add-note" data-id="' + day + '">📝 Anotação deste dia</button>' +
+    '<button class="btn ghost" data-act="cal-add-date" data-id="' + day + '">🎂 Data querida (repete todo ano)</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+
+/* ---------- Compartilhar texto / imagem / PDF (18, 28) ---------- */
+function slugFile(name) {
+  return normText(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'emohouse';
+}
+function wrapCanvasLines(ctx, text, maxWidth) {
+  const out = [];
+  String(text || '').split('\n').forEach(raw => {
+    if (!raw.trim()) { out.push(''); return; }
+    let line = '';
+    raw.split(/\s+/).forEach(word => {
+      const trial = line ? line + ' ' + word : word;
+      if (ctx.measureText(trial).width > maxWidth && line) {
+        out.push(line);
+        line = word;
+      } else line = trial;
+    });
+    if (line) out.push(line);
+  });
+  return out;
+}
+/* Imagem via canvas: cartão legível com o texto, sem biblioteca.
+   Compartilha como arquivo quando o aparelho aceita; senão baixa o PNG. */
+async function shareTextImage(title, text, filename) {
+  try {
+    const width = 1080, pad = 72, maxWidth = width - pad * 2;
+    const measure = document.createElement('canvas').getContext('2d');
+    /* Receita/dias muito longos: diminui a fonte para caber na imagem
+       em vez de cortar o texto (texto e PDF vão sempre completos). */
+    let fontSize = 38, lines = [], lineHeight = 54;
+    for (const size of [38, 32, 28, 24, 20]) {
+      fontSize = size;
+      lineHeight = Math.round(size * 1.42);
+      measure.font = '400 ' + size + 'px system-ui, sans-serif';
+      lines = wrapCanvasLines(measure, text, maxWidth);
+      if (pad * 2 + lines.length * lineHeight + 90 <= 11000) break;
+    }
+    const height = Math.min(12000, Math.max(560, pad * 2 + lines.length * lineHeight + 90));
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#4f46e5'; ctx.fillRect(0, 0, width, 22);
+    ctx.fillStyle = '#1f2430';
+    ctx.textBaseline = 'top';
+    let y = pad;
+    lines.forEach((line, i) => {
+      if (y > height - pad) return;
+      ctx.font = i === 0
+        ? '800 ' + Math.round(fontSize * 1.2) + 'px system-ui, sans-serif'
+        : '400 ' + fontSize + 'px system-ui, sans-serif';
+      ctx.fillText(line, pad, y, maxWidth);
+      y += i === 0 ? Math.round(lineHeight * 1.2) : lineHeight;
+    });
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('canvas');
+    const file = new File([blob], filename, {type: 'image/png'});
+    if (navigator.canShare && navigator.canShare({files: [file]})) {
+      await navigator.share({title, files: [file]});
+      toast('Imagem pronta para compartilhar.');
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Imagem baixada (PNG) — é só enviar o arquivo.');
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    toast('Não consegui gerar a imagem neste aparelho. Use o texto.');
+  }
+}
+/* PDF via janela de impressão: abre a receita formatada e chama a
+   impressão; no aparelho é só escolher “Salvar como PDF”. */
+function printRecipePdf(recipe) {
+  const text = recipeShareText(recipe);
+  const win = window.open('', '_blank');
+  if (!win) {
+    toast('O navegador bloqueou a janela do PDF. Libere pop-ups ou compartilhe em texto/imagem.');
+    return;
+  }
+  const body = text.split('\n').map((line, i) =>
+    i === 0 ? '<h1>' + esc(line) + '</h1>'
+      : line.trim() ? '<p>' + esc(line) + '</p>' : '').join('');
+  win.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">' +
+    '<title>' + esc(recipe.title) + ' — EMOHOUSE</title>' +
+    '<style>body{font-family:system-ui,sans-serif;color:#1f2430;max-width:720px;margin:32px auto;padding:0 20px;line-height:1.55}' +
+    'h1{font-size:28px;margin:0 0 14px}p{margin:6px 0;font-size:16px}img{max-width:100%;border-radius:16px;margin:0 0 16px}</style></head><body>' +
+    (recipe.image ? '<img alt="" src="' + esc(recipe.image) + '">' : '') +
+    body + '</body></html>');
+  win.document.close();
+  win.focus();
+  setTimeout(() => { try { win.print(); } catch (e) {} }, 350);
+  toast('Janela do PDF aberta — escolha “Salvar como PDF” na impressão.');
+}
+function recipeShareSheet(recipe) {
+  if (!recipe) return;
+  openSheet('<h2>Compartilhar receita</h2>' +
+    '<p class="hint">' + esc(cleanRecipeIcon(recipe.icon) + ' ' + recipe.title) +
+    ' — em texto, imagem ou PDF.</p>' +
+    '<button class="btn" data-act="recipe-share-text" data-id="' + recipe.id + '">💬 Texto</button>' +
+    '<button class="btn ghost" data-act="recipe-share-image" data-id="' + recipe.id + '">🖼️ Imagem (PNG)</button>' +
+    '<button class="btn ghost" data-act="recipe-share-pdf" data-id="' + recipe.id + '">📄 PDF (imprimir / salvar como PDF)</button>' +
+    '<button class="btn ghost" data-act="recipe-copy" data-id="' + recipe.id + '">Copiar texto</button>' +
+    '<button class="btn ghost" data-act="close-sheet">Voltar</button>');
+}
+function calendarSelectedDays() {
+  const dates = [...calShareDays].sort();
+  if (!dates.length) return [];
+  const events = aggregateCalendar(calendarSources(), dates[0], dates[dates.length - 1]);
+  const byDay = calendarByDay(events);
+  return dates.map(date => ({date, events: byDay[date] || []}));
 }
 
 /* ---------- Modo cozinha (letra grande, passo a passo, tela acesa) ---------- */
@@ -2008,13 +2603,13 @@ function launchConfetti() {
     piece.style.background = colors[i % colors.length];
     piece.style.setProperty('--drift', Math.round((Math.random() - 0.5) * 220) + 'px');
     piece.style.setProperty('--spin', Math.round(360 + Math.random() * 540) + 'deg');
-    piece.style.setProperty('--dur', (2.4 + Math.random() * 1.5).toFixed(2) + 's');
-    piece.style.setProperty('--delay', (Math.random() * 0.35).toFixed(2) + 's');
+    piece.style.setProperty('--dur', (3.6 + Math.random() * 2).toFixed(2) + 's');
+    piece.style.setProperty('--delay', (Math.random() * 0.6).toFixed(2) + 's');
     layer.appendChild(piece);
   }
   overlay.appendChild(layer);
   clearTimeout(confettiTimer);
-  confettiTimer = setTimeout(() => layer.remove(), 4600);
+  confettiTimer = setTimeout(() => layer.remove(), 6400);
 }
 function closeCook() {
   clearTimeout(confettiTimer);
@@ -2044,7 +2639,7 @@ function renderCook() {
       '<div class="step-text">' + esc(steps[step]) + '</div>';
   }
   $('cookOverlay').innerHTML =
-    '<h2>🍳 ' + esc(recipe.title) + '</h2>' +
+    '<h2>' + esc(cleanRecipeIcon(recipe.icon)) + ' ' + esc(recipe.title) + '</h2>' +
     '<p class="step-count">' + esc([recipe.time, recipe.servings].filter(Boolean).join(' · ')) + '</p>' +
     body +
     '<div class="cook-nav">' +
@@ -2203,8 +2798,9 @@ function onImportFile(ev) {
     openSheet('<h2>Prévia da importação</h2>' +
       '<p class="hint">O arquivo traz: ' + c.places + ' onde-está, ' + c.photos + ' fotos, ' +
       c.recipes + ' receitas, ' + c.wellness + ' registros de saúde leve, ' +
-      c.contacts + ' contatos de emergência, ' + c.dates + ' datas e ' +
-      c.outings + ' listas de saída. Mesclar junta com o que já existe (vale o mais novo de cada registro); substituir troca tudo. Dá para desfazer depois.</p>' +
+      c.contacts + ' contatos de emergência, ' + c.dates + ' datas, ' +
+      c.outings + ' listas de saída, ' + c.manualSuggestions +
+      ' sugestões manuais e ' + c.dayNotes + ' anotações de dia. Mesclar junta com o que já existe (vale o mais novo de cada registro); substituir troca tudo. Dá para desfazer depois.</p>' +
       '<button class="btn" data-act="import-merge">Mesclar com o que já existe</button>' +
       '<button class="btn danger" data-act="import-replace">Substituir tudo</button>' +
       '<button class="btn ghost" data-act="close-sheet">Voltar sem importar</button>');
@@ -2377,7 +2973,35 @@ document.addEventListener('click', e => {
       if (calMode === 'semana') calSelected = addDaysIso(calSelected, 7);
       else { calCursor = addMonthsIso(calCursor, 1); calSelected = calCursor; }
       renderCalendario(); break;
-    case 'cal-day': calSelected = id; renderCalendario(); break;
+    case 'cal-day':
+      if (calShareMode) {
+        if (calShareDays.has(id)) calShareDays.delete(id);
+        else calShareDays.add(id);
+      } else calSelected = id;
+      renderCalendario(); break;
+    case 'cal-share-mode':
+      calShareMode = !calShareMode;
+      if (!calShareMode) calShareDays.clear();
+      renderCalendario(); break;
+    case 'cal-share-clear': calShareDays.clear(); renderCalendario(); break;
+    case 'cal-share-text': {
+      const days = calendarSelectedDays();
+      if (!days.length) { toast('Selecione pelo menos um dia.'); break; }
+      shareText('Calendário da casa', calendarShareText(days));
+      break;
+    }
+    case 'cal-share-image': {
+      const days = calendarSelectedDays();
+      if (!days.length) { toast('Selecione pelo menos um dia.'); break; }
+      shareTextImage('Calendário da casa', calendarShareText(days),
+        'calendario-emohouse-' + days[0].date + '.png');
+      break;
+    }
+    case 'cal-add-day': calAddDaySheet(id); break;
+    case 'cal-add-note': dayNoteForm(null, id); break;
+    case 'cal-add-date': dateForm(null, {date: id}); break;
+    case 'edit-day-note': dayNoteForm(byId('dayNotes', id)); break;
+    case 'delete-day-note': deleteWithUndo('dayNotes', id, 'Anotação'); break;
     case 'edit-place': placeForm(byId('places', id)); break;
     case 'delete-place': deleteWithUndo('places', id, 'Registro'); break;
     case 'edit-photo': photoForm(byId('photos', id)); break;
@@ -2385,6 +3009,35 @@ document.addEventListener('click', e => {
     case 'edit-recipe': recipeForm(byId('recipes', id)); break;
     case 'delete-recipe': deleteWithUndo('recipes', id, 'Receita'); break;
     case 'recipe-detail': recipeDetail(byId('recipes', id)); break;
+    case 'recipe-toggle':
+      if (expandedRecipes.has(id)) expandedRecipes.delete(id);
+      else expandedRecipes.add(id);
+      renderReceitas(); break;
+    case 'recipe-share': recipeShareSheet(byId('recipes', id)); break;
+    case 'recipe-share-text': {
+      const recipe = byId('recipes', id);
+      if (recipe) { closeSheet(); shareText(recipe.title, recipeShareText(recipe)); }
+      break;
+    }
+    case 'recipe-copy': {
+      const recipe = byId('recipes', id);
+      if (recipe) { closeSheet(); copyText(recipeShareText(recipe), 'Receita copiada em texto.'); }
+      break;
+    }
+    case 'recipe-share-image': {
+      const recipe = byId('recipes', id);
+      if (recipe) {
+        closeSheet();
+        shareTextImage(recipe.title, recipeShareText(recipe),
+          'receita-' + slugFile(recipe.title) + '.png');
+      }
+      break;
+    }
+    case 'recipe-share-pdf': {
+      const recipe = byId('recipes', id);
+      if (recipe) { closeSheet(); printRecipePdf(recipe); }
+      break;
+    }
     case 'cook': openCook(byId('recipes', id)); break;
     case 'cook-next': if (cookState) { cookState.step++; renderCook(); } break;
     case 'cook-prev': if (cookState) { cookState.step = Math.max(-1, cookState.step - 1); renderCook(); } break;
@@ -2398,20 +3051,36 @@ document.addEventListener('click', e => {
         'Ingredientes da receita, um por linha.');
       break;
     }
+    case 'new-manual-sugg': manualSuggestionForm(null); break;
+    case 'edit-manual-sugg': manualSuggestionForm(byId('manualSuggestions', id)); break;
+    case 'delete-manual-sugg': deleteWithUndo('manualSuggestions', id, 'Sugestão manual'); break;
     case 'sugg-to-list': {
       const names = new Set([...document.querySelectorAll('.sugg-check')]
         .filter(cb => cb.checked).map(cb => cb.dataset.name));
-      previewToList('Sugestões de compra',
-        suggestionsNow().filter(s => names.has(s.name) && !s.alreadyListed)
-          .map(s => ({name: s.name, qty: '', unit: s.unit, raw: s.name,
-            note: s.reasons.join(' · ')})),
-        'Sugerido pelo ritmo da despensa — confira as quantidades nas Listas.');
+      const manualIds = new Set([...document.querySelectorAll('.manual-check')]
+        .filter(cb => cb.checked).map(cb => cb.dataset.id));
+      const items = suggestionsNow()
+        .filter(s => names.has(s.name) && !s.alreadyListed)
+        .map(s => ({name: s.name, qty: '', unit: s.unit, raw: s.name,
+          note: s.reasons.join(' · ')}))
+        .concat(alive('manualSuggestions')
+          .filter(m => manualIds.has(m.id) &&
+            !openShoppingNames(external.listas).has(normText(m.name)))
+          .map(m => ({name: m.name, qty: m.qty, unit: m.unit,
+            raw: [m.qty, m.unit, m.name].filter(Boolean).join(' '),
+            note: ['sugestão manual', m.note].filter(Boolean).join(' · ')})));
+      previewToList('Sugestões de compra', items,
+        'Sugerido pelo ritmo da despensa e pelas sugestões manuais — confira as quantidades nas Listas.');
       break;
     }
     case 'sugg-copy': case 'sugg-share': {
       const sugg = suggestionsNow().filter(s => !s.alreadyListed);
-      const text = 'Compras sugeridas pelo ritmo da casa:\n' +
-        sugg.map(s => '• ' + s.name + ' — ' + s.reasons.join(' · ')).join('\n');
+      const manual = alive('manualSuggestions')
+        .filter(m => !openShoppingNames(external.listas).has(normText(m.name)));
+      const lines = sugg.map(s => '• ' + s.name + ' — ' + s.reasons.join(' · '))
+        .concat(manual.map(m => '• ' + [m.qty, m.unit, m.name].filter(Boolean).join(' ') +
+          ' — sugestão manual' + (m.note ? ' · ' + m.note : '')));
+      const text = 'Compras sugeridas pelo ritmo da casa:\n' + lines.join('\n');
       if (act === 'sugg-copy') copyText(text, 'Sugestões copiadas.');
       else shareText('Compras sugeridas', text);
       break;
