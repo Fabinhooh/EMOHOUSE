@@ -3,9 +3,9 @@
   "descricao": "Sistema único da casa de Fábio e Bruna: tudo o que a casa mais usa na vida real, num só lugar, com login único e escolha de área ao entrar.",
   "mantra": "Qualidade de vida",
   "principio": "Qualidade de vida = tempo livre + conforto = liberdade",
-  "atualizadoEm": "2027-01-01T01:35-03:00",
+  "atualizadoEm": "2027-01-01T01:45-03:00",
   "fusoHorario": "America/Sao_Paulo",
-  "versaoHub": "3.66",
+  "versaoHub": "3.67",
   "formato": {
     "versao": 1,
     "extensivel": true,
@@ -377,7 +377,7 @@
     "Plano unido das Automações aprovado por Fábio em 2026-12-19 às 10:36, em 4 fases nesta ordem: provar o que existe; dispositivo acionador/exibidor; controle total dos dados; gatilhos.",
     "Sensor Tuya só via SEQUEmatic por enquanto (decisão Fábio 2026-12-19 11:42) e configuração adiada como pendência futura para quando der vontade (decisão 13:32, código publicado mantido); API Tuya/Smart Life, Alexa e Home Assistant só quando ele pedir explicitamente, cada um — nenhum implementado na fase 4.",
     "Clima: cidade/provedor escolhíveis com sites personalizados; WeatherKit preferido, mas sem conta paga de desenvolvedor Apple não se promete acesso direto.",
-    "Observação de Fábio em 2026-12-19 às 13:37, só para lembrar: mais áreas serão adicionadas mais para frente, mas as principais prioridades eram as já realizadas; no máximo, antes de novas áreas, ele pedirá melhorias na interface geral do Hub e nos widgets, menu de configurações separado por categorias podendo selecionar já a categoria que quer e abrir ela (também nas Configurações das Automações) e reposicionar certos itens na área inicial das Automações. Futuro condicionado ao pedido dele; nada implementado.",
+    "Observação de Fábio em 2026-12-19 às 13:37, só para lembrar: mais áreas serão adicionadas mais para frente, mas as principais prioridades eram as já realizadas; no máximo, antes de novas áreas, ele pedirá melhorias na interface geral do Hub e nos widgets, menu de configurações separado por categorias podendo selecionar já a categoria que quer e abrir ela (também nas Configurações das Automações) e reposicionar certos itens na área inicial das Automações. Configurações por categorias feitas na Hub 3.67 a pedido dele.",
     "Modo quieto pré-inauguração (conferido em 2026-12-23): uso real do Estoque/Finanças só depois de 13/01/2027; alertas diários de Estoque e Finanças não abrem os apps, não fazem login nem avisam antes de 14/01/2027, voltando ao normal a partir dessa data; relatório mensal de 13/01/2027 pulado em silêncio e mensal retomando em fevereiro/2027; backup/pulso e dossiê das segundas seguem. Não cobrar inauguração nem uso antes da data.",
     "Nomes do Fábio em 2026-12-26, só conversa/plano/memória: EMOHOUSE Offline (sem internet) e EMOHOUSE Online (com internet) para os dois estados da casa no desenho de autonomia; nada comprar/instalar/adiantar sem ele mandar."
   ],
@@ -733,6 +733,11 @@
       "data": "2027-01-01",
       "versao": "3.66",
       "resumo": "Correções e ideias: confetes, categorias múltiplas criáveis, água/passos/metas por perfil, topo padronizado, busca global completa na Casa e homepage, Painel da casa com Cronograma, CPF/CNPJ/Pix digitáveis, widgets configuráveis, captura rápida, gráficos no relatório. Sem SQL novo, sem streak."
+    },
+    {
+      "data": "2027-01-01",
+      "versao": "3.67",
+      "resumo": "Ajustes/Configurações por categorias no Hub e Automações com abertura direta; card Controle TV Box embutido ou aplicativo separado com escolha lembrada. Sem SQL novo."
     }
   ]
 }

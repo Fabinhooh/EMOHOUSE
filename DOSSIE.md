@@ -518,8 +518,8 @@ inauguração nem uso antes da data.
   pedirá melhorias na interface geral do Hub e nos widgets, menu de
   configurações separado por categorias podendo selecionar já a categoria
   que quer e abrir ela — também nas Configurações das Automações — e
-  reposicionar certos itens na área inicial das Automações. Futuro
-  condicionado ao pedido dele; nada implementado por esta observação.
+  reposicionar certos itens na área inicial das Automações. Futuro condicionado ao pedido dele — configurações por categorias
+  implementadas na Hub 3.67 a pedido dele em 2027-01-01.
 
 ### Pendências sem confirmação ou anotadas
 
@@ -558,8 +558,8 @@ inauguração nem uso antes da data.
   as principais prioridades já realizadas; antes delas, no máximo, ele pode
   pedir melhorias na interface geral do Hub, nos widgets, menu de
   configurações por categorias com abertura direta na categoria escolhida
-  (Hub e Automações) e reposicionamento de itens na área inicial das
-  Automações — só quando ele pedir.
+  (Hub e Automações — feito na Hub 3.67) e reposicionamento de itens na
+  área inicial das Automações.
 - Mini servidor caseiro com Home Assistant como cérebro local; ESP32, ZigBee,
   Wi-Fi onde precisa de banda, rede cabeada na infraestrutura fixa. Nomes do
   Fábio (2026-12-26, só conversa/plano/memória): **EMOHOUSE Offline** (sem

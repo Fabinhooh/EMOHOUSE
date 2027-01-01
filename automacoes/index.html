@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#4f46e5">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon-192.svg">
-<link rel="stylesheet" href="../shared/hub.css">
+<link rel="stylesheet" href="../shared/hub.css?v=3.67">
+<script src="../shared/settings-categories.js"></script>
 <script src="../shared/theme.js"></script>
 <script src="../shared/session-bridge.js"></script>
 <script src="../shared/guest-gate.js" data-area="automacoes" data-keys="emohouse_automacoes"></script>
@@ -2277,7 +2278,7 @@ function weatherCardHtml() {
   h += '<div class="cmd-row"><button type="button" class="cmd-btn" data-act="weather-refresh"' +
     (mode !== 'server' || weatherLoading ? ' disabled' : '') +
     '><span>Atualizar clima</span></button>' +
-    '<button type="button" class="cmd-btn" data-act="open-settings"><span>Configurar clima</span></button></div>';
+    '<button type="button" class="cmd-btn" data-act="open-settings" data-settings-cat="clima"><span>Configurar clima</span></button></div>';
   return h + '</div>';
 }
 async function refreshWeather(force) {
@@ -4569,9 +4570,10 @@ function sensorsSettingsHtml() {
 }
 function wireWeatherSensorsSettings(card) {
   const reopen = async () => {
+    const cat = card.dataset.settingsCategory;
     await loadPhase4Status();
     closeModal(true);
-    openSettings();
+    openSettings(cat);
   };
   const collectCfg = () => {
     const cfg = { ...(state.weatherConfig || autoDefaultWeatherConfig()) };
@@ -4870,7 +4872,7 @@ function openMore() {
   if (window.EMOHOUSE_THEME)
     EMOHOUSE_THEME.apply(EMOHOUSE_THEME.current());
 }
-function openSettings() {
+function openSettings(initialCat) {
   const cofreTxt = mode === 'server'
     ? 'Cofre ativo e sincronizado — os comandos acionam pelo servidor, sem o endereço sair de lá.'
     : 'Modo local neste aparelho — o cofre ainda não foi confirmado nesta tela. ' +
@@ -4931,18 +4933,42 @@ function openSettings() {
     '<div class="data-actions"><button class="btn danger" type="button" ' +
     'id="zeroBtn">Zerar dados das Automações…</button></div></section>';
   const card = openModal('Configurações', body);
+  // Configurações por categorias (Hub 3.67): lista; tocar abre só aquela,
+  // com voltar. Atalho "Configurar clima" cai direto em Clima.
+  const SETTINGS_CATS = [
+    {id:'cofre', title:'Cofre e sincronização', desc:'Estado do cofre e verificação'},
+    {id:'historico', title:'Histórico', desc:'Acionamentos e alterações de cadastro'},
+    {id:'clima', title:'Clima', desc:'Cidade, provedor e última leitura'},
+    {id:'sensores', title:'Sensores', desc:'Chaves e leituras via SEQUEmatic'},
+    {id:'backup', title:'Backup', desc:'Exportar sem/com senha e importar'},
+    {id:'zerar', title:'Zerar dados', desc:'Apagar por categoria e período, com confirmação'}
+  ];
+  const sections = Array.from(card.querySelectorAll('.modal-body > .settings-section'));
+  const bodyEl = card.querySelector('.modal-body');
+  SETTINGS_CATS.forEach((c, i) => {
+    const panel = document.createElement('div');
+    panel.dataset.settingsPanel = c.id;
+    if (sections[i]) panel.appendChild(sections[i]);
+    bodyEl.appendChild(panel);
+    c.panel = panel;
+  });
+  EMOHOUSE_SETTINGS_CATEGORIES.enhance(card,
+    SETTINGS_CATS.map(c => ({id:c.id, title:c.title, desc:c.desc,
+      icon:c.id, panel:c.panel})),
+    {title:'Configurações', initial:initialCat});
   wireWeatherSensorsSettings(card);
   if (mode === 'server' && !phase4Status) {
     loadPhase4Status().then(() => {
       if (card.isConnected) {
-        const sections = card.querySelectorAll('.settings-section');
-        // Atualiza só os selos de segredo reabrindo sem perder o lugar:
-        // troca o conteúdo das seções de Clima/Sensores no lugar.
+        // Atualiza só os selos de segredo sem perder o lugar: troca o
+        // conteúdo das seções de Clima/Sensores dentro dos painéis.
         const tmp = document.createElement('div');
         tmp.innerHTML = weatherSettingsHtml() + sensorsSettingsHtml();
         const fresh = tmp.querySelectorAll('.settings-section');
-        if (sections[2] && fresh[0]) sections[2].replaceWith(fresh[0]);
-        if (sections[3] && fresh[1]) sections[3].replaceWith(fresh[1]);
+        const climaPanel = card.querySelector('[data-settings-panel="clima"]');
+        const sensoresPanel = card.querySelector('[data-settings-panel="sensores"]');
+        if (climaPanel && fresh[0]) climaPanel.replaceChildren(fresh[0]);
+        if (sensoresPanel && fresh[1]) sensoresPanel.replaceChildren(fresh[1]);
         wireWeatherSensorsSettings(card);
       }
     });
@@ -5004,7 +5030,7 @@ document.addEventListener('click', ev => {
   if (act === 'add-scene') { openSceneForm(null); return; }
   if (act === 'add-routine') { openRoutineForm(null); return; }
   if (act === 'weather-refresh') { refreshWeather(true); return; }
-  if (act === 'open-settings') { openSettings(); return; }
+  if (act === 'open-settings') { openSettings(btn.getAttribute('data-settings-cat')); return; }
   if (act === 'exec') {
     const cmd = byId(state.commands, id);
     if (cmd) executeCommand(cmd);

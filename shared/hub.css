@@ -242,3 +242,19 @@ button.area{appearance:none;-webkit-appearance:none;cursor:pointer}
 .area-actions:has([aria-pressed="true"]){opacity:.85}
 .area-actions .fav-btn,.area-actions .pin-btn{width:32px;height:32px}
 .area-actions svg{width:15px;height:15px}
+
+/* Hub 3.67: Ajustes/Configurações por categorias — lista na zona do
+   polegar, categoria aberta sozinha, voltar para a lista. */
+.settings-cat-list{display:grid;gap:10px;margin:6px 0 4px}
+.settings-cat-item{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:14px;width:100%;min-height:68px;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:1.25rem;padding:14px 16px;cursor:pointer;font-family:inherit;box-shadow:var(--shadow)}
+.settings-cat-item:active{transform:scale(.99);background:var(--brand-soft)}
+.settings-cat-ico{width:46px;height:46px;flex:none;border-radius:15px;background:var(--brand-soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center}
+.settings-cat-ico svg{width:24px;height:24px}
+.settings-cat-text{flex:1;min-width:0}
+.settings-cat-text b{display:block;font-size:17px;line-height:1.2}
+.settings-cat-text small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35;margin-top:2px}
+.settings-cat-chev{color:var(--muted);font-size:26px;line-height:1;flex:none}
+.settings-cat-back{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:8px 12px 8px 6px;border:0;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;flex:none}
+.settings-cat-back svg{width:20px;height:20px}
+.settings-cat-back:active{transform:scale(.97)}
+.settings-cat-panel>h3:first-child{margin-top:4px}
